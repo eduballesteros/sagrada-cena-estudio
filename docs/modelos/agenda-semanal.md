@@ -147,8 +147,10 @@ La generación llama a `textosAgendaDiaria` con cada fecha y los siete cuadros d
 actuales, incluso con cabeceras editadas. Conserva el orden, la escritura y los destacados
 con * de los cultos. Aplica las mismas reglas de la diaria suelta: la apertura procede de
 la temporada; las líneas de Templo, Atención al hermano y Secretaría y Mayordomía se
-separan de los cultos. La atención conserva su precarga revisable en todos los días.
-Las aperturas extraordinarias y la vigencia de la atención se revisan en cada historia.
+separan de los cultos. La atención toma el texto de las líneas de atención de ese día;
+si no hay ninguna, el bloque queda vacío y no se dibuja. Sigue siendo editable y
+restaurable según la regla de [agenda-diaria.md](agenda-diaria.md).
+Las aperturas extraordinarias se revisan en cada historia.
 No se cambia el generador ni la composición de la diaria suelta.
 
 «Restaurar texto del modelo» usa los datos actuales de la semanal para la fecha de esa

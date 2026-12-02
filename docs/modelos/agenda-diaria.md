@@ -57,23 +57,32 @@ también si estaba editado, igual que el selector de la agenda semanal.
 
 Al salir del modelo semanal se conserva en memoria el lunes y los siete textos de
 actos, independientes de sus cabeceras editadas. La agenda diaria solo incorpora
-actos cuando el día pertenece a esa misma semana. Elimina las líneas que empiezan
-por «Templo», «Atención al hermano» o «Secretaría y Mayordomía», porque tienen bloques
-propios; conserva los demás actos, su orden y sus destacados. Sin semana coincidente,
-los cultos quedan vacíos. No hay persistencia al recargar ni consultas al servidor.
+atención y actos cuando el día pertenece a esa misma semana. Las líneas que empiezan
+por «Atención al hermano» o «Secretaría y Mayordomía» se trasladan al cuerpo de
+«Atención al hermano», sin repetirse en «Cultos y actos». Se conserva el texto completo,
+el orden y el destacado inicial con *. Si hay varias líneas de atención, se conservan
+todas en su bloque. Las líneas de «Templo» se excluyen de los cultos; los demás actos
+conservan su orden y destacados. Sin semana coincidente, atención y cultos quedan
+vacíos. No hay persistencia al recargar ni consultas al servidor.
 
 Decisión conservadora: la apertura procede siempre de la temporada, incluso si una
 línea semanal describe una apertura extraordinaria. Debe revisarse y editarse para
-ese día. La atención se precarga como texto revisable en todos los días:
-«Hermano Mayor, Mayordomía y Secretaría · 19:30-21:30 h». No se deduce su vigencia
-del día ni se inventan cultos cuando faltan datos. Puede borrarse si no procede.
+ese día. La atención solo se rellena cuando las líneas de ese día en la semanal
+contienen una atención reconocida. No se infiere del horario del templo ni del día
+de la semana. Sin esa línea, el cuerpo queda vacío y no se dibujan cuerpo ni título.
+En la diaria suelta sin semanal en sesión, empieza vacío; «Ej.: Hermano Mayor,
+Mayordomía y Secretaría · 19:30-21:30 h» es solo la sugerencia del campo y no se imprime.
+Se mantiene el reconocimiento conservador de las dos denominaciones anteriores;
+otras líneas permanecen en cultos para evitar reclasificar actos ambiguos.
 
 Los ocho textos son editables y tienen «Restaurar texto del modelo» cuando cambian.
 La restauración utiliza día, temporada y semana disponibles en ese momento y devuelve
-el foco al campo. Al cambiar de día se recalculan fecha, apertura y cultos solo si
+el foco al campo. Al cambiar de día se recalculan fecha, apertura, atención y cultos solo si
 conservaban el valor generado anterior. Las ediciones manuales permanecen y el estado
 avisa de qué campos revisar; restaurarlos reactiva su actualización automática.
-La atención y los títulos se conservan al cambiar de día. La descarga se llama
+Los títulos se conservan al cambiar de día. La atención editada a mano también se
+conserva con aviso; restaurarla recupera la línea semanal de ese día o el cuerpo vacío
+y reactiva la actualización automática. La descarga se llama
 `AAAA-MM-DD_Agenda-diaria_dia.png`. Todo se procesa en el navegador.
 
 ## Verificación del 2 de diciembre de 2026
@@ -152,8 +161,8 @@ la historia, la temporada y los actos actuales de la semanal; no modifica la sem
 ni las demás historias. Un cambio de semana no cambia por sí solo las fechas de la
 serie existente. La regeneración confirmada crea las siete fechas nuevas.
 
-La apertura por temporada, la atención revisable y el filtrado de líneas de apertura
-y atención siguen las reglas anteriores. Las cabeceras semanales editadas no alteran
+La apertura por temporada, la atención tomada exclusivamente de las líneas del día
+y el filtrado de líneas de apertura y atención siguen las reglas anteriores. Las cabeceras semanales editadas no alteran
 la asignación de los actos a cada día. Fondo y velo se comparten con la semanal.
 
 La serie ofrece descarga por día y conjunta con nombres
@@ -161,3 +170,36 @@ La serie ofrece descarga por día y conjunta con nombres
 bloquea el lote completo, pero permite exportar los otros días por separado.
 La confirmación de regeneración y el aviso de origen cambiado se describen en
 [agenda-semanal.md](agenda-semanal.md#siete-historias-diarias-desde-la-semanal).
+
+## Corrección de contenido de atención del 2 de diciembre de 2026
+
+Esta regla sustituye la precarga universal de atención descrita en las verificaciones
+históricas anteriores. Los PNG diarios anteriores con aquella precarga no son una
+referencia de igualdad para el contenido corregido. La composición Canvas, firma,
+fuentes y zonas seguras no cambian.
+
+Las pruebas adaptadas se guardan fuera del repositorio en
+`C:/Users/balle/AppData/Local/Temp/estudio-redes-audit/verificar-diarias-semana.mjs`;
+evidencias en `evidence/diarias-semana-atencion/`. Se ejecuta una copia adaptada de
+`scripts/verificar-diarias-semana.mjs`, conservando el instrumental histórico del repositorio.
+
+| Caso verificado | Resultado |
+|---|---|
+| Lunes cerrado y miércoles, viernes, sábado y domingo sin atención | Cuerpo vacío; título y cuerpo ausentes del PNG |
+| Martes | Texto completo de «Atención al Hermano…» de la semanal |
+| Jueves | «Secretaría y Mayordomía 19:30-21:30 h» de la semanal |
+| Cultos y actos | Sin duplicar ninguna línea de atención |
+| Diaria suelta sin semanal | Vacía en ocho combinaciones de fecha y temporada; ejemplo solo en el campo |
+| Diaria suelta con semanal | Siete días correctos; otra semana sin atención ni cultos heredados |
+| Edición y restauración | Conserva cambios manuales; restaura texto semanal o vacío con foco en el campo |
+| Descarga individual y conjunta | Siete PNG de 1080 × 1920; bytes coincidentes entre ambas descargas |
+| Tinta y zonas seguras | Dentro de x=80–1000, y=250–1580; cuerpos de al menos 32 px y firma conservada |
+| Regresión regenerada antes y después | 29 combinaciones libres y dos láminas semanales: 31/31 idénticas byte a byte |
+
+Hoja nueva: `evidence/diarias-semana-atencion/hoja-contactos.png`; resultados y
+medidas de tinta por día en esa misma carpeta; hashes en `regresion-sha256.json`.
+Matrices descargadas mediante `fondos-matriz.mjs atencion-antes` y
+`fondos-matriz.mjs atencion-despues`, en las carpetas temporales
+`evidence/fondos-atencion-antes/` y `evidence/fondos-atencion-despues/`.
+`npm run build`, `npm run typecheck` y `npm run lint` terminan con código 0.
+No se han hecho commit, push ni despliegue.

@@ -114,10 +114,13 @@ export function textosAgendaDiaria(dia: string, temporada: Temporada, sesion?: S
   const fecha = leerFecha(dia), indice = (fecha.getDay() + 6) % 7;
   const coincide = sesion?.semana === fechaLocal(lunesDeSemana(fecha));
   // Apertura y atención tienen bloques propios; el resto conserva el orden y los destacados.
-  const actos = coincide ? (sesion.actos[indice] ?? '').split('\n').filter(linea => !/^\*?\s*(Templo\b|Atención al hermano\b|Secretaría y Mayordomía\b)/i.test(linea)) : [];
+  const lineas = coincide ? (sesion.actos[indice] ?? '').split('\n') : [];
+  const esAtencion = (linea: string) => /^\s*\*?\s*(Atención al hermano\b|Secretaría y Mayordomía\b)/i.test(linea);
+  const atencion = lineas.filter(esAtencion);
+  const actos = lineas.filter(linea => !esAtencion(linea) && !/^\s*\*?\s*Templo\b/i.test(linea));
   return { ...emptyText, title: 'Agenda diaria', details: `${dias[indice]} ${fecha.getDate()} de ${meses[fecha.getMonth()]}`,
     eyebrow: 'Templo abierto', openingHours: horarioDia(dia, temporada), reference: 'Atención al hermano',
-    body: 'Hermano Mayor, Mayordomía y Secretaría · 19:30-21:30 h', cta: 'Cultos y actos', rows: actos.join('\n') };
+    body: atencion.join('\n'), cta: 'Cultos y actos', rows: actos.join('\n') };
 }
 /** El horario no cambia solo con la fecha: cambia en Semana Santa y en junio y se ajusta a mano. */
 export const temporadaInicial: Temporada = 'Invierno';
