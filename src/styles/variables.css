@@ -1,0 +1,108 @@
+/*
+ * Tokens de diseño.
+ *
+ * Colores corporativos tomados de la identidad oficial de la Hermandad:
+ *   - Burdeos #8B0000: color «vino» de lacenadesevilla.es (antes #800020).
+ *   - Oro #C5A059: acento de la web oficial; corona y collar del escudo.
+ *   - Burdeos profundo (rgb 115 5 40 en la web oficial) para fondos oscuros.
+ *   - Crema #FAF8F5 y beige #E2DACD: fondos y filetes de la web oficial.
+ *   - Blanco: túnica de lienzo blanco del hábito nazareno (Regla 28).
+ * Pendiente de confirmación por la Hermandad si existe un manual de identidad.
+ *
+ * Accesibilidad: el oro no alcanza contraste AA como texto sobre fondos claros;
+ * sobre claro se usa solo en ornamentos y filetes. Para texto se usa burdeos.
+ *
+ * Puntos de ruptura (las variables CSS no funcionan en media queries;
+ * se documentan aquí y se usan literalmente):
+ *   600px móvil grande · 900px tableta · 960px cambio de navegación · 1200px escritorio
+ */
+:root {
+  /* Color corporativo */
+  --color-burgundy: #8b0000;
+  --color-burgundy-band: #800020; /* fondos burdeos: pie de sagradacenadesevilla.org */
+  --color-burgundy-deep: #5a0a1f;
+  --color-burgundy-darker: #4a0819;
+  --color-gold: #c5a059;
+  --color-chapel: #1c1311; /* penumbra de capilla: fondo del velario */
+  --color-gold-light: #dcc28c;
+  --color-gold-text: #85652a; /* oro para texto sobre fondos claros (contraste AA 4,6:1 sobre beige) */
+
+  /* Superficies y texto */
+  --color-paper: #faf8f5;
+  --color-white: #ffffff;
+  --color-wash: #f3eee6;
+  --color-ink: #2b2b2b;
+  --color-muted: #665e57;
+  --color-line: #e2dacd;
+  --color-line-strong: #cfc3b0;
+
+  /* Roles */
+  --color-accent: var(--color-gold); /* ornamentos, filetes */
+  --color-accent-strong: var(--color-burgundy); /* texto acentuado, enlaces */
+  --color-dark: var(--color-burgundy-deep); /* fondos oscuros */
+  --color-dark-2: #6a1329;
+  --color-on-dark: #fbf6ee;
+  --color-on-dark-muted: #e0cfc4;
+  --color-accent-on-dark: var(--color-gold);
+  --color-line-on-dark: #7d3045;
+  --color-focus: var(--color-burgundy);
+  --color-focus-on-dark: var(--color-gold-light); /* foco sobre burdeos (contraste 6:1 con #800020) */
+
+  /* Tipografía */
+  --font-display: var(--font-serif), 'Cinzel', 'Trajan Pro', Georgia, 'Times New Roman', serif;
+  --font-text: var(--font-sans), 'Lato', 'Helvetica Neue', Arial, sans-serif;
+
+  /* Títulos de sección de la portada (Actualidad, Vida de hermandad, Velario) */
+  --fs-section: clamp(2.2rem, 1rem + 2.4vw, 3.8rem);
+  --fs-display: clamp(2.6rem, 1.5rem + 4.2vw, 4.75rem);
+  --fs-h1: clamp(2.3rem, 1.6rem + 2.6vw, 3.6rem);
+  --fs-h2: clamp(2rem, 1.5rem + 1.7vw, 2.9rem);
+  --fs-h3: clamp(1.4rem, 1.25rem + 0.55vw, 1.75rem);
+  --fs-h4: 1.25rem;
+  --fs-lead: clamp(1.15rem, 1.05rem + 0.35vw, 1.35rem);
+  --fs-body: 1.0625rem;
+  --fs-small: 0.9rem;
+  --fs-eyebrow: 0.75rem;
+
+  --lh-tight: 1.12;
+  --lh-heading: 1.2;
+  --lh-body: 1.7;
+
+  --tracking-eyebrow: 0.18em;
+  --tracking-nav: 0.12em;
+
+  /* Espaciado */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4.5rem;
+  --space-9: 7rem;
+  --section-space: clamp(4rem, 2.5rem + 6vw, 7.5rem);
+
+  /* Contenedores */
+  --container: 1240px;
+  --page-header-height: clamp(15rem, 10rem + 25vw, 25rem); /* altura común de las cabeceras interiores: 25rem en escritorio, menos en móvil para que el contenido asome en la primera pantalla (las más cargadas crecen lo que necesiten) */
+  --titular-header-height: clamp(20rem, 14rem + 25vw, 36rem); /* excepción: las fichas de los Titulares, más altas */
+  --article-text: 42rem; /* columna de lectura de las noticias (~68 caracteres) */
+  --article-wide: 60rem; /* fotos y cabecera de las noticias, algo más anchas que el texto */
+  --container-narrow: 760px;
+  --gutter: clamp(1rem, 0.5rem + 2.5vw, 2.5rem);
+
+  /* Cabecera: franja del escudo + navegación (bordes incluidos) */
+  --brand-h: clamp(6.5rem, 5.5rem + 2.8vw, 9rem);
+  --header-nav-height: 3.5rem;
+  --header-total: calc(var(--brand-h) + var(--header-nav-height) + 2px);
+
+  /* Varios */
+  --transition: 180ms ease;
+}
+
+@media (max-width: 959.98px) {
+  :root {
+    --header-nav-height: 3.25rem;
+  }
+}

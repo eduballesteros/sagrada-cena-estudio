@@ -1,0 +1,225 @@
+'use client';
+
+import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+import { downloadName, emptyText, fields, safeArea, templates, visibleFields, type FieldId, type Format, type StudioText, type TemplateId } from './model';
+import { readPalette, renderComposition, type Assets, type Composition, type Fonts } from './render';
+import styles from './SocialStudio.module.css';
+
+const defaultTexture = '/images/terceros/capilla-sacramental.webp';
+const defaultPhoto = '/images/titulares/encarnacion/imagen-2026.webp';
+const officialCredit = 'Hermandad de la Sagrada Cena';
+
+async function loadImage(src: string) {
+  const image = new Image(); image.src = src;
+  await image.decode();
+  return image;
+}
+
+async function localImage(file: File) {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('Elige una fotografía JPG, PNG o WebP. Convierte antes los archivos HEIC o SVG.');
+  if (file.size > 20 * 1024 * 1024) throw new Error('La foto supera los 20 MB. Guarda una copia más ligera y vuelve a elegirla.');
+  const url = URL.createObjectURL(file);
+  try {
+    const image = await loadImage(url);
+    if (image.naturalWidth * image.naturalHeight > 48_000_000) throw new Error('La fotografía supera los 48 megapíxeles. Reduce sus dimensiones antes de abrirla.');
+    return image;
+  } finally { URL.revokeObjectURL(url); }
+}
+
+export default function SocialStudio() {
+  const [template, setTemplate] = useState<TemplateId>('M01');
+  const [variant, setVariant] = useState(0);
+  const [format, setFormat] = useState<Format>('4-5');
+  const [text, setText] = useState<StudioText>({ ...emptyText });
+  const [drafts, setDrafts] = useState<Partial<Record<TemplateId, StudioText>>>({});
+  const [photo, setPhoto] = useState<HTMLImageElement | null>(null);
+  const [photoName, setPhotoName] = useState('Ninguna fotografía seleccionada');
+  const [customTexture, setCustomTexture] = useState<HTMLImageElement | null>(null);
+  const [textureName, setTextureName] = useState('Capilla Sacramental · archivo de la Hermandad');
+  const [textureCredit, setTextureCredit] = useState(officialCredit);
+  const [credit, setCredit] = useState('');
+  const [zoom, setZoom] = useState(1);
+  const [positionY, setPositionY] = useState(50);
+  const [opacity, setOpacity] = useState(.88);
+  const [guides, setGuides] = useState(true);
+  const [crop, setCrop] = useState(true);
+  const [isTitular, setIsTitular] = useState(false);
+  const [base, setBase] = useState<{ assets: Assets; fonts: Fonts } | null>(null);
+  const [rendered, setRendered] = useState<{ key: string; warnings: string[] }>({ key: '', warnings: [] });
+  const [error, setError] = useState('');
+  const [status, setStatus] = useState('Cargando las fuentes y el escudo…');
+  const [exporting, setExporting] = useState(false);
+  const [loadingPhoto, setLoadingPhoto] = useState(false);
+  const [loadingTexture, setLoadingTexture] = useState(false);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const photoRequest = useRef(0);
+  const textureRequest = useRef(0);
+  const [assetVersion, setAssetVersion] = useState(0);
+
+  const composition: Composition = { template, variant, format, text, zoom, positionY, opacity, credit, textureCredit };
+  const renderKey = JSON.stringify([composition, assetVersion]);
+  const selected = templates.find(item => item.id === template)!;
+  const requiredPhoto = template === 'M01' || template === 'M04' || template === 'M03' && variant === 1 || template === 'M05' && variant === 2;
+  const niche = template === 'M01' && variant === 1;
+  const height = format === '4-5' ? 1350 : 1920;
+  const safe = safeArea(format, template === 'M06');
+  const ready = base !== null && rendered.key === renderKey && !loadingPhoto && !loadingTexture;
+  const validation: string[] = [];
+  if (!text.title.trim()) validation.push('Escribe el titular aprobado para poder descargar.');
+  if (requiredPhoto && !photo) validation.push('Esta variante necesita una fotografía. Puedes elegir una local o la del archivo de la Hermandad.');
+  if (niche && !isTitular) validation.push('La hornacina está reservada a los Sagrados Titulares. Confirma el contenido del retrato.');
+  if (template === 'M03' && text.number && !/^\d{2}\s*\|\s*\d{2}$/.test(text.number.trim())) validation.push('La numeración debe tener el formato 01 | 05.');
+  if (template === 'M03' && /^\d{2}\s*\|\s*\d{2}$/.test(text.number.trim())) {
+    const [current, total] = text.number.split('|').map(Number);
+    if (current < 1 || current > total) validation.push('El número de lámina debe estar entre 01 y el total indicado.');
+  }
+  const longStatement = template === 'M02B' && text.body.length > (format === '4-5' ? 800 : 1100);
+
+  useEffect(() => {
+    let active = true;
+    async function prepare() {
+      try {
+        const css = getComputedStyle(root.current!);
+        const fonts = { display: css.getPropertyValue('--font-serif').trim(), text: css.getPropertyValue('--font-sans').trim(), editorial: css.getPropertyValue('--font-editorial').trim() };
+        const specs = [`400 78px ${fonts.display}`, `400 37px ${fonts.text}`, `700 26px ${fonts.text}`, `italic 300 40px ${fonts.text}`, `italic 400 34px ${fonts.text}`, `400 42px ${fonts.editorial}`, `700 42px ${fonts.editorial}`, `italic 400 35px ${fonts.editorial}`];
+        const [crest, texture] = await Promise.all([loadImage('/images/institucional/escudo.webp'), loadImage(defaultTexture), ...specs.map(spec => document.fonts.load(spec))]);
+        await document.fonts.ready;
+        if (specs.some(spec => !document.fonts.check(spec))) throw new Error('No se han podido cargar todas las fuentes. Recarga la página antes de descargar.');
+        if (active) { setBase({ assets: { crest, texture, photo: null }, fonts }); setStatus('Estudio preparado. Los cambios se guardan solo mientras esta pestaña permanezca abierta.'); }
+      } catch { if (active) setError('No se han podido cargar las fuentes o las imágenes oficiales. Comprueba la conexión y recarga la página.'); }
+    }
+    void prepare();
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!base || !canvas.current || !root.current) return;
+    const frame = requestAnimationFrame(() => {
+      try {
+        const warnings = renderComposition(canvas.current!, JSON.parse(renderKey)[0] as Composition, { ...base.assets, photo, texture: customTexture ?? base.assets.texture }, readPalette(root.current!), base.fonts);
+        setRendered({ key: renderKey, warnings });
+      } catch { setError('No se ha podido dibujar la pieza. Prueba con una fotografía más pequeña o recarga la página.'); }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [renderKey, base, photo, customTexture]);
+
+  function chooseTemplate(id: TemplateId) {
+    setDrafts(previous => ({ ...previous, [template]: text }));
+    setText(drafts[id] ?? { ...emptyText });
+    setTemplate(id); setVariant(0); setError('');
+    if (id === 'M06') setFormat('9-16');
+  }
+  function changeField(id: FieldId, value: string) { setText(previous => ({ ...previous, [id]: value })); }
+  async function chooseImage(file: File | undefined, texture = false) {
+    if (!file) return;
+    const request = texture ? ++textureRequest.current : ++photoRequest.current;
+    if (texture) setLoadingTexture(true); else setLoadingPhoto(true);
+    setError('');
+    try {
+      const image = await localImage(file);
+      if (request !== (texture ? textureRequest.current : photoRequest.current)) return;
+      if (texture) { setCustomTexture(image); setTextureName(file.name); setTextureCredit(''); }
+      else { setPhoto(image); setPhotoName(file.name); setCredit(''); setIsTitular(false); setZoom(1); setPositionY(50); }
+      setAssetVersion(previous => previous + 1);
+      setStatus('Fotografía abierta en este dispositivo. No se ha enviado al servidor.');
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'No se pudo abrir la foto. Elige otra imagen JPG, PNG o WebP.'); }
+    finally {
+      if (texture && request === textureRequest.current) setLoadingTexture(false);
+      if (!texture && request === photoRequest.current) setLoadingPhoto(false);
+    }
+  }
+  async function chooseOfficialPhoto() {
+    const request = ++photoRequest.current; setLoadingPhoto(true); setError('');
+    try {
+      const image = await loadImage(defaultPhoto);
+      if (request !== photoRequest.current) return;
+      setPhoto(image); setPhotoName('Nuestra Señora de la Encarnación · octubre de 2026'); setCredit(officialCredit); setIsTitular(true); setZoom(1); setPositionY(15); setAssetVersion(previous => previous + 1);
+    } catch { setError('No se ha podido abrir la fotografía del archivo. Prueba de nuevo o elige una fotografía local.'); }
+    finally { if (request === photoRequest.current) setLoadingPhoto(false); }
+  }
+  function fileInput(event: ChangeEvent<HTMLInputElement>, texture = false) { void chooseImage(event.target.files?.[0], texture); event.target.value = ''; }
+  function dropPhoto(event: DragEvent) { event.preventDefault(); void chooseImage(event.dataTransfer.files[0]); }
+
+  async function download() {
+    if (!canvas.current || !ready || validation.length || rendered.warnings.length || exporting) return;
+    setExporting(true); setError('');
+    try {
+      await document.fonts.ready;
+      const blob = await new Promise<Blob>((resolve, reject) => canvas.current!.toBlob(value => value ? resolve(value) : reject(new Error('PNG vacío')), 'image/png'));
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a'); link.href = url; link.download = downloadName(template, format);
+      document.body.appendChild(link); link.click(); link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      setStatus(`PNG preparado: ${downloadName(template, format)} · 1080 × ${height} px. Las guías no forman parte del archivo.`);
+    } catch { setError('No se ha podido descargar el PNG. Prueba de nuevo con una foto más pequeña y permite las descargas de este sitio.'); }
+    finally { setExporting(false); }
+  }
+
+  return (
+    <div ref={root} className={styles.studio}>
+      <a className={styles.skip} href="#lienzo">Saltar a la vista previa</a>
+      <header className={styles.header}>
+        <div className={styles.brand}><span aria-hidden="true">SC <span className={styles.gold}>|</span></span><div><h1>Estudio de Redes</h1><p>@sagradacenadesevilla</p></div></div>
+        <div className={styles.headerNote}><span>COMUNICACIÓN · HERRAMIENTA INTERNA</span><p>Una identidad. Cada publicación.</p></div>
+      </header>
+      <main className={styles.workspace}>
+        <section className={styles.editor} aria-labelledby="editor-title">
+          <div className={styles.sectionHeading}><span>01</span><h2 id="editor-title">Prepara tu publicación</h2></div>
+          <p className={styles.intro}>Elige una composición y añade el contenido aprobado. Tus fotos y textos permanecen en esta pestaña.</p>
+          <a className={styles.mobilePreviewLink} href="#lienzo">Ver la publicación ↓</a>
+          <fieldset className={styles.fieldset}>
+            <legend>Composición</legend>
+            <label className={styles.field}>Plantilla oficial<select value={template} onChange={event => chooseTemplate(event.target.value as TemplateId)}>{templates.map(item => <option key={item.id} value={item.id}>{item.id} · {item.name}</option>)}</select></label>
+            <label className={styles.field}>Variante<select value={variant} onChange={event => setVariant(Number(event.target.value))}>{selected.variants.map((name, index) => <option value={index} key={name}>{name}</option>)}</select></label>
+            <label className={styles.field}>Formato<select value={format} disabled={template === 'M06'} onChange={event => setFormat(event.target.value as Format)}><option value="4-5">Post 4:5 · 1080 × 1350</option><option value="9-16">Story o Reel 9:16 · 1080 × 1920</option></select></label>
+            {template === 'M06' && <p className={styles.help}>La portada de Reel siempre usa el lienzo vertical 9:16.</p>}
+          </fieldset>
+          <fieldset className={styles.fieldset}>
+            <legend>Contenido</legend>
+            {visibleFields(template, variant).map(id => <label key={id} className={styles.field}>{fields[id].label}{fields[id].multiline ? <textarea rows={id === 'rows' ? 6 : 5} value={text[id]} maxLength={fields[id].max} placeholder={fields[id].placeholder} onChange={event => changeField(id, event.target.value)} /> : <input value={text[id]} maxLength={fields[id].max} placeholder={fields[id].placeholder} onChange={event => changeField(id, event.target.value)} />}<span className={styles.help}>{id === 'rows' ? 'Un acto por línea. Separa el día o año de la descripción con |.' : `${text[id].length} / ${fields[id].max} caracteres`}</span></label>)}
+            {longStatement && <p className={styles.notice} role="status">Este comunicado es extenso. Conviene dividirlo en dos láminas para facilitar su lectura.</p>}
+          </fieldset>
+          <fieldset className={styles.fieldset}>
+            <legend>Fotografía y encuadre</legend>
+            <div className={styles.dropzone} onDragOver={event => event.preventDefault()} onDrop={dropPhoto}>
+              <span className={styles.uploadMark} aria-hidden="true">↑</span><strong>Arrastra aquí tu fotografía</strong><span>o elige un archivo de este dispositivo</span>
+              <label className={styles.fileButton}>Elegir fotografía<input type="file" accept="image/jpeg,image/png,image/webp" onChange={fileInput} /></label>
+              <small>JPG, PNG o WebP · hasta 20 MB · sin subir al servidor</small>
+            </div>
+            <p className={styles.help}>{photoName}</p>
+            <div className={styles.buttonRow}><button type="button" className={styles.secondary} onClick={() => void chooseOfficialPhoto()}>Usar Encarnación · archivo</button>{photo && <button type="button" className={styles.textButton} onClick={() => { ++photoRequest.current; setPhoto(null); setLoadingPhoto(false); setPhotoName('Ninguna fotografía seleccionada'); setCredit(''); setIsTitular(false); setAssetVersion(previous => previous + 1); }}>Retirar foto</button>}</div>
+            <label className={styles.field}>Zoom <output>{zoom.toFixed(2)}×</output><input type="range" min="1" max="3" step="0.01" value={zoom} disabled={!photo} onChange={event => setZoom(Number(event.target.value))} /></label>
+            <label className={styles.field}>Posición vertical <output>{positionY}%</output><input type="range" min="0" max="100" value={positionY} disabled={!photo} onChange={event => setPositionY(Number(event.target.value))} /></label>
+            <label className={styles.field}>Velo burdeos <output>{Math.round(opacity * 100)}%</output><input type="range" min="0.8" max="1" step="0.01" value={opacity} onChange={event => setOpacity(Number(event.target.value))} /><span className={styles.help}>Actúa sobre las variantes de foto a sangre. Mantiene un mínimo del 80% bajo el texto para proteger su lectura.</span></label>
+            <label className={styles.field}>Crédito fotográfico (opcional)<input maxLength={100} value={credit} placeholder="Nombre del fotógrafo o titular de los derechos" onChange={event => setCredit(event.target.value)} /></label>
+            {photo && !credit.trim() && <p className={styles.notice}>Añade la autoría cuando la conozcas y comprueba la autorización antes de publicar.</p>}
+            {niche && <label className={styles.check}><input type="checkbox" checked={isTitular} onChange={event => setIsTitular(event.target.checked)} />La fotografía muestra a uno de los Sagrados Titulares.</label>}
+          </fieldset>
+          <details className={styles.texture}><summary>Fondo patrimonial de Los Terceros</summary><p className={styles.help}>El fondo se vela automáticamente en duotono burdeos. Se usa en las variantes patrimoniales.</p><label className={styles.field}>Cambiar la fotografía del templo<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => fileInput(event, true)} /></label><p className={styles.help}>{textureName}</p><label className={styles.field}>Autoría del fondo<input value={textureCredit} maxLength={100} onChange={event => setTextureCredit(event.target.value)} /></label>{customTexture && !textureCredit.trim() && <p className={styles.notice}>Añade la autoría del fondo cuando la conozcas y comprueba su autorización.</p>}{customTexture && <button type="button" className={styles.secondary} onClick={() => { ++textureRequest.current; setLoadingTexture(false); setCustomTexture(null); setTextureName('Capilla Sacramental · archivo de la Hermandad'); setTextureCredit(officialCredit); setAssetVersion(previous => previous + 1); }}>Restaurar fondo oficial</button>}</details>
+          <div className={styles.export}>
+            {[...validation, ...(ready ? rendered.warnings : [])].length > 0 && <ul className={styles.validation}>{[...validation, ...(ready ? rendered.warnings : [])].map(message => <li key={message}>{message}</li>)}</ul>}
+            <button type="button" className={styles.primary} onClick={() => void download()} disabled={!ready || exporting || validation.length > 0 || rendered.warnings.length > 0}>{exporting ? 'Preparando PNG…' : `Descargar PNG · 1080 × ${height}`}</button>
+            <p className={styles.help}>Sin guías, sin compresión de calidad y con las fuentes oficiales.</p>
+            {error && <p role="alert" className={styles.notice}>{error}</p>}
+            <p role="status" className={styles.status}>{status}</p>
+          </div>
+        </section>
+        <section id="lienzo" className={styles.preview} aria-labelledby="preview-title" tabIndex={-1}>
+          <div className={styles.previewHeading}><div className={styles.sectionHeading}><span>02</span><h2 id="preview-title">Tu publicación</h2></div><span className={styles.dimensions}>1080 × {height} PX</span></div>
+          <div className={styles.previewControls}><button type="button" aria-pressed={guides} onClick={() => setGuides(!guides)} className={styles.secondary}>{guides ? 'Ocultar zonas seguras' : 'Mostrar zonas seguras'}</button>{format === '9-16' && <button type="button" aria-pressed={crop} onClick={() => setCrop(!crop)} className={styles.secondary}>{crop ? 'Ocultar recorte 3:4' : 'Mostrar recorte 3:4'}</button>}</div>
+          <div className={styles.artboard} style={{ aspectRatio: `1080 / ${height}`, maxWidth: `min(520px, max(240px, calc((100dvh - 360px) * ${1080 / height})))` }} aria-busy={!ready}>
+            <canvas ref={canvas} className={styles.canvas} width="1080" height={height} role="img" aria-label={`${selected.name}. ${text.title || 'Titular pendiente'}. ${visibleFields(template, variant).filter(id => id !== 'title').map(id => text[id]).filter(Boolean).join('. ')}. Firma de la Hermandad de la Sagrada Cena de Sevilla.`} />
+            {guides && <div aria-hidden="true" className={styles.safeGuide} style={{ left: `${80 / 1080 * 100}%`, right: `${80 / 1080 * 100}%`, top: `${safe.top / height * 100}%`, bottom: `${(height - safe.bottom) / height * 100}%` }}><span>ZONA SEGURA · 80 PX</span></div>}
+            {crop && format === '9-16' && <div aria-hidden="true" className={styles.cropGuide}><span>PERFIL · 3:4 · 1080 × 1440</span></div>}
+            {!base && <p className={styles.loading}>Preparando el lienzo…</p>}
+          </div>
+          <p className={styles.caption}>{selected.id} · {selected.variants[variant]} <span aria-hidden="true">|</span> {format === '4-5' ? 'Post editorial' : 'Composición vertical'}</p>
+          <p className={styles.previewNote}>Las líneas son ayudas de composición y no se descargan.{format === '9-16' ? ' Stories: 250 px arriba y 340 px abajo. Recorte de perfil centrado: 240 px arriba y abajo.' : 'Post: 80 px a los lados y 72 px arriba y abajo.'} Comprueba el recorte en Instagram antes de publicar.</p>
+          <div className={styles.principle}><span aria-hidden="true">◆</span><p>El espacio también comunica.<br /><em>Patrimonio, sobriedad y claridad.</em></p></div>
+        </section>
+      </main>
+      <footer className={styles.footer}><span>Hermandad de la Sagrada Cena de Sevilla</span><span>Uso interno · los borradores no se conservan al cerrar o recargar</span></footer>
+    </div>
+  );
+}

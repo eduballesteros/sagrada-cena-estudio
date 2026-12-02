@@ -1,0 +1,48 @@
+export type TemplateId = 'M01' | 'M02' | 'M02B' | 'M03' | 'M04' | 'M05' | 'M06';
+export type Format = '4-5' | '9-16';
+export type FieldId = 'eyebrow' | 'title' | 'details' | 'body' | 'reference' | 'rows' | 'cta' | 'number';
+export type StudioText = Record<FieldId, string>;
+
+export const templates: { id: TemplateId; name: string; filename: string; variants: string[] }[] = [
+  { id: 'M01', name: 'Convocatoria de Cultos', filename: 'Cultos', variants: ['Foto a sangre', 'Hornacina de Titular'] },
+  { id: 'M02', name: 'Agenda y Horarios', filename: 'Agenda', variants: ['Portada heráldica', 'Horario de apertura', 'Agenda semanal'] },
+  { id: 'M02B', name: 'Comunicado Oficial', filename: 'Comunicado', variants: ['Crema editorial'] },
+  { id: 'M03', name: 'Carrusel Patrimonial', filename: 'Patrimonio', variants: ['Portada Burdeos', 'Interior Foto + Texto', 'Interior Cronología', 'Cierre · web'] },
+  { id: 'M04', name: 'Juventud y Caridad', filename: 'Juventud-Caridad', variants: ['Foto y datos prácticos'] },
+  { id: 'M05', name: 'Efeméride / Frase / Evangelio', filename: 'Efemeride', variants: ['Burdeos patrimonial', 'Crema con rombo', 'Detalle fotográfico'] },
+  { id: 'M06', name: 'Portada de Reel', filename: 'Reel', variants: ['Portada centrada'] },
+];
+
+export const fields: Record<FieldId, { label: string; placeholder: string; max: number; multiline?: boolean }> = {
+  eyebrow: { label: 'Antetítulo o etiqueta', placeholder: 'Escribe el contexto de la publicación', max: 65 },
+  title: { label: 'Titular', placeholder: 'Escribe un titular aprobado', max: 160 },
+  details: { label: 'Fechas y hora', placeholder: 'Fecha aprobada | Hora confirmada', max: 150 },
+  body: { label: 'Texto', placeholder: 'Añade aquí el texto aprobado por la Hermandad.', max: 2400, multiline: true },
+  reference: { label: 'Lugar, predicador o referencia', placeholder: 'Añade los datos confirmados o la fuente de la cita', max: 180 },
+  rows: { label: 'Días, horarios o cronología', placeholder: 'Un renglón por acto: día o año | descripción', max: 1400, multiline: true },
+  cta: { label: 'Dirección web', placeholder: 'sagradacenadesevilla.org', max: 90 },
+  number: { label: 'Número de lámina | total', placeholder: '01 | 05', max: 9 },
+};
+
+export function visibleFields(id: TemplateId, variant: number): FieldId[] {
+  switch (id) {
+    case 'M01': return ['eyebrow', 'title', 'details', 'reference'];
+    case 'M02': return variant === 0 ? ['eyebrow', 'title', 'reference'] : ['eyebrow', 'title', 'rows', 'reference'];
+    case 'M02B': return ['eyebrow', 'title', 'body', 'reference'];
+    case 'M03': return variant === 2 ? ['eyebrow', 'title', 'rows', 'number'] : variant === 3 ? ['eyebrow', 'title', 'body', 'cta', 'number'] : ['eyebrow', 'title', 'body', 'number'];
+    case 'M04': return ['eyebrow', 'title', 'body', 'details', 'reference'];
+    case 'M05': return ['eyebrow', 'title', 'body', 'reference'];
+    case 'M06': return ['eyebrow', 'title', 'reference'];
+  }
+}
+
+export const emptyText: StudioText = { eyebrow: '', title: '', details: '', body: '', reference: '', rows: '', cta: '', number: '' };
+
+export function safeArea(format: Format, reel = false) {
+  return { left: 80, right: 1000, top: format === '4-5' ? 72 : reel ? 320 : 250, bottom: format === '4-5' ? 1278 : 1580 };
+}
+
+export function downloadName(id: TemplateId, format: Format, date = new Date()) {
+  const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  return `${day}_${templates.find(t => t.id === id)!.filename}_${format}.png`;
+}
