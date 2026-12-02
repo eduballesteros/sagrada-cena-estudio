@@ -1,0 +1,378 @@
+AUDITORÍA DE MEJORA · ESTUDIO DE REDES · SAGRADA CENA DE SEVILLA
+Fecha: 2 de diciembre de 2026
+Proyecto: C:\Users\balle\Documents\Proyectos\sagrada-cena-estudio-redes
+
+1. RESUMEN EJECUTIVO
+
+La base técnica es apropiada para un editor institucional pequeño: aplicación independiente, tres dependencias de ejecución, fuentes locales, contenido en el navegador y un único bitmap para previsualización y PNG. No conviene sustituirla por un editor gráfico generalista. El mayor valor está en convertir una composición aislada en un flujo editorial repetible, recuperable y fácil de revisar.
+
+Las cinco mejoras de mayor valor:
+1) P01 · Ayudas y campos propios de cada uso editorial. «Lugar, predicador o referencia» y «Texto» obligan a traducir mentalmente el formulario a cada pieza. Etiquetas contextuales, miniaturas y estructuras vacías para cultos, avisos y citas reducirían decisiones y omisiones sin introducir datos ficticios.
+2) P02 · Borradores completos locales y duplicación. Ahora solo se recuerdan textos por plantilla durante la pestaña; foto y encuadre son compartidos. Guardar una pieza completa y poder duplicarla evita reconstruir publicaciones recurrentes y protege el trabajo ante una recarga.
+3) P03 + P10 · Series y entrega ordenada. M03 se llama carrusel, pero edita una sola lámina y exige escribir «02 | 04» manualmente. Una lista ordenada de piezas, numeración derivada y nombres inequívocos resuelven una necesidad ya expresada por la propia herramienta. El ZIP es una ampliación posterior, no un requisito para empezar.
+4) P04 · Revisión y edición relacionadas, especialmente en móvil. A 390 px, en el caso observado, el lienzo comenzaba a unos 2.943 px de la página y el titular a 845 px. Un cambio Editar/Revisar que conserve el punto de trabajo y un resaltado del bloque activo evitan viajes largos y correcciones a ciegas.
+5) P05 · Ajuste tipográfico medible y límites de lectura. El motor ya reduce el tamaño hasta que cabe; falta mostrar qué tamaño resulta y cuidar el reparto de líneas. Equilibrar titulares y proteger un mínimo editorial mejora las piezas sin permitir deformar fuentes ni mover firma o zonas seguras.
+
+P14–P17 son el soporte de mantenimiento: registro estable de variantes, separación de medición y dibujo, catálogo fiel al motor y regresiones proporcionadas. Deben acompañar las ampliaciones; no justifican una reescritura previa de toda la aplicación.
+
+Este informe no sustituye la resolución de F01–F07 de la auditoría anterior. Solo los cita como dependencias. Tampoco convierte R01–R06 en nuevos hallazgos. Las prioridades siguientes expresan valor de mejora, no autorización para entregar la versión actual sin resolver aquellos fallos.
+
+2. ALCANCE, EVIDENCIA Y LÍMITES
+
+Se leyó primero informe-auditoria-2026-12-02.txt, incluidos riesgos y mejoras opcionales. Se leyeron AGENTS.md, DESIGN.md, README.md, docs/estudio-redes.md, .agents/skills/sagrada-cena-design/SKILL.md y docs/creditos.md; se inspeccionaron modelo, motor, componente, CSS, rutas, configuración, package.json, tsconfig, catálogos y sincronización. No se consultó ni modificó la carpeta del proyecto hermano. Las referencias históricas no se trataron como código vigente.
+
+Convenciones:
+[C] Deducido del código actual; las líneas corresponden a esta revisión.
+[U] Observado mediante interacción real del navegador automatizado.
+[H] Evidencia reutilizada de la auditoría anterior, identificada expresamente.
+[V] Eficacia o compatibilidad pendiente de validar.
+Los nombres model.ts, render.ts, SocialStudio.tsx y SocialStudio.module.css se refieren a src/components/social-studio/.
+
+Chrome 158.0.8127.37 sobre Windows; Playwright 1.65.2 ya disponible en la carpeta temporal de la auditoría anterior. Se recorrieron las siete plantillas y se pulsó Descargar PNG en dos pasadas instrumentadas: 14 descargas eliminadas después. No se repitió la matriz histórica completa de 29 variantes/formatos; se reutilizaron sus resultados y se inspeccionaron visualmente contact-0.png y contact-1.png. El contenido usado fue de prueba, no convocatorias aprobadas.
+
+Se utilizó el servidor de desarrollo existente en 127.0.0.1:3103. Para medir carga sin herramientas de desarrollo se arrancó temporalmente la compilación local con next start en 127.0.0.1:3105 y se detuvo al terminar. No se publicó ni desplegó. No se enviaron archivos a servicios externos ni se ejecutó npm audit. No se instalaron dependencias. No hubo subagentes.
+
+Documentación instalada consultada, de Next 16.4.6:
+- node_modules/next/dist/docs/01-app/03-api-reference/02-components/font.md: fuentes locales, grupos de archivos, preload por defecto y alcance del layout.
+- node_modules/next/dist/docs/01-app/02-guides/testing/playwright.md: E2E y servidor de producción para comprobaciones representativas.
+- node_modules/next/dist/docs/01-app/02-guides/authentication.md: autenticación, sesión y autorización. No se propone copiar un inicio de sesión de ejemplo ni añadir Server Actions al editor.
+Se recomiendan prioritariamente Canvas, React y APIs locales del navegador; no se necesita una nueva API de Next.
+
+Límites: no son sesiones con usuarios noveles, lectores de pantalla o teléfonos físicos. Los conteos de acciones son un mínimo reproducible, no una medición de productividad humana. No se certifican Safari/Firefox/Edge, memoria nativa ni permisos de descarga: coberturas ya delimitadas en R01–R03/R06. Las frecuencias reales de cabildos y necrológicas requieren contrastarlas con Comunicación; no se inventa una demanda cuantificada.
+
+3. PUNTO DE PARTIDA Y RECORRIDOS
+
+Comprobaciones ejecutadas:
+- npm run build: código 0; compilación y prerenderizado correctos de / y /estudio-redes. Prebuild sincronizó catálogos.
+- npm run typecheck: código 0, sin diagnósticos de TypeScript.
+- npm run lint: código 0, sin diagnósticos de ESLint.
+PowerShell mostró un aviso de acceso al comprobar una ruta global de npm en AppData/Roaming; npm continuó y los tres procesos finalizaron correctamente. No es un fallo de la aplicación.
+Versiones: Node 24.22.3, Next 16.4.6, React/React DOM 19.3.1, TypeScript 5.9.3 y ESLint 9.39.5. No existe script de pruebas en package.json.
+
+Recorrido desde página recién abierta: elegir plantilla; cambiar variante si hace falta; rellenar campos visibles; abrir foto del archivo cuando corresponde; revisar estado; descargar. Se mantuvo 4:5 salvo M06, que fuerza 9:16. Se usaron datos breves de prueba y autoría del recurso oficial.
+
+Plantilla / variante                 | Campos | Acciones | Etapas funcionales
+M01 · foto a sangre                  | 4      | 7        | 5
+M02 · agenda semanal                 | 4      | 7        | 5
+M02B · crema editorial               | 4      | 6        | 4
+M03 · interior foto + texto          | 4      | 8        | 6
+M04 · foto y datos prácticos         | 5      | 8        | 5
+M05 · burdeos patrimonial            | 4      | 6        | 4
+M06 · portada centrada               | 3      | 5        | 4
+
+Una acción contada es abrir selector, enfocar campo con clic, pulsar foto oficial o Descargar. Elegir opción con selectOption cuenta junto con la apertura; no se contabilizan como clics físicos las pulsaciones internas del menú nativo. No se cuentan caracteres, scrolls, revisión visual ni diálogo del sistema. Las etapas son selección de plantilla, selección adicional de variante, escritura, foto, revisión del estado y descarga, según proceda. La revisión de estado forma parte de las etapas, pero no añade un clic.
+
+Decisiones editoriales: módulo; aceptar/elegir variante; aceptar/elegir formato; repartir contenido entre 3–5 campos; elegir recurso/encuadre si procede; juzgar la pieza terminada. Son cinco categorías sin foto y seis con foto, no decisiones binarias: el reparto requiere una decisión por bloque. El número de clics no refleja esa dificultad.
+
+Fricciones por plantilla:
+- M01: fechas, lugar y predicador se reparten entre etiquetas genéricas. La hornacina añade elegir variante y confirmar Titular con foto propia; el recurso oficial ya aporta confirmación. Evitar pedir confirmaciones redundantes para un recurso identificado.
+- M02: para la agenda hay que cambiar la variante inicial y escribir | y saltos. El selector no anticipa distribución. Diferenciar su sentido editorial depende de resolver F03, sin repetirlo como mejora nueva.
+- M02B: contador de caracteres no predice reducción tipográfica. La sugerencia de dos láminas no crea otra pieza.
+- M03: cuatro variantes y un único estado de texto. Sin tira portada/interiores/cierre ni orden de entrega; la persona coordina la serie fuera.
+- M04: cinco campos, foto y datos; el orden del formulario coincide razonablemente con el dibujo. Conviene conservarlo y aclararlo.
+- M05: «Titular», «Texto» y «Referencia» no distinguen cita bíblica de aniversario; un titular puede competir con la frase.
+- M06: bloquea correctamente formato; el marco 3:4 sobre toda la Story exige imaginar el recorte aislado.
+
+[C] SocialStudio.tsx:107–111 conserva textos por plantilla, pero vuelve a variante 0 y no restaura formato; salir de M06 deja 9:16. Foto, crédito, zoom, posición, velo y fondo no forman parte del borrador por plantilla (:29–46,108–109). Es una limitación del modelo, no pérdida de guardado prometido: README y guía explican que no hay persistencia.
+
+[U] A 1440/768/390 px, viewport de 844 px de alto, M01 vertical con foto y detalles del fondo abiertos: alturas de página aproximadas 2.852/3.699/3.772 px. Lienzo 272,25×484 px; a 390 px empieza en y=2.943,25, Descargar en y=2.636,06 y titular en y=844,78. Son medidas de un estado concreto. [C] CSS:80 apila hasta 900 px y elimina sticky.
+
+[U] Teclado parcial: Tab alcanzó enlace de salto, enlace móvil y selector; Home/flechas/Enter eligieron M02B y Tab llegó a los campos. Tras «Ver la publicación», Tab alcanzó guías. Confirma controles nativos accesibles, no todo el ciclo de exportación ni un lector de pantalla.
+
+4. PROPUESTAS AGRUPADAS POR ÁREA
+
+Esfuerzo: bajo = hasta 2 jornadas; medio = 3–6; alto = más de 6, incluyendo diseño, implementación y comprobación aislada por una persona conocedora del código. No sumar mecánicamente: hay trabajo compartido. Riesgo significa posibilidad de alterar comportamiento, no gravedad de un hallazgo. Todo texto nuevo se escribiría en castellano.
+
+4.1 FLUJO DE TRABAJO
+
+P01 · Elección por necesidad y contenido contextual
+Actual/evidencia [C/U]: model.ts:6–24: catálogo sin miniaturas y etiquetas compartidas; SocialStudio.tsx:173–180: tres selectores, campos y contador. Los siete recorridos exigen interpretar los nombres.
+Mejora: mantener códigos, añadir miniaturas locales del propio motor y «Úsala para…». Etiquetas por variante: M01 «Fecha y hora»/«Lugar y predicador»; M05 «Frase o cita»/«Fuente»; M02B «Texto del comunicado»/«Firma o referencia». Marcar obligatorios/opcionales. Para agenda, filas día/descripción con «Añadir acto» y pegado opcional de la sintaxis actual. Valores predeterminados de formato/estilo, sí; fechas, horarios, fallecimientos y autores, nunca. Muestras solo como ayuda claramente separada del contenido exportable.
+Beneficio: menos decisiones semánticas y omisiones en cultos y agendas recurrentes.
+Esfuerzo medio; riesgo bajo en ayudas, medio en filas. Archivos: model.ts, SocialStudio.tsx, CSS, docs/estudio-redes.md y templates.ts propuesto (P14).
+Dependencias/aceptación: separación de muestras de F01 y coherencia de F03/F04; derivar controles de P14. Una persona debe completar agenda sin aprender | y sin exportar muestras como datos reales.
+
+P02 · Borradores completos, duplicación y recuperación local
+Actual [C]: SocialStudio.tsx:29–46,107–111: drafts guarda solo StudioText y una entrada por TemplateId; README documenta pérdida al recargar.
+Mejora: «Nueva pieza», «Duplicar» y «Reanudar borrador». Modelo con identidad local, plantilla/variante/formato, textos, foto/fondo, créditos, confirmación y encuadre. Primero duplicar en memoria; después «Conservar en este dispositivo» con IndexedDB para metadatos y blobs, sin base64 en localStorage. Guardado tras pausa, anunciado solo tras confirmar transacción; versión de esquema, fecha de modificación, error de cuota y alternativa de seguir en memoria. Revalidar al reabrir con motor/fuentes vigentes. Avisar si se abandona trabajo no conservado.
+No persistir silenciosamente en equipo compartido. Ofrecer borrado de uno o todos; explicar posible evacuación del navegador. Si solo se conservan textos, decirlo: el objetivo recomendado restaura también foto y encuadre.
+Beneficio: recuperar sesión y duplicar convocatorias sin reconstruir composición ni heredar una foto global distinta.
+Esfuerzo alto; riesgo medio de migración/cuota. Archivos: model.ts, SocialStudio.tsx, nuevos draft-store.ts/useStudioProject.ts, CSS y documentación. Depende de P14/P15/P20. Amplía el aviso opcional del informe anterior, no un fallo nuevo.
+Aceptación: recarga restaura pieza idéntica cuando se eligió conservarla; denegar almacenamiento no impide exportar; borrar elimina textos y blobs del almacén de la aplicación.
+
+P03 · Serie editorial con láminas reales
+Actual [C/U]: model.ts:10,24,32; SocialStudio.tsx:72–75: numeración textual, un canvas y un único texto compartido entre variantes M03. La guía declara que no compone varias láminas.
+Mejora: lista local ordenada con añadir, duplicar, mover anterior/siguiente y eliminar; miniaturas y estado de validación. Esqueleto vacío portada/interior/cierre para M03, derivando número/total del orden. Para comunicado extenso, sugerir corte entre párrafos y exigir revisión editorial; no dividir cambiando sentido automáticamente. Mantener el caso simple de una pieza. Ordenación con botones accesibles, no solo arrastre.
+Beneficio: carrusel completo y varias publicaciones consecutivas sin reescribir números ni confundir archivos.
+Esfuerzo alto; riesgo medio/alto en estado/entrega. Archivos: model.ts, SocialStudio.tsx, render.ts, nuevos project.ts/SeriesPanel.tsx/export.ts. Depende de P02/P14/P15 y de F01/F02 resueltos.
+Aceptación: reordenar cuatro piezas conserva foto/texto y exporta 01–04 coherentemente, sin alterar firma ni zonas seguras.
+
+P04 · Relación campo–lienzo y revisión móvil
+Actual [U/C]: geometría de sección 3; canvas descriptivo sin selección de bloques (SocialStudio.tsx:213–218); anchura máxima dependiente del viewport. No hay retorno contextual al campo.
+Mejora: vistas «Editar»/«Revisar» en móvil/tableta estrecha, con retorno al campo anterior conservando scroll/foco y descarga accesible con validación. Evitar miniatura fija que robe el teclado. En escritorio, resaltar con HTML la caja del campo con foco; activar bloque en revisión lleva al control. Ampliación de inspección y simulación aproximada a 360 px de publicación, claramente rotulada.
+Edición directa inicial = selección sobre lienzo más formulario accesible. Después, textarea superpuesto si hace falta; motor sigue siendo autoridad. No arrastre libre de firma/titulares. Usar cajas de P15, no coordenadas duplicadas. Resaltados, guías y zoom de inspección quedan fuera del PNG.
+Beneficio: revisar saltos, foto y créditos sin viajes largos ni pérdida de contexto. Amplía la mejora de ampliación ya sugerida en la auditoría anterior.
+Esfuerzo medio en vistas, alto en edición superpuesta; riesgo medio de foco/teclado virtual. Archivos: SocialStudio.tsx/CSS, render.ts, nuevos PreviewPanel.tsx y layout de P15.
+Pendiente [V]: teléfono/tableta reales con teclado abierto; ida/vuelta sin perder foco y zoom de inspección sin cambiar encuadre ni PNG.
+
+4.2 CALIDAD GRÁFICA Y SISTEMA DE DISEÑO
+
+P05 · Tipografía determinista y tamaño resultante visible
+Actual [C]: render.ts:78–111 parte por palabras/caracteres y reduce de 2 en 2; no valora equilibrio de líneas. :100,143 mantienen tracking en píxeles mientras reducen fuente; :147 y :168 ajustan titulares/cuerpos. [H] Contactos con jerarquía aceptable; el algoritmo no penaliza última palabra aislada. El problema práctico de créditos pequeños ya estaba señalado; :199 permite 20→16 px.
+Mejora: medir y elegir repartos que equilibren anchuras, con máximo de líneas por bloque. Respetar saltos manuales y penalizar última palabra aislada/cortes de advocaciones o unidades fecha-hora. Admitir espacios inseparables; evitar silabeo automático de nombres institucionales y diccionarios innecesarios. Tracking proporcional y medido igual que se dibuja; salto editorial explícito en formulario.
+Cuerpo: escala corta aprobada de tamaño/leading; nunca comprimir horizontalmente. Mostrar tamaño efectivo y advertencia editorial antes del mínimo, además de contador. Si sigue sin caber, conservar bloqueo y proponer segunda lámina. No garantizar cabida reduciendo hasta ilegibilidad.
+Acordar mínimo de lectura a 360 px. Punto de prueba: cuerpo 36 px da 12 px aparentes; crédito 30 px da 10 px, todavía pequeño y pendiente de aprobación. No son un estándar WCAG ni decisión tomada. Reservar más alto para crédito y envolverlo si procede, conservando firma/zonas; no ocultarlo para ganar sitio.
+Beneficio: jerarquía estable y diferencia comprensible entre «cabe» y «se lee».
+Esfuerzo medio/alto; riesgo alto de cambios visuales. Archivos: render.ts, model.ts o typography.ts, SocialStudio.tsx, DESIGN.md y pruebas P17. Depende de P08/P15; comparar ambas proporciones con salidas aprobadas.
+
+P06 · Punto focal y encuadres por salida
+Actual [C]: render.ts:32–36 centra horizontal y solo admite positionY; :130–134 define ventanas distintas en hornacina/M04/M03. SocialStudio.tsx:192–193: zoom y posición vertical. [H] Contactos M03/M04 muestran un retrato reducido a una franja; no se afirma que esa foto de prueba sea una elección editorial del equipo.
+Mejora: posición horizontal o focal normalizado x/y en miniatura, con alternativa numérica/de teclado. Revisar recorte por formato, guardar ajuste por pieza/formato y «Restablecer encuadre». Hornacina conserva geometría y confirmación de Titular; sin reconocimiento facial ni reconstrucción generativa.
+Velo: la protección actual del 80% bajo texto tiene cota favorable en la auditoría anterior; no hay evidencia para automatización general ahora. Si se autorizan velos más ligeros, medir fondo ya compuesto en cajas de texto, atender al peor tramo representativo y oscurecer con tokens existentes. No reducir protección actual sin validación; es condición futura, no corrección urgente.
+Beneficio: conservar rostros/manos/detalles patrimoniales y adaptar fotos apaisadas al post/Story con intención.
+Esfuerzo medio; riesgo medio en recortes. Archivos: Composition/model.ts, render.ts, SocialStudio.tsx/CSS, DESIGN.md. Depende de P02 para conservar ajuste; validar fotos claras/oscuras y ambas proporciones.
+
+P07 · Ritmo vertical por densidad
+Actual [C/H]: render.ts:151–164 divide todo el alto entre filas; dos actos se separan mucho en contactos M02/M03. Textos breves M02B/M05 quedan arriba con pie fijo. Cumple márgenes, pero la distribución puede ser más deliberada.
+Mejora: altura preferente/máxima de fila según contenido medido y número de actos; dejar sobrante después del conjunto. Para cita breve M05, alinear cita/fuente dentro de franja central autorizada; comunicado conserva lectura desde arriba. Preparar muestras corta/media/larga antes de decidir. No centrar indiscriminadamente ni agrandar titulares para rellenar.
+Beneficio: agendas compactas y mejor relación cita/fuente sin perder aire editorial.
+Esfuerzo medio; riesgo medio. Archivos: render.ts, geometría P15, DESIGN.md y pruebas P17. Depende de P05/P08; no sustituye F03 sobre variantes de agenda.
+
+P08 · Especificación social actual separada de historia
+Actual [C]: DESIGN.md:27–28,88–94 y :230 en adelante describen la web histórica; layout.tsx:6–17 sí instala familias editoriales en el estudio. DESIGN:151–153,189–194 fija geometría/zonas pero no todas las constantes tipográficas/pies. Guía antigua :231–234 habla de márgenes 110 px y velo 68% en M05, frente a 80 px y protección actual. Ambigüedad ya apuntada como mejora en la auditoría anterior.
+Mejora: tabla de precedencia: tokens CSS para color, norma social vigente para composición, implementación verificada y archivo histórico como evidencia. Sección «Estudio de Redes vigente», fichas por variante/formato: cajas, alineación, escala, fuentes reales, mínimos, leading, tracking, recursos, crédito, firma, paginación y exceso. Rotular historia, sin corregir la web original ni deducir cambios de redes.
+Documentar hornacina literal 4:5, radios 999/42%, normalización Canvas, contorno 1 px y separación 5 px, con prueba aprobada. Explicar firmas centradas M02/M06 y recorte M06 1080×1440, y=240–1680, contenido desde y=320. Son perfiles de trabajo a comprobar al publicar, no promesas permanentes de plataforma.
+Beneficio: añadir variante sin decidir entre documentos incompatibles.
+Esfuerzo medio; riesgo bajo documental, medio si se cambia diseño a la vez. Archivos: DESIGN.md, docs/estudio-redes.md, docs/guia-marca-redes-canva.md y referencias al registro P14. No se modifican durante esta auditoría.
+
+P09 · Perfiles editoriales antes que nuevos módulos
+Actual [C]: model.ts:7–13 cubre cultos, agenda, comunicado, patrimonio, actividad, cita/efeméride y portada. Guía :228 contempla Adviento/Cuaresma/Pascua en M05. No hay módulos específicos de cabildo/necrológica/Semana Santa.
+Mejora: ampliar ayudas P01: cabildo/aviso en M02B con estructura fecha/lugar/convocatoria y contenido aprobado; Cuaresma/Semana Santa en M01/M02/M05 según culto/programa/reflexión. Valorar en M01 desglose de varios días antes de otro diseño. Para necrológicas, acordar texto/sobriedad/referencia con Comunicación usando M02B; no negro nuevo, símbolos ajenos ni retratos de personas en hornacina. Nunca precargar fallecimientos/nombres/fechas.
+Crear geometría nueva solo si tres piezas reales aprobadas no pueden expresarse con las existentes y se repite necesidad. Candidata: culto de varios días con predicador si precisa jerarquía distinta de agenda. Frecuencia/contenido de esos casos son hipótesis pendientes [V], no datos observados del equipo.
+Beneficio: cobertura habitual sin proliferación de plantillas casi iguales.
+Esfuerzo bajo en perfiles, medio/alto en nueva composición; riesgo bajo/medio. Archivos: registro, guía, SocialStudio.tsx; render.ts solo con necesidad gráfica probada.
+
+4.3 EXPORTACIÓN Y ENTREGA
+
+P10 · Nombres inequívocos, par post/Story y paquete de serie
+Actual [C/U]: model.ts:45–47 genera fecha local + tipo + formato. Las descargas de sección 3 omiten variante, título y número. SocialStudio.tsx:144–156 exporta solo la pieza visible. La repetición de nombre ya figuraba como mejora opcional, no fallo.
+Mejora inmediata: fecha local + código + id estable de variante + título abreviado saneado + número/total cuando exista + formato. Ejemplo de convenio, no publicación real: 2026-12-02_M03_interior-foto_memoria_02-de-04_4-5.png. Separar fecha del dispositivo de fecha editorial del acto; permitir revisar nombre, limitar longitud y caracteres de ruta sin alterar texto dibujado.
+Después de P03: panel de entrega con orden de láminas, tamaños, avisos y selección post/Story. Dibujar cada formato por separado con safeArea y encuadre revisado; nunca escalar 4:5 hasta 9:16. Motor en canvas dedicado, instantánea del estado y editor visible. Validar todas las salidas antes de empezar lote; cancelar entre piezas sin perder trabajo y progreso por archivos terminados.
+ZIP: empezar con descargas individuales identificables. Si el lote resulta habitual, ZIP local sin recomprimir PNG, con pruebas CRC/nombres y límite conservador de tamaño. Valorar entonces biblioteca pequeña mantenida frente a ZIP artesanal; ninguna se selecciona/instala aquí. No asumir API experimental de compresión ZIP.
+Metadatos: TXT/JSON opcional local con títulos, variante, dimensiones, orden, autoría, revisión y versión de esquema. Sin rutas locales, originales de cámara ni datos de prueba. No hace falta modificar bloques internos PNG.
+Beneficio: menos confusión de archivos y revisión conjunta de salidas asociadas.
+Esfuerzo bajo nombres, medio par, alto lote/ZIP; riesgo bajo/medio, alto si hay concurrencia sin instantánea. Archivos: model.ts, SocialStudio.tsx, nuevos export.ts/ExportPanel.tsx, guía. Depende de P03/P06 para series/encuadres; F01/F02 resueltos.
+
+P11 · Alternativo y pie de publicación basados en contenido local
+Actual [C]: SocialStudio.tsx:218 concatena campos en aria-label, útil para editor; :144–156 entrega solo imagen. Contenido estructurado disponible pero exige transcribir a la red.
+Mejora: «Texto para publicar» con dos borradores editables y copiar/descargar TXT. Alternativo: tipo de pieza, titular, fecha y datos esenciales; pedir descripción humana de foto cuando aporte información. Pie: ordenar campos aprobados, referencia y crédito, sin inventar hashtags, convocatorias, textos bíblicos o autorizaciones. Agenda como frases/lineas comprensibles; carrusel con alt por lámina y pie conjunto sin repetir firma en cada frase.
+Función determinista local, sin modelo remoto ni dependencia. Explicar que el TXT se pega en plataforma: no convierte PNG en accesible por sí mismo ni inserta alt reconocido por todas las redes. La cadena extensa del canvas no es una descripción editorial ya revisada.
+Beneficio: publicación más accesible sin volver a escribir fechas/nombres.
+Esfuerzo medio; riesgo bajo técnico, medio de omisión semántica. Archivos: model.ts, SocialStudio.tsx, nuevo publication-copy.ts, guía. Se beneficia de P01/P03; revisión humana obligada para significado de la foto.
+
+P12 · PNG como original; JPG opcional si el peso importa
+Actual [U]: pieza fotográfica M05 de prueba, toBlob: PNG 1.668.138 bytes/71,6 ms; JPEG calidad 0,92: 229.850 bytes/38,1 ms; WebP 0,92: 162.224 bytes/218,3 ms. Codificadores de este Chrome y esta muestra; se comprobó blob.type. Sin comparación visual sistemática de artefactos.
+Mejora: PNG predeterminado y referencia exacta 1080×1350/1080×1920. Si Comunicación necesita archivos ligeros, JPG secundario a resolución completa/calidad alta, peso visible y revisión de letras finas, escudo y foto frente al PNG. Validar MIME real/extensión por posibles codificadores no soportados. Posponer WebP hasta que canal/flujo lo justifique. No llamar «sin pérdida de fidelidad» a JPEG ni WebP con pérdida, ni afirmar límites actuales de una red no comprobados.
+Beneficio: alternativa local mucho más ligera para intercambio sin degradar el original institucional.
+Esfuerzo bajo/medio; riesgo bajo si opcional, medio de confusión de formatos. Archivos: export.ts/SocialStudio.tsx, nombre/extensión en model.ts, guía. Pendiente [V]: comparación visual ampliada y aceptación de canales antes de recomendar por red. No compensa implantar ambos inmediatamente.
+
+4.4 ACCESIBILIDAD E INCLUSIÓN
+
+P13 · Revisión accesible de la pieza y navegación de ida/vuelta
+Actual [C/U]: fieldset/legend, etiquetas envolventes, role=status/alert, enlace de salto y canvas descrito; muchos controles tienen mínimo táctil 44/48 px (CSS:29–49). Contraste favorable de piedra sobre papel documentado en DESIGN. No se justifica sustituir controles nativos ni rehacer paleta. Prueba parcial de teclado en sección 3.
+Mejora: vista textual estructurada con titular, fechas, actos, fuente y crédito; nombre breve de canvas y descripción asociada en vez de una única cadena extensa, con transcripción voluntaria. En P04, restaurar foco/posición; enlaces «Volver al contenido» y «Revisar/exportar». No atajos globales de una tecla mientras se escribe; un Ctrl+Enter para revisar debe explicarse y no descargar por sorpresa.
+Contraste UI: conservar tinta/piedra/burdeos; comprobar bordes y foco como controles, no solo texto. Donde límite del campo sea esencial para identificarlo, reforzarlo con token existente (piedra/burdeos según estado); no exigir 3:1 a todo divisor decorativo. Advertencia de tamaño P05 también textual, no solo color.
+Anunciar guardado/carga/exportación por resultado, no cada pulsación. Avisos preventivos de lectura asociados al campo y accesibles desde resumen. La asociación básica de errores corresponde a F06 y debe estar resuelta antes; no se contabiliza de nuevo.
+Beneficio: revisión útil para baja visión/lector y navegación comprensible para todo el equipo.
+Esfuerzo medio; riesgo medio de ruido/foco. Archivos: SocialStudio.tsx, PreviewPanel.tsx, CSS, layout. Depende de P04/P05. Aceptación: teclado completo, ampliación al 200%, NVDA y un lector móvil; últimas dos pendientes [V/R03].
+
+4.5 ARQUITECTURA Y MANTENIBILIDAD
+
+P14 · Registro único de variantes con identificadores estables
+Actual [C]: model.ts:6–35 contiene catálogo/switch de campos; SocialStudio.tsx:63–64 decide foto/hornacina; render.ts:26,39,63–64 decide superficies/recursos; ramas por índices. Añadir/reordenar requiere varios lugares. TemplateId está limitado, pero variant:number admite combinaciones imposibles.
+Mejora: registro pequeño tipado con id estable de variante, nombre castellano, formatos permitidos, campos/ayudas, recursos usados, foto requerida, modo de firma y función de composición. Usar satisfies; separar FieldId de etiquetas contextuales. Derivar UI/condiciones comunes; mantener algoritmos específicos como funciones. No crear lenguaje de plantillas ni JSON de coordenadas opacas.
+Migrar índices antiguos al reabrir borrador; no identidad por texto visible. Unión discriminada por plantilla/variante y validación de datos persistidos. No hace falta Zod para un esquema local pequeño.
+Beneficio: nuevas variantes sin condiciones paralelas que diverjan. Amplía solución de F03/F04 sin volver a presentarlos como hallazgos.
+Esfuerzo medio; riesgo medio/alto por equivalencia. Archivos: model.ts, render.ts, SocialStudio.tsx, nuevo templates.ts, P17 y guía. Migrar por pasos conservando bitmap antes de cambiar estética.
+
+P15 · Separar medición, dibujo y UI con un resultado común
+Actual [C]: renderComposition ocupa render.ts:17–201 e integra ajuste/foto/ornamento/composición; devuelve solo string[]. SocialStudio reúne carga/estado/validación/exportación/formulario (:28–230). Unos 200 renglones por módulo no exigen plataforma de plugins; el acoplamiento es que motor/UI no comparten cajas, tamaños y avisos por campo.
+Mejora: extraer ajuste de texto/cálculo de layout conservando primero dibujo. Resultado tipado: cajas por FieldId, tamaño/líneas efectivos, avisos código/campo y medidas de exportación. Dibujar después con contexto 2D; motor sin React ni lectura de DOM. readPalette en adaptador navegador, resuelto por paleta; recursos/familias como parámetros.
+UI: Contenido, Fotografía, Previsualización, Entrega; carga/exportación en funciones o hooks concretos. Estado serializable de proyecto separado de HTMLImageElement/caché. Sustituir paulatinamente JSON.stringify/parse (:60–61,100) por instantánea/revisión clara al introducir proyecto; conservar protección frente a descargar render antiguo. No eliminarla por limpieza de código.
+Beneficio: geometría, edición desde lienzo, series y avisos comparten información; menos cálculos duplicados.
+Esfuerzo medio/alto; riesgo alto si se mezcla con rediseño. Archivos: render.ts, SocialStudio.tsx, nuevos layout.ts/text-layout.ts/components/useStudioAssets.ts. Depende de contrato P14; primero equivalencia visual, luego P05/P07.
+
+P16 · Catálogo fuente y muestras del editor con responsabilidades claras
+Actual [C]: sync-catalogues.mjs:2–10 copia design-system, sustituye rutas y publica DESIGN/skill/tokens; sincroniza archivos, no composiciones. catalogue.css:99–113 dibuja muestras sociales CSS con velo/lockup distintos del motor. Paleta sí procede del mismo variables.css, acertadamente.
+Mejora: design-system única fuente y public/design-system salida generada. Modo check de salidas esperadas/recursos/rutas e inventario de archivos gestionados. Borrar solo copias obsoletas de ese inventario, nunca public entero. Filtrar entradas previstas para no tratar futuros binarios/subdirectorios como UTF-8.
+Conservar catálogo CSS para componentes web. «Ejemplos del Estudio»: miniaturas del mismo motor con datos explícitos de muestra, o galería local del editor. No hacer de muestra CSS otra especificación Mxx. Roles/paleta desde variables.css y geometría una vez (P08/P15). Alinear familias vigentes sin tocar fuentes/licencias.
+Beneficio: menos divergencia guía/salida y menos mantenimiento duplicado de composiciones gráficas.
+Esfuerzo medio; riesgo bajo/medio. Archivos: scripts/sync-catalogues.mjs, design-system/*, DESIGN.md, README.md, package.json si hay check. Sin servidor/librería nueva.
+
+P17 · Pruebas que protejan contenido y composición
+Actual [C/H]: package.json solo build/typecheck/lint; scripts de auditoría fuera del repo aportan fixtures/recorridos valiosos. Next instalado documenta Playwright. No se necesita framework de pruebas React para Canvas.
+Mejora por capas:
+A) Funciones puras con node:test y TypeScript compilado mediante tsc instalada: variante, safeArea, nombre, parser de filas, numeración, migraciones y cajas. Ejecución compatible con tsconfig; no asumir que Node ejecuta todo TS del proyecto sin preparación.
+B) Runner navegador reutilizando Playwright disponible para canvas/fuentes/descargas. Versionar scripts/fixtures mínimos en repo, sin depender permanentemente de Temp personal ni de herramientas del hermano. Si se incorpora Playwright, dependencia de desarrollo explícita/versionada, nunca al bundle. No añadir Vitest/Jest además sin necesidad.
+C) Baselines aprobados de las 29 combinaciones existentes y casos corto/medio/largo representativos, no producto cartesiano de controles. Esperar document.fonts.ready y las ocho caras concretas. Capturar canvas sin guías, navegador/OS fijados, tolerancia acotada al antialiasing. Comparación de snapshots de Playwright encaja si se adopta su runner; no se afirma que @playwright/test esté instalado en repo o carpeta temporal.
+D) Aserciones geométricas de P15: cajas en safeArea y sin intersección con firma/crédito/paginación; complementan una captura que podría aprobar un defecto. Descargar por botón y leer cabecera PNG con Node: dimensiones, guías excluidas, identidad con estado revisado. Fuentes tardías, errores y recuperación sin enviar archivos. Reutilizar F01/F02/F05/F07, no otra auditoría paralela.
+E) Fixtures pequeños JPG/PNG/WebP válidos, corruptos/límites; imagen anterior utilizable tras rechazo. Estrés de memoria/compatibilidad queda en cobertura específica R01/R02, no cada check rápido.
+Beneficio: cambiar motor con evidencia y proteger identidad. Regresión completa al cambiar render/plantilla/fuentes; ayuda textual requiere checks y recorrido pertinente, no toda la batería.
+Esfuerzo medio; riesgo bajo, mantenimiento medio si se aprueban snapshots sin mirar. Archivos: package.json, tests/*, fixtures/configuración y guía. No copiar fotos personales ni todo el inventario histórico.
+
+4.6 RENDIMIENTO
+
+Mediciones [U], este equipo, sin throttling e instrumentación ligera:
+- Desarrollo, siete casos breves: callback de dibujo observado aproximadamente 0,6–7,7 ms en segunda pasada. Ocho caracteres añadidos a M01 vertical con 80 ms entre ellos: ocho dibujos, 0,5–0,7 ms por callback; input→fin de callback 11,5–13,7 ms. No mide presentación física ni trabajo GPU diferido.
+- Ningún decode al teclear. Tres aperturas de foto oficial: tres decode, aproximadamente 12,9–14,4 ms con caché caliente; primeras aperturas de recorridos aproximadamente 92–116 ms entre ambas pasadas. decode incluye disponibilidad del recurso, no solo CPU.
+- Ocultar guías/abrir detalles del fondo: cero dibujos/decode en intervalo observado. No todo cambio de UI redibuja canvas.
+- toBlob PNG de siete casos: segunda pasada 19,2–157 ms; primera 22,3–296,1 ms. No son latencia clic→diálogo/archivo. Foto 48 MP: evidencia histórica en R01/sección 7 anterior; no se repitió estrés.
+- Producción, tres contextos nuevos: aria-busy=false a 642,7/580,1/581,2 ms desde navegación; mediana 581,2 ms. Mide primer lienzo preparado, no publicación rellenada; localhost, no red móvil ni caché de disco del sistema necesariamente fría.
+- Antes de listo: seis JS con 144.345 bytes de cuerpo comprimido/483.270 descomprimido; CSS 3.531 comprimidos; ocho fuentes 165.064 bytes; escudo 168.602 y textura 1.459.122 bytes. Sin HTML/cabeceras; no todo JS es código propio. Las ocho fuentes ya tienen preload.
+
+P18 · Optimizar el recurso oficial que domina el arranque
+Actual [U/C]: SocialStudio.tsx:86 espera siempre escudo/fondo incluso para composición clara o foto a sangre. Fondo pesa unas diez veces JS comprimido observado.
+Mejora: derivado de trabajo del fondo con resolución/calidad ajustadas a su uso velado, conservando original autorizado y comparando PNG final. No recomprimir escudo perdiendo detalles. Cargar fondo al necesitarlo y estado específico; un recurso no usado no debería bloquear otra plantilla. Mantener espera de fuentes antes de exportar.
+Conservar preload actual: duplicar las ocho precargas no aporta valor. No cargar de entrada foto oficial aún no elegida. Medir móvil/red real antes de tocar grupos de fuentes, ya pequeños frente a textura.
+Beneficio: arranque/recuperación más rápidos, especialmente M02B/foto propia desde teléfono.
+Esfuerzo bajo derivado, medio carga condicional; riesgo medio de aspecto/estado listo. Archivos: derivado en public/images con crédito, SocialStudio.tsx/useStudioAssets.ts, P14. Sin next/image ni procesamiento servidor de fotos locales.
+
+P19 · Optimizar dibujo solo donde las mediciones lo exijan
+Actual [C/U]: render.ts:20 reinicia dimensiones cada dibujo; :41 aplica grayscale al fondo; :78–105 remide líneas por tamaño. rAF cancela pendiente (:96–105) y guías no redibujan. Tecleo medido ágil; sin evidencia para worker inmediato.
+Mejora: conservar rAF; cachear fondo compuesto por formato/recurso/paleta si perfil móvil lo justifica y mediciones por texto/fuente/ancho/tracking. Evitar reasignar tamaño cuando no cambió solo tras asegurar limpieza/reset de contexto. Cachear foto oficial decodificada en sesión con liberación al reiniciar. No acumular textos/bitmaps sin límite.
+Antes de OffscreenCanvas: normalizar fotos grandes a resolución de trabajo suficiente para zoom permitido y limitar decodificaciones concurrentes; amplía respuesta a R01, no nuevo riesgo. Si teléfono objetivo excede presupuesto acordado (p.ej. dibujo >16 ms sostenido o bloqueos >50 ms), probar worker con fallback. Habría que pasar de HTMLImageElement a ImageBitmap y cargar fuentes dentro del worker, no trasladar render.ts sin más. Necesidad/compatibilidad pendientes [V].
+Beneficio: fluidez/memoria sin complejidad prematura.
+Esfuerzo bajo/medio cachés acotadas, alto worker; riesgo medio/alto de fuentes/contexto/sincronización. Archivos: render.ts, useStudioAssets.ts, P15; worker solo justificado. Conservar identidad de salida revisada y protección de render vigente.
+
+4.7 PRIVACIDAD, ROBUSTEZ Y OPERACIÓN
+
+P20 · Reiniciar, borrar y recuperar sin destruir trabajo
+Actual [C]: localImage revoca URLs (:17–26); retirar/restaurar elimina referencias de estado; download revoca al minuto (:153). Sin reinicio completo de sesión. Error de fuentes/dibujo recomienda recargar (:90,102) con texto solo en memoria. No hay fuga de bitmap demostrada.
+Mejora: separar «Nueva pieza»/«Vaciar sesión»; confirmar borrado solo con contenido que perder. Invalidar tareas, soltar fotos/fondo/cachés, limpiar canvas y borradores locales si se elige. No prometer borrado forense ni RAM inmediata. P02 siempre informa «Solo esta pestaña»/«Conservado en este dispositivo» y permite borrar.
+«Reintentar recursos»/«Volver a dibujar» conserva contenido; fallo de almacenamiento permite memoria/copiar texto. Foto anterior hasta validar nueva. Estados por resultado: abierto, dibujado, archivo preparado; no «guardado en tu carpeta» cuando solo se entregó blob. Reutilizar correcciones de F05/F07 para mensajes/orden asíncrono.
+Aviso actual de privacidad ya claro: extender a borradores/entrega: fotos/textos procesados aquí; conservar borrador significa este navegador. Sin banners en cada pulsación ni permiso redundante para renderizar localmente. Créditos/autorización son tarea editorial R05, no algo que inventa el programa.
+Beneficio: recuperar carga/recurso sin recarga y control de datos en equipo compartido.
+Esfuerzo medio; riesgo medio por tareas/borrado. Archivos: SocialStudio.tsx, hooks recursos/proyecto, draft-store.ts y guía. Diseñar conjuntamente con P02.
+
+P21 · Operación independiente y acceso antes de publicar
+Actual [C]: scripts escuchan 127.0.0.1:3103; README sin autenticación; layout.tsx:22 robots. noindex no restringe acceso; sincronización publica guías/skill/tokens. Contexto ya descrito, no nueva vulnerabilidad.
+Mejora: conservar modo local de coste mínimo. Ficha operativa: Node soportado, npm ci/lockfile, compilación/checks, arranque, puerto ocupado, recursos oficiales, actualización/rollback y responsables. Si se expone a internet, decidir si «interno» significa restringido. En caso afirmativo preferir control de infraestructura ya disponible, cubriendo /, /estudio-redes, catálogos/documentación/recursos que deban restringirse, HTTPS y revocación. Ni contraseña cliente ni URL oculta bastan.
+No contratar servicio ni construir cuentas sin conocer infraestructura. Autenticación propia añade sesiones, secretos, recuperación y mantenimiento; desproporcionada hoy. Acceso nunca implica subir borradores/fotos. Coste recurrente: revisar accesos al cambiar equipo, actualizar runtime/dependencias y probar recuperación; sin datos para tarifa de alojamiento concreta.
+Beneficio: relevo técnico posible y futura distribución sin confundir robots con acceso real.
+Esfuerzo bajo guía; medio/alto condicionado para acceso. Riesgo bajo documental, medio/alto infraestructura. Archivos: README, docs/operacion.md propuesto, package.json si se acota runtime; configuración solo en futura tarea autorizada. Revisión de avisos de dependencias sigue siendo R04, no se afirma resuelta.
+
+4.8 DOCUMENTACIÓN PARA COMUNICACIÓN
+
+P22 · Guía breve, ejemplos y relevo técnico
+Actual [C]: README instala; docs/estudio-redes.md ofrece seis pasos, variantes e implementación. Buena introducción técnica, sin comparativas bien resuelta/saturada ni elección por caso; guía extensa mezcla arte/historia.
+Mejora: README para instalar y docs/guia-comunicacion.md breve enlazada del editor: elegir módulo; comprobar fuente/fecha/autorización; foto compatible; redactar/revisar a tamaño móvil; verificar firma/seguridad/recorte; copiar alternativo/pie; exportar; borrar/conservar. Ficha por Mxx y ejemplos corto/medio/largo claramente de prueba; capturas del editor vigente, no del hermano.
+Comparaciones: culto con fecha/hora/lugar jerárquicos frente a titular que lo contiene todo; agenda agrupada frente a catorce filas diminutas; comunicado en dos láminas revisadas frente a cuerpo reducido; motivo fotográfico completo frente a cortado; fuente/autoría claras frente a referencia ambigua. Un crédito no concede autorización.
+Árbol inicial: culto→M01; agenda/horario→M02; aviso/comunicado/cabildo→perfil M02B; patrimonio narrado→M03; Juventud/Caridad→M04; cita/efeméride/tiempo litúrgico→M05; portada de vídeo existente→M06. No prometer vídeo/publicación automática/sincronización de panel.
+Guía técnica «Cómo añadir variante»: registro, layout, recursos, safeArea, fuentes, pruebas y catálogo. Responsable/fecha de revisión para evitar divergencia.
+Beneficio: autonomía y menos formación oral al relevar personas.
+Esfuerzo bajo/medio; riesgo bajo. Archivos: nuevas guías de comunicación/operación, README, docs/estudio-redes.md, enlace SocialStudio.tsx. Depende de vocabulario P01; actualizar con P02/P03, puede empezar con flujo actual.
+
+5. MATRIZ DE PRIORIZACIÓN IMPACTO/ESFUERZO
+
+Impacto A=alto, M=medio, B=bajo para Comunicación/mantenimiento; no puntuación medida con usuarios. Pueden ejecutarse alcances pequeños de cada propuesta.
+
+Victorias rápidas / alcance inicial                  | Impacto | Esfuerzo | Orden
+P01 etiquetas, ayudas y elección por necesidad        | A       | Bajo     | 1, con F01/F03/F04 coherentes
+P10 nombre inequívoco                                | A       | Bajo     | 1
+P22 guía y selección por caso                        | A       | Bajo     | 1
+P08 precedencia vigente/histórica                    | A       | Bajo     | 1, antes de composición
+P20 reintentar sin recargar                          | M/A     | Medio    | 2
+P18 derivado del fondo oficial                       | M       | Bajo     | 2, revisión visual
+P11 alternativo/pie local                            | A       | Medio    | 2
+P13 navegación/transcripción                        | A       | Medio    | 2, P04 y F06
+
+Proyectos de mayor alcance                           | Impacto | Esfuerzo | Dependencia
+P14 registro + P15 layout común                      | A       | Medio/A  | P08; equivalencia visual
+P02 borradores completos + P20 borrado                | A       | Alto     | P14/P15, contrato privacidad
+P03 series + P10 entrega por formatos                 | A       | Alto     | P02, F01/F02 resueltos
+P04 móvil/selección de bloques                       | A       | Medio/A  | P15 y prueba táctil real
+P05 tipografía + P07 densidad                        | A       | Medio/A  | P08/P15/P17 y revisión editorial
+P06 focal/ajustes por formato                        | M/A     | Medio    | P02 y fotos autorizadas
+P16 catálogos + P17 regresiones                      | A mant. | Medio    | acompaña P14/P15
+P09 perfiles de uso sin nueva geometría              | M       | Bajo     | P01 y confirmar necesidades
+P21 acceso en futura publicación                    | Condic. | Medio/A  | distribución/infraestructura
+
+No compensan ahora / alternativa:
+- Worker inmediato: alto esfuerzo sin cuello de tecleo demostrado; P18 y medir móvil antes (P19).
+- Capas/arrastre libre: alto riesgo de firma/márgenes; P04 selecciona bloques sin liberar geometría.
+- WebP predeterminado: canal sin necesidad comprobada; PNG original, JPG opcional (P12).
+- ZIP antes de series/uso por lotes: resolver nombres/lista primero; sin biblioteca por anticipación (P10).
+- Nuevo módulo por cada temporada/aviso: perfiles P09 sobre siete plantillas cubren gran parte.
+- Framework genérico de esquema/estado/edición: tipos/funciones locales bastan (P14/P15).
+- Autenticación propia en localhost: complejidad sin beneficio actual; documentar decisión (P21).
+
+6. HOJA DE RUTA EN TRES FASES
+
+INMEDIATA · Claridad y referencia estable
+Objetivo: entender el editor actual y distinguir archivos, cambios de bajo riesgo.
+- Resolver fallos existentes con su propio plan. F01/F03/F04 dependen con ayuda contextual; F06 con validación accesible; F05/F07 con recuperación. No se vuelven a presupuestar como mejoras.
+- P08: precedencia y fichas vigentes sin alterar geometría.
+- Alcance pequeño P01: etiquetas/obligatoriedad/ayudas; P10 nombres; P22 guía; P20 reintento.
+- P17: fixtures/descargas mínimos para proteger siguiente refactor, sin herramientas equivalentes múltiples.
+Salida: Comunicación completa ejemplo por Mxx y distingue descargas consecutivas. Observar errores/retrocesos con usuarios: 5–8 acciones de esta auditoría solo referencia técnica.
+
+CORTO PLAZO · Recuperación y revisión eficaz
+- P14/P15 por pasos con equivalencia de 29 combinaciones; P16/P17 acompañan.
+- P02/P20 juntos: pieza completa, duplicación, guardado elegido y borrado local.
+- P04 inicial: Editar/Revisar, retorno de foco, ampliación/selección; P13 texto/estados.
+- P05/P06/P07 con muestras aprobadas; P11 alt/pie; P18 recursos pertinentes.
+Salida: recarga recupera borrador elegido, revisión móvil conserva campo, mejoras visuales pasan regresión/lectura. Pendiente dispositivo real antes de declarar «apto para teléfono».
+
+LARGO PLAZO · Series y ampliaciones justificadas
+- P03 después de pieza completa/persistencia; numeración derivada con pie ya corregido.
+- P10 par post/Story con focal P06; después lote/ZIP si uso lo confirma. Revisar formatos antes de exportar.
+- P09 nuevas variantes con piezas reales; P12 JPG si hace falta, WebP tras validar canal.
+- P04 superposición solo si selección→campo insuficiente; P19 worker solo tras perfiles desfavorables.
+- P21 acceso únicamente ante decisión futura de publicación, en otra tarea autorizada.
+Salida: carrusel de cuatro láminas se reordena/revisa/entrega sin numeración manual ni confusión de nombres, todo local y con salida exacta por formato.
+
+Medición del éxito sin telemetría remota: sesiones consentidas de 3–5 miembros con piezas de prueba; registrar manualmente tiempo hasta salida aprobada, retrocesos campo/lienzo, correcciones de fecha/autoría, recuperación de borrador y errores de orden/nombres. Acordar objetivos desde esa base, no inventar porcentajes de ahorro. Perfiles de rendimiento locales y eliminables.
+
+7. CAMBIOS RECOMENDADOS DE DOCUMENTACIÓN Y DESIGN.md
+
+DESIGN.md:
+- Separar «web auditada»/«Estudio vigente»; historia como evidencia, no dependencia.
+- Tabla de autoridad y fichas variante/formato: cajas, firma centrada, crédito/paginación (P08).
+- Escala social en píxeles de salida y equivalente aproximado a 360 px; mínimos por rol y decisión al no caber (P05).
+- Tracking proporcional, leading permitido, saltos manuales/nombres/fechas y viudas/huérfanas.
+- Hornacina exacta, normalización Canvas, contorno/espacio de protección; no reinterpretar arco.
+- Alto reservado firma/crédito/número y prohibición de moverlos por edición directa.
+- Focal por formato, protección actual del velo y condición de automatización (P06).
+- Densidad de agenda/cita (P07), usos estacionales sin nueva paleta.
+- Recortes con fecha de revisión, sin prometer especificación permanente de una red.
+- Criterio de aprobación visual y ejemplos diferenciados del contenido real.
+
+README/docs:
+- README: instalación reproducible, Node soportado, tres checks, arranque y enlaces a uso/operación.
+- docs/estudio-redes.md: sesión/borradores, series/formatos cuando existan; no anticipar prestaciones como implementadas.
+- docs/guia-comunicacion.md: guía breve y ejemplos P22.
+- docs/operacion.md: mantenimiento, puerto/versiones/recursos/pruebas/acceso futuro P21.
+- Guía técnica de variante: registro, layout, recursos, pruebas/generación de catálogo P14–P17.
+- docs/guia-marca-redes-canva.md: medidas históricas rotuladas y enlace a norma social; instrucciones Canva no son especificación Canvas.
+- docs/creditos.md: conservar procedencias/licencias y procedimiento de autorización sin afirmar derechos no acreditados.
+
+8. PROPUESTAS DESCARTADAS POR LAS RESTRICCIONES
+
+- Subir fotos para generar/comprimir/guardar/exportar: contradice procesamiento local. Alternativa: blobs/IndexedDB, Canvas y ZIP navegador.
+- Borradores sincronizados con servidor/panel: rompe independencia/privacidad. Alternativa local; cualquier intercambio futuro, archivo explícito y tarea con alcance propio.
+- Payload/Postgres, variables/rutas/herramientas del hermano: dependencia prohibida; recursos/modelos dentro de este proyecto.
+- IA remota para copy/alt/foto/focal: innecesaria y enviaría contenido. Alternativa determinista y revisión/focal humanos.
+- Hornacina para escudo/cartel/voluntario/difunto: reservada a Sagrados Titulares. Alternativa rectangular o comunicado tipográfico.
+- Paletas estacionales, negro de luto o fuentes externas: contradice tokens/fuentes. Perfiles con paleta/familias locales y licencias conservadas.
+- Redimensionar PNG según supuestas exigencias de red o 1080×1440 como sustituto del Reel: contradice salida. Previsualizar recorte; PNG 1080×1920 o 1080×1350.
+- Mover/borrar firma o crédito acordado para ganar sitio, o alterar zonas seguras: compromete identidad. Acortar/redistribuir/dividir; guías solo inspección.
+- Fechas/actos/numeración de muestra exportables: contradice contenido aprobado y depende de F01. Estructuras vacías y muestras separadas.
+- Publicación automática, contratación, despliegue o cambios del código durante auditoría: fuera del encargo; no se realizaron.
+
+9. CIERRE Y ARCHIVOS TEMPORALES
+
+No se implementó ninguna mejora. El único script nuevo fue .audit-mejora.mjs en la raíz, para recorridos/instrumentación/carga/codificación; se eliminó al terminar. Las descargas temporales se eliminaron mediante Playwright. No se generaron PNG nuevos de entrega ni se modificaron evidencias anteriores; blobs PNG/JPEG/WebP comparados solo en memoria.
+
+Build generó sus salidas habituales .next, tipos/cachés y copias públicas de catálogos; son salidas de comprobación, no cambios de fuente propuestos. Producción temporal 3105 detenida; desarrollo preexistente 3103 se dejó disponible. Se respetaron archivos ajenos sin seguimiento (.claude/settings.local.json y .impeccable/); no se atribuyen a este trabajo ni se eliminaron.
+
+Se conserva este informe nuevo en la carpeta solicitada. Evidencia instrumental relevante recogida aquí; registros brutos fueron salidas de herramientas, no nuevos archivos que mantener. No hubo commits, push, publicaciones ni envíos a terceros.
