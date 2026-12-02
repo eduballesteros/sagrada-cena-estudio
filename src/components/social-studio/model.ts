@@ -1,4 +1,4 @@
-export type TemplateId = 'M01' | 'M02' | 'M02B' | 'M03' | 'M04' | 'M05' | 'M06';
+export type TemplateId = 'M01' | 'M02' | 'M02B' | 'M03' | 'M04' | 'M05' | 'M06' | 'M07';
 export type Format = '4-5' | '9-16';
 export type FieldId = 'eyebrow' | 'title' | 'details' | 'body' | 'reference' | 'rows' | 'cta' | 'number' | 'openingHours';
 export type StudioText = Record<FieldId, string>;
@@ -11,6 +11,7 @@ export const templates: { id: TemplateId; name: string; filename: string; varian
   { id: 'M04', name: 'Juventud y Caridad', filename: 'Juventud-Caridad', variants: ['Foto y datos prácticos'] },
   { id: 'M05', name: 'Efeméride / Frase / Evangelio', filename: 'Efemeride', variants: ['Burdeos patrimonial', 'Crema con rombo', 'Detalle fotográfico'] },
   { id: 'M06', name: 'Portada de Reel', filename: 'Reel', variants: ['Portada centrada'] },
+  { id: 'M07', name: 'Agenda diaria', filename: 'Agenda-diaria', variants: ['Historia diaria'] },
 ];
 
 /** Recursos dibujados por cada variante; compartidos por el lienzo y el editor. */
@@ -22,6 +23,7 @@ export const variantResources: Record<TemplateId, readonly { photo: boolean; tex
   M04: [{ photo: true, texture: false, veil: false }],
   M05: [{ photo: false, texture: true, veil: false }, { photo: false, texture: false, veil: false }, { photo: true, texture: false, veil: true }],
   M06: [{ photo: false, texture: true, veil: false }],
+  M07: [{ photo: false, texture: true, veil: false }],
 };
 
 export type Problem = { field: FieldId | 'photo' | 'credit' | 'titular' | 'review'; message: string; day?: string; row?: number; part?: 'header' | 'acts' };
@@ -47,6 +49,7 @@ export function visibleFields(id: TemplateId, variant: number): FieldId[] {
     case 'M04': return ['eyebrow', 'title', 'body', 'details', 'reference'];
     case 'M05': return ['eyebrow', 'title', 'body', 'reference'];
     case 'M06': return ['eyebrow', 'title', 'reference'];
+    case 'M07': return ['title', 'details', 'eyebrow', 'openingHours', 'reference', 'body', 'cta', 'rows'];
   }
 }
 

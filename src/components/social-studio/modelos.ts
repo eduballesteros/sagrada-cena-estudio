@@ -46,6 +46,11 @@ export const modelos: readonly Modelo[] = [{
       ] },
     } },
   ],
+}, {
+  id: 'agenda-diaria', nombre: 'Agenda diaria',
+  descripcion: 'Historia del día con horario por temporada y actos de la semana disponible en esta sesión.',
+  nombreArchivo: 'Agenda-diaria',
+  laminas: [{ id: 'dia', nombre: 'Día', plantilla: 'M07', variante: 0, formato: '9-16', sufijo: 'dia', textos: {} }],
 }];
 
 const dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
@@ -86,6 +91,34 @@ export const temporadas = {
   Verano: 'L: cerrado\nM: 11:30-13:30 y 18:00-21:00\nX-S: 10:30-13:30 y 18:00-21:00\nD: 11:30-13:30',
 };
 export type Temporada = keyof typeof temporadas;
+
+/** Interpreta abreviaturas y rangos inclusivos del horario aprobado, sin duplicar horarios. */
+export function horarioDia(valor: string, temporada: Temporada): string {
+  const indice = (leerFecha(valor).getDay() + 6) % 7;
+  const claves = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+  for (const fila of temporadas[temporada].split('\n')) {
+    const [rango, horario] = fila.split(': ');
+    const [desde, hasta = desde] = rango.trim().split('-').map(clave => claves.indexOf(clave));
+    if (indice >= desde && indice <= hasta) return /^cerrado$/i.test(horario) ? 'Cerrado' : horario + ' h';
+  }
+  return '';
+}
+
+export type SemanaEnSesion = { semana: string; actos: string[] };
+export const etiquetasDiarias: Partial<Record<FieldId, string>> = {
+  details: 'Fecha del día', eyebrow: 'Título de apertura', openingHours: 'Horario del día',
+  reference: 'Título de atención', body: 'Atención al hermano', cta: 'Título de cultos y actos', rows: 'Cultos y actos del día',
+};
+
+export function textosAgendaDiaria(dia: string, temporada: Temporada, sesion?: SemanaEnSesion | null): StudioText {
+  const fecha = leerFecha(dia), indice = (fecha.getDay() + 6) % 7;
+  const coincide = sesion?.semana === fechaLocal(lunesDeSemana(fecha));
+  // Apertura y atención tienen bloques propios; el resto conserva el orden y los destacados.
+  const actos = coincide ? (sesion.actos[indice] ?? '').split('\n').filter(linea => !/^\*?\s*(Templo\b|Atención al hermano\b|Secretaría y Mayordomía\b)/i.test(linea)) : [];
+  return { ...emptyText, title: 'Agenda diaria', details: `${dias[indice]} ${fecha.getDate()} de ${meses[fecha.getMonth()]}`,
+    eyebrow: 'Templo abierto', openingHours: horarioDia(dia, temporada), reference: 'Atención al hermano',
+    body: 'Hermano Mayor, Mayordomía y Secretaría · 19:30-21:30 h', cta: 'Cultos y actos', rows: actos.join('\n') };
+}
 /** El horario no cambia solo con la fecha: cambia en Semana Santa y en junio y se ajusta a mano. */
 export const temporadaInicial: Temporada = 'Invierno';
 export function cabecerasSemana(valor: string): string[] {

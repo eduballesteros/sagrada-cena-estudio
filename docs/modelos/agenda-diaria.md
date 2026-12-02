@@ -1,0 +1,141 @@
+# Modelo «Agenda diaria»
+
+Historia de 1080 × 1920, accesible desde «Empieza con un modelo». Usa la composición
+M07 y el mismo motor Canvas para miniatura, vista previa y descarga. M07 se ofrece
+desde el modelo; las plantillas libres anteriores mantienen sus resultados.
+
+## Composición
+
+La referencia local `Downloads/Hermandad/Historia de agenda diaria.png` aporta la
+estructura. Prevalecen las zonas seguras de DESIGN.md: x=80–1000, y=250–1580.
+Por eso se desplazan cabecera y firma hacia el interior respecto a la publicación.
+
+- Cabecera Cinzel blanca entre escudo y emblema parroquial, ambos proporcionales y
+  de 110 px de alto. Se elige esta pareja por continuidad con la agenda semanal,
+  que comparte información de la Hermandad y la parroquia.
+- Fecha en Cinzel, capitales con aspecto de versalitas, oro claro del sistema.
+- Tres bloques centrados: apertura, atención y cultos y actos. Títulos Cinzel en
+  oro claro y cuerpos Lato blancos; sin cajas. Cada acto ocupa uno o varios renglones.
+  Un * inicial conserva el destacado en Lato 700, sin imprimir el asterisco.
+- Escudo grande de 240 px a partir de y=1240; filete en y=1490 y firma institucional
+  «SAGRADA CENA | SEVILLA» desde y=1510. Ningún texto lleva el artículo «La».
+- Fondo de la galería patrimonial y los tres velos existentes. Capilla y Medio
+  siguen siendo los valores iniciales; se conserva la selección al cambiar de modelo.
+
+Los bloques sin cuerpo se omiten, incluido su título. Un título de bloque vacío
+permite dibujar solo su cuerpo. El titular general sigue siendo necesario para
+descargar, como en el resto del estudio.
+
+El titular parte de 80 px en y=276, con 102 px de alto disponible; la fecha, de
+62 px en y=402, con 144 px disponibles. Ambos se ajustan hasta 32 px y avisan si
+no caben. Los signos de cabecera empiezan en y=250 y conservan su proporción.
+
+Los bloques ocupan y=570–1210, dejando 30 px hasta el escudo inferior. Sus títulos
+parten de 50 px y sus cuerpos de 44 px. El conjunto se centra verticalmente en
+esos 640 px, también cuando solo hay uno o dos bloques. La separación uniforme
+entre bloques parte de 88 px y baja de dos en dos hasta 16 px antes de reducir
+la letra. Después el cuerpo baja de uno en uno hasta 32 px y los títulos mantienen
+la proporción 50/44 (mínimo aproximado de 36,36 px). Interlineados: 1,2 en títulos
+y 1,3 en cuerpos; separación tras título: 12 px. No se reserva una separación
+adicional tras el último bloque. Los bloques vacíos no ocupan espacio.
+
+La medición y el dibujo comparten líneas, fuentes y pesos. Si no cabe al mínimo,
+el cuerpo completo se omite, aparece un aviso asociado al bloque más largo y se
+bloquea la descarga. La firma conserva sus 28 px y sus coordenadas anteriores.
+
+## Datos, sesión y edición
+
+El día inicial es hoy según la fecha local del navegador. La fecha se escribe en
+castellano, sin año: «Martes 1 de diciembre». Invierno es la temporada inicial del
+estudio; al pasar desde una agenda semanal se conserva la temporada elegida.
+No se deduce la temporada del mes.
+
+`horarioDia` interpreta directamente los renglones de `temporadas` en `modelos.ts`:
+L, M, X, J, V, S, D y rangos inclusivos como X-V o X-S. Añade « h» al horario y
+normaliza «cerrado» a «Cerrado». El selector de temporada vuelve a rellenar el horario,
+también si estaba editado, igual que el selector de la agenda semanal.
+
+Al salir del modelo semanal se conserva en memoria el lunes y los siete textos de
+actos, independientes de sus cabeceras editadas. La agenda diaria solo incorpora
+actos cuando el día pertenece a esa misma semana. Elimina las líneas que empiezan
+por «Templo», «Atención al hermano» o «Secretaría y Mayordomía», porque tienen bloques
+propios; conserva los demás actos, su orden y sus destacados. Sin semana coincidente,
+los cultos quedan vacíos. No hay persistencia al recargar ni consultas al servidor.
+
+Decisión conservadora: la apertura procede siempre de la temporada, incluso si una
+línea semanal describe una apertura extraordinaria. Debe revisarse y editarse para
+ese día. La atención se precarga como texto revisable en todos los días:
+«Hermano Mayor, Mayordomía y Secretaría · 19:30-21:30 h». No se deduce su vigencia
+del día ni se inventan cultos cuando faltan datos. Puede borrarse si no procede.
+
+Los ocho textos son editables y tienen «Restaurar texto del modelo» cuando cambian.
+La restauración utiliza día, temporada y semana disponibles en ese momento y devuelve
+el foco al campo. Al cambiar de día se recalculan fecha, apertura y cultos solo si
+conservaban el valor generado anterior. Las ediciones manuales permanecen y el estado
+avisa de qué campos revisar; restaurarlos reactiva su actualización automática.
+La atención y los títulos se conservan al cambiar de día. La descarga se llama
+`AAAA-MM-DD_Agenda-diaria_dia.png`. Todo se procesa en el navegador.
+
+## Verificación del 2 de diciembre de 2026
+
+Prueba en Chrome sobre `127.0.0.1:3103`, mediante Playwright y el botón real
+«Descargar PNG». Evidencias y script en
+`C:/Users/balle/AppData/Local/Temp/estudio-redes-audit/`:
+`agenda-diaria.mjs` y `evidence/agenda-diaria/`.
+
+Se comprueban lunes 30/11, martes 01/12, sábado 05/12 y domingo 06/12 de 2026 en
+Invierno y Verano: ocho PNG de 1080 × 1920 con horarios esperados. Se comprueban
+ediciones, cambio de fecha, los ocho botones de restauración con teclado y foco,
+bloques vacíos y desbordamiento con descarga bloqueada. Las cajas de tinta de todos
+los textos exportados quedan dentro de x=80–1000, y=250–1580.
+
+La semana del 30/11 usa los 21 actos documentados en la auditoría de fase 2.
+El jueves 03/12 incorpora tres cultos, dos destacados, y cabe con cuerpo de 36 px
+en la revisión de escala; los títulos son de aproximadamente 40,91 px.
+Las dos líneas de apertura excepcional se revisan aparte conforme a la regla anterior.
+La comparación de las 29 combinaciones libres y dos láminas semanales antes y después
+da 31/31 PNG idénticos byte a byte (Capilla, Medio y mismos datos).
+
+Comparación visual lado a lado: `evidence/agenda-diaria/comparacion-referencia.png`;
+izquierda, referencia publicada; derecha, adaptación al sistema. La tipografía,
+el fondo y las posiciones se adaptan a DESIGN.md. No se certifica el recorte real
+en Instagram, un móvil físico ni un lector de pantalla.
+
+## Revisión de escala del 2 de diciembre de 2026
+
+Verificación con Chrome 158.0.8127.37 en `127.0.0.1:3103`, mediante el botón real
+«Descargar PNG». Script: `agenda-diaria-v2.mjs` en el directorio temporal de auditoría;
+PNG, medidas de tinta y resultados en `evidence/agenda-diaria-v2/`.
+
+| Caso | Resultado observado |
+|---|---|
+| Lunes 30/11, Invierno y Verano | Cerrado; dos PNG correctos de 1080 × 1920 |
+| Martes 01/12, Invierno y Verano | 11:30–13:30 y 18:00–21:00 h; dos PNG correctos |
+| Sábado 05/12, Invierno / Verano | 10:30–13:30 y 19:00–21:00 / 18:00–21:00 h; dos PNG correctos |
+| Domingo 06/12, Invierno / Verano | 11:00–14:00 / 11:30–13:30 h; dos PNG correctos |
+| Jueves 03/12 con tres cultos | Cuerpo 36 px, títulos ≈40,91 px, separación 16 px; cabe sin recorte |
+| Bloques vacíos | Se omiten cuerpos y títulos |
+| Límite de letra | 14 renglones de prueba caben a 32 px; 15 bloquean y omiten todo el cuerpo |
+| Edición y restauración | Conservación de ediciones; ocho restauraciones con teclado y foco correctas |
+| Fondos, velos y miniatura | Tres velos distintos; miniatura idéntica al lienzo inicial |
+| Regresión regenerada | 29 combinaciones libres y dos láminas semanales: 31/31 idénticas byte a byte |
+
+En todos los PNG diarios se comprobaron las cajas de tinta dentro de la zona segura
+y tamaños de texto de al menos 32 px, salvo la firma, conservada en 28 px.
+Con poco contenido se centra el conjunto en el espacio de bloques, sin ampliar
+artificialmente la separación por encima de 88 px.
+
+La matriz se volvió a descargar con `fondos-matriz.mjs diaria-v2` y se comparó con
+`evidence/fondos-diaria-antes/`. En una ejecución inicial aparecieron diferencias
+limitadas al emblema parroquial en tres PNG; las dos ejecuciones posteriores con
+el renderizado definitivo coincidieron 31/31. No se ha identificado la causa de
+esa diferencia transitoria ni se ha cambiado el renderizado semanal.
+
+Comparación completa a igual escala (50 % en ambas imágenes):
+`C:/Users/balle/AppData/Local/Temp/estudio-redes-audit/evidence/agenda-diaria/comparacion-referencia-v2.png`.
+No se han verificado Instagram, un móvil físico ni un lector de pantalla.
+
+Controles finales: `npm run build`, `npm run typecheck` y `npm run lint`, todos con
+código de salida 0. Manifiesto SHA-256 de los 31 pares en
+`evidence/agenda-diaria-v2/regresion-sha256.json`. Sin dependencias nuevas,
+commit, push ni despliegue.

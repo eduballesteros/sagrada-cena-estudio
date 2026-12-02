@@ -402,3 +402,27 @@ Todos los límites superan 4,5:1 para ambos colores de texto. Marcado es el máx
 no se expone un deslizador que pueda reducir este contraste. Sutil muestra menos la imagen,
 con más presencia de burdeos. Las fotografías con encuadre parcial y la hornacina conservan
 su tratamiento; el control se oculta en variantes sin patrimonio ni foto a sangre.
+
+## Agenda diaria · historia del estudio
+
+Modelo de una historia 1080 × 1920, composición M07. Especificación y decisiones en
+[agenda-diaria.md](docs/modelos/agenda-diaria.md). La referencia publicada aporta la
+estructura; cabecera, fecha, bloques, escudo grande y firma quedan dentro de
+x=80–1000, y=250–1580, aunque la referencia sitúe sus extremos fuera de esta zona.
+
+Cabecera Cinzel blanca de 80 px entre escudo y emblema parroquial proporcionales de 110 px,
+por continuidad institucional con la agenda semanal. Fecha en capitales Cinzel y
+oro claro de 62 px; bloques centrados con títulos Cinzel de 50 px en oro claro y cuerpos Lato blancos de 44 px.
+Sin cuerpo no se dibuja el bloque. Escudo de 240 px desde y=1240, filete en y=1490
+y firma «SAGRADA CENA | SEVILLA» desde y=1510. Fondo y velos del catálogo existente.
+
+Los bloques se centran verticalmente en y=570–1210. Primero se reduce la separación
+uniforme entre bloques de 88 a 16 px; después, el cuerpo de 44 a 32 px de uno en uno,
+manteniendo los títulos en proporción 50/44. No se recorta una agenda que exceda el mínimo:
+se omite el cuerpo, se avisa y se bloquea la exportación. La miniatura usa el mismo
+motor a resolución completa. La composición nueva no altera las anteriores.
+
+El día y la temporada generan la fecha y apertura; los cultos proceden únicamente
+de la semana coincidente disponible en la sesión. La atención es precargada y
+revisable. Todos los textos admiten edición y restauración con los datos actuales.
+Las aperturas extraordinarias de la semana requieren revisión manual del horario.

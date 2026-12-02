@@ -273,3 +273,38 @@ Scripts en el directorio de auditoría: `fondos-matriz.mjs`, `fondos-velo-casos.
 y `fondos-velo-cargas.mjs`. No se certifica uso con lector de pantalla ni móvil físico.
 La matriz de nuevos fondos cubre 4:5; la regresión de referencia incluye 9:16 con
 Capilla y Medio.
+
+## Modelo «Agenda diaria»
+
+En «Empieza con un modelo», elige «Agenda diaria» para preparar una historia de
+1080 × 1920. Empieza en hoy, con fecha castellana, horario del día según temporada
+y atención al hermano precargada para revisar. La temporada no cambia automáticamente
+por el mes; puedes elegir Invierno o Verano y editar el horario resultante.
+
+Para reutilizar los cultos, prepara primero la agenda semanal en esta pestaña y
+después elige el modelo diario. Se guarda en memoria la última semana al salir de
+ella. Solo se trasladan los actos del día cuya fecha pertenece a esa semana, sin
+duplicar apertura ni atención. Sin una semana coincidente, el bloque de cultos
+empieza vacío. Las aperturas excepcionales y la vigencia de la atención se revisan
+a mano; no se deducen del horario semanal. Recargar la pestaña borra esta memoria.
+
+Puedes modificar los ocho textos y restaurar cada uno con «Restaurar texto del
+modelo». Al cambiar de día se actualizan fecha, apertura y cultos que seguían sin
+edición; los cambios manuales se conservan con un aviso. Restaurar usa el día y la
+temporada actuales. Elegir otra temporada vuelve a rellenar el horario. Borra un
+cuerpo para ocultar su bloque completo. Escribe un culto por renglón y usa * al
+principio para destacarlo. Si el contenido no cabe a 28 px, se avisa y se bloquea
+la descarga. Se conservan la galería patrimonial y los tres niveles de velo.
+
+Especificación: [agenda-diaria.md](modelos/agenda-diaria.md). La cabecera usa escudo
+y emblema parroquial, igual que la semanal; la referencia publicada se adapta a las
+zonas seguras de DESIGN.md. El escudo grande y la firma permanecen dentro de ellas.
+
+Verificación en Chrome mediante el botón real «Descargar PNG»: ocho casos de horarios
+(lunes, martes, sábado y domingo, Invierno y Verano), todos de 1080 × 1920; jueves
+03/12/2026 con los cultos de la semana del 30/11, dentro de zona segura; edición,
+restauración con teclado, bloques vacíos y desbordamiento. Regresión de 29 combinaciones
+y dos láminas semanales: 31/31 idénticas byte a byte a la captura previa a esta tarea.
+Evidencias en `C:/Users/balle/AppData/Local/Temp/estudio-redes-audit/evidence/agenda-diaria/`;
+comparación visual en `comparacion-referencia.png`. No se certifica el recorte real
+de Instagram ni el uso con móvil físico o lector de pantalla.

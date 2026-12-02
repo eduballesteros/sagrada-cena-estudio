@@ -125,6 +125,62 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   function diamond(y: number) {
     ctx!.save(); ctx!.translate(540, y); ctx!.rotate(Math.PI / 4); ctx!.fillStyle = palette.gold; ctx!.fillRect(-7, -7, 14, 14); ctx!.restore();
   }
+  if (id === 'M07') {
+    const altoSigno = 110;
+    const anchoEscudo = altoSigno * assets.crest.naturalWidth / assets.crest.naturalHeight;
+    const anchoParroquia = altoSigno * assets.parish.naturalWidth / assets.parish.naturalHeight;
+    crest(80 + anchoEscudo / 2, 250, altoSigno);
+    ctx.drawImage(assets.parish, 1000 - anchoParroquia, 250, anchoParroquia, altoSigno);
+    const margen = Math.max(anchoEscudo, anchoParroquia) + 12;
+    text(t.title.trim(), 80 + margen, 276, 920 - margen * 2, 102, 80, { family: fonts.display, center: true, caps: true, leading: 1.12, min: 32, field: 'title', label: 'El titular' });
+    text(t.details.trim(), 80, 402, 920, 144, 62, { family: fonts.display, center: true, caps: true, color: palette['gold-light'], leading: 1.12, min: 32, field: 'details', label: 'La fecha' });
+    const fuentes = [
+      { titulo: t.eyebrow, valor: t.openingHours, campo: 'openingHours' as const },
+      { titulo: t.reference, valor: t.body, campo: 'body' as const },
+      { titulo: t.cta, valor: t.rows, campo: 'rows' as const },
+    ].filter(bloque => bloque.valor.trim());
+    function medirDiaria(tamano: number) {
+      return fuentes.map(bloque => {
+        const titulo = tamano * 50 / 44;
+        font(titulo, fonts.display);
+        const cabecera = bloque.titulo.trim() ? lines(bloque.titulo.trim().toLocaleUpperCase('es'), 920) : [];
+        const actos = bloque.valor.trim().split('\n').filter(valor => valor.trim()).map(valor => {
+          const destacado = valor.trim().startsWith('*');
+          font(tamano, fonts.text, destacado ? '700' : '400');
+          return { destacado, filas: lines(valor.trim().replace(/^\*/, ''), 900) };
+        });
+        return { ...bloque, titulo, cabecera, actos, alto: cabecera.length * titulo * 1.2 + (cabecera.length ? 12 : 0) + actos.reduce((total, acto) => total + acto.filas.length * tamano * 1.3, 0) };
+      });
+    }
+    // Primero se comprimen los espacios; solo después se reduce toda la tipografía.
+    const inicio = 570, disponible = 640;
+    let tamano = 44, separacion = 88, bloques = medirDiaria(tamano);
+    const altoTotal = () => bloques.reduce((total, bloque) => total + bloque.alto, 0) + Math.max(0, bloques.length - 1) * separacion;
+    while (separacion > 16 && altoTotal() > disponible) separacion -= 2;
+    while (tamano > 32 && altoTotal() > disponible) bloques = medirDiaria(--tamano);
+    if (altoTotal() > disponible) {
+      const mayor = bloques.reduce((a, b) => a.alto >= b.alto ? a : b);
+      warnings.push({ field: mayor.campo, message: 'La agenda diaria no cabe en la zona segura. Acorta los textos o divide los actos en otra historia.' });
+    } else {
+      let posicion = inicio + (disponible - altoTotal()) / 2;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      for (const bloque of bloques) {
+        font(bloque.titulo, fonts.display); ctx.fillStyle = palette['gold-light'];
+        for (const fila of bloque.cabecera) { ctx.fillText(fila, 540, posicion); posicion += bloque.titulo * 1.2; }
+        if (bloque.cabecera.length) posicion += 12;
+        ctx.fillStyle = palette.white;
+        for (const acto of bloque.actos) {
+          font(tamano, fonts.text, acto.destacado ? '700' : '400');
+          for (const fila of acto.filas) { ctx.fillText(fila, 540, posicion); posicion += tamano * 1.3; }
+        }
+        posicion += separacion;
+      }
+    }
+    crest(540, 1240, 240);
+    line(80, 1490, 920);
+    text('SAGRADA CENA | SEVILLA', 80, 1510, 920, 52, 28, { family: fonts.display, center: true, color: palette.white, min: 28 });
+    return warnings;
+  }
   let y = safe.top;
   const title = t.title.trim();
   const center = id === 'M02' && v === 0 || id === 'M05' || id === 'M06';
