@@ -11,6 +11,9 @@ Postgres, variables de la aplicación principal ni enlaces a su carpeta local.
 - Las referencias de references/auditoria son evidencia histórica, no código de la aplicación.
 - Antes de usar una API de Next, leer su guía instalada en node_modules/next/dist/docs.
 - Verificar npm run build, npm run typecheck y npm run lint. No desplegar ni hacer commit/push sin petición.
+- Regresión visual: con el servidor en marcha, `npm run regresion -- referencia` antes de un cambio y
+  `npm run regresion` después (38 piezas con datos fijos; imágenes fuera del repositorio). Si un cambio
+  altera piezas a propósito, listarlas y regenerar la referencia tras revisarlas.
 
 Arranque local: npm run dev. Puerto 3103. Catálogos: /design-system/preview.html y preview-dark.html.
 

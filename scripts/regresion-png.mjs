@@ -1,0 +1,165 @@
+// Regresión visual del Estudio de Redes: exporta todas las piezas de prueba y las compara byte a byte.
+//
+// Uso (con el servidor de desarrollo en marcha: npm run dev):
+//   npm run regresion -- referencia   guarda el estado actual como referencia
+//   npm run regresion                 compara el estado actual con la referencia
+//   npm run regresion -- comprobar --solo agenda   limita los casos a los que contienen «agenda»
+//
+// Casos: 29 combinaciones de plantilla, variante y formato (M01–M06), las dos láminas de la agenda
+// semanal y las siete agendas diarias de la semana del 30/11/2026. Usa siempre los mismos datos y la
+// misma semana para que el resultado no dependa del día en que se ejecuta.
+//
+// Las imágenes se guardan fuera del repositorio. Playwright se toma del instrumental de auditoría local
+// (variable ESTUDIO_AUDITORIA o %TEMP%/estudio-redes-audit), sin añadir dependencias al proyecto.
+
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import os from 'node:os';
+import { createHash } from 'node:crypto';
+import { pathToFileURL } from 'node:url';
+
+const auditoria = process.env.ESTUDIO_AUDITORIA || path.join(os.tmpdir(), 'estudio-redes-audit');
+const url = process.env.ESTUDIO_URL || 'http://127.0.0.1:3103';
+const args = process.argv.slice(2);
+const modo = args.find((a) => !a.startsWith('--') && args[args.indexOf(a) - 1] !== '--solo') || 'comprobar';
+const solo = args.includes('--solo') ? args[args.indexOf('--solo') + 1] : null;
+if (!['referencia', 'comprobar'].includes(modo)) {
+  console.error('Modo desconocido: usa «referencia» o «comprobar».');
+  process.exit(2);
+}
+
+const raiz = path.join(auditoria, 'regresion');
+const dirReferencia = path.join(raiz, 'referencia');
+const dirActual = path.join(raiz, 'actual');
+const destino = modo === 'referencia' ? dirReferencia : dirActual;
+await fs.rm(destino, { recursive: true, force: true });
+await fs.mkdir(destino, { recursive: true });
+
+let chromium;
+try {
+  ({ chromium } = await import(pathToFileURL(path.join(auditoria, 'node_modules/playwright/index.mjs')).href));
+} catch {
+  console.error(`No encuentro Playwright en ${auditoria}. Instálalo allí o indica ESTUDIO_AUDITORIA.`);
+  process.exit(2);
+}
+
+const FOTO = path.resolve('public/images/titulares/encarnacion/imagen-2026.webp');
+const SEMANA = '2026-11-30';
+const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+const PLANTILLAS = [['M01', 2], ['M02', 3], ['M02B', 1], ['M03', 4], ['M04', 1], ['M05', 3], ['M06', 1]];
+const TEXTOS = [
+  ['Antetítulo o etiqueta', 'PRUEBA'],
+  ['Texto', 'Contenido de prueba: oración, tradición y patrimonio.'],
+  ['Fechas y hora', 'Fecha aprobada | 20:00'],
+  ['Lugar, predicador o referencia', 'Texto de referencia'],
+  ['Días, horarios o cronología', 'Lunes | Primer acto\nMartes | Segundo acto'],
+  ['Dirección web', 'sagradacenadesevilla.org'],
+  ['Número de lámina | total', '02 | 04'],
+];
+
+const navegador = await chromium.launch({ channel: 'chrome', headless: true });
+const pagina = await navegador.newPage({ viewport: { width: 1440, height: 1100 } });
+const errores = [];
+pagina.on('pageerror', (e) => errores.push(String(e)));
+
+const campo = (n) => pagina.locator('label').filter({ hasText: new RegExp('^' + n) }).locator('input,textarea');
+const selector = (n) => pagina.locator('label').filter({ hasText: new RegExp('^' + n) }).locator('select');
+const quieto = async () => {
+  await pagina.waitForFunction(() => document.querySelector('[aria-busy]')?.getAttribute('aria-busy') === 'false');
+  await pagina.waitForTimeout(120);
+};
+const abrir = async () => {
+  await pagina.goto(url);
+  await pagina.getByRole('status').filter({ hasText: 'Estudio preparado' }).waitFor({ timeout: 60000 });
+};
+const guardados = [];
+const omitidos = [];
+async function guardar(nombre) {
+  await quieto();
+  const datos = await pagina.locator('#lienzo canvas').evaluate((c) => c.toDataURL('image/png'));
+  await fs.writeFile(path.join(destino, nombre + '.png'), Buffer.from(datos.split(',')[1], 'base64'));
+  guardados.push(nombre);
+}
+const incluye = (nombre) => !solo || nombre.includes(solo);
+
+try {
+  await abrir();
+
+  // 1. Plantillas base con foto de prueba.
+  if (PLANTILLAS.some(([id]) => incluye(id))) {
+    await campo('Elegir fotografía').setInputFiles(FOTO);
+    await quieto();
+    await campo('Crédito fotográfico').fill('Autoría de prueba');
+    for (const [id, variantes] of PLANTILLAS) {
+      await selector('Plantilla oficial').selectOption(id);
+      await campo('Titular').fill('Prueba de composición');
+      for (let v = 0; v < variantes; v++) {
+        for (const formato of id === 'M06' ? ['9-16'] : ['4-5', '9-16']) {
+          const nombre = `${id}-${v}-${formato}`;
+          if (!incluye(nombre)) continue;
+          await selector('Variante').selectOption(String(v));
+          if (id !== 'M06') await selector('Formato').selectOption(formato);
+          for (const [n, valor] of TEXTOS) if (await campo(n).count()) await campo(n).fill(valor);
+          const titular = pagina.getByRole('checkbox', { name: 'La fotografía muestra a uno de los Sagrados Titulares.' });
+          if (await titular.count()) await titular.check();
+          await guardar(nombre);
+        }
+      }
+    }
+  }
+
+  // 2. Agenda semanal y sus siete diarias, siempre con la semana del 30/11/2026.
+  const casosAgenda = ['agenda-portada', 'agenda-semana', ...DIAS.map((d, i) => `diaria-${i + 1}-${d.toLowerCase()}`)];
+  if (casosAgenda.some(incluye)) {
+    await abrir();
+    await pagina.getByRole('button', { name: /^Agenda semanal Portada/ }).click();
+    await pagina.locator('input[type=date]').first().fill(SEMANA);
+    if (incluye('agenda-portada')) await guardar('agenda-portada');
+    await pagina.getByRole('button', { name: '2 · Semana', exact: true }).click();
+    const revisado = pagina.getByRole('checkbox', { name: 'He revisado los actos de esta semana' });
+    if (await revisado.count()) await revisado.check();
+    if (incluye('agenda-semana')) await guardar('agenda-semana');
+    const sacar = pagina.getByRole('button', { name: 'Sacar agendas diarias', exact: true });
+    if (await sacar.count()) {
+      await sacar.click();
+      for (const [i, dia] of DIAS.entries()) {
+        const nombre = `diaria-${i + 1}-${dia.toLowerCase()}`;
+        if (!incluye(nombre)) continue;
+        await pagina.getByRole('button', { name: `${i + 1} · ${dia}`, exact: true }).click();
+        await guardar(nombre);
+      }
+    } else {
+      omitidos.push('diarias (no existe «Sacar agendas diarias»)');
+    }
+  }
+} finally {
+  await navegador.close();
+}
+
+if (errores.length) console.warn('Errores de la página:\n' + errores.join('\n'));
+const sha = (b) => createHash('sha256').update(b).digest('hex');
+
+if (modo === 'referencia') {
+  const hashes = {};
+  for (const n of guardados) hashes[n] = sha(await fs.readFile(path.join(destino, n + '.png')));
+  await fs.writeFile(path.join(raiz, 'referencia.json'), JSON.stringify({ fecha: new Date().toISOString(), hashes }, null, 2));
+  console.log(`Referencia guardada: ${guardados.length} piezas en ${dirReferencia}`);
+  if (omitidos.length) console.log('Omitidos: ' + omitidos.join('; '));
+  process.exit(0);
+}
+
+const iguales = [];
+const distintos = [];
+const nuevos = [];
+for (const n of guardados) {
+  const actual = await fs.readFile(path.join(dirActual, n + '.png'));
+  let referencia;
+  try { referencia = await fs.readFile(path.join(dirReferencia, n + '.png')); } catch { nuevos.push(n); continue; }
+  (actual.equals(referencia) ? iguales : distintos).push(n);
+}
+console.log(`Idénticas byte a byte: ${iguales.length}/${guardados.length - nuevos.length}`);
+if (distintos.length) console.log('Cambian: ' + distintos.join(', '));
+if (nuevos.length) console.log('Sin referencia: ' + nuevos.join(', '));
+if (omitidos.length) console.log('Omitidos: ' + omitidos.join('; '));
+console.log(`Imágenes: ${dirActual} (actual) y ${dirReferencia} (referencia)`);
+process.exit(distintos.length || errores.length ? 1 : 0);
