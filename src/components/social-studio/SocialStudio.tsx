@@ -5,9 +5,11 @@ import { variantResources, type Problem, contentWarnings, downloadName, emptyTex
 import { readPalette, renderComposition, type Assets, type Composition, type Fonts } from './render';
 import { actualizarSemana, cabecerasSemana, filasSemana, lineasSemana, temporadas, temporadaInicial, type Temporada, fechaLocal, leerFecha, lunesDeSemana, modelos, nombreSerie, proximoLunes, textosLamina } from './modelos';
 import ModelThumbnail from './ModelThumbnail';
+import { fondos, fondoPredeterminado, miniaturaFondo, type Fondo } from './fondos';
+import { velos, parametrosVelo, type NivelVelo } from './velos';
 import styles from './SocialStudio.module.css';
 
-const defaultTexture = '/images/terceros/capilla-sacramental.webp';
+const defaultTexture = fondoPredeterminado.ruta;
 const defaultPhoto = '/images/titulares/encarnacion/imagen-2026.webp';
 const officialCredit = 'Hermandad de la Sagrada Cena';
 
@@ -70,11 +72,15 @@ export default function SocialStudio() {
   const [photo, setPhoto] = useState<HTMLImageElement | null>(null);
   const [photoName, setPhotoName] = useState('Ninguna fotografía seleccionada');
   const [customTexture, setCustomTexture] = useState<HTMLImageElement | null>(null);
-  const [textureName, setTextureName] = useState('Capilla Sacramental · archivo de la Hermandad');
+  const [textureName, setTextureName] = useState<string>(fondoPredeterminado.nombre);
+  const [fondoId, setFondoId] = useState<string>(fondoPredeterminado.id);
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const textureCache = useRef(new Map<string, HTMLImageElement>());
   const [credit, setCredit] = useState('');
   const [zoom, setZoom] = useState(1);
   const [positionY, setPositionY] = useState(50);
-  const [opacity, setOpacity] = useState(.88);
+  const [nivelVelo, setNivelVelo] = useState<NivelVelo>('medio');
+  const opacity = parametrosVelo(nivelVelo).foto;
   const [guides, setGuides] = useState(true);
   const [crop, setCrop] = useState(true);
   const [isTitular, setIsTitular] = useState(false);
@@ -91,7 +97,7 @@ export default function SocialStudio() {
   const textureRequest = useRef(0);
   const [assetVersion, setAssetVersion] = useState(0);
 
-  const composition: Composition = { template, variant, format, text, zoom, positionY, opacity, credit };
+  const composition: Composition = { template, variant, format, text, zoom, positionY, opacity, credit, nivelVelo };
   const renderKey = JSON.stringify([composition, assetVersion]);
   const filename = model && activeSlide ? nombreSerie(model, activeSlide, week) : downloadName(template, format);
   const workKeys = model ? model.laminas.map((lamina, index) => JSON.stringify([{ ...composition, template: lamina.plantilla, variant: lamina.variante, format: lamina.formato, text: slideTexts[index] }, assetVersion, week])) : [renderKey];
@@ -155,7 +161,7 @@ export default function SocialStudio() {
         const [crest, texture, parish] = await Promise.all([loadImage('/images/institucional/escudo.webp'), loadImage(defaultTexture), loadImage('/images/institucional/emblema-parroquia-san-roman.webp'), ...specs.map(spec => document.fonts.load(spec))]);
         await document.fonts.ready;
         if (specs.some(spec => !document.fonts.check(spec))) throw new Error('No se han podido cargar todas las fuentes. Recarga la página antes de descargar.');
-        if (active) { setWeek(proximoLunes()); setBase({ assets: { crest, texture, parish, photo: null }, fonts }); setStatus('Estudio preparado. Los cambios se guardan solo mientras esta pestaña permanezca abierta.'); }
+        if (active) { textureCache.current.set(fondoPredeterminado.id, texture); setWeek(proximoLunes()); setBase({ assets: { crest, texture, parish, photo: null }, fonts }); setStatus('Estudio preparado. Los cambios se guardan solo mientras esta pestaña permanezca abierta.'); }
       } catch { if (active) setError('No se han podido cargar las fuentes o las imágenes oficiales. Comprueba la conexión y recarga la página.'); }
     }
     void prepare();
@@ -176,10 +182,10 @@ export default function SocialStudio() {
 
   function startModel(id: string) {
     const next = modelos.find(item => item.id === id);
-    ++photoRequest.current; ++textureRequest.current;
-    setPhoto(null); setCustomTexture(null); setLoadingPhoto(false); setLoadingTexture(false);
-    setPhotoName('Ninguna fotografía seleccionada'); setTextureName('Capilla Sacramental · archivo de la Hermandad');
-    setCredit(''); setZoom(1); setPositionY(50); setOpacity(.88); setIsTitular(false);
+    ++photoRequest.current;
+    setPhoto(null); setLoadingPhoto(false);
+    setPhotoName('Ninguna fotografía seleccionada');
+    setCredit(''); setZoom(1); setPositionY(50); setIsTitular(false);
     setDrafts({}); setDownloadedKeys([]); setDownloadedDrafts({}); setError(''); setPendingModel(null); setReviewed(false); setSlide(0);
     setModelId(next?.id ?? null);
     const monday = proximoLunes(); setWeek(monday); setSeason(temporadaInicial);
@@ -256,7 +262,7 @@ export default function SocialStudio() {
     try {
       const image = await localImage(file);
       if (request !== (texture ? textureRequest.current : photoRequest.current)) return;
-      if (texture) { setCustomTexture(image); setTextureName(file.name); }
+      if (texture) { setCustomTexture(image); setTextureName(file.name); setFondoId('propio'); }
       else { setPhoto(image); setPhotoName(file.name); setCredit(''); setIsTitular(false); setZoom(1); setPositionY(50); }
       setAssetVersion(previous => previous + 1);
       setStatus('Fotografía abierta en este dispositivo. No se ha enviado al servidor.');
@@ -267,6 +273,22 @@ export default function SocialStudio() {
     finally {
       if (texture && request === textureRequest.current) setLoadingTexture(false);
       if (!texture && request === photoRequest.current) setLoadingPhoto(false);
+    }
+  }
+  async function chooseBackground(fondo: Fondo) {
+    const request = ++textureRequest.current;
+    setLoadingTexture(true); setError('');
+    try {
+      const image = textureCache.current.get(fondo.id) ?? await loadImage(fondo.ruta);
+      if (request !== textureRequest.current) return;
+      textureCache.current.set(fondo.id, image);
+      setCustomTexture(image); setFondoId(fondo.id); setTextureName(fondo.nombre);
+      setAssetVersion(previous => previous + 1);
+      setStatus('Fondo seleccionado: ' + fondo.nombre + '. Se aplica a todas las láminas.');
+    } catch {
+      if (request === textureRequest.current) setError('No se ha podido abrir el fondo. Vuelve a elegirlo. El fondo anterior se conserva.');
+    } finally {
+      if (request === textureRequest.current) setLoadingTexture(false);
     }
   }
   async function chooseOfficialPhoto() {
@@ -383,12 +405,35 @@ export default function SocialStudio() {
             <div className={styles.buttonRow}><button type="button" className={styles.secondary} onClick={() => void chooseOfficialPhoto()}>Usar Encarnación · archivo</button>{(photo || loadingPhoto) && <button type="button" className={styles.textButton} onClick={() => { ++photoRequest.current; setPhoto(null); setLoadingPhoto(false); setError(''); setPhotoName('Ninguna fotografía seleccionada'); setCredit(''); setIsTitular(false); setAssetVersion(previous => previous + 1); }}>Retirar foto</button>}</div>
             <label className={styles.field}>Zoom <output>{zoom.toFixed(2)}×</output><input type="range" min="1" max="3" step="0.01" value={zoom} disabled={!photo} onChange={event => setZoom(Number(event.target.value))} /></label>
             <label className={styles.field}>Posición vertical <output>{positionY}%</output><input type="range" min="0" max="100" value={positionY} disabled={!photo} onChange={event => setPositionY(Number(event.target.value))} /></label>
-            {resources.veil && <label className={styles.field}>Velo burdeos <output>{Math.round(opacity * 100)}%</output><input type="range" min="0.8" max="1" step="0.01" value={opacity} onChange={event => setOpacity(Number(event.target.value))} /><span className={styles.help}>Actúa sobre las variantes de foto a sangre. Mantiene un mínimo del 80% bajo el texto para proteger su lectura.</span></label>}
             <label className={styles.field}>Crédito fotográfico (opcional)<input id="credit" {...problemProps("credit")} maxLength={100} value={credit} placeholder="Nombre del fotógrafo o titular de los derechos" onChange={event => setCredit(event.target.value)} />{fieldProblems("credit")}</label>
             {photo && !credit.trim() && <p className={styles.notice}>Añade la autoría cuando la conozcas y comprueba la autorización antes de publicar.</p>}
             {niche && <label className={styles.check}><input id="titular" {...problemProps("titular")} type="checkbox" checked={isTitular} onChange={event => setIsTitular(event.target.checked)} />La fotografía muestra a uno de los Sagrados Titulares.{fieldProblems("titular")}</label>}
           </fieldset> : <p className={styles.notice}>Esta composición no usa fotografía.{photo ? ' La fotografía cargada se conserva para cuando vuelvas a una variante que la use.' : ''}</p>}
-          {resources.texture && <details className={styles.texture}><summary>Fondo patrimonial de Los Terceros</summary><p className={styles.help}>El fondo se vela automáticamente en duotono burdeos. Se usa en las variantes patrimoniales.</p><label className={styles.field}>Cambiar la fotografía del templo<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => fileInput(event, true)} /></label><p className={styles.help}>{textureName}</p>{(customTexture || loadingTexture) && <button type="button" className={styles.secondary} onClick={() => { ++textureRequest.current; setLoadingTexture(false); setError(''); setCustomTexture(null); setTextureName('Capilla Sacramental · archivo de la Hermandad'); setAssetVersion(previous => previous + 1); }}>Restaurar fondo oficial</button>}</details>}
+          {resources.texture && <details className={styles.texture} open={galleryOpen} onToggle={event => setGalleryOpen(event.currentTarget.open)}>
+            <summary>Fondos patrimoniales</summary>
+            <p className={styles.help}>El fondo se encuadra centrado, sin deformarse, y se conserva entre plantillas y láminas. Solo se abre la imagen completa al elegirla.</p>
+            {galleryOpen && <div className={styles.backgroundGallery} role="group" aria-label="Fondos patrimoniales">
+              {fondos.map(fondo => <button key={fondo.id} type="button" className={styles.backgroundCard} aria-pressed={fondoId === fondo.id} onClick={() => void chooseBackground(fondo)}>
+                {/* Las miniaturas son recursos ligeros; el original se carga solo al elegirlo. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={miniaturaFondo(fondo)} alt="" width={240} height={300} />
+                <span>{fondo.nombre}</span>
+              </button>)}
+            </div>}
+            <label className={styles.fileButton}>Subir uno propio<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => fileInput(event, true)} /></label>
+            <p className={styles.help}>Se abre solo en este dispositivo; no se envía al servidor.</p>
+            <p className={styles.help}>Fondo actual: {textureName}</p>
+            <button type="button" className={styles.secondary} onClick={() => void chooseBackground(fondoPredeterminado)}>Restaurar</button>
+          </details>}
+          {(resources.texture || resources.veil) && <fieldset className={styles.fieldset}>
+            <legend>Velo burdeos</legend>
+            <div className={styles.veilLevels} role="radiogroup" aria-label="Velo burdeos" aria-describedby="ayuda-velo">
+              {velos.map(velo => <label key={velo.id} className={styles.veilOption}>
+                <input type="radio" name="velo-burdeos" value={velo.id} checked={nivelVelo === velo.id} onChange={() => setNivelVelo(velo.id)} />{velo.nombre}
+              </label>)}
+            </div>
+            <p id="ayuda-velo" className={styles.help}>Sutil deja ver menos la imagen; Marcado muestra más detalle. Medio conserva el aspecto original. Los tres protegen la lectura del texto.</p>
+          </fieldset>}
           <div className={styles.export}>
             <div id="resumen-problemas">{messages.length > 0 && <ul className={styles.validation}>{messages.map((problem, index) => <li key={index}><a href={'#' + controls(problem)[0]} onClick={event => { event.preventDefault(); document.getElementById(controls(problem)[0])?.focus(); }}>{problem.message}</a></li>)}</ul>}
               <p className={styles.srOnly} aria-live="polite" aria-atomic="true">{announcement}</p>

@@ -184,7 +184,7 @@ las zonas seguras, los nombres de archivo y la composición de las fases 1 y 2.
 Los recursos de cada variante se declaran una sola vez en `variantResources`, en
 `src/components/social-studio/model.ts`. El lienzo y el editor consultan esa declaración:
 solo aparecen los controles de fotografía principal, fondo patrimonial y velo que afectan
-al PNG. El velo ajustable corresponde únicamente a las fotos a sangre. Las composiciones
+al PNG. El campo `veil` identifica las fotos a sangre; el selector de tres niveles aparece cuando `texture` o `veil` están activos. Las composiciones
 sin foto muestran «Esta composición no usa fotografía» y, si existe una foto cargada,
 explican que se conserva para volver a usarla. Cambiar de variante conserva foto y encuadre.
 
@@ -224,3 +224,52 @@ coinciden byte a byte. Se reutilizaron la inyección de `deep.mjs` y el generado
 `f04-f07-casos.mjs`, y carpetas `evidence/f04-f07-antes`, `f04-f07-despues` y
 `f04-f07-casos`. La accesibilidad se verifica por DOM, mutaciones del anuncio y foco real;
 no se certifica una sesión con lector de pantalla ni dispositivos móviles físicos.
+
+## Galería de fondos y velo de tres niveles
+
+En las variantes con fondo patrimonial, abrir «Fondos patrimoniales» y elegir uno de los
+cinco botones con miniatura y nombre. La selección se indica con `aria-pressed`; Tab
+recorre los botones y Espacio o Intro seleccionan. El foco usa el anillo burdeos del estudio.
+Las miniaturas ligeras de 240 × 300 WebP se solicitan al abrir la galería. Los originales
+se abren solo al elegirlos; la Capilla Sacramental es la selección inicial, también usada
+por la tarjeta del modelo de agenda. Los fondos abiertos se reutilizan en memoria durante
+esta pestaña. No se usa un servidor de exportación, almacenamiento persistente ni subida.
+
+El catálogo único es `src/components/social-studio/fondos.ts`. Contiene identificador,
+nombre y ruta; las miniaturas se resuelven como
+`/images/fondos/miniaturas/<id>.webp`. Para ampliar el catálogo, copiar el original y su
+miniatura ligera y añadir una entrada. Se conserva la excepción de ruta de la Capilla
+Sacramental en `/images/terceros/`. No hay listas adicionales de fondos en el editor.
+La procedencia de los cinco recursos se conserva en [creditos.md](creditos.md).
+
+«Subir uno propio» abre JPG, PNG o WebP local; «Restaurar» vuelve a la Capilla Sacramental
+e invalida cualquier carga de fondo pendiente. Un fallo conserva la selección anterior.
+El encuadre es cover centrado, con proporción natural. El fondo y el nivel de velo se
+comparten entre las dos láminas de agenda, se conservan al cambiar de plantilla y también
+al empezar otro modelo o una composición en blanco. La fotografía principal conserva su
+comportamiento anterior al empezar de nuevo. Ningún fondo lleva crédito impreso en el PNG.
+
+«Velo burdeos» ofrece Sutil, Medio y Marcado mediante radios nativos: Tab entra en el
+grupo y las flechas cambian de nivel. Sutil reduce la presencia de la imagen; Marcado la
+aumenta. Medio es el valor inicial y conserva los parámetros y operaciones anteriores.
+Se aplica al fondo patrimonial o a las fotos a sangre de M01 y M05 según los recursos de
+la variante activa. Se oculta en composiciones sin ninguno de esos recursos.
+Los valores y límites de contraste están en la sección «Fondos y velos del estudio» de
+[DESIGN.md](../DESIGN.md); los parámetros se centralizan en `velos.ts`.
+
+Verificación de esta entrega (2 de diciembre de 2026): Chrome 158.0.8127.37 en
+`127.0.0.1:3103`, mediante Playwright y el botón real «Descargar PNG».
+Las 29 combinaciones libres y las dos láminas de agenda con Capilla y Medio coinciden
+byte a byte con una referencia guardada antes de editar. Se exportaron y revisaron las
+45 combinaciones de cinco fondos × tres niveles × M02 Portada heráldica / M02 Agenda
+semanal / M05 Burdeos patrimonial, en 1080 × 1350. M01 y M05 con foto propia produjeron
+tres PNG diferentes. Se verificaron peticiones de miniaturas y originales, persistencia,
+restauración, errores y cargas tardías, ocultación de controles y teclado con foco real.
+
+Pruebas, hashes, peticiones, PNG e informe en
+`C:/Users/balle/AppData/Local/Temp/estudio-redes-audit/evidence/fondos-velo/`.
+La hoja de contactos es `hoja-contactos.png`; también hay una versión HTML.
+Scripts en el directorio de auditoría: `fondos-matriz.mjs`, `fondos-velo-casos.mjs`
+y `fondos-velo-cargas.mjs`. No se certifica uso con lector de pantalla ni móvil físico.
+La matriz de nuevos fondos cubre 4:5; la regresión de referencia incluye 9:16 con
+Capilla y Medio.

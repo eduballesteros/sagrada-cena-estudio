@@ -353,3 +353,52 @@ Cambiar de lámina conserva el horario editado. No se añade persistencia ni sub
 
 El modelo continúa en 1080 × 1350; la variante libre admite también 1080 × 1920 respetando
 x=80–1000, y=250–1580 en Stories. El horario no ocupa la zona de créditos.
+
+## Fondos y velos del estudio
+
+Catálogo central: `src/components/social-studio/fondos.ts`. Capilla Sacramental de Los
+Terceros (predeterminado), Nuestra Señora del Subterráneo en luto, Cristo de la Humildad y
+Paciencia de espaldas, paso de la Sagrada Cena entre nazarenos y Señor de la Sagrada Cena
+a contraluz. Procedencia en `docs/creditos.md`, sin créditos de fondo impresos.
+Encuadre cover centrado, sin deformar. Selección compartida entre láminas y conservada al
+cambiar de plantilla. Se admite un fondo propio local y restaurar el predeterminado.
+
+La galería solicita sus cinco miniaturas de `public/images/fondos/miniaturas/` solo al
+abrirse (240 × 300 WebP). Cada original se carga solo al elegirlo; la selección inicial
+es la Capilla Sacramental. Para añadir un fondo, copiar original y miniatura con el mismo
+identificador y registrar una entrada. No hay transformaciones ni subidas de fotos del usuario.
+
+En esta herramienta, los niveles cerrados sustituyen el ajuste libre del velo. Sus parámetros
+se centralizan en `src/components/social-studio/velos.ts`; Medio mantiene exactamente el
+renderizado anterior. Estas reglas concretan la extensión social de la sección 6.
+
+| Nivel | Alfa de imagen patrimonial en gris | Alfa de velo patrimonial | Alfa de foto a sangre en parada 30% (byte sRGB) |
+|---|---|---|---|
+| Sutil | 0,12 | 0,88 | 0,96 (245/255) |
+| Medio, predeterminado | 0,24 | 0,78 | 0,88 (224/255) |
+| Marcado | 0,40 | 0,65 | 0,80 (204/255) |
+
+El fondo patrimonial se dibuja sobre banda `--color-burgundy-band`; después recibe el
+degradado banda → profundo con el alfa indicado. La foto a sangre conserva su degradado
+profundo: alfa 34/255 arriba, valor de tabla al 30%, opaco desde el 62% hasta abajo.
+Todos sus textos empiezan a partir del 42% de altura. El límite de tabla usa conservadoramente
+la parada del 30%, aunque el velo real bajo esos textos es más opaco. La claridad en la zona
+superior sin texto no queda sujeta a ese límite.
+
+Método de la auditoría de 2 de diciembre de 2026: composición de canales sRGB sobre blanco
+puro de la fotografía, conversión a luminancia relativa WCAG y relación
+`(Ltexto + 0,05) / (Lfondo + 0,05)`. Blanco y oro claro se resuelven desde los tokens
+`--color-white` y `--color-gold-light`. Se incluye la cuantización de la parada de foto a
+un byte. Para patrimonio se componen las dos capas sobre la banda; el extremo superior
+del degradado da el peor contraste (también se comprueba el inferior).
+
+| Nivel | Patrimonio: blanco / oro claro | Foto a sangre: blanco / oro claro |
+|---|---|---|
+| Sutil | 10,57:1 / 6,11:1 | 12,88:1 / 7,45:1 |
+| Medio | 9,90:1 / 5,72:1 | 10,37:1 / 5,99:1 |
+| Marcado | 8,27:1 / 4,78:1 | 8,17:1 / 4,72:1 |
+
+Todos los límites superan 4,5:1 para ambos colores de texto. Marcado es el máximo permitido;
+no se expone un deslizador que pueda reducir este contraste. Sutil muestra menos la imagen,
+con más presencia de burdeos. Las fotografías con encuadre parcial y la hornacina conservan
+su tratamiento; el control se oculta en variantes sin patrimonio ni foto a sangre.

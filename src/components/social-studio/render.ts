@@ -1,10 +1,12 @@
 import { variantResources, type Problem, type FieldId, agendaGroups, agendaRows, contentWarnings, safeArea, validNumber, type Format, type StudioText, type TemplateId } from './model';
+import { parametrosVelo, type NivelVelo } from './velos';
 
 export type Palette = Record<'paper' | 'white' | 'wash' | 'burgundy' | 'burgundy-band' | 'burgundy-deep' | 'gold' | 'gold-light' | 'ink' | 'muted' | 'chapel', string>;
 export type Fonts = { display: string; text: string; editorial: string };
 export type Composition = {
   template: TemplateId; variant: number; format: Format; text: StudioText;
   zoom: number; positionY: number; opacity: number; credit: string;
+  nivelVelo?: NivelVelo;
 };
 export type Assets = { crest: HTMLImageElement; texture: HTMLImageElement; parish: HTMLImageElement; photo: HTMLImageElement | null };
 
@@ -42,10 +44,11 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   const resources = variantResources[id][v];
   const usesTexture = resources.texture;
   if (usesTexture) {
-    ctx.save(); ctx.globalAlpha = .24; ctx.filter = 'grayscale(1)'; cover(assets.texture, 0, 0, 1080, height); ctx.restore();
+    const parametros = parametrosVelo(composition.nivelVelo);
+    ctx.save(); ctx.globalAlpha = parametros.imagenPatrimonial; ctx.filter = 'grayscale(1)'; cover(assets.texture, 0, 0, 1080, height); ctx.restore();
     const veil = ctx.createLinearGradient(0, 0, 0, height);
     veil.addColorStop(0, palette['burgundy-band']); veil.addColorStop(1, palette['burgundy-deep']);
-    ctx.save(); ctx.globalAlpha = .78; ctx.fillStyle = veil; ctx.fillRect(0, 0, 1080, height); ctx.restore();
+    ctx.save(); ctx.globalAlpha = parametros.veloPatrimonial; ctx.fillStyle = veil; ctx.fillRect(0, 0, 1080, height); ctx.restore();
   }
   function photograph(x: number, y: number, w: number, h: number, niche = false) {
     ctx!.save();
@@ -69,7 +72,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   if (fullPhoto) {
     photograph(0, 0, 1080, height);
     const veil = ctx.createLinearGradient(0, 0, 0, height);
-    // El tramo del texto siempre queda cubierto al menos al 80%; no se compromete su contraste.
+    // El texto empieza en el 42% de altura; desde el 30% el velo cubre al menos el 80%.
     veil.addColorStop(0, `${palette['burgundy-deep']}22`);
     veil.addColorStop(.3, `${palette['burgundy-deep']}${Math.round(composition.opacity * 255).toString(16).padStart(2, '0')}`);
     veil.addColorStop(.62, palette['burgundy-deep']); veil.addColorStop(1, palette['burgundy-deep']);
