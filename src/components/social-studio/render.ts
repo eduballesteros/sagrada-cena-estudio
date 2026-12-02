@@ -1,10 +1,10 @@
-import { safeArea, type Format, type StudioText, type TemplateId } from './model';
+import { agendaRows, contentWarnings, safeArea, validNumber, type Format, type StudioText, type TemplateId } from './model';
 
 export type Palette = Record<'paper' | 'white' | 'wash' | 'burgundy' | 'burgundy-band' | 'burgundy-deep' | 'gold' | 'gold-light' | 'ink' | 'muted' | 'chapel', string>;
 export type Fonts = { display: string; text: string; editorial: string };
 export type Composition = {
   template: TemplateId; variant: number; format: Format; text: StudioText;
-  zoom: number; positionY: number; opacity: number; credit: string; textureCredit: string;
+  zoom: number; positionY: number; opacity: number; credit: string;
 };
 export type Assets = { crest: HTMLImageElement; texture: HTMLImageElement; photo: HTMLImageElement | null };
 
@@ -20,8 +20,11 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   canvas.width = 1080; canvas.height = height;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Este navegador no permite dibujar el lienzo. Prueba con Chrome, Edge o Firefox actualizado.');
-  const warnings: string[] = [];
+  const warnings = contentWarnings(id, v, t);
   const safe = safeArea(format, id === 'M06');
+  const footerY = safe.bottom - 152;
+  const footerLineY = footerY - 24;
+  const number = id === 'M03' && validNumber(t.number) ? t.number.trim() : '';
   const contentEnd = safe.bottom - 200;
   const light = id === 'M02B' || id === 'M04' || (id === 'M03' && (v === 1 || v === 2)) || (id === 'M05' && v === 1);
   const ink = light ? palette.ink : palette.white;
@@ -119,7 +122,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     ctx!.save(); ctx!.translate(540, y); ctx!.rotate(Math.PI / 4); ctx!.fillStyle = palette.gold; ctx!.fillRect(-7, -7, 14, 14); ctx!.restore();
   }
   let y = safe.top;
-  const title = t.title || 'Tu titular aquí';
+  const title = t.title.trim();
   const center = id === 'M02' && v === 0 || id === 'M05' || id === 'M06';
 
   if (id === 'M02' && v === 0) {
@@ -147,15 +150,13 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   y += text(title, 80, y, 920, titleHeight, id === 'M06' ? 92 : 78, { family: fonts.display, color: heading, center, leading: 1.12, label: 'El titular', caps: true, min: 36 }) + 30;
 
   if ((id === 'M02' && v > 0) || (id === 'M03' && v === 2)) {
-    const entries = (t.rows || 'Día o año | Acto confirmado').split('\n').filter(row => row.trim());
+    const entries = agendaRows(t.rows);
     const available = contentEnd - y - (t.reference ? 70 : 0);
     const rowHeight = available / Math.max(1, entries.length);
     if (rowHeight < 90) warnings.push('Hay demasiados actos para esta lámina. Divide la agenda o cronología.');
     entries.forEach((entry, index) => {
       if (rowHeight < 60) return;
-      const separator = entry.indexOf('|');
-      const day = separator < 0 ? entry : entry.slice(0, separator).trim();
-      const event = separator < 0 ? '' : entry.slice(separator + 1).trim();
+      const { day, description: event } = entry;
       const rowY = y + index * rowHeight;
       line(80, rowY, 920);
       text(day, 80, rowY + 18, 245, rowHeight - 24, 42, { family: fonts.editorial, weight: '700', color: heading, label: 'Un día o año', min: 28 });
@@ -175,27 +176,29 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     } else y += text(t.details, 80, y, 920, 100, 40, { italic: true, weight: '300', label: 'La fecha y hora' }) + 22;
   }
   if (t.reference) text(t.reference, 80, y, 920, Math.max(0, contentEnd - y), 32, { family: fonts.editorial, italic: true, color: light ? palette.muted : palette.white, center, label: 'La referencia', min: 28 });
-  if (id === 'M03' && v === 3) {
+  if (id === 'M03' && v === 3 && t.cta.trim()) {
     const buttonY = contentEnd - 80;
     ctx.strokeStyle = light ? palette.burgundy : palette['gold-light']; ctx.lineWidth = 1; ctx.strokeRect(80, buttonY, 920, 72);
-    text(t.cta || 'sagradacenadesevilla.org', 104, buttonY + 18, 872, 40, 28, { center: true, weight: '700', min: 24, label: 'La dirección web' });
+    text(t.cta.trim(), 104, buttonY + 18, 872, 40, 28, { center: true, weight: '700', min: 24, label: 'La dirección web' });
   }
   if (id === 'M02B') line(80, safe.top - 20, 920);
-  if (id === 'M03') text(t.number || '01 | 05', 800, safe.bottom - 190, 200, 40, 26, { color: heading, min: 22 });
-
   // Firma inalterable: ni el contenido ni los controles del editor pueden desplazarla.
-  const footerY = safe.bottom - 152;
-  line(80, footerY - 24, 920);
+  line(80, footerLineY, 920);
   if ((id === 'M02' && v === 0) || id === 'M06') {
     text('SAGRADA CENA | SEVILLA', 80, footerY + 24, 920, 42, 28, { center: true, color: heading, weight: '700', tracking: 3 });
-    text('@sagradacenadesevilla', 80, footerY + 78, 920, 38, 25, { center: true, color: ink, min: 24 });
   } else {
     crest(126, footerY, 112);
     ctx.fillStyle = palette.gold; ctx.fillRect(198, footerY + 8, 1, 96);
     text('Sagrada\nCena\nSevilla', 225, footerY, 300, 120, 35, { family: fonts.editorial, italic: true, leading: 1.05, min: 35, color: heading });
-    text('@sagradacenadesevilla', 580, footerY + 65, 420, 42, 25, { color: ink, min: 24 });
   }
-  const credits = [usesPhoto && assets.photo && composition.credit ? `Foto: ${composition.credit}` : '', usesTexture && composition.textureCredit ? `Fondo: ${composition.textureCredit}` : ''].filter(Boolean).join(' · ');
+  if (number) {
+    font(26); ctx.fillStyle = heading; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    const metrics = ctx.measureText(number);
+    // Alineamos la tinta al margen derecho y su centro al escudo de 112 px del pie.
+    const baseline = footerY + 56 + (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2;
+    ctx.fillText(number, safe.right - metrics.actualBoundingBoxRight, baseline);
+  }
+  const credits = usesPhoto && assets.photo && composition.credit ? `Foto: ${composition.credit}` : '';
   if (credits) text(credits, 80, safe.bottom - 28, 920, 28, 20, { color: light ? palette.muted : palette.white, min: 16, label: 'El crédito fotográfico' });
   return [...new Set(warnings)];
 }

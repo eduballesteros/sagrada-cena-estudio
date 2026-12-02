@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
-import { downloadName, emptyText, fields, safeArea, templates, visibleFields, type FieldId, type Format, type StudioText, type TemplateId } from './model';
+import { contentWarnings, downloadName, emptyText, fields, safeArea, templates, visibleFields, type FieldId, type Format, type StudioText, type TemplateId } from './model';
 import { readPalette, renderComposition, type Assets, type Composition, type Fonts } from './render';
 import styles from './SocialStudio.module.css';
 
@@ -36,7 +36,6 @@ export default function SocialStudio() {
   const [photoName, setPhotoName] = useState('Ninguna fotografía seleccionada');
   const [customTexture, setCustomTexture] = useState<HTMLImageElement | null>(null);
   const [textureName, setTextureName] = useState('Capilla Sacramental · archivo de la Hermandad');
-  const [textureCredit, setTextureCredit] = useState(officialCredit);
   const [credit, setCredit] = useState('');
   const [zoom, setZoom] = useState(1);
   const [positionY, setPositionY] = useState(50);
@@ -57,7 +56,7 @@ export default function SocialStudio() {
   const textureRequest = useRef(0);
   const [assetVersion, setAssetVersion] = useState(0);
 
-  const composition: Composition = { template, variant, format, text, zoom, positionY, opacity, credit, textureCredit };
+  const composition: Composition = { template, variant, format, text, zoom, positionY, opacity, credit };
   const renderKey = JSON.stringify([composition, assetVersion]);
   const selected = templates.find(item => item.id === template)!;
   const requiredPhoto = template === 'M01' || template === 'M04' || template === 'M03' && variant === 1 || template === 'M05' && variant === 2;
@@ -65,15 +64,11 @@ export default function SocialStudio() {
   const height = format === '4-5' ? 1350 : 1920;
   const safe = safeArea(format, template === 'M06');
   const ready = base !== null && rendered.key === renderKey && !loadingPhoto && !loadingTexture;
-  const validation: string[] = [];
+  const validation = contentWarnings(template, variant, text);
   if (!text.title.trim()) validation.push('Escribe el titular aprobado para poder descargar.');
   if (requiredPhoto && !photo) validation.push('Esta variante necesita una fotografía. Puedes elegir una local o la del archivo de la Hermandad.');
   if (niche && !isTitular) validation.push('La hornacina está reservada a los Sagrados Titulares. Confirma el contenido del retrato.');
-  if (template === 'M03' && text.number && !/^\d{2}\s*\|\s*\d{2}$/.test(text.number.trim())) validation.push('La numeración debe tener el formato 01 | 05.');
-  if (template === 'M03' && /^\d{2}\s*\|\s*\d{2}$/.test(text.number.trim())) {
-    const [current, total] = text.number.split('|').map(Number);
-    if (current < 1 || current > total) validation.push('El número de lámina debe estar entre 01 y el total indicado.');
-  }
+  const messages = [...new Set([...validation, ...(ready ? rendered.warnings : [])])];
   const longStatement = template === 'M02B' && text.body.length > (format === '4-5' ? 800 : 1100);
 
   useEffect(() => {
@@ -119,7 +114,7 @@ export default function SocialStudio() {
     try {
       const image = await localImage(file);
       if (request !== (texture ? textureRequest.current : photoRequest.current)) return;
-      if (texture) { setCustomTexture(image); setTextureName(file.name); setTextureCredit(''); }
+      if (texture) { setCustomTexture(image); setTextureName(file.name); }
       else { setPhoto(image); setPhotoName(file.name); setCredit(''); setIsTitular(false); setZoom(1); setPositionY(50); }
       setAssetVersion(previous => previous + 1);
       setStatus('Fotografía abierta en este dispositivo. No se ha enviado al servidor.');
@@ -196,9 +191,9 @@ export default function SocialStudio() {
             {photo && !credit.trim() && <p className={styles.notice}>Añade la autoría cuando la conozcas y comprueba la autorización antes de publicar.</p>}
             {niche && <label className={styles.check}><input type="checkbox" checked={isTitular} onChange={event => setIsTitular(event.target.checked)} />La fotografía muestra a uno de los Sagrados Titulares.</label>}
           </fieldset>
-          <details className={styles.texture}><summary>Fondo patrimonial de Los Terceros</summary><p className={styles.help}>El fondo se vela automáticamente en duotono burdeos. Se usa en las variantes patrimoniales.</p><label className={styles.field}>Cambiar la fotografía del templo<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => fileInput(event, true)} /></label><p className={styles.help}>{textureName}</p><label className={styles.field}>Autoría del fondo<input value={textureCredit} maxLength={100} onChange={event => setTextureCredit(event.target.value)} /></label>{customTexture && !textureCredit.trim() && <p className={styles.notice}>Añade la autoría del fondo cuando la conozcas y comprueba su autorización.</p>}{customTexture && <button type="button" className={styles.secondary} onClick={() => { ++textureRequest.current; setLoadingTexture(false); setCustomTexture(null); setTextureName('Capilla Sacramental · archivo de la Hermandad'); setTextureCredit(officialCredit); setAssetVersion(previous => previous + 1); }}>Restaurar fondo oficial</button>}</details>
+          <details className={styles.texture}><summary>Fondo patrimonial de Los Terceros</summary><p className={styles.help}>El fondo se vela automáticamente en duotono burdeos. Se usa en las variantes patrimoniales.</p><label className={styles.field}>Cambiar la fotografía del templo<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => fileInput(event, true)} /></label><p className={styles.help}>{textureName}</p>{customTexture && <button type="button" className={styles.secondary} onClick={() => { ++textureRequest.current; setLoadingTexture(false); setCustomTexture(null); setTextureName('Capilla Sacramental · archivo de la Hermandad'); setAssetVersion(previous => previous + 1); }}>Restaurar fondo oficial</button>}</details>
           <div className={styles.export}>
-            {[...validation, ...(ready ? rendered.warnings : [])].length > 0 && <ul className={styles.validation}>{[...validation, ...(ready ? rendered.warnings : [])].map(message => <li key={message}>{message}</li>)}</ul>}
+            {messages.length > 0 && <ul className={styles.validation}>{messages.map(message => <li key={message}>{message}</li>)}</ul>}
             <button type="button" className={styles.primary} onClick={() => void download()} disabled={!ready || exporting || validation.length > 0 || rendered.warnings.length > 0}>{exporting ? 'Preparando PNG…' : `Descargar PNG · 1080 × ${height}`}</button>
             <p className={styles.help}>Sin guías, sin compresión de calidad y con las fuentes oficiales.</p>
             {error && <p role="alert" className={styles.notice}>{error}</p>}

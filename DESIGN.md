@@ -158,6 +158,12 @@ las flechas de cronología usan 0.35 y cursor `default`.
   nunca sustituir una etiqueta accesible; marcar el ornamento como decorativo cuando proceda.
 - **Pie:** banda `#800020`, texto `on-dark`, enlaces hacia oro claro, firma institucional y créditos.
   El lockup social de Cormorant es una extensión editorial; el pie actual de la web no lo implementa.
+  La firma social no incluye el usuario de Instagram en el PNG. Se mantienen escudo, filete vertical,
+  nombre institucional y filete horizontal en su posición. La paginación del carrusel va abajo a la derecha,
+  bajo el filete horizontal, con el borde de tinta en x=1000 y centrada verticalmente con el escudo del pie.
+  Usa Lato de 26 px y el color del titular, sin reservar altura adicional en la zona de contenido.
+  El fondo patrimonial no lleva crédito impreso en la pieza; su procedencia se conserva en
+  `docs/creditos.md`. El crédito «Foto: …» de la fotografía principal se mantiene.
 
 ## 5. Layout Principles
 

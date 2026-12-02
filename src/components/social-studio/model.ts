@@ -38,6 +38,33 @@ export function visibleFields(id: TemplateId, variant: number): FieldId[] {
 
 export const emptyText: StudioText = { eyebrow: '', title: '', details: '', body: '', reference: '', rows: '', cta: '', number: '' };
 
+export function agendaRows(value: string) {
+  return value.split('\n').map((row, index) => {
+    const separator = row.indexOf('|');
+    return { row: index + 1, source: row.trim(), day: separator < 0 ? row.trim() : row.slice(0, separator).trim(), description: separator < 0 ? '' : row.slice(separator + 1).trim() };
+  }).filter(entry => entry.source);
+}
+
+export function validNumber(value: string) {
+  const number = value.trim();
+  if (!/^\d{2}\s*\|\s*\d{2}$/.test(number)) return false;
+  const [current, total] = number.split('|').map(Number);
+  return current >= 1 && current <= total;
+}
+
+export function contentWarnings(id: TemplateId, variant: number, text: StudioText): string[] {
+  const warnings: string[] = [];
+  if (id === 'M02' && variant > 0 || id === 'M03' && variant === 2) {
+    const entries = agendaRows(text.rows);
+    if (!entries.length) warnings.push('Añade al menos una fila con día o año y descripción, separados por |.');
+    entries.forEach(entry => {
+      if (!entry.day || !entry.description) warnings.push(`Fila ${entry.row}: escribe el día o año y la descripción separados por | (por ejemplo, Lunes | Acto confirmado).`);
+    });
+  }
+  if (id === 'M03' && text.number.trim() && !validNumber(text.number)) warnings.push('La numeración debe tener el formato NN | TT, con 1 ≤ NN ≤ TT y dos cifras en cada parte (por ejemplo, 02 | 04). Déjala vacía para exportar sin paginación.');
+  return warnings;
+}
+
 export function safeArea(format: Format, reel = false) {
   return { left: 80, right: 1000, top: format === '4-5' ? 72 : reel ? 320 : 250, bottom: format === '4-5' ? 1278 : 1580 };
 }

@@ -10,12 +10,18 @@ No guarda contenidos ni permite consultar datos del panel.
 
 1. Elegir plantilla, variante y formato. M06 siempre utiliza 9:16.
 2. Escribir contenido aprobado. La agenda y la cronología admiten una línea por acto,
-   con `día o año | descripción`. La numeración del carrusel usa `01 | 05`.
+   con `día o año | descripción`. Apertura, agenda semanal y cronología exigen al menos una fila
+   completa; una fila incompleta bloquea la descarga e indica su número y cómo corregirla.
+   La numeración del carrusel es opcional: vacía o con espacios exporta sin paginación.
+   Si se escribe, debe usar dos cifras por parte, `NN | TT`, con `1 ≤ NN ≤ TT` (por ejemplo,
+   `02 | 04`). Cualquier otro valor bloquea la descarga. Los ejemplos solo aparecen en los
+   placeholders de los campos, nunca se añaden al lienzo ni al PNG.
 3. Abrir una fotografía local JPG, PNG o WebP de hasta 20 MB y 48 megapíxeles,
    o utilizar el retrato de Nuestra Señora de la Encarnación del archivo del proyecto.
    Ajustar zoom y posición vertical. La hornacina solo admite retratos de los Sagrados Titulares.
 4. Añadir autoría y comprobar que existe autorización para publicar. El fondo predeterminado
-   es la Capilla Sacramental, acreditada a la Hermandad en `docs/creditos.md`.
+   es la Capilla Sacramental, acreditada a la Hermandad en `docs/creditos.md`. El fondo patrimonial
+   no lleva crédito impreso en el PNG; el crédito «Foto: …» de la fotografía principal se mantiene.
 5. Revisar la composición con las zonas seguras. Si un texto no cabe, se bloquea la descarga
    hasta acortarlo; un comunicado extenso recomienda dividir el contenido en dos láminas.
 6. Descargar el PNG. El nombre utiliza la fecha local del dispositivo:
@@ -52,6 +58,14 @@ La previsualización y el PNG utilizan el mismo bitmap. Las guías son elementos
 al lienzo, de modo que no se incluyen en el archivo exportado. No se utiliza una captura DOM,
 ni se envía la fotografía a una API. Las imágenes locales se decodifican con URL de objeto,
 que se revocan tras la carga; no se guardan en localStorage ni en una base de datos.
+
+El pie de todos los PNG conserva la firma institucional y sus filetes, sin el usuario de Instagram.
+El fondo patrimonial puede elegirse y restaurarse, sin campo de autoría ni crédito impreso en la pieza.
+El usuario permanece en la cabecera del editor. En las cuatro variantes de M03, la paginación
+se sitúa bajo el filete horizontal, abajo a la derecha: borde de tinta en x=1000, centrada
+verticalmente con el escudo del pie. Se miden ascendentes y descendentes reales con Lato de
+26 px y se conserva el color de la numeración. No resta altura al contenido; el ajuste de texto
+sigue avisando y bloqueando la descarga cuando no cabe.
 
 Los márgenes proceden de `DESIGN.md`: 80 px a los lados, 72 px arriba/abajo en posts,
 250/340 px en Stories. El recorte 3:4 de Reel es de 1080 × 1440, centrado a 240 px
