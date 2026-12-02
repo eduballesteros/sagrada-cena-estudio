@@ -1,0 +1,243 @@
+AUDITORÍA DEL ESTUDIO DE REDES · SAGRADA CENA DE SEVILLA
+Fecha: 2 de diciembre de 2026
+Proyecto: C:\Users\balle\Documents\Proyectos\sagrada-cena-estudio-redes
+
+VEREDICTO: NO PREPARADO para entregarlo como herramienta de uso autónomo al equipo de comunicación.
+
+El motor exporta correctamente las dimensiones y conserva el bitmap de la vista previa. La instalación y la compilación son independientes. Sin embargo, permite descargar contenido de ejemplo no introducido por el usuario, superpone un filete a la paginación y presenta controles y variantes que no producen el efecto anunciado. La validación necesita una conexión accesible con los campos que debe corregir la persona. Estos problemas requieren corrección y una nueva comprobación antes de la entrega general.
+
+No se ha encontrado una vulnerabilidad crítica explotable en el código examinado. Esto no equivale a certificar todas las dependencias ni todos los navegadores. Las limitaciones se detallan más adelante.
+
+ALCANCE Y MÉTODO
+
+Se leyeron AGENTS.md, DESIGN.md, README.md, docs/estudio-redes.md, .agents/skills/sagrada-cena-design/SKILL.md, docs/creditos.md y las partes pertinentes de docs/guia-marca-redes-canva.md. Se inspeccionaron todos los módulos de src, los scripts, package.json, package-lock.json, la configuración, los catálogos y las licencias tipográficas. Se consultó la documentación instalada de Next 16.4.6 para next/font y los metadatos robots.
+
+No se utilizó security-audit, no se delegó en agentes, no se corrigió código, no se publicó, no se desplegó y no se hizo commit ni push. La carpeta de la web hermana no se usó como dependencia ni como fuente de herramientas. Los comandos de comprobación generaron sus cachés y copias públicas habituales; no se modificaron los archivos fuente de la aplicación.
+
+Las pruebas nuevas viven fuera del proyecto, en esta misma carpeta temporal. Playwright 1.65.2 se instaló allí. Se empleó Google Chrome 158.0.8127.37, en modo headless sobre Windows. Se ejercitaron controles reales y el botón Descargar PNG con eventos de descarga del navegador; no se sustituyeron esas pruebas por invocaciones aisladas a renderComposition.
+
+La matriz de 29 combinaciones se ejecutó sobre el servidor de desarrollo existente en 127.0.0.1:3103. Se preparó además una copia temporal aislada, se instaló desde el lockfile y se compiló. Esa copia se ejecutó con next start en 127.0.0.1:3104 para comprobar privacidad, rutas, controles, validación, archivos grandes y cinco descargas adicionales de producción. Se detuvo exclusivamente ese servidor temporal al terminar.
+
+1. FALLOS REPRODUCIDOS, ORDENADOS POR IMPACTO
+
+F01 · ALTA · La descarga admite contenido editorial de ejemplo que el usuario no ha escrito
+
+Evidencia: src/components/social-studio/render.ts:150 y :184; validación en SocialStudio.tsx:68. Archivo descargado: evidence/agenda-sin-contenido.png. Registro: evidence/stress.json, emptyAgenda y emptyRows. Numeración: evidence/deep.json, defaultNumber.
+
+Reproducción:
+1) Elegir M02, Agenda semanal, 4:5.
+2) Escribir únicamente el titular «Agenda» y dejar vacío Días, horarios o cronología.
+3) Pulsar Descargar PNG.
+4) En M03, escribir un titular y dejar vacía la numeración.
+
+Esperado: exigir actos reales en una agenda o una cronología; exigir una numeración válida o dejarla fuera explícitamente cuando esté vacía. Ningún ejemplo debe aparecer en un archivo de entrega sin advertencia.
+
+Observado: la agenda se descarga sin avisos con «Día o año | Acto confirmado». M03 dibuja «01 | 05» aunque el campo esté vacío. Se exportan afirmaciones y un total de láminas que no proceden del contenido introducido. La validación exige el titular pero no esos datos.
+
+Corrección propuesta: separar los ejemplos de previsualización del contenido exportable. Validar filas no vacías con día/año y descripción antes de habilitar la descarga. Para numeración vacía, definir una decisión editorial explícita: exigir ambos números o permitir una pieza sin paginación. Añadir una regresión que pulse el botón y examine el PNG con esos campos vacíos y con espacios.
+
+F02 · MEDIA · El filete del pie atraviesa la numeración de todos los módulos M03
+
+Evidencia: render.ts:184, :187 y :188. PNG: evidence/M03-0-4-5.png y las otras siete combinaciones M03. Registro del dibujo: evidence/cases.json, numbering.
+
+Reproducción: elegir cualquiera de las cuatro variantes de M03, escribir un titular y «02 | 05», y descargar en cualquiera de los formatos.
+
+Esperado: numeración legible con una separación clara respecto al filete institucional.
+
+Observado: en 4:5, el número comienza en y=1088 y el filete cruza y=1102. En 9:16 los valores son y=1390 y y=1404. La línea pasa por los caracteres. No aparece advertencia y el defecto se incorpora al PNG.
+
+Corrección propuesta: reservar un bloque para la paginación por encima del filete, o integrarla en el pie sin intersección. Comprobar la caja real del texto, incluidos ascendentes y descendentes, en ambos formatos. Usar una regresión visual del pie de M03.
+
+F03 · MEDIA · «Horario de apertura» y «Agenda semanal» son la misma composición
+
+Evidencia: model.ts:8; visibleFields en model.ts:30; render.ts:149. Registro: evidence/deep.json, identicalM02=true. Los PNG M02-1 y M02-2 del mismo formato también tienen los mismos bytes con el contenido de la matriz.
+
+Reproducción: rellenar M02, Horario de apertura, y cambiar únicamente a Agenda semanal. Repetir en 4:5 y 9:16.
+
+Esperado: que el nombre de la variante explique un cambio de composición o de comportamiento verificable, o que la interfaz indique que ambas comparten el mismo diseño y cambian solo los datos.
+
+Observado: cambia el nombre de la variante pero el bitmap es idéntico. Ambas caen en la misma rama v > 0, con iguales campos, columnas, fuentes y distribución. La guía editorial sí diferencia una composición de horarios de un listado semanal.
+
+Corrección propuesta: implementar la diferencia editorial acordada o unificar ambas opciones bajo un nombre que no prometa dos composiciones distintas. Evitar mantener opciones aparentemente funcionales que son alias silenciosos.
+
+F04 · MEDIA · Se permite elegir y encuadrar fotografías en variantes que no las utilizan
+
+Evidencia: SocialStudio.tsx:183 y :192; decisiones de recursos en render.ts:39 y :64. Registro: evidence/visual.json, photoControlNoEffect=true.
+
+Reproducción: elegir M02B, escribir un titular, observar la pieza y pulsar Usar Encarnación · archivo. También puede abrirse una fotografía local. Los controles de fotografía y encuadre siguen disponibles.
+
+Esperado: que el editor explique junto al control que esa composición no usa fotografía, o que oculte/desactive esos controles. Una persona debe poder relacionar la acción con el lienzo.
+
+Observado: la foto se carga, su nombre y crédito se incorporan al estado, pero el lienzo conserva exactamente los mismos bytes. Zoom y posición quedan habilitados al existir una foto aunque esa variante no la dibuje. El mismo patrón afecta a otras variantes exclusivamente tipográficas/patrimoniales. La ayuda del velo sí limita expresamente su uso a fotos a sangre; la elección de fotografía carece de una aclaración equivalente.
+
+Corrección propuesta: declarar por variante qué recursos y ajustes se aplican. Mostrar solo sus controles pertinentes o explicar expresamente su alcance. Diferenciar la fotografía principal del fondo patrimonial y avisar cuando cambiar de variante deje de utilizar la fotografía seleccionada.
+
+F05 · MEDIA · Un archivo corrupto muestra el error nativo en inglés y sin instrucciones útiles
+
+Evidencia: SocialStudio.tsx:14 y :126. Registro: evidence/cases.json, corrupt. Captura: evidence/viewport-390.png para la ubicación de los avisos; el texto concreto del archivo corrupto consta en el JSON.
+
+Reproducción: seleccionar un archivo roto.png con MIME image/png y bytes que no forman una imagen válida.
+
+Esperado: un mensaje en castellano que indique que el archivo no se puede abrir y proponga volver a guardarlo o elegir otra foto.
+
+Observado: «The source image cannot be decoded.» Se muestra directamente reason.message. Los formatos no admitidos y el exceso de tamaño sí tienen mensajes en castellano, pero el caso de lectura corrupta no.
+
+Corrección propuesta: traducir/clasificar los errores de decodificación con mensajes propios y conservar, si hiciera falta, el detalle técnico fuera de la interfaz. Mantener la fotografía anterior e indicar claramente que el nuevo archivo no la ha sustituido.
+
+F06 · MEDIA · Los problemas que desactivan la descarga no están asociados accesiblemente a sus campos
+
+Evidencia: SocialStudio.tsx:180, :201 y :202. Registro: evidence/stress.json, a11y y validationLive.
+
+Reproducción: introducir un titular o un texto que no quepa, dejando el foco en el campo. Inspeccionar su semántica y la lista de validación mientras el botón está desactivado.
+
+Esperado: identificación programática del campo inválido y su explicación; anuncio moderado del cambio de estado; una forma clara de llegar al campo que requiere corrección.
+
+Observado: los campos no tienen aria-invalid ni aria-describedby para los errores; la lista de validación es un ul sin role ni aria-live. El estado general anuncia preparación/carga/descarga, pero no esos bloqueos. El botón desactivado tampoco refiere la explicación. En móvil la lista se encuentra bastante después del contenido y de los controles fotográficos. La aplicación dispone de etiquetas y un canvas con descripción, pero eso no cubre esta relación de errores.
+
+Corrección propuesta: asignar identificadores a ayuda y error, asociarlos con aria-describedby, marcar aria-invalid cuando corresponda y ofrecer un resumen de validación anunciado sin interrumpir cada pulsación. Permitir ir desde cada error al control pertinente. Verificarlo después con NVDA/Chrome y un lector móvil real.
+
+Este hallazgo se ha comprobado en DOM y por interacción de teclado. No se afirma haber realizado una sesión con un lector de pantalla real.
+
+2. FALLO REPRODUCIDO MEDIANTE INYECCIÓN CONTROLADA DE ERRORES
+
+F07 · MEDIA · Una lectura antigua fallida puede colocar un error sobre una fotografía nueva ya válida
+
+Evidencia: SocialStudio.tsx:116, :121 y :126; caso ejecutado en deep.mjs, registrado en evidence/deep.json, staleError.
+
+Reproducción controlada:
+1) Retrasar mediante instrumentación la promesa decode de un primer archivo y hacer que termine rechazándose.
+2) Abrir antes un segundo archivo WebP válido.
+3) Esperar a que termine el rechazo del primero.
+
+Esperado: que tanto el resultado como el error de una petición sustituida se descarten.
+
+Observado: la imagen nueva queda válida y la descarga está habilitada, pero aparece «Fallo antiguo controlado». El éxito comprueba el identificador de petición; el catch no lo comprueba. Los finally sí evitan cambiar el indicador de carga de una petición más reciente.
+
+Corrección propuesta: aplicar la misma comprobación del identificador vigente al catch y a cualquier actualización de estado derivada del trabajo asíncrono. Añadir también una comprobación al retirar o restaurar imágenes mientras siguen cargándose.
+
+No se presenta este caso como una lectura lenta corrupta reproducida espontáneamente: se controlaron deliberadamente el orden y el fallo para verificar la condición de carrera del programa real.
+
+3. MATRIZ DE PLANTILLAS, VARIANTES, FORMATOS Y NAVEGADORES
+
+Cada entrada siguiente se abrió, rellenó y descargó mediante el botón en Chrome 158 sobre Windows. En las 29 descargas de la matriz se leyó la cabecera PNG y se comparó el archivo completo con canvas.toDataURL antes de pulsar el botón. «Verificado» significa esa cobertura funcional y de exportación con el contenido breve de prueba, no ausencia de los fallos anteriores ni una prueba exhaustiva de cualquier texto posible.
+
+Plantilla | Variante                       | 4:5 Chrome | 9:16 Chrome | Observación
+M01       | Foto a sangre                  | Verificado | Verificado | Foto oficial y controles comprobados
+M01       | Hornacina de Titular            | Verificado | Verificado | Confirmación de Titular y máscara revisadas
+M02       | Portada heráldica               | Verificado | Verificado | Firma centrada admitida por la guía social
+M02       | Horario de apertura             | Verificado | Verificado | F01 y F03
+M02       | Agenda semanal                 | Verificado | Verificado | F01 y F03; siete días adicionales comprobados
+M02B      | Crema editorial                | Verificado | Verificado | F04; validación extrema comprobada
+M03       | Portada Burdeos                | Verificado | Verificado | F01 y F02
+M03       | Interior Foto + Texto          | Verificado | Verificado | F01 y F02
+M03       | Interior Cronología             | Verificado | Verificado | F01 y F02; ocultación de campos comprobada
+M03       | Cierre · web                   | Verificado | Verificado | F01 y F02; dirección y borrador comprobados
+M04       | Foto y datos prácticos          | Verificado | Verificado | Etiqueta y datos presentes
+M05       | Burdeos patrimonial             | Verificado | Verificado | Fondo personalizado y restauración probados
+M05       | Crema con rombo                 | Verificado | Verificado | Cormorant cursiva y rombo presentes
+M05       | Detalle fotográfico             | Verificado | Verificado | Foto y velo presentes
+M06       | Portada centrada                | No procede | Verificado | Selector bloqueado en 9:16; recorte central
+
+Edge: no probado. Playwright no encontró una distribución instalada de msedge; tampoco se localizaron los ejecutables habituales en Program Files.
+Firefox: instalado, pero no probado funcionalmente. El arranque del navegador disponible con Playwright falló: error de creación de subproceso y salida del proceso. Registro completo abreviado en deep.json. No se extrapolan los resultados de Chrome a Firefox.
+Safari: no disponible en este equipo Windows; pendiente.
+Móvil/tableta: emulación de anchura en Chrome, no dispositivos reales. Se verificaron 1440, 768, 390 y 320 px de viewport, sin desplazamiento horizontal de la página en esos casos. No se certifican teclado táctil, VoiceOver/TalkBack, gestión de archivos del móvil ni rendimiento de un teléfono real.
+
+4. RESULTADOS DE VERIFICACIÓN
+
+Instalación reproducible: npm ci --no-audit --fund=false terminó con código 0, 347 paquetes instalados, en una copia temporal sin node_modules heredado ni archivos .env. Se desactivó audit para no enviar el inventario del proyecto a un servicio externo. No fue necesaria la carpeta de la web, Payload ni Postgres.
+
+Build del proyecto: npm run build, código 0. Next 16.4.6 compiló y prerenderizó / y /estudio-redes. Prebuild sincronizó los catálogos.
+Build de copia aislada: npm run build, código 0. Mismas rutas. Arranque next start local correcto.
+Tipos: npm run typecheck, código 0. El primer intento encontró EPERM al escribir tsconfig.tsbuildinfo, por la restricción del entorno sobre la carpeta independiente. Tras autorizar esa escritura, la comprobación pasó. No se clasificó EPERM como fallo del programa.
+Lint: npm run lint, código 0, sin diagnósticos.
+
+Exportaciones reales: 34 archivos descargados en total: 29 de la matriz en desarrollo y cinco adicionales desde la copia de producción (descarga de recuperación, agenda vacía, agenda de siete días, hornacina y foto de 48 MP). Todos tienen 1080 px de ancho y 1350 o 1920 px de alto según corresponda. En los 29 de la matriz, el PNG descargado es idéntico byte a byte al bitmap leído antes de pulsar el botón. Las guías permanecían activadas y no aparecen en los archivos. Los cinco PNG adicionales de producción tienen 1080×1350, comprobado en su cabecera.
+
+Archivos: WebP local válido, fotografía JPEG de 8000×6000, PNG corrupto, SVG declarado como SVG, SVG disfrazado de PNG, más de 20 MiB y más de 48 MP. Los inválidos se rechazaron; no se constató una evasión de formatos con el SVG disfrazado en Chrome. El rechazo de una nueva imagen deja utilizable la anterior. La foto de 48 MP se abrió tres veces sucesivas; otra de 8001×6000 se rechazó. Retirar foto vuelve a bloquear las variantes que la requieren. El drag & drop se ejercitó mediante un evento de navegador con DataTransfer/File, no mediante arrastre físico desde el Explorador de Windows.
+
+Edición: zoom, posición vertical y velo cambiaron el bitmap donde se aplican. La elección de foto oficial configura autoría y confirmación de Titular. Se probó un fondo personalizado con autoría y su restauración. Los textos se conservaron al cambiar de plantilla y regresar. Al cambiar de cierre M03 a cronología no se dibujaron el cuerpo ni la dirección ocultos; al regresar reaparecieron sus valores. No se confirmó la sospecha inicial de que esos campos ocultos produjeran desbordamientos en cronología.
+
+Contenido extremo: título vacío y con espacios bloqueados; numeración 00 | 00 bloqueada; palabra de 160 W, cuerpo de 2400 X, muchos saltos vacíos, texto extenso y crédito de 100 W bloqueados por espacio. Al acortar el contenido, la descarga se recuperó. Una agenda de siete días con un acto por día cabe; catorce actos producen un aviso concreto para dividirla y bloquean la descarga. Tildes, Ñ, símbolos, etiquetas literales y saltos de línea se dibujan como texto; no se ejecutó el contenido <script> introducido en la prueba.
+
+No se observó un PNG recortado sin advertencia en los casos extremos ejecutados. Esto no exime de corregir las sustituciones de contenido vacío de F01 ni el solapamiento de F02: son problemas que la medición actual de líneas no detecta.
+
+Recuperación de exportación: se hizo devolver null a canvas.toBlob mediante instrumentación. El botón mostró el error previsto, salió del estado Preparando PNG y permitió una descarga real después de restaurar toBlob. Esto verifica el manejo del error del motor; no verifica permisos de descarga denegados por el usuario ni cancelación del diálogo del sistema.
+
+Fecha y nombres: las descargas reales usaron 2026-12-02_Tipo_formato.png. Se comprobó separadamente downloadName con una fecha UTC que cae en el día anterior en Pacific/Honolulu: devolvió 2026-12-01, por lo que usa fecha local, no toISOString. Las descargas consecutivas comparten nombre sugerido según el convenio documentado; el navegador puede añadir sufijos. La prueba guardó las evidencias con nombres separados y no evaluó un diálogo manual de sobrescritura.
+
+5. DISEÑO, COMPOSICIÓN Y LEGIBILIDAD
+
+Las piezas usan los tokens locales, Cinzel para titulares, Lato para lectura y Cormorant Garamond en los usos editoriales. Las ocho caras necesarias de las tres familias estaban cargadas antes de exportar, incluidas Lato 300/400 cursivas y Cormorant 400 cursiva/700 normal. No se solicitó Google Fonts. No se constató síntesis de las cursivas utilizadas en el motor.
+
+El escudo se dibuja calculando su anchura desde la relación natural 340/452; no se deforma. Los interiores conservan el lockup de tres líneas. Las firmas centradas de M02 heráldica y M06 tienen respaldo en la guía social; no se han clasificado como una infracción por exigirles indebidamente el mismo lockup que a los interiores.
+
+Las cajas de texto usan x=80 y ancho 920, con áreas seguras 72–1278 para 4:5 y 250–1580 para Stories. M06 comienza en y=320, dentro del recorte central 240–1680 de 1080×1440. Las fotos pueden ir a sangre. Las guías HTML corresponden a esos márgenes y al recorte 3:4. El defecto de paginación permanece dentro del área segura: estar dentro del área no evita solapamientos.
+
+La hornacina tiene proporción 4:5, fondo penumbra, filete exterior y se reserva a M01 con confirmación de Titular. Se comparó su máscara Canvas a 432×540 con el CSS literal «999px 999px 0 0 / 42% 42% 0 0»: solo 63 píxeles de 233280 difieren al umbralizar el borde, compatibles con rasterización/antialiasing. La normalización aplana el arco también en CSS. No se presenta como fallo geométrico del editor. La guía anterior contiene otras medidas; se ha priorizado el DESIGN.md que se pidió usar.
+
+Contraste: además de revisar las piezas con sus fotografías, se calculó un límite conservador del fondo compuesto: blanco fotográfico cubierto por #5A0A1F al 80%. Da 8,17:1 con blanco y 4,72:1 con oro claro. La zona de texto de las variantes a sangre tiene al menos ese velo; el fondo patrimonial queda oscurecido adicionalmente. Tinta sobre papel da 13,36:1 y piedra sobre papel 6,00:1. Se trata de análisis del compuesto y revisión de muestras, no de una garantía de cualquier cambio futuro de paleta/opacidad. No se aplicó indebidamente el umbral de texto a filetes puramente decorativos.
+
+Se revisaron los PNG completos, los dos contactos de las 29 piezas a 270 px de ancho y capturas del editor a anchuras móviles. Los titulares mantienen jerarquía, pero créditos de 20 px físicos se convierten en unos 6,7 px al mostrar una pieza de 1080 a 360 px; al mínimo de 16 px quedan en 5,3 px. Es una limitación práctica de lectura que conviene resolver. La referencia de 32 px se reduce a 10,7 px en esa misma escala. No se ha certificado legibilidad en un teléfono físico ni se ha convertido esta observación en una infracción automática de WCAG por tamaño de letra.
+
+6. SEGURIDAD Y PRIVACIDAD
+
+La revisión del código no encontró fetch, formularios de envío, almacenamiento persistente, analítica, innerHTML con texto del usuario ni rutas API propias. Los textos llegan a Canvas fillText y a atributos React con escape. Las imágenes locales se abren mediante URL de objeto y decode.
+
+En el tráfico observado de la copia de producción solo hubo GET de documentos, JS, CSS, fuentes e imágenes del mismo origen local y lecturas blob locales. No hubo POST/PUT ni solicitudes HTTP a terceros durante escritura, apertura local, edición o exportación. Los textos y las fotografías de prueba no se enviaron al servidor. Las peticiones blob son lecturas locales del navegador, no subidas. Esta conclusión se limita a la versión y a los flujos comprobados.
+
+localStorage y sessionStorage permanecieron vacíos. Los borradores viven en estado React y se pierden al recargar/cerrar, según se documenta. Las URLs de imagen se revocan en finally, tanto con éxito como con error. La URL de descarga se revoca al cabo de 60 segundos; en el muestreo había una URL pendiente correspondiente a la descarga, no una prueba de fuga. No se ha demostrado una liberación inmediata de todos los bitmaps nativos del navegador ni ausencia de fugas tras horas de uso.
+
+Las rutas devuelven 200 sin credenciales. / y /estudio-redes tienen noindex, nofollow, noarchive; los catálogos noindex, nofollow. Son instrucciones a buscadores, no autenticación. La documentación lo reconoce. La escucha local está limitada a 127.0.0.1 en los scripts. No se identifica como fallo de autorización una herramienta intencionadamente sin autenticación que no publica ni expone borradores de otras sesiones. Cualquier futura exposición pública requiere decidir por separado si «uso interno» implica acceso restringido.
+
+Dependencias: Next está fijado en 16.4.6; react y react-dom en 19.3.1. Se contrastaron avisos públicos de los mantenedores, no meros resultados de un scanner:
+- GHSA-7qx7-33qx-rqx2: el aviso afecta Next hasta 16.4.4 y se corrige en 16.4.5; la versión instalada queda fuera del rango. Además, las fotos del editor no usan /_next/image.
+  https://github.com/vercel/next.js/security/advisories/GHSA-7qx7-33qx-rqx2
+- GHSA-xqc2-xf4c-x3h3: 19.3.1 es una versión corregida de los paquetes react-server-dom afectados. No se atribuye automáticamente la seguridad de los paquetes RSC vendorizados por Next a la versión de react-dom: su evaluación debe seguir los avisos de Next para la distribución instalada.
+  https://github.com/react/react/security/advisories/GHSA-xqc2-xf4c-x3h3
+- Se consultó también el índice oficial de avisos de Next para identificar superficies: optimizador, caché y rutas Edge. Este proyecto no declara esas APIs en su código.
+  https://github.com/vercel/next.js/security/advisories
+
+No se ejecutó npm audit contra un servicio externo para respetar la prohibición de enviar archivos/inventarios. No se certifica un barrido exhaustivo de todas las dependencias transitivas. Ningún aviso se ha convertido en un hallazgo aplicable solo por compartir el nombre React o Next.
+
+Licencias: están presentes las OFL de Cinzel, Lato y Cormorant en public/fonts. docs/creditos.md identifica procedencia y autoría declarada de escudo, retrato y fondo. Esa procedencia no constituye por sí sola un registro de autorización o licencia de uso fotográfico. La autorización acreditada de las imágenes distribuidas queda pendiente de comprobación documental con el responsable.
+
+7. RENDIMIENTO Y RIESGOS PENDIENTES
+
+La fotografía de prueba ampliada a 8000×6000, 48 MP y 4.326.455 bytes se abrió tres veces sin bloqueo permanente y se exportó. La llamada automatizada de carga tardó entre 0,58 y 0,81 s, sin contar toda la latencia de asentamiento del render. decode tardó aproximadamente 152–194 ms. La foto de 48.006.000 píxeles se decodificó y después se rechazó. Un bitmap RGBA de 48 MP ocupa por sí solo aproximadamente 192 MB, al margen de otras copias del decodificador y de la GPU.
+
+El motor PNG instrumentado tardó aproximadamente 71–170 ms en tres piezas corrientes y 6,78 s al exportar la pieza con la foto de 48 MP en esta sesión. Las descargas de la matriz tuvieron entre 1,18 y 7,00 s de latencia automatizada desde antes del clic hasta guardar el archivo; esa medida incluye esperas del navegador y de la herramienta, por lo que no se atribuye íntegramente al motor gráfico. La prueba de toBlob separa ambas magnitudes.
+
+Pendientes concretos:
+R01) Memoria y agotamiento antes del límite de píxeles. SocialStudio.tsx:23–24 comprueba dimensiones después de decode. Los 20 MiB no limitan por sí solos la memoria descomprimida, y los identificadores de petición descartan resultados pero no cancelan decodificaciones anteriores. Falta medir memoria nativa y varias cargas simultáneas grandes en dispositivos con poca RAM. Recomendación: inspeccionar dimensiones antes de decodificar cuando el formato lo permita, limitar concurrencia y normalizar la imagen de trabajo a la resolución realmente necesaria. No se lanzó una bomba de descompresión ni se afirma haber provocado una fuga.
+R02) Compatibilidad real Edge, Firefox y Safari, y comparación de sus PNG/fuentes/decodificadores. Bloqueos descritos en la matriz. No sustituirlos por una afirmación de compatibilidad basada en APIs similares.
+R03) Lector de pantalla real, interacción exclusivamente por teclado de extremo a extremo y dispositivos táctiles. Se verificaron semántica y un foco de teclado visible (outline burdeos de 2 px), pero no toda la experiencia con tecnologías de apoyo.
+R04) Barrido exhaustivo y actualizado de dependencias transitivas mediante una base de avisos local, o mediante un servicio autorizado expresamente para recibir el inventario.
+R05) Autorizaciones fotográficas y conservación de documentos acreditativos. No publicar imágenes solo por figurar un crédito.
+R06) Descarga cancelada, bloqueada por permisos o por políticas del navegador, y experiencia manual del diálogo de guardar. La recuperación de fallo toBlob sí está comprobada, pero es una prueba distinta.
+
+8. MEJORAS OPCIONALES, SEPARADAS DE LOS FALLOS
+
+- Añadir ampliación de la vista previa, manteniendo claramente separado el zoom de inspección del zoom de la fotografía. Facilitaría revisar créditos y detalles en móvil.
+- Aumentar el tamaño mínimo efectivo de los créditos y revisar referencias al ancho real de publicación; definir con Comunicación un umbral de legibilidad y limitar contenido antes de reducirlo hasta tamaños poco cómodos.
+- Añadir variante y número de lámina al nombre sugerido para distinguir descargas del mismo día. El convenio actual coincide con la documentación, por lo que su repetición no se clasifica como fallo de cumplimiento.
+- Ofrecer un aviso de pérdida de borradores al recargar con cambios, si Comunicación lo considera necesario. La ausencia de persistencia ya está documentada y es una decisión de privacidad, no una fuga ni un fallo de guardado.
+- Resolver diferencias entre la guía editorial antigua y DESIGN.md en una única especificación de plantillas; no usar la documentación histórica para cambiar en silencio la geometría aprobada.
+
+9. ORDEN DE RESOLUCIÓN ANTES DE LA ENTREGA
+
+1) Eliminar contenido de ejemplo de los PNG de entrega y completar validación de filas/numeración (F01).
+2) Corregir el pie de M03 y comprobar sus ocho combinaciones con regresión visual (F02).
+3) Resolver la duplicación de variantes M02 y adaptar los controles a los recursos de cada variante (F03–F04).
+4) Asociar y anunciar los errores de validación, y convertir todos los errores de archivo en instrucciones comprensibles en castellano (F05–F06).
+5) Descartar errores de cargas sustituidas y probar cargas/retiradas simultáneas (F07).
+6) Acordar navegadores de entrega y cerrar las pruebas pendientes en ellos; comprobar un móvil real, un lector de pantalla y el comportamiento con poca memoria.
+7) Cerrar la revisión de dependencias transitivas y acreditar autorizaciones de los recursos antes de distribuir/publicar piezas.
+
+No es necesario rehacer el motor de exportación: la evidencia disponible respalda su resolución, la identidad entre vista previa y archivo y la exclusión de guías. El trabajo prioritario está en fiabilidad del contenido, composición, claridad del editor y cierre de la cobertura pendiente.
+
+EVIDENCIAS Y REEJECUCIÓN
+
+Esta carpeta contiene audit.mjs, deep.mjs, stress.mjs y visual.mjs. Se ejecutan con Node 24 y el Playwright instalado en node_modules de esta carpeta temporal. audit.mjs espera el servidor 3103; los otros esperan 3104. deep.mjs incluye inyección de un error de lectura antiguo y de un fallo toBlob. stress.mjs genera copias ampliadas de la fotografía local, sin enviarlas fuera. visual.mjs genera hojas de contacto y compara máscaras. La copia aislada está en repro/.
+
+Registros: evidence/matrix.json, cases.json, deep.json, stress.json y visual.json. Los PNG de la matriz se nombran Mxx-variante-formato.png, con variantes empezando en 0. contact-0.png y contact-1.png reúnen las salidas reales a tamaño reducido. Las capturas viewport-*.png documentan anchuras del editor; no son dispositivos reales. Los ejemplos gráficos y todos los datos introducidos fueron de prueba, no convocatorias aprobadas.
