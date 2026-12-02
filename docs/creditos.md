@@ -11,8 +11,17 @@
   https://sanromanysantacatalina.wordpress.com/wp-content/uploads/2018/02/cropped-logo-san-romc3a1n.jpeg
   (JPEG 512×512). Se retiró el fondo blanco exterior y se conservó el disco blanco interior; colores sin
   alterar. Archivo: public/images/institucional/emblema-parroquia-san-roman.webp.
-  Pendiente: sustituirlo por el original en PNG o vector facilitado por la parroquia y acreditar la
-  autorización de uso.
+  Autorización de uso: la Hermandad dispone de autorización de la parroquia (confirmado por Comunicación
+  el 2 de diciembre de 2026). Conservar el documento o mensaje que la acredite.
+  Mejora opcional: sustituirlo por el original en PNG o vector facilitado por la parroquia.
+- Fondos (public/images/fondos/), archivo de la Hermandad de la Sagrada Cena. Convertidos a WebP
+  (lado corto máximo 1440 px), sin recortes ni retoques de color:
+  - subterraneo-luto.webp: Nuestra Señora del Subterráneo, cambio de luto (26 de octubre de 2026).
+  - cristo-humildad-paciencia-espalda.webp: Stmo. Cristo de la Humildad y Paciencia, de espaldas en su paso.
+    Original de 570×856 ampliado al doble con interpolación Lanczos y enfoque suave; sin detalle añadido.
+    Sustituir por un original de mayor resolución cuando exista.
+  - paso-sagrada-cena-nazarenos.webp: paso de la Sagrada Cena entre nazarenos.
+  - senor-sagrada-cena-contraluz.webp: Señor de la Sagrada Cena a contraluz.
 - Fuentes: Cinzel, Lato y Cormorant Garamond. Licencias OFL en public/fonts.
 
 Las copias de references/auditoria proceden del repositorio de la web auditado el 2 de diciembre de 2026.
