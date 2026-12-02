@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { contentWarnings, downloadName, emptyText, fields, safeArea, templates, visibleFields, type FieldId, type Format, type StudioText, type TemplateId } from './model';
 import { readPalette, renderComposition, type Assets, type Composition, type Fonts } from './render';
+import { actualizarSemana, fechaLocal, leerFecha, lunesDeSemana, modelos, nombreSerie, proximoLunes, textosLamina } from './modelos';
+import ModelThumbnail from './ModelThumbnail';
 import styles from './SocialStudio.module.css';
 
 const defaultTexture = '/images/terceros/capilla-sacramental.webp';
@@ -27,6 +29,17 @@ async function localImage(file: File) {
 }
 
 export default function SocialStudio() {
+  const [modelId, setModelId] = useState<string | null>(null);
+  const [week, setWeek] = useState('');
+  const [slide, setSlide] = useState(0);
+  const [slideTexts, setSlideTexts] = useState<StudioText[]>([]);
+  const [reviewed, setReviewed] = useState(false);
+  const [pendingModel, setPendingModel] = useState<string | null>(null);
+  const [downloadedKeys, setDownloadedKeys] = useState<string[]>([]);
+  const [downloadedDrafts, setDownloadedDrafts] = useState<Partial<Record<TemplateId, string>>>({});
+  const galleryTrigger = useRef<HTMLButtonElement | null>(null);
+  const model = modelos.find(item => item.id === modelId);
+  const activeSlide = model?.laminas[slide];
   const [template, setTemplate] = useState<TemplateId>('M01');
   const [variant, setVariant] = useState(0);
   const [format, setFormat] = useState<Format>('4-5');
@@ -58,6 +71,11 @@ export default function SocialStudio() {
 
   const composition: Composition = { template, variant, format, text, zoom, positionY, opacity, credit };
   const renderKey = JSON.stringify([composition, assetVersion]);
+  const filename = model && activeSlide ? nombreSerie(model, activeSlide, week) : downloadName(template, format);
+  const workKeys = model ? model.laminas.map((lamina, index) => JSON.stringify([{ ...composition, template: lamina.plantilla, variant: lamina.variante, format: lamina.formato, text: slideTexts[index] }, assetVersion, week])) : [renderKey];
+  const pendingDrafts = !model && Object.entries(drafts).some(([id, draft]) => id !== template && draft && Object.values(draft).some(Boolean) && downloadedDrafts[id as TemplateId] !== JSON.stringify(draft));
+  const hasWork = Boolean(model || photo || customTexture || credit || loadingPhoto || loadingTexture || Object.values(text).some(Boolean));
+  const undownloaded = pendingDrafts || hasWork && workKeys.some(key => !downloadedKeys.includes(key));
   const selected = templates.find(item => item.id === template)!;
   const requiredPhoto = template === 'M01' || template === 'M04' || template === 'M03' && variant === 1 || template === 'M05' && variant === 2;
   const niche = template === 'M01' && variant === 1;
@@ -65,6 +83,7 @@ export default function SocialStudio() {
   const safe = safeArea(format, template === 'M06');
   const ready = base !== null && rendered.key === renderKey && !loadingPhoto && !loadingTexture;
   const validation = contentWarnings(template, variant, text);
+  if (activeSlide?.textos.rows?.origen === 'precargado' && !reviewed) validation.push('Revisa los actos de esta semana y marca la casilla antes de descargar.');
   if (!text.title.trim()) validation.push('Escribe el titular aprobado para poder descargar.');
   if (requiredPhoto && !photo) validation.push('Esta variante necesita una fotografía. Puedes elegir una local o la del archivo de la Hermandad.');
   if (niche && !isTitular) validation.push('La hornacina está reservada a los Sagrados Titulares. Confirma el contenido del retrato.');
@@ -81,7 +100,7 @@ export default function SocialStudio() {
         const [crest, texture] = await Promise.all([loadImage('/images/institucional/escudo.webp'), loadImage(defaultTexture), ...specs.map(spec => document.fonts.load(spec))]);
         await document.fonts.ready;
         if (specs.some(spec => !document.fonts.check(spec))) throw new Error('No se han podido cargar todas las fuentes. Recarga la página antes de descargar.');
-        if (active) { setBase({ assets: { crest, texture, photo: null }, fonts }); setStatus('Estudio preparado. Los cambios se guardan solo mientras esta pestaña permanezca abierta.'); }
+        if (active) { setWeek(proximoLunes()); setBase({ assets: { crest, texture, photo: null }, fonts }); setStatus('Estudio preparado. Los cambios se guardan solo mientras esta pestaña permanezca abierta.'); }
       } catch { if (active) setError('No se han podido cargar las fuentes o las imágenes oficiales. Comprueba la conexión y recarga la página.'); }
     }
     void prepare();
@@ -99,13 +118,51 @@ export default function SocialStudio() {
     return () => cancelAnimationFrame(frame);
   }, [renderKey, base, photo, customTexture]);
 
+  function startModel(id: string) {
+    const next = modelos.find(item => item.id === id);
+    ++photoRequest.current; ++textureRequest.current;
+    setPhoto(null); setCustomTexture(null); setLoadingPhoto(false); setLoadingTexture(false);
+    setPhotoName('Ninguna fotografía seleccionada'); setTextureName('Capilla Sacramental · archivo de la Hermandad');
+    setCredit(''); setZoom(1); setPositionY(50); setOpacity(.88); setIsTitular(false);
+    setDrafts({}); setDownloadedKeys([]); setDownloadedDrafts({}); setError(''); setPendingModel(null); setReviewed(false); setSlide(0);
+    setModelId(next?.id ?? null);
+    const monday = proximoLunes(); setWeek(monday);
+    const texts = next?.laminas.map(lamina => textosLamina(lamina, monday)) ?? [];
+    setSlideTexts(texts); setText(texts[0] ?? { ...emptyText });
+    setTemplate(next?.laminas[0].plantilla ?? 'M01'); setVariant(next?.laminas[0].variante ?? 0); setFormat(next?.laminas[0].formato ?? '4-5');
+    setAssetVersion(previous => previous + 1);
+    setStatus(next ? 'Agenda creada. Revisa los actos habituales de la semana antes de descargarla.' : 'Composición en blanco preparada.');
+    galleryTrigger.current?.focus();
+  }
+  function requestModel(id: string, trigger: HTMLButtonElement) {
+    galleryTrigger.current = trigger;
+    if (undownloaded) setPendingModel(id); else startModel(id);
+  }
+  function chooseSlide(index: number) {
+    if (!model) return;
+    const lamina = model.laminas[index];
+    setSlide(index); setText(slideTexts[index]); setTemplate(lamina.plantilla); setVariant(lamina.variante); setFormat(lamina.formato);
+  }
+  function changeWeek(value: string) {
+    if (!model || !value) return;
+    const monday = fechaLocal(lunesDeSemana(leerFecha(value)));
+    if (monday !== week) {
+      const texts = model.laminas.map((lamina, index) => actualizarSemana(lamina, slideTexts[index], monday));
+      setWeek(monday); setSlideTexts(texts); setText(texts[slide]); setReviewed(false);
+    }
+    setStatus(value !== monday ? 'La fecha elegida no es lunes. Se ha ajustado al lunes ' + monday + '.' : 'Semana seleccionada: ' + monday + '.');
+  }
   function chooseTemplate(id: TemplateId) {
     setDrafts(previous => ({ ...previous, [template]: text }));
     setText(drafts[id] ?? { ...emptyText });
     setTemplate(id); setVariant(0); setError('');
     if (id === 'M06') setFormat('9-16');
   }
-  function changeField(id: FieldId, value: string) { setText(previous => ({ ...previous, [id]: value })); }
+  function changeField(id: FieldId, value: string) {
+    const next = { ...text, [id]: value };
+    setText(next);
+    if (model) setSlideTexts(previous => previous.map((item, index) => index === slide ? next : item));
+  }
   async function chooseImage(file: File | undefined, texture = false) {
     if (!file) return;
     const request = texture ? ++textureRequest.current : ++photoRequest.current;
@@ -138,15 +195,22 @@ export default function SocialStudio() {
 
   async function download() {
     if (!canvas.current || !ready || validation.length || rendered.warnings.length || exporting) return;
+    const exportKey = workKeys[model ? slide : 0];
+    const exportFilename = filename;
     setExporting(true); setError('');
     try {
+      const snapshot = document.createElement('canvas');
+      snapshot.width = 1080; snapshot.height = height;
+      snapshot.getContext('2d')!.drawImage(canvas.current!, 0, 0);
       await document.fonts.ready;
-      const blob = await new Promise<Blob>((resolve, reject) => canvas.current!.toBlob(value => value ? resolve(value) : reject(new Error('PNG vacío')), 'image/png'));
+      const blob = await new Promise<Blob>((resolve, reject) => snapshot.toBlob(value => value ? resolve(value) : reject(new Error('PNG vacío')), 'image/png'));
       const url = URL.createObjectURL(blob);
-      const link = document.createElement('a'); link.href = url; link.download = downloadName(template, format);
+      const link = document.createElement('a'); link.href = url; link.download = exportFilename;
       document.body.appendChild(link); link.click(); link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      setStatus(`PNG preparado: ${downloadName(template, format)} · 1080 × ${height} px. Las guías no forman parte del archivo.`);
+      setDownloadedKeys(previous => previous.includes(exportKey) ? previous : [...previous, exportKey]);
+      if (!model) setDownloadedDrafts(previous => ({ ...previous, [template]: JSON.stringify(text) }));
+      setStatus(`PNG preparado: ${exportFilename} · 1080 × ${height} px. Las guías no forman parte del archivo.`);
     } catch { setError('No se ha podido descargar el PNG. Prueba de nuevo con una foto más pequeña y permite las descargas de este sitio.'); }
     finally { setExporting(false); }
   }
@@ -164,15 +228,43 @@ export default function SocialStudio() {
           <p className={styles.intro}>Elige una composición y añade el contenido aprobado. Tus fotos y textos permanecen en esta pestaña.</p>
           <a className={styles.mobilePreviewLink} href="#lienzo">Ver la publicación ↓</a>
           <fieldset className={styles.fieldset}>
+            <legend>Empieza con un modelo</legend>
+            <div className={styles.gallery}>
+              {modelos.map(item => <button key={item.id} type="button" className={styles.modelCard} aria-pressed={modelId === item.id} onClick={event => requestModel(item.id, event.currentTarget)}>
+                <ModelThumbnail base={base} composition={{ template: item.laminas[0].plantilla, variant: item.laminas[0].variante, format: item.laminas[0].formato, text: week ? textosLamina(item.laminas[0], week) : { ...emptyText }, zoom: 1, positionY: 50, opacity: .88, credit: '' }} />
+                <strong>{item.nombre}</strong><span>{item.descripcion}</span>
+              </button>)}
+              <button type="button" className={styles.modelCard} aria-pressed={!model} onClick={event => requestModel('blank', event.currentTarget)}>
+                <ModelThumbnail base={base} composition={{ template: 'M01', variant: 0, format: '4-5', text: { ...emptyText }, zoom: 1, positionY: 50, opacity: .88, credit: '' }} />
+                <strong>Empezar en blanco</strong><span>Elige una composición y escribe tu contenido aprobado.</span>
+              </button>
+            </div>
+            {pendingModel && <div className={styles.notice} role="alertdialog" aria-labelledby="replace-title" aria-describedby="replace-description">
+              <strong id="replace-title">Hay trabajo sin descargar</strong>
+              <p id="replace-description">Empezar de nuevo sustituirá los textos, fotografías y láminas de esta pestaña. Descarga lo que quieras conservar antes de continuar.</p>
+              <div className={styles.buttonRow}><button type="button" className={styles.secondary} autoFocus onClick={() => { setPendingModel(null); galleryTrigger.current?.focus(); }}>Conservar mi trabajo</button><button type="button" className={styles.secondary} onClick={() => startModel(pendingModel)}>Sustituir y empezar</button></div>
+            </div>}
+            {model && <label className={styles.field}>Semana que empieza el lunes…<input type="date" value={week} onChange={event => changeWeek(event.target.value)} /><span className={styles.help}>Las fechas se calculan automáticamente. Al cambiar de semana se conservan las descripciones y tendrás que revisarlas de nuevo.</span></label>}
+          </fieldset>
+          <fieldset className={styles.fieldset}>
             <legend>Composición</legend>
-            <label className={styles.field}>Plantilla oficial<select value={template} onChange={event => chooseTemplate(event.target.value as TemplateId)}>{templates.map(item => <option key={item.id} value={item.id}>{item.id} · {item.name}</option>)}</select></label>
-            <label className={styles.field}>Variante<select value={variant} onChange={event => setVariant(Number(event.target.value))}>{selected.variants.map((name, index) => <option value={index} key={name}>{name}</option>)}</select></label>
-            <label className={styles.field}>Formato<select value={format} disabled={template === 'M06'} onChange={event => setFormat(event.target.value as Format)}><option value="4-5">Post 4:5 · 1080 × 1350</option><option value="9-16">Story o Reel 9:16 · 1080 × 1920</option></select></label>
+            <label className={styles.field}>Plantilla oficial<select value={template} disabled={Boolean(model)} onChange={event => chooseTemplate(event.target.value as TemplateId)}>{templates.map(item => <option key={item.id} value={item.id}>{item.id} · {item.name}</option>)}</select></label>
+            <label className={styles.field}>Variante<select value={variant} disabled={Boolean(model)} onChange={event => setVariant(Number(event.target.value))}>{selected.variants.map((name, index) => <option value={index} key={name}>{name}</option>)}</select></label>
+            <label className={styles.field}>Formato<select value={format} disabled={Boolean(model) || template === 'M06'} onChange={event => setFormat(event.target.value as Format)}><option value="4-5">Post 4:5 · 1080 × 1350</option><option value="9-16">Story o Reel 9:16 · 1080 × 1920</option></select></label>
             {template === 'M06' && <p className={styles.help}>La portada de Reel siempre usa el lienzo vertical 9:16.</p>}
           </fieldset>
           <fieldset className={styles.fieldset}>
             <legend>Contenido</legend>
-            {visibleFields(template, variant).map(id => <label key={id} className={styles.field}>{fields[id].label}{fields[id].multiline ? <textarea rows={id === 'rows' ? 6 : 5} value={text[id]} maxLength={fields[id].max} placeholder={fields[id].placeholder} onChange={event => changeField(id, event.target.value)} /> : <input value={text[id]} maxLength={fields[id].max} placeholder={fields[id].placeholder} onChange={event => changeField(id, event.target.value)} />}<span className={styles.help}>{id === 'rows' ? 'Un acto por línea. Separa el día o año de la descripción con |.' : `${text[id].length} / ${fields[id].max} caracteres`}</span></label>)}
+            {visibleFields(template, variant).map(id => {
+              const source = activeSlide?.textos[id];
+              const locked = source?.origen === 'fijo' || source?.origen === 'generado';
+              return <div key={id}>
+                <label className={styles.field}>{fields[id].label}{fields[id].multiline ? <textarea rows={id === 'rows' ? 8 : 5} value={text[id]} readOnly={locked} maxLength={fields[id].max} placeholder={fields[id].placeholder} onChange={event => changeField(id, event.target.value)} /> : <input value={text[id]} readOnly={locked} maxLength={fields[id].max} placeholder={fields[id].placeholder} onChange={event => changeField(id, event.target.value)} />}
+                  <span className={styles.help}>{source?.origen === 'fijo' ? 'Texto fijo aprobado del modelo.' : source?.origen === 'generado' ? 'Fecha generada desde el lunes de la semana.' : source?.origen === 'precargado' ? 'Actos habituales precargados y editables. Revisa cada día. Conserva una fila por día y separa la cabecera de los actos con |.' : id === 'rows' ? 'Un acto por línea. Separa el día o año de la descripción con |.' : text[id].length + ' / ' + fields[id].max + ' caracteres'}</span>
+                </label>
+                {source?.origen === 'precargado' && <label className={styles.check}><input type="checkbox" checked={reviewed} onChange={event => setReviewed(event.target.checked)} />He revisado los actos de esta semana</label>}
+              </div>;
+            })}
             {longStatement && <p className={styles.notice} role="status">Este comunicado es extenso. Conviene dividirlo en dos láminas para facilitar su lectura.</p>}
           </fieldset>
           <fieldset className={styles.fieldset}>
@@ -202,6 +294,7 @@ export default function SocialStudio() {
         </section>
         <section id="lienzo" className={styles.preview} aria-labelledby="preview-title" tabIndex={-1}>
           <div className={styles.previewHeading}><div className={styles.sectionHeading}><span>02</span><h2 id="preview-title">Tu publicación</h2></div><span className={styles.dimensions}>1080 × {height} PX</span></div>
+          {model && <nav className={styles.slideSelector} aria-label="Láminas de la serie">{model.laminas.map((lamina, index) => <button key={lamina.id} type="button" className={styles.secondary} aria-current={slide === index ? 'step' : undefined} onClick={() => chooseSlide(index)}>{index + 1} · {lamina.nombre}</button>)}</nav>}
           <div className={styles.previewControls}><button type="button" aria-pressed={guides} onClick={() => setGuides(!guides)} className={styles.secondary}>{guides ? 'Ocultar zonas seguras' : 'Mostrar zonas seguras'}</button>{format === '9-16' && <button type="button" aria-pressed={crop} onClick={() => setCrop(!crop)} className={styles.secondary}>{crop ? 'Ocultar recorte 3:4' : 'Mostrar recorte 3:4'}</button>}</div>
           <div className={styles.artboard} style={{ aspectRatio: `1080 / ${height}`, maxWidth: `min(520px, max(240px, calc((100dvh - 360px) * ${1080 / height})))` }} aria-busy={!ready}>
             <canvas ref={canvas} className={styles.canvas} width="1080" height={height} role="img" aria-label={`${selected.name}. ${text.title || 'Titular pendiente'}. ${visibleFields(template, variant).filter(id => id !== 'title').map(id => text[id]).filter(Boolean).join('. ')}. Firma de la Hermandad de la Sagrada Cena de Sevilla.`} />

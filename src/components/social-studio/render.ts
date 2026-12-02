@@ -95,7 +95,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
       return result;
     });
   }
-  function text(value: string, x: number, y: number, width: number, maxHeight: number, size: number, options: { family?: string; weight?: string; italic?: boolean; color?: string; center?: boolean; leading?: number; label?: string; min?: number; caps?: boolean; tracking?: number } = {}) {
+  function text(value: string, x: number, y: number, width: number, maxHeight: number, size: number, options: { family?: string; weight?: string; italic?: boolean; color?: string; center?: boolean; leading?: number; label?: string; min?: number; caps?: boolean; tracking?: number; medir?: boolean } = {}) {
     const family = options.family ?? fonts.text, leading = options.leading ?? 1.4;
     const content = options.caps ? value.toLocaleUpperCase('es') : value;
     let rows: string[] = [], actual = size;
@@ -109,7 +109,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     const limit = Math.max(0, Math.floor(maxHeight / (actual * leading)));
     if (rows.length > limit) warnings.push(`${options.label ?? 'Un texto'} no cabe. Acórtalo o divídelo en otra lámina.`);
     ctx!.fillStyle = options.color ?? ink; ctx!.textAlign = options.center ? 'center' : 'left'; ctx!.textBaseline = 'top';
-    rows.slice(0, limit).forEach((line, i) => ctx!.fillText(line, options.center ? x + width / 2 : x, y + i * actual * leading));
+    if (!options.medir) rows.slice(0, limit).forEach((line, i) => ctx!.fillText(line, options.center ? x + width / 2 : x, y + i * actual * leading));
     ctx!.letterSpacing = '0px';
     return Math.min(rows.length, limit) * actual * leading;
   }
@@ -125,8 +125,24 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   const title = t.title.trim();
   const center = id === 'M02' && v === 0 || id === 'M05' || id === 'M06';
 
-  if (id === 'M02' && v === 0) {
-    crest(540, y, 270); y += 326;
+  const heraldica = id === 'M02' && v === 0;
+  if (heraldica) {
+    // La medición y el dibujo comparten reglas; el pie conserva su posición.
+    const opcionesTitulo = { family: fonts.display, color: heading, center: true, leading: 1.12, label: 'El titular', caps: true, min: 36 };
+    const opcionesReferencia = { family: fonts.editorial, italic: true, center: true, label: 'La referencia', min: 28 };
+    const opcionesEtiqueta = { weight: '700', color: palette['gold-light'], center: true, caps: true, tracking: 4, min: 22 };
+    const altoTitulo = title ? text(title, 80, 0, 920, 250, 78, { ...opcionesTitulo, medir: true }) : 0;
+    const altoReferencia = t.reference ? text(t.reference, 80, 0, 920, 180, 32, { ...opcionesReferencia, medir: true }) : 0;
+    const altoEtiqueta = t.eyebrow ? text(t.eyebrow, 80, 0, 920, 70, 26, { ...opcionesEtiqueta, medir: true }) + 26 : 0;
+    const separacion = 48 + (altoReferencia ? 30 : 0);
+    const altoEscudo = Math.min(460, 920 * assets.crest.naturalHeight / assets.crest.naturalWidth, footerLineY - safe.top - altoTitulo - altoReferencia - altoEtiqueta - separacion);
+    const altoGrupo = altoEscudo + altoTitulo + altoReferencia + altoEtiqueta + separacion;
+    y = safe.top + (footerLineY - safe.top - altoGrupo) / 2;
+    crest(540, y, altoEscudo); y += altoEscudo + 48;
+    if (t.eyebrow) { text(t.eyebrow, 80, y, 920, 70, 26, opcionesEtiqueta); y += altoEtiqueta; }
+    if (title) text(title, 80, y, 920, 250, 78, opcionesTitulo);
+    y += altoTitulo + (altoReferencia ? 30 : 0);
+    if (t.reference) text(t.reference, 80, y, 920, 180, 32, opcionesReferencia);
   } else if (id === 'M06') {
     crest(540, y, 205); y += 260;
   } else if (id === 'M01' && v === 1) {
@@ -139,7 +155,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     y = Math.max(safe.top, height * .42);
   }
 
-  if (t.eyebrow) {
+  if (t.eyebrow && !heraldica) {
     if (id === 'M04') {
       ctx.fillStyle = palette['burgundy-band']; ctx.fillRect(80, y, 920, 52);
       text(t.eyebrow, 100, y + 11, 880, 34, 24, { color: palette.white, weight: '700', caps: true, min: 20, tracking: 3 }); y += 84;
@@ -147,7 +163,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   }
   if (id === 'M05' && v === 1) { diamond(y + 8); y += 52; }
   const titleHeight = Math.min(id === 'M05' ? 140 : 250, (contentEnd - y) * .42);
-  y += text(title, 80, y, 920, titleHeight, id === 'M06' ? 92 : 78, { family: fonts.display, color: heading, center, leading: 1.12, label: 'El titular', caps: true, min: 36 }) + 30;
+  if (!heraldica) y += text(title, 80, y, 920, titleHeight, id === 'M06' ? 92 : 78, { family: fonts.display, color: heading, center, leading: 1.12, label: 'El titular', caps: true, min: 36 }) + 30;
 
   if ((id === 'M02' && v > 0) || (id === 'M03' && v === 2)) {
     const entries = agendaRows(t.rows);
@@ -175,7 +191,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
       text(t.details, 108, y + 20, 864, 80, 36, { italic: true, label: 'Los datos prácticos', color: palette.ink }); y += 132;
     } else y += text(t.details, 80, y, 920, 100, 40, { italic: true, weight: '300', label: 'La fecha y hora' }) + 22;
   }
-  if (t.reference) text(t.reference, 80, y, 920, Math.max(0, contentEnd - y), 32, { family: fonts.editorial, italic: true, color: light ? palette.muted : palette.white, center, label: 'La referencia', min: 28 });
+  if (t.reference && !heraldica) text(t.reference, 80, y, 920, Math.max(0, contentEnd - y), 32, { family: fonts.editorial, italic: true, color: light ? palette.muted : palette.white, center, label: 'La referencia', min: 28 });
   if (id === 'M03' && v === 3 && t.cta.trim()) {
     const buttonY = contentEnd - 80;
     ctx.strokeStyle = light ? palette.burgundy : palette['gold-light']; ctx.lineWidth = 1; ctx.strokeRect(80, buttonY, 920, 72);

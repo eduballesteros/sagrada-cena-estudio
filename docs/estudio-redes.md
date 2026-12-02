@@ -8,7 +8,8 @@ No guarda contenidos ni permite consultar datos del panel.
 
 ## Uso
 
-1. Elegir plantilla, variante y formato. M06 siempre utiliza 9:16.
+1. Elegir «Agenda semanal» en la galería o «Empezar en blanco» para elegir plantilla,
+   variante y formato. M06 siempre utiliza 9:16.
 2. Escribir contenido aprobado. La agenda y la cronología admiten una línea por acto,
    con `día o año | descripción`. Apertura, agenda semanal y cronología exigen al menos una fila
    completa; una fila incompleta bloquea la descarga e indica su número y cómo corregirla.
@@ -29,7 +30,31 @@ No guarda contenidos ni permite consultar datos del panel.
 
 Los textos se mantienen al cambiar de plantilla dentro de la pestaña. Al cerrarla o recargar,
 se pierden los borradores. La herramienta genera imágenes estáticas; no publica en Instagram,
-no crea vídeo y no compone varias láminas automáticamente.
+no crea vídeo. El modelo de agenda prepara una serie de dos láminas en memoria.
+
+## Modelo de agenda semanal · fase 1
+
+El modelo prepara una portada y una semana en Post 4:5. Por defecto utiliza el próximo lunes.
+El control de fecha ajusta cualquier otro día al lunes de su semana y anuncia el ajuste.
+El titular es fijo y el intervalo de portada se genera automáticamente, incluidos cambios de mes y año.
+Los actos habituales proceden de [la especificación aprobada](modelos/agenda-semanal.md): son
+textos precargados revisables, no ejemplos. Las demás casillas comienzan vacías.
+
+El selector sobre la vista previa conserva los textos de cada lámina. La descarga corresponde
+solo a la activa: `AAAA-MM-DD_Agenda_01-portada.png` y `AAAA-MM-DD_Agenda_02-semana.png`,
+con la fecha del lunes elegido. La numeración de M03 no interviene en esta serie de M02.
+La semana exige marcar «He revisado los actos de esta semana». Editar contenido o ajustar
+la fecha dentro de la misma semana conserva la revisión; cambiar de semana la desmarca.
+Las cabeceras se regeneran y las descripciones editadas se conservan para revisarlas de nuevo.
+Un desbordamiento sigue bloqueando la descarga aunque la casilla esté marcada.
+
+La lámina semanal usa provisionalmente las siete filas de la variante existente.
+La composición con varios actos por día, horario de apertura y emblema parroquial corresponde
+a la fase 2. La portada heráldica centra el grupo de escudo, titular y referencia sobre el filete,
+con escudo de hasta 460 px de alto, proporción natural y firma en su posición original.
+
+Elegir otra tarjeta con trabajo sin descargar pide confirmación dentro de la página.
+Todo permanece únicamente en esta pestaña, sin localStorage ni IndexedDB.
 
 ## Plantillas
 
@@ -46,6 +71,8 @@ no crea vídeo y no compone varias láminas automáticamente.
 ## Implementación
 
 - `src/components/social-studio/model.ts`: catálogo, campos, zonas seguras y nombre de archivo.
+- `modelos.ts`: registro extensible, procedencia de textos, fechas locales y nombres de serie.
+- `ModelThumbnail.tsx`: miniaturas de la galería dibujadas con el motor de composición.
 - `render.ts`: composición en Canvas 2D a 1080 × 1350 o 1080 × 1920 píxeles.
 - `SocialStudio.tsx`: editor, apertura local de imágenes y descarga mediante `canvas.toBlob`.
 - `src/app/`: layout y páginas de esta aplicación independiente.
