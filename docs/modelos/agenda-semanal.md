@@ -1,5 +1,9 @@
 # Modelo «Agenda semanal»
 
+**Actualización vigente: secciones tipificadas (2/12/2026).** Sustituye la edición por
+cuadros de actos descrita en las fases históricas de este documento. Consulta el apartado
+«Secciones por día» al final; las medidas y la revisión obligatoria siguen vigentes.
+
 Especificación del modelo recurrente de agenda, deducida de dos carruseles publicados en
 `@sagradacenadesevilla` (semana del 31 de agosto al 6 de septiembre y semana del 30 de noviembre
 al 6 de diciembre de 2026). Fases 1 y 2 implementadas en el Estudio de Redes.
@@ -175,3 +179,45 @@ Nombres: `agenda-diaria-AAAA-MM-DD-dia.png`, por ejemplo
 1080 × 1920. La semanal conserva sus dos PNG y nombres originales. Todo permanece en
 memoria del navegador; recargar o empezar otro modelo descarta las series tras el aviso
 habitual de trabajo sin descargar cuando corresponde.
+
+## Secciones por día
+
+Cada día contiene una lista ordenada de secciones con identificador estable, tipo,
+título editable y texto multilínea. El catálogo único `src/components/social-studio/secciones.ts`
+registra Templo abierto, Atención al hermano, Santa Misa, Culto, Besamanos / Besapiés,
+Ensayo, Cabildo, Formación, Priostía, Secretaría y Mayordomía y Otro (título libre).
+Una entrada añade un tipo al selector y su regla de negrita. Los campos y botones
+identifican sección y día; añadir, subir, bajar, quitar y restaurar conservan un foco útil.
+
+La conversión de líneas antiguas conserva la transcripción original completa y el `*`.
+Mientras título y texto no cambien, la serialización devuelve esa transcripción exacta.
+Las secciones nuevas o editadas se componen como «título · texto», con negrita en tipos
+de culto; el texto multilínea fluye en una sola entrada semanal y conserva sus saltos
+en los datos y en la diaria. Restaurar recupera el modelo actual de la sección histórica
+o el título inicial y cuerpo vacío de una sección añadida. En Templo abierto, el cuerpo
+inicial de una sección añadida corresponde a la temporada y al día; el selector de
+temporada vuelve a rellenar esas aperturas nuevas y el horario del pie.
+
+La diaria recibe los tipos, títulos, textos, orden e identificadores del día. La apertura
+procede de la temporada. La atención existe únicamente si ese día contiene su sección;
+Secretaría y Mayordomía continúa reconocida en la migración histórica. El martes se
+limpia a «Hno. Mayor, Mayordomía y Secretaría · 19:30-21:30 h», conservando intacta
+la transcripción semanal. Las transcripciones históricas intactas mantienen su agrupación
+diaria anterior para conservar los PNG aprobados; las nuevas o editadas forman bloques
+propios. Las líneas históricas adicionales de Templo se conservan sin cuerpo diario,
+con una sola apertura de temporada, como antes. Revisar las aperturas extraordinarias.
+
+Las secciones nuevas agotan primero los 6 px entre días hasta 0 y después reducen
+uniformemente el cuerpo de 32 a 24 px. La composición histórica intacta mantiene su
+ajuste previo byte a byte. El contenido termina en y=1090 en Post 4:5, 36 px por encima
+del escudo del pie (y=1126), sin mover firma ni filete. Un exceso al mínimo omite
+explícitamente el cuerpo, identifica el día y bloquea la descarga.
+
+Verificación en Chrome 158 sobre `127.0.0.1:3103`: instrumental fuera del repositorio,
+`C:/Users/balle/AppData/Local/Temp/estudio-redes-audit/secciones-casos.mjs` y
+`secciones-historica.mjs`. Evidencias en `evidence/secciones/`, incluyendo hoja de
+contactos, cajas de tinta, coordenadas del escudo, resultados y manifiestos SHA-256.
+Las 29 combinaciones libres y dos láminas del modelo coinciden 31/31. En la semana del
+30/11 coinciden las dos semanales y seis diarias, tanto en la precarga habitual como
+en la transcripción histórica de 21 actos. **La diaria del martes cambia por la limpieza
+expresamente solicitada: esa corrección es incompatible con exigir sus bytes antiguos.**

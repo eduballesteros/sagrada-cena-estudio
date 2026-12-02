@@ -441,3 +441,26 @@ problemas de ajuste señalan el día y bloquean la descarga conjunta. La apertur
 atención siguen las reglas revisables de la diaria suelta. Especificación y pruebas en
 [agenda-semanal.md](docs/modelos/agenda-semanal.md) y
 [verificación de la serie](evidence/diarias-semana/resultados.json).
+
+## Secciones tipificadas de agenda · actualización vigente
+
+La diaria y cada día semanal admiten una lista ordenada de tipo, título editable y
+texto multilínea. Tipos y regla de culto centralizados en `secciones.ts`; editor común
+con controles nativos, nombres de sección y día, foco tras añadir/mover/quitar/restaurar,
+y los mismos tokens y fuentes. Las secciones nuevas o editadas de la diaria forman
+bloques de título Cinzel oro claro y cuerpo Lato blanco; sin cuerpo se omiten, como antes.
+Las transcripciones históricas intactas conservan los grupos anteriores para preservar
+las imágenes aprobadas. La semanal conserva sus líneas históricas y `*`; las nuevas
+usan «título · texto», con cultos en negrita.
+
+Diaria: y=570–1210, margen fijo de 30 px sobre el escudo de y=1240, separación 88–16 px
+antes de reducir cuerpo 44–32 px. Semanal 4:5: límite y=1090, 36 px sobre escudo y=1126;
+las secciones nuevas reducen primero separación 6–0 px, después cuerpo 32–24 px.
+Las piezas históricas mantienen el ajuste previo. El exceso al mínimo se comunica
+con el día y bloquea la exportación; nunca se desplaza firma, escudo o filete ni se
+exporta una lista recortada. Desde seis secciones diarias con texto hay consejo de
+dividir, sin bloqueo si caben. La atención solo procede de una sección del día de origen.
+
+La limpieza del cuerpo de atención del martes es un cambio editorial solicitado y
+constituye la única excepción diaria a la comparación byte a byte. No modifica su
+lámina semanal. Especificación y evidencias en los dos documentos de modelos.

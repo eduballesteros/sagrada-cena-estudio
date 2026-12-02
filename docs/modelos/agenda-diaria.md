@@ -1,5 +1,9 @@
 # Modelo «Agenda diaria»
 
+**Actualización vigente: secciones tipificadas (2/12/2026).** El apartado final sustituye
+los tres bloques fijos y sus ocho campos de edición descritos en el historial siguiente.
+Se mantienen las dimensiones, fuentes, firma, escudos, ajuste y mínimos.
+
 Historia de 1080 × 1920, accesible desde «Empieza con un modelo». Usa la composición
 M07 y el mismo motor Canvas para miniatura, vista previa y descarga. M07 se ofrece
 desde el modelo; las plantillas libres anteriores mantienen sus resultados.
@@ -203,3 +207,47 @@ Matrices descargadas mediante `fondos-matriz.mjs atencion-antes` y
 `evidence/fondos-atencion-antes/` y `evidence/fondos-atencion-despues/`.
 `npm run build`, `npm run typecheck` y `npm run lint` terminan con código 0.
 No se han hecho commit, push ni despliegue.
+
+## Secciones tipificadas y compatibilidad
+
+La diaria usa una lista ordenada de secciones (`tipo`, `titulo`, `texto`, identificador
+estable) en lugar de limitarse a tres campos de cuerpo. Catálogo único en `secciones.ts`;
+editor compartido con la semanal en `SectionEditor.tsx`. Cada sección admite elegir
+tipo, editar título y texto multilínea, subir, bajar, quitar y restaurar. Los tipos
+precargan un título editable; Otro deja el título libre. Templo abierto empieza con el
+horario de temporada del día; los demás cuerpos empiezan vacíos. La diaria suelta sin
+semana coincidente solo tiene inicialmente la apertura, sin atención inferida.
+
+«Sacar agendas diarias» copia las secciones de cada día y mantiene la independencia
+de los borradores. La atención solo aparece si existe en el origen. En la migración,
+el martes elimina el nombre ya presente en el título y los paréntesis exteriores:
+«Hno. Mayor, Mayordomía y Secretaría · 19:30-21:30 h». La semanal conserva la línea exacta.
+La restauración usa el día y temporada actuales y la semanal coincidente disponible;
+las secciones añadidas restauran su título de tipo y cuerpo vacío (horario en Templo).
+Cambiar de fecha conserva las secciones editadas con aviso y actualiza las generadas
+intactas; cambiar temporada rellena las aperturas.
+
+Para conservar los PNG aprobados, las líneas históricas intactas de atención y de
+cultos mantienen sus agrupaciones editoriales anteriores. En la migración histórica,
+Secretaría y Mayordomía conserva el bloque de atención y las líneas adicionales de
+Templo quedan sin cuerpo diario; una apertura muestra el horario de temporada. Los
+tipos y transcripciones completos permanecen en la lista. Las secciones nuevas o
+editadas usan un bloque propio de título oro claro y cuerpo blanco. Cuerpo vacío
+omite el bloque, como antes; se puede dejar el título vacío y mostrar solo el texto.
+
+El límite de contenido sigue en y=1210, dejando **30 px fijos** hasta el escudo en
+y=1240. Separación de 88 a 16 px y después cuerpo de 44 a 32 px; nunca se mueven escudo,
+firma ni filete. Si no cabe, se señala el día y la sección más larga, se omite el cuerpo
+con aviso y se bloquean descarga individual y lote. Desde seis secciones con texto se
+anuncia «una historia con más de seis bloques se lee mal; considera dividirla».
+Este aviso orientativo permite descargar si el contenido cabe.
+
+Pruebas fuera del repositorio: `C:/Users/balle/AppData/Local/Temp/estudio-redes-audit/`,
+scripts `secciones-casos.mjs` y `secciones-historica.mjs`, evidencias en `evidence/secciones/`.
+Se comprueban 1, 3, 6 y 8 secciones de tipos distintos, seis secciones que caben con
+aviso, bloqueo por exceso, teclado y foco, transferencia semanal y siete descargas.
+La comparación de la semana del 30/11 preserva seis diarias y las dos semanales; el
+martes cambia por la corrección de contenido pedida. Se comprueba también la semana
+histórica de 21 actos, incluidos los dos destacados y apertura extraordinaria del jueves.
+La igualdad completa de las siete diarias sería incompatible con limpiar el martes.
+No se certifican Instagram, móvil físico ni lector de pantalla real.

@@ -1,5 +1,9 @@
 # Estudio de Redes
 
+**Edición de agendas vigente:** ahora cada día se edita mediante secciones tipificadas;
+el apartado final sustituye las instrucciones históricas sobre cuadros de actos y
+los bloques diarios fijos.
+
 Herramienta de comunicación para `@sagradacenadesevilla`, accesible en `/estudio-redes`.
 Es una aplicación independiente de la web pública, con metadatos
 `noindex, nofollow, noarchive`. No aparece en la navegación pública ni en el sitemap.
@@ -343,3 +347,63 @@ en `evidence/diarias-semana/`: siete PNG, hoja de contactos, resultados y hashes
 La diaria suelta se compara además con ocho PNG históricos de `agenda-diaria-v2`.
 No se verifica Instagram, móvil físico, lector de pantalla ni el diálogo de permisos
 de descargas múltiples de un perfil personal de Chrome.
+
+## Secciones tipificadas por día
+
+En la semanal, abre «2 · Semana» y, dentro del día, elige el tipo y pulsa «Añadir sección».
+En la diaria están los mismos controles para el día activo. Edita título y texto,
+ordena con Subir/Bajar y elimina con Quitar. Los títulos se precargan desde el catálogo
+único `src/components/social-studio/secciones.ts`; Otro es libre. Los cuerpos empiezan
+vacíos excepto Templo abierto, rellenado por temporada. «Restaurar texto del modelo»
+recupera la sección de origen o el valor inicial del tipo, con foco en su texto.
+
+La semanal conserva la transcripción de las líneas históricas y sus destacados sin
+pérdida; las nuevas muestran título y texto unidos, con tipos de culto en negrita.
+Las diarias copiadas conservan las secciones y sus ediciones independientes. La
+atención solo se incorpora si figura ese día en la semanal; no se infiere por ser
+martes o jueves. Se elimina el nombre repetido del cuerpo de atención del martes.
+Las agrupaciones diarias históricas intactas conservan sus PNG; nuevas y editadas
+forman bloques propios. La apertura sigue usando la temporada y requiere revisión
+cuando la semanal incluye una apertura extraordinaria.
+
+Desde seis secciones con texto hay un aviso de legibilidad. Si no caben tras reducir
+espacios y letra (mínimos de 32 px diarios y 24 px semanales), un aviso identifica el
+día y bloquea el PNG o lote; se mantiene intacta la zona del escudo y la firma. Los
+márgenes de reserva son 30 px en diaria y 36 px en semanal 4:5, medidos desde el límite
+de contenido hasta la caja de dibujo del escudo.
+
+Pruebas en Chrome 158, `127.0.0.1:3103`, fuera del repositorio:
+`C:/Users/balle/AppData/Local/Temp/estudio-redes-audit/secciones-casos.mjs` y
+`secciones-historica.mjs`. En `evidence/secciones/` quedan resultados, medidas de tinta,
+coordenadas y hoja de contactos. La matriz libre y semanal coincide 31/31. La semana
+30/11 coincide en dos semanales y seis diarias, también con los 21 actos históricos;
+la diaria del martes cambia por la limpieza de contenido solicitada, incompatible con
+exigir a la vez sus bytes antiguos. Sin dependencias nuevas ni transferencias de fotos.
+
+### Resultados observados de secciones · 2/12/2026
+
+| Caso | Resultado | Margen de tinta sobre el escudo |
+|---|---|---|
+| Diaria, una sección | PNG 1080 × 1920, cuerpo 44 px | 299,18 px |
+| Diaria, tres tipos | PNG correcto, cuerpo 44 px | 88,98 px |
+| Diaria, seis bloques completos | Aviso orientativo y desbordamiento con día; descarga bloqueada | No se dibuja el cuerpo |
+| Diaria, ocho tipos | Desbordamiento con día; descarga bloqueada | No se dibuja el cuerpo |
+| Diaria, seis tipos sin títulos | Cabe, consejo visible y descarga permitida | 54,18 px |
+| Semanal con contenido ajustado | Cuerpo 25 px, títulos 31,25 px; descarga permitida | 47,63 px |
+| Semanal saturada | Señala Lunes 30 y bloquea la descarga | No se dibuja el cuerpo |
+| Teclado, ambas agendas | Añadir, subir/bajar, editar, quitar y restaurar; foco correcto | Sin cambios de composición |
+| Serie con sección nueva | Ensayo copiado y siete descargas recibidas | Medido por historia |
+| Temporada, fechas y regeneración | Apertura recalculada; ediciones conservadas; cancelar/confirmar correctos | Sin cambios de reserva |
+
+En todos los casos se comprueban las cajas de tinta y la caja de dibujo del escudo.
+Además, los píxeles desde y=1240 en la diaria y desde y=1102 en la semanal coinciden
+con sus referencias: escudo, firma, filete y fondo inferior intactos. La comparación
+analiza copias decodificadas del PNG; no lee repetidamente el lienzo activo, porque
+esa lectura puede cambiar el modo de renderizado de Chrome y alterar la evidencia.
+El horario del pie conserva su saliente histórico de tinta de menos de 1 px en x=1000;
+no se modifica para preservar los bytes de las piezas aprobadas.
+
+`npm run build`, `npm run typecheck` y `npm run lint`: código 0. Hoja de contactos:
+`C:/Users/balle/AppData/Local/Temp/estudio-redes-audit/evidence/secciones/hoja-contactos.png`.
+No se han verificado lector de pantalla real, móvil físico, Instagram ni el diálogo
+de permisos de descargas múltiples de un perfil personal. Sin commit, push ni despliegue.

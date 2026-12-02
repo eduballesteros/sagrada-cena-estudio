@@ -29,6 +29,11 @@ Agenda diaria (9:16)
 5. Días con pocas secciones: el bloque arranca como máximo en y = 650 y reparte el aire entre secciones, sin
    quedar flotando en el centro.
 
+5 bis. Desbordamiento visible (diaria y semanal): cuando un día no cabe, la vista previa hoy queda vacía de
+   secciones y no se ve qué sobra. Debe pintarse el contenido al tamaño mínimo y señalar en la vista previa,
+   con una marca que no se exporta (como las guías de zona segura), la sección o el día que no cabe. La
+   descarga sigue bloqueada mientras no quepa.
+
 Agenda semanal (4:5)
 6. Horario de apertura del pie: Lato 400 redonda, 22–23 px, interlineado 25 px, usando más ancho a la derecha
    (hasta x = 520–1000) sin invadir la firma. Es el dato operativo clave y hoy se lee a unos 6 px en el móvil.

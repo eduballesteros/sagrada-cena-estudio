@@ -1,7 +1,9 @@
+import type { Seccion } from './secciones';
+
 export type TemplateId = 'M01' | 'M02' | 'M02B' | 'M03' | 'M04' | 'M05' | 'M06' | 'M07';
 export type Format = '4-5' | '9-16';
 export type FieldId = 'eyebrow' | 'title' | 'details' | 'body' | 'reference' | 'rows' | 'cta' | 'number' | 'openingHours';
-export type StudioText = Record<FieldId, string>;
+export type StudioText = Record<FieldId, string> & { secciones?: Seccion[]; seccionesDias?: Seccion[][] };
 
 export const templates: { id: TemplateId; name: string; filename: string; variants: string[] }[] = [
   { id: 'M01', name: 'Convocatoria de Cultos', filename: 'Cultos', variants: ['Foto a sangre', 'Hornacina de Titular'] },

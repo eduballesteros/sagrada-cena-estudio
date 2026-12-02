@@ -1,4 +1,5 @@
 import { emptyText, type FieldId, type Format, type StudioText, type TemplateId } from './model';
+import { nuevaSeccion, seccionesDeLineas, type Seccion } from './secciones';
 
 export type TextoModelo =
   | { origen: 'fijo'; valor: string }
@@ -104,7 +105,7 @@ export function horarioDia(valor: string, temporada: Temporada): string {
   return '';
 }
 
-export type SemanaEnSesion = { semana: string; actos: string[] };
+export type SemanaEnSesion = { semana: string; actos: string[]; secciones?: Seccion[][] };
 export const etiquetasDiarias: Partial<Record<FieldId, string>> = {
   details: 'Fecha del día', eyebrow: 'Título de apertura', openingHours: 'Horario del día',
   reference: 'Título de atención', body: 'Atención al hermano', cta: 'Título de cultos y actos', rows: 'Cultos y actos del día',
@@ -118,9 +119,15 @@ export function textosAgendaDiaria(dia: string, temporada: Temporada, sesion?: S
   const esAtencion = (linea: string) => /^\s*\*?\s*(Atención al hermano\b|Secretaría y Mayordomía\b)/i.test(linea);
   const atencion = lineas.filter(esAtencion);
   const actos = lineas.filter(linea => !esAtencion(linea) && !/^\s*\*?\s*Templo\b/i.test(linea));
+  const secciones = coincide ? (sesion.secciones?.[indice] ?? seccionesDeLineas(lineas, `dia-${indice}`)) : [];
+  const apertura = { ...nuevaSeccion('templo', 'apertura'), texto: horarioDia(dia, temporada) };
+  // La apertura siempre procede de la temporada; nunca se inventa una atención.
+  const primerTemplo = secciones.findIndex(item => item.tipo === 'templo');
+  const diarias = secciones.some(item => item.tipo === 'templo')
+    ? secciones.map((item, posicion) => item.tipo === 'templo' && (!item.historica || posicion === primerTemplo) ? { ...apertura, id: item.id } : { ...item }) : [apertura, ...secciones];
   return { ...emptyText, title: 'Agenda diaria', details: `${dias[indice]} ${fecha.getDate()} de ${meses[fecha.getMonth()]}`,
     eyebrow: 'Templo abierto', openingHours: horarioDia(dia, temporada), reference: 'Atención al hermano',
-    body: atencion.join('\n'), cta: 'Cultos y actos', rows: actos.join('\n') };
+    body: atencion.join('\n'), cta: 'Cultos y actos', rows: actos.join('\n'), secciones: diarias };
 }
 /** El horario no cambia solo con la fecha: cambia en Semana Santa y en junio y se ajusta a mano. */
 export const temporadaInicial: Temporada = 'Invierno';
@@ -147,7 +154,10 @@ export function textosLamina(lamina: LaminaModelo, semana: string): StudioText {
   for (const [campo, fuente] of Object.entries(lamina.textos)) {
     texto[campo as FieldId] = fuente.origen === 'fijo' ? fuente.valor : fuente.origen === 'generado' ? intervaloSemana(semana) : filasSemana(semana, fuente.dias);
   }
-  if (lamina.variante === 2) texto.openingHours = temporadas[temporadaInicial];
+  if (lamina.variante === 2) {
+    texto.openingHours = temporadas[temporadaInicial];
+    texto.seccionesDias = lineasSemana(texto.rows).map((lineas, indice) => seccionesDeLineas(lineas, `dia-${indice}`));
+  }
   return texto;
 }
 

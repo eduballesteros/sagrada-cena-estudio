@@ -3,8 +3,10 @@
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { variantResources, type Problem, contentWarnings, downloadName, emptyText, fields, safeArea, templates, visibleFields, type FieldId, type Format, type StudioText, type TemplateId } from './model';
 import { readPalette, renderComposition, type Assets, type Composition, type Fonts } from './render';
-import { actualizarSemana, cabecerasSemana, filasSemana, lineasSemana, temporadas, temporadaInicial, type Temporada, fechaLocal, leerFecha, lunesDeSemana, modelos, nombreSerie, proximoLunes, textosLamina } from './modelos';
+import { horarioDia, actualizarSemana, cabecerasSemana, filasSemana, lineasSemana, temporadas, temporadaInicial, type Temporada, fechaLocal, leerFecha, lunesDeSemana, modelos, nombreSerie, proximoLunes, textosLamina } from './modelos';
 import ModelThumbnail from './ModelThumbnail';
+import SectionEditor from './SectionEditor';
+import { lineaSeccion, seccionesDeLineas, type Seccion } from './secciones';
 import { diasDeSemana, modeloDiarias, nombreDiaria, etiquetasDiarias, textosAgendaDiaria, type SemanaEnSesion } from './modelos';
 import { fondos, fondoPredeterminado, miniaturaFondo, type Fondo } from './fondos';
 import { velos, parametrosVelo, type NivelVelo } from './velos';
@@ -115,7 +117,8 @@ export default function SocialStudio() {
   const renderKey = JSON.stringify([composition, assetVersion]);
   const sourceKey = JSON.stringify([week, season, dayDrafts, dayHeaders, weeklyTexts]);
   const seriesStale = seriesTexts.length > 0 && seriesSource !== sourceKey;
-  const seriesOriginals = diasDeSemana(week || proximoLunes()).map(date => textosAgendaDiaria(date, season, { semana: week, actos: dayDrafts }));
+  const weeklySections = weeklyTexts[1]?.seccionesDias ?? dayDrafts.map((valor, indice) => seccionesDeLineas(valor.split('\n'), `dia-${indice}`));
+  const seriesOriginals = diasDeSemana(week || proximoLunes()).map(date => textosAgendaDiaria(date, season, { semana: week, actos: dayDrafts, secciones: weeklySections }));
   const seriesWorkKeys = seriesTexts.map((item, index) => JSON.stringify([item, seriesDates[index], assetVersion, nivelVelo]));
   const filename = seriesView ? nombreDiaria(seriesDates[slide]) : model && activeSlide ? nombreSerie(model, activeSlide, daily ? day : week) : downloadName(template, format);
   const workKeys = model ? model.laminas.map((lamina, index) => JSON.stringify([{ ...composition, template: lamina.plantilla, variant: lamina.variante, format: lamina.formato, text: slideTexts[index] }, assetVersion, week])) : [renderKey];
@@ -146,8 +149,9 @@ export default function SocialStudio() {
         row += dayDrafts[index].split('\n').filter(line => line.trim()).length;
         return (problem.row !== undefined ? problem.row >= first && problem.row <= row : problem.day === undefined || header === problem.day) ? [index] : [];
       });
-      return (indices.length ? indices : dayHeaders.map((_, index) => index)).flatMap(index => problem.part === 'header' ? ['cabecera-' + index] : problem.part === 'acts' ? ['actos-' + index] : ['actos-' + index, 'cabecera-' + index]);
+      return (indices.length ? indices : dayHeaders.map((_, index) => index)).flatMap(index => problem.part === 'header' ? ['cabecera-' + index] : ['secciones-' + index, 'cabecera-' + index]);
     }
+    if (daily && problem.field === 'rows') return ['secciones-dia'];
     return [(['photo', 'credit', 'titular', 'review'].includes(problem.field) ? '' : 'texto-') + problem.field];
   }
   function problemProps(control: string, help?: string) {
@@ -200,7 +204,7 @@ export default function SocialStudio() {
 
   function startModel(id: string) {
     const next = modelos.find(item => item.id === id);
-    const session = modelId === 'agenda-semanal' ? { semana: week, actos: [...dayDrafts] } : weeklySession;
+    const session = modelId === 'agenda-semanal' ? { semana: week, actos: [...dayDrafts], secciones: weeklySections } : weeklySession;
     setWeeklySession(session);
     setSeriesView(false); setSeriesTexts([]); setSeriesDates([]); setSeriesSource(''); setConfirmSeries(false);
     ++photoRequest.current;
@@ -272,6 +276,12 @@ export default function SocialStudio() {
       if (text[id] === original[id]) next[id] = generated[id];
       else preserved.push(etiquetasDiarias[id]!);
     }
+    next.secciones = JSON.stringify(text.secciones) === JSON.stringify(original.secciones) ? generated.secciones : text.secciones?.map(item => {
+      const anterior = original.secciones?.find(seccion => seccion.id === item.id);
+      const actual = generated.secciones?.find(seccion => seccion.id === item.id);
+      if (anterior && actual && JSON.stringify(item) === JSON.stringify(anterior)) return actual;
+      preserved.push(item.titulo || 'sección sin título'); return item;
+    });
     setDay(value); setText(next); setSlideTexts([next]);
     setStatus('Día seleccionado: ' + value + '. Revisa la atención y los actos.' + (preserved.length ? ' Se conservan las ediciones manuales de ' + preserved.join(', ') + '; revísalas o restaura el texto del modelo.' : ''));
   }
@@ -279,6 +289,17 @@ export default function SocialStudio() {
     const next = { ...text, [id]: value };
     setText(next);
     if (model) setSlideTexts(previous => previous.map((item, index) => index === slide ? next : item));
+  }
+  function changeSections(secciones: Seccion[], indice?: number) {
+    let next: StudioText = { ...text, secciones };
+    if (indice !== undefined) {
+      const dias = weeklySections.map((item, i) => i === indice ? secciones : item);
+      const borradores = dias.map(item => item.map(lineaSeccion).join('\n'));
+      setDayDrafts(borradores);
+      next = { ...text, seccionesDias: dias, rows: filasSemana(week, borradores.map(valor => valor.split('\n')), dayHeaders) };
+    }
+    setText(next);
+    setSlideTexts(previous => previous.map((item, index) => index === slide ? next : item));
   }
   function changeDayHeader(index: number, value: string) {
     const headers = dayHeaders.map((header, i) => i === index ? value : header);
@@ -288,10 +309,19 @@ export default function SocialStudio() {
   function changeSeason(value: Temporada) {
     setSeason(value);
     if (daily) {
-      const next = { ...text, openingHours: textosAgendaDiaria(day, value, weeklySession).openingHours };
+      const horario = textosAgendaDiaria(day, value, weeklySession).openingHours;
+      const next = { ...text, openingHours: horario, secciones: text.secciones?.map(item => item.tipo === 'templo' ? { ...item, texto: horario } : item) };
       setText(next); setSlideTexts([next]); return;
     }
-    const texts = slideTexts.map((item, index) => model?.laminas[index].variante === 2 ? { ...item, openingHours: temporadas[value] } : item);
+    const texts = slideTexts.map((item, index) => {
+      if (model?.laminas[index].variante !== 2) return item;
+      const seccionesDias = item.seccionesDias?.map((secciones, dia) => secciones.map(seccion => seccion.tipo === 'templo' && !seccion.historica
+        ? { ...seccion, texto: horarioDia(diasDeSemana(week)[dia], value) } : seccion));
+      const rows = seccionesDias ? filasSemana(week, seccionesDias.map(secciones => secciones.map(lineaSeccion)), dayHeaders) : item.rows;
+      return { ...item, openingHours: temporadas[value], seccionesDias, rows };
+    });
+    const agenda = texts.find((_, index) => model?.laminas[index].variante === 2);
+    if (agenda) setDayDrafts(lineasSemana(agenda.rows).map(lineas => lineas.join('\n')));
     setSlideTexts(texts); setText(texts[slide]);
   }
   function showWeekly() {
@@ -477,23 +507,21 @@ export default function SocialStudio() {
           <fieldset className={styles.fieldset}>
             <legend>Contenido</legend>
             {model && !seriesView && (daily || activeSlide?.variante === 2) && <label className={styles.field}>Temporada<select value={season} onChange={event => changeSeason(event.target.value as Temporada)}>{Object.keys(temporadas).map(nombre => <option key={nombre}>{nombre}</option>)}</select><span className={styles.help}>Rellena el horario de apertura con el de la temporada elegida. No cambia solo con la fecha: en Semana Santa, en junio y en cualquier otro cambio, elige la temporada o edita el horario a mano.</span></label>}
-            {visibleFields(template, variant).map(id => {
+            {daily && <SectionEditor nombre={text.details || 'este día'} prefijo="secciones-dia" descripcion={messages.length ? "resumen-problemas" : undefined} horario={horarioDia(seriesView ? seriesDates[slide] : day, season)} secciones={text.secciones ?? []} originales={(seriesView ? textosAgendaDiaria(seriesDates[slide], season, { semana: week, actos: dayDrafts, secciones: weeklySections }) : textosAgendaDiaria(day, season, weeklySession)).secciones ?? []} onChange={secciones => changeSections(secciones)} />}
+            {daily && (text.secciones ?? []).filter(item => item.texto.trim()).length >= 6 && <p className={styles.notice} role="status">{text.details}: una historia con más de seis bloques se lee mal; considera dividirla. Aviso orientativo desde seis secciones.</p>}
+            {visibleFields(template, variant).filter(id => !daily || id === 'title' || id === 'details').map(id => {
               const source = activeSlide?.textos[id];
-              const original = seriesView ? textosAgendaDiaria(seriesDates[slide], season, { semana: week, actos: dayDrafts })[id] : daily ? textosAgendaDiaria(day, season, weeklySession)[id] : activeSlide ? textosLamina(activeSlide, week)[id] : '';
+              const original = seriesView ? textosAgendaDiaria(seriesDates[slide], season, { semana: week, actos: dayDrafts, secciones: weeklySections })[id] : daily ? textosAgendaDiaria(day, season, weeklySession)[id] : activeSlide ? textosLamina(activeSlide, week)[id] : '';
               const label = daily ? etiquetasDiarias[id] ?? fields[id].label : fields[id].label;
               const changed = (daily || source?.origen === 'fijo' || source?.origen === 'generado') && text[id] !== original;
               const maximum = id === 'rows' && template === 'M02' && variant === 2 ? 20000 : fields[id].max;
               if (id === 'rows' && model && activeSlide?.variante === 2) return <div key={id}>
-                <p id="ayuda-dias" className={styles.help}>Un acto por renglón. Empieza por * para destacarlo en negrita. Las cabeceras se calculan desde el lunes y también se pueden editar.</p>
+                <p id="ayuda-dias" className={styles.help}>Añade, ordena y revisa las secciones de cada día. Las cabeceras se calculan desde el lunes y también se pueden editar. Las líneas históricas conservan sus destacados.</p>
                 {cabecerasSemana(week).map((dia, indice) => <div key={indice}>
                   <label className={styles.field}>Cabecera del {dia.split(' ')[0].toLocaleLowerCase('es')}<input id={`cabecera-${indice}`} {...problemProps(`cabecera-${indice}`)} value={dayHeaders[indice]} onChange={event => changeDayHeader(indice, event.target.value)} />{fieldProblems(`cabecera-${indice}`)}</label>
                   {dayHeaders[indice] !== dia && <button type="button" className={styles.secondary} aria-label={`Restaurar texto del modelo: cabecera del ${dia.split(' ')[0].toLocaleLowerCase('es')}`} onClick={() => { changeDayHeader(indice, dia); document.getElementById(`cabecera-${indice}`)?.focus(); }}>Restaurar texto del modelo</button>}
-                  <label className={styles.field}>Actos de {dia}<textarea id={`actos-${indice}`} {...problemProps(`actos-${indice}`, "ayuda-dias")} rows={3} value={dayDrafts[indice]} onChange={event => {
-                  // El borrador conserva espacios y saltos; las filas solo guardan actos completos.
-                  const dias = dayDrafts.map((valor, i) => i === indice ? event.target.value : valor);
-                  setDayDrafts(dias);
-                  changeField('rows', filasSemana(week, dias.map(valor => valor.split('\n')), dayHeaders));
-                }} />{fieldProblems(`actos-${indice}`)}</label></div>)}
+                  <SectionEditor nombre={dia} prefijo={`secciones-${indice}`} descripcion={problemProps(`secciones-${indice}`, "ayuda-dias")["aria-describedby"]} horario={horarioDia(diasDeSemana(week)[indice], season)} secciones={weeklySections[indice]} originales={textosLamina(activeSlide, week).seccionesDias?.[indice] ?? []} onChange={secciones => changeSections(secciones, indice)} />
+                  {fieldProblems(`secciones-${indice}`)}</div>)}
                 <label className={styles.check}><input id="review" {...problemProps("review")} type="checkbox" checked={reviewed} onChange={event => setReviewed(event.target.checked)} />He revisado los actos de esta semana{fieldProblems("review")}</label>
               </div>;
               return <div key={id}>
@@ -566,7 +594,7 @@ export default function SocialStudio() {
           {model && <nav className={styles.slideSelector} aria-label="Láminas de la serie">{model.laminas.map((lamina, index) => <button key={lamina.id} type="button" className={styles.secondary} aria-current={slide === index ? 'step' : undefined} onClick={() => chooseSlide(index)}>{index + 1} · {lamina.nombre}</button>)}</nav>}
           <div className={styles.previewControls}><button type="button" aria-pressed={guides} onClick={() => setGuides(!guides)} className={styles.secondary}>{guides ? 'Ocultar zonas seguras' : 'Mostrar zonas seguras'}</button>{format === '9-16' && <button type="button" aria-pressed={crop} onClick={() => setCrop(!crop)} className={styles.secondary}>{crop ? 'Ocultar recorte 3:4' : 'Mostrar recorte 3:4'}</button>}</div>
           <div className={styles.artboard} style={{ aspectRatio: `1080 / ${height}`, maxWidth: `min(520px, max(240px, calc((100dvh - 360px) * ${1080 / height})))` }} aria-busy={!ready}>
-            <canvas ref={canvas} className={styles.canvas} width="1080" height={height} role="img" aria-label={`${selected.name}. ${text.title || 'Titular pendiente'}. ${visibleFields(template, variant).filter(id => id !== 'title').map(id => text[id]).filter(Boolean).join('. ')}. Firma de la Hermandad de la Sagrada Cena de Sevilla.`} />
+            <canvas ref={canvas} className={styles.canvas} width="1080" height={height} role="img" aria-label={`${selected.name}. ${text.title || 'Titular pendiente'}. ${daily ? (text.secciones ?? []).map(item => item.titulo + '. ' + item.texto).join('. ') : visibleFields(template, variant).filter(id => id !== 'title').map(id => text[id]).filter(Boolean).join('. ')}. Firma de la Hermandad de la Sagrada Cena de Sevilla.`} />
             {guides && <div aria-hidden="true" className={styles.safeGuide} style={{ left: `${80 / 1080 * 100}%`, right: `${80 / 1080 * 100}%`, top: `${safe.top / height * 100}%`, bottom: `${(height - safe.bottom) / height * 100}%` }}><span>ZONA SEGURA · 80 PX</span></div>}
             {crop && format === '9-16' && <div aria-hidden="true" className={styles.cropGuide}><span>PERFIL · 3:4 · 1080 × 1440</span></div>}
             {!base && <p className={styles.loading}>Preparando el lienzo…</p>}

@@ -1,5 +1,6 @@
 import { variantResources, type Problem, type FieldId, agendaGroups, agendaRows, contentWarnings, safeArea, validNumber, type Format, type StudioText, type TemplateId } from './model';
 import { parametrosVelo, type NivelVelo } from './velos';
+import { bloquesDiarios } from './secciones';
 
 export type Palette = Record<'paper' | 'white' | 'wash' | 'burgundy' | 'burgundy-band' | 'burgundy-deep' | 'gold' | 'gold-light' | 'ink' | 'muted' | 'chapel', string>;
 export type Fonts = { display: string; text: string; editorial: string };
@@ -134,11 +135,11 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     const margen = Math.max(anchoEscudo, anchoParroquia) + 12;
     text(t.title.trim(), 80 + margen, 276, 920 - margen * 2, 102, 80, { family: fonts.display, center: true, caps: true, leading: 1.12, min: 32, field: 'title', label: 'El titular' });
     text(t.details.trim(), 80, 402, 920, 144, 62, { family: fonts.display, center: true, caps: true, color: palette['gold-light'], leading: 1.12, min: 32, field: 'details', label: 'La fecha' });
-    const fuentes = [
+    const fuentes = (t.secciones ? bloquesDiarios(t.secciones) : [
       { titulo: t.eyebrow, valor: t.openingHours, campo: 'openingHours' as const },
       { titulo: t.reference, valor: t.body, campo: 'body' as const },
       { titulo: t.cta, valor: t.rows, campo: 'rows' as const },
-    ].filter(bloque => bloque.valor.trim());
+    ]).filter(bloque => bloque.valor.trim());
     function medirDiaria(tamano: number) {
       return fuentes.map(bloque => {
         const titulo = tamano * 50 / 44;
@@ -160,7 +161,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     while (tamano > 32 && altoTotal() > disponible) bloques = medirDiaria(--tamano);
     if (altoTotal() > disponible) {
       const mayor = bloques.reduce((a, b) => a.alto >= b.alto ? a : b);
-      warnings.push({ field: mayor.campo, message: 'La agenda diaria no cabe en la zona segura. Acorta los textos o divide los actos en otra historia.' });
+      warnings.push({ field: mayor.campo, day: t.details, message: `${t.details}: la agenda diaria no cabe en la zona segura. Acorta «${mayor.titulo}» o divide las secciones en otra historia.` });
     } else {
       let posicion = inicio + (disponible - altoTotal()) / 2;
       ctx.textAlign = 'center'; ctx.textBaseline = 'top';
@@ -254,6 +255,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
       }
       return filas;
     }
+    let separacion = 6;
     function medir(cuerpo: number) {
       const cabecera = cuerpo * 1.25;
       return grupos.map(grupo => {
@@ -264,10 +266,13 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
           font(cuerpo, fonts.text, destacada ? '700' : '400', true);
           return { destacada, filas: equilibradas(descripcion.replace(/^\*/, '').trim(), 900) };
         });
-        return { ...grupo, dias, actos, alto: dias.length * cabecera * 1.08 + actos.reduce((total, acto) => total + acto.filas.length * cuerpo * 1.12, 0) + 6 };
+        return { ...grupo, dias, actos, alto: dias.length * cabecera * 1.08 + actos.reduce((total, acto) => total + acto.filas.length * cuerpo * 1.12, 0) + separacion };
       });
     }
     let cuerpo = 32, bloques = medir(cuerpo);
+    // Las láminas históricas conservan exactamente su ajuste; las nuevas agotan primero los espacios.
+    const nuevas = t.seccionesDias?.some(dia => dia.some(seccion => !seccion.historica || seccion.titulo !== seccion.historica.titulo || seccion.texto !== seccion.historica.texto));
+    while (nuevas && separacion > 0 && bloques.reduce((alto, bloque) => alto + bloque.alto, 0) > limite - inicio) { separacion--; bloques = medir(cuerpo); }
     while (cuerpo > 24 && bloques.reduce((alto, bloque) => alto + bloque.alto, 0) > limite - inicio) bloques = medir(--cuerpo);
     const alto = bloques.reduce((total, bloque) => total + bloque.alto, 0);
     if (alto > limite - inicio) {
@@ -284,7 +289,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
           font(cuerpo, fonts.text, acto.destacada ? '700' : '400', true);
           for (const fila of acto.filas) { ctx.fillText(fila, 100, y); y += cuerpo * 1.12; }
         }
-        y += 6;
+        y += separacion;
       }
     }
     if (t.openingHours.trim()) {

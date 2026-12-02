@@ -2,6 +2,10 @@
 
 Guía breve para el equipo de Comunicación de la Hermandad de la Sagrada Cena de Sevilla (`@sagradacenadesevilla`).
 
+**Novedad vigente:** las agendas se editan por secciones de cada día. Sigue el apartado
+«Añadir secciones a las agendas» al final; sustituye los cuadros de actos y los tres
+bloques fijos mencionados en las instrucciones anteriores.
+
 ---
 
 ## 1. Qué es el Estudio de Redes y la regla básica de privacidad
@@ -179,3 +183,35 @@ Porque hay algún aviso pendiente (falta el titular, falta la fotografía, no es
 
 **¿A quién acudo si cambia un horario oficial, necesitamos un fondo nuevo o surge una duda?**
 Pregunta a Claude, el asistente que mantiene el Estudio: actualiza horarios, añade fondos y modelos y resuelve dudas.
+
+## 7. Añadir secciones a las agendas
+
+1. Abre el modelo **Agenda semanal**, elige el lunes y entra en **2 · Semana**. Para
+   una historia suelta, abre **Agenda diaria** y elige su fecha y temporada.
+2. Busca **Secciones de…** del día que quieres preparar. En **Tipo de nueva sección**
+   elige Templo abierto, Atención al hermano, Santa Misa, Culto, Besamanos / Besapiés,
+   Ensayo, Cabildo, Formación, Priostía, Secretaría y Mayordomía u Otro.
+3. Pulsa **Añadir sección**. El foco pasa al título, que ya contiene el nombre del tipo;
+   puedes cambiarlo, por ejemplo «Culto» por «Triduo». Otro deja el título libre.
+4. Escribe el texto en una o varias líneas. Los cuerpos empiezan vacíos; Templo abierto
+   se rellena con el horario de temporada del día. Revisa horarios extraordinarios.
+5. Usa **Subir** y **Bajar** para colocarla en el orden deseado. **Quitar** elimina esa
+   sección. Todos los controles funcionan con Tab y Enter o Espacio; el foco permanece
+   en la sección movida, en una vecina tras quitar o en el selector si ya no quedan.
+6. Si cambias el texto, aparece **Restaurar texto del modelo**: recupera la sección
+   de origen para los datos actuales o el título y cuerpo iniciales de una sección
+   nueva. Templo recupera su horario. El foco vuelve al texto restaurado.
+7. Revisa el lienzo. Las secciones nuevas de la diaria tienen título oro y texto blanco;
+   las líneas históricas intactas conservan sus agrupaciones anteriores. Sin texto,
+   el bloque diario no aparece. En la semanal, los tipos de culto nuevos se destacan
+   en negrita y las líneas antiguas mantienen su aspecto.
+8. **Sacar agendas diarias** copia las secciones de los siete días a sus historias. La
+   atención solo aparece si figura en ese día de la semanal. El martes ya no repite
+   «Atención al hermano» en el cuerpo. Revisa cada historia; sus cambios son independientes.
+9. Desde seis secciones con texto se recomienda dividir la historia. Si caben, este
+   consejo permite descargar. Si no caben ni reduciendo espacios y letra, el aviso
+   señala el día y bloquea la descarga: acorta el contenido o divídelo. El escudo y
+   la firma conservan siempre su sitio; ningún contenido puede ocupar su reserva.
+10. En la semanal marca **He revisado los actos de esta semana** y descarga. Para
+    las diarias, descarga la activa o **Descargar las siete**. Si cambias el origen,
+    **Volver a sacar desde la semanal** requiere confirmar la sustitución de tus ediciones.
