@@ -10,6 +10,56 @@ Es una aplicación independiente de la web pública, con metadatos
 Esta separación no añade autenticación: quien conozca la dirección puede abrir la herramienta.
 No guarda contenidos ni permite consultar datos del panel.
 
+## Destinos y formatos vigentes · 2 de diciembre de 2026
+
+El registro de ejecución está en `src/components/social-studio/model.ts`: cada plantilla
+hereda su perfil para todas las variantes, salvo la excepción explícita M02/2.
+Los modelos declaran su perfil en `modelos.ts` reutilizando los mismos perfiles.
+La recomendación no elimina composiciones existentes que sirven para ambos destinos.
+
+| Plantilla y variantes | Destino | Recomendado | Criterio |
+|---|---|---|---|
+| M01/0–1 | Publicación e Historia | 4:5 | Convocatoria y culto con Titular: ambos usos constan en el catálogo. |
+| M02/0–1 | Publicación e Historia | 4:5 | Portada y horario sueltos mantienen las dos composiciones; prima la lectura de horarios en publicación. |
+| M02/2 | Publicación | 4:5 | Siete días y horario: densidad semanal, según el catálogo aprobado. |
+| M02B/0 | Publicación e Historia | 4:5 | Comunicado editorial: conserva ambos lienzos; publicación facilita lectura y consulta. |
+| M03/0–3 | Publicación e Historia | 4:5 | Carrusel patrimonial recomendado para publicación; se conserva la secuencia vertical ya implementada. |
+| M04/0 | Publicación e Historia | 4:5 | Juventud y Caridad cubre actividad y campaña; el catálogo admite ambos para campañas. Evento con inscripción sigue recomendado para publicación. |
+| M05/0–2 | Publicación e Historia | 4:5 | Domingo, oración y efeméride admiten ambos usos en el catálogo. |
+| M06/0 | Historia | 9:16 | Portada de Reel vertical existente; «Historia» agrupa el destino vertical, sin convertirlo en vídeo. |
+| M07/0 | Historia | 9:16 | Agenda diaria aprobada para historia. |
+| Modelo Agenda semanal (dos láminas) | Publicación | 4:5 | Las dos láminas comparten el destino del modelo, incluida la portada. |
+| Modelo Agenda diaria y siete diarias | Historia | 9:16 | Una composición vertical para cada día. |
+
+Medidas separadas en `medidasPublicacion` y `medidasHistoria`, sin cambios numéricos:
+publicación 1080 × 1350, x=80–1000, y=72–1278; historia 1080 × 1920,
+x=80–1000, y=250–1580. M06 conserva el inicio seguro en y=320 y su recorte
+central 1080 × 1440 (y=240–1680). Las firmas y las composiciones permanecen intactas.
+Precedencia: tokens CSS para color, norma social vigente para composición y medidas,
+implementación verificada para detalle; auditorías y reglas antiguas son evidencia histórica.
+
+La galería y las tarjetas de plantillas muestran etiquetas y comparten el filtro nativo
+«Todas / Publicación / Historia», utilizable con teclado y ratón. Solo se guarda esa
+preferencia en `sessionStorage` hasta cerrar la pestaña; no se guardan fotos ni borradores.
+El filtro limita las tarjetas, sin cambiar el trabajo activo. El selector completo permite
+volver a cualquier plantilla; cada variante muestra su etiqueta. Al quedar un formato
+fuera del destino, pasa al recomendado y lo anuncia junto al selector de formato.
+
+### Convenio de nombres PNG
+
+- Plantilla libre: `m01-00-publicacion-4-5.png`; código y variante (índice desde 00),
+  destino y formato. M03 añade la paginación si existe: `m03-01-publicacion-02-de-04-4-5.png`.
+- Modelo semanal: `agenda-semanal-publicacion-2026-11-30-01-portada-4-5.png` y
+  `agenda-semanal-publicacion-2026-11-30-02-semana-4-5.png`; fecha del lunes elegido.
+- Diaria suelta y «Descargar las siete»: `agenda-diaria-historia-2026-12-01-9-16.png`;
+  fecha del día elegido. La descarga individual y el lote usan la misma función.
+
+Minúsculas, sin espacios ni tildes, campos separados por guiones y extensión `.png`.
+No se deducen fechas de texto libre ni se usa la fecha del dispositivo como si fuera la
+del acto: las plantillas libres no tienen fecha estructurada y la omiten. Los nombres
+anteriores del lote omitían destino y formato; se actualizan por eso. El nombre propuesto
+se muestra antes de descargar. No cambia ningún byte interno del PNG.
+
 ## Uso
 
 1. Elegir «Agenda semanal» en la galería o «Empezar en blanco» para elegir plantilla,
@@ -29,8 +79,7 @@ No guarda contenidos ni permite consultar datos del panel.
    no lleva crédito impreso en el PNG; el crédito «Foto: …» de la fotografía principal se mantiene.
 5. Revisar la composición con las zonas seguras. Si un texto no cabe, se bloquea la descarga
    hasta acortarlo; un comunicado extenso recomienda dividir el contenido en dos láminas.
-6. Descargar el PNG. El nombre utiliza la fecha local del dispositivo:
-   `AAAA-MM-DD_Tipo_4-5.png` o `AAAA-MM-DD_Tipo_9-16.png`.
+6. Descargar el PNG con el nombre mostrado junto al botón; véase el convenio de nombres vigente.
 
 Los textos se mantienen al cambiar de plantilla dentro de la pestaña. Al cerrarla o recargar,
 se pierden los borradores. La herramienta genera imágenes estáticas; no publica en Instagram,
@@ -46,7 +95,7 @@ Los actos habituales proceden de [la especificación aprobada](modelos/agenda-se
 textos precargados revisables, no ejemplos. Las demás casillas comienzan vacías.
 
 El selector sobre la vista previa conserva los textos de cada lámina. La descarga corresponde
-solo a la activa: `AAAA-MM-DD_Agenda_01-portada.png` y `AAAA-MM-DD_Agenda_02-semana.png`,
+solo a la activa: `agenda-semanal-publicacion-AAAA-MM-DD-01-portada-4-5.png` y `agenda-semanal-publicacion-AAAA-MM-DD-02-semana-4-5.png`,
 con la fecha del lunes elegido. La numeración de M03 no interviene en esta serie de M02.
 La semana exige marcar «He revisado los actos de esta semana». Editar contenido o ajustar
 la fecha dentro de la misma semana conserva la revisión; cambiar de semana la desmarca.
@@ -333,7 +382,7 @@ y el velo sí se comparten directamente, también con un fondo local.
 
 Descarga el día activo o pulsa «Descargar las siete». El navegador puede solicitar
 permiso para varias descargas: comprueba que se han guardado los siete PNG. Los nombres
-son `agenda-diaria-2026-11-30-lunes.png` … `agenda-diaria-2026-12-06-domingo.png`.
+son `agenda-diaria-historia-2026-11-30-9-16.png` … `agenda-diaria-historia-2026-12-06-9-16.png`.
 Un día que no cabe a 32 px se señala en el resumen y bloquea el lote; los días válidos
 pueden descargarse por separado. Sin subidas, almacenamiento persistente ni dependencias
 nuevas. No hay commit, push ni despliegue.
@@ -407,3 +456,33 @@ no se modifica para preservar los bytes de las piezas aprobadas.
 `C:/Users/balle/AppData/Local/Temp/estudio-redes-audit/evidence/secciones/hoja-contactos.png`.
 No se han verificado lector de pantalla real, móvil físico, Instagram ni el diálogo
 de permisos de descargas múltiples de un perfil personal. Sin commit, push ni despliegue.
+
+## Verificación de destinos · 2 de diciembre de 2026
+
+`npm run build`, `npm run typecheck` y `npm run lint`: código 0.
+Chrome headless sobre 127.0.0.1:3103: 137 comprobaciones del recorrido y tres
+transiciones adicionales entre semanal y diarias, correctas. Un solo navegador
+headless cada vez, cerrado en `finally` al terminar.
+
+| Casos | Resultado |
+|---|---|
+| Etiquetas de modelos, plantillas y variantes | Correctas |
+| Filtro con ratón, teclado y recarga | Correcto; conserva preferencia |
+| M06 y diaria sin 4:5; semanal sin 9:16 | Correcto |
+| Ajuste de formato por plantilla, variante y paso semanal/diarias | Aviso y recomendado correctos |
+| 28 combinaciones disponibles de plantillas, dos láminas semanales y diaria suelta | Nombres previstos; descarga idéntica a su lienzo |
+| Lote de siete diarias | Siete nombres correctos y bytes idénticos a referencia |
+| Regresión de 29 combinaciones históricas, dos semanales y siete diarias | 38/38 idénticas byte a byte; código 0 |
+| Capturas a 1440 y 390 px | Revisadas; sin desbordamiento horizontal en móvil |
+
+La referencia existente del estado 1816023 se conserva sin regenerar. El caso histórico
+M02/2 en 9:16 sigue comprobándose: el guion de regresión añade esa opción únicamente
+al DOM de la prueba, sin habilitarla en el producto ni introducir vías de prueba en él.
+Se adapta también el localizador de la tarjeta al nuevo texto accesible con etiqueta.
+
+Pruebas fuera del repositorio: `%TEMP%/estudio-redes-audit/destinos-casos.mjs`
+y `destinos-transiciones.mjs`. Evidencias: `evidence/destinos/casos.json`,
+`transiciones.json`, PNG descargados y capturas en ese mismo directorio temporal.
+La comparación de regresión permanece en `regresion/actual` frente a `regresion/referencia`.
+No se han verificado Instagram en directo, móvil físico ni lector de pantalla real.
+Sin nuevas dependencias, commit, push ni despliegue.

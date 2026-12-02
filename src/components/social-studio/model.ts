@@ -5,16 +5,34 @@ export type Format = '4-5' | '9-16';
 export type FieldId = 'eyebrow' | 'title' | 'details' | 'body' | 'reference' | 'rows' | 'cta' | 'number' | 'openingHours';
 export type StudioText = Record<FieldId, string> & { secciones?: Seccion[]; seccionesDias?: Seccion[][] };
 
-export const templates: { id: TemplateId; name: string; filename: string; variants: string[] }[] = [
-  { id: 'M01', name: 'Convocatoria de Cultos', filename: 'Cultos', variants: ['Foto a sangre', 'Hornacina de Titular'] },
-  { id: 'M02', name: 'Agenda y Horarios', filename: 'Agenda', variants: ['Portada heráldica', 'Horario de apertura', 'Agenda semanal'] },
-  { id: 'M02B', name: 'Comunicado Oficial', filename: 'Comunicado', variants: ['Crema editorial'] },
-  { id: 'M03', name: 'Carrusel Patrimonial', filename: 'Patrimonio', variants: ['Portada Burdeos', 'Interior Foto + Texto', 'Interior Cronología', 'Cierre · web'] },
-  { id: 'M04', name: 'Juventud y Caridad', filename: 'Juventud-Caridad', variants: ['Foto y datos prácticos'] },
-  { id: 'M05', name: 'Efeméride / Frase / Evangelio', filename: 'Efemeride', variants: ['Burdeos patrimonial', 'Crema con rombo', 'Detalle fotográfico'] },
-  { id: 'M06', name: 'Portada de Reel', filename: 'Reel', variants: ['Portada centrada'] },
-  { id: 'M07', name: 'Agenda diaria', filename: 'Agenda-diaria', variants: ['Historia diaria'] },
+export type Destino = 'publicacion' | 'historia';
+export type PerfilDestino = { destinos: readonly Destino[]; recomendado: Format };
+export const perfilesDestino = {
+  ambos: { destinos: ['publicacion', 'historia'], recomendado: '4-5' },
+  publicacion: { destinos: ['publicacion'], recomendado: '4-5' },
+  historia: { destinos: ['historia'], recomendado: '9-16' },
+} as const satisfies Record<string, PerfilDestino>;
+export const etiquetasDestino: Record<Destino, string> = { publicacion: 'Publicación', historia: 'Historia' };
+export const formatosDestino: Record<Destino, Format> = { publicacion: '4-5', historia: '9-16' };
+export const etiquetaDestino = (perfil: PerfilDestino) => perfil.destinos.map(destino => etiquetasDestino[destino]).join(' · ');
+export const formatosPermitidos = (perfil: PerfilDestino) => perfil.destinos.map(destino => formatosDestino[destino]);
+export const destinoFormato = (formato: Format): Destino => formato === '4-5' ? 'publicacion' : 'historia';
+
+export const templates: { id: TemplateId; name: string; variants: string[]; destino: PerfilDestino; destinosVariantes?: Partial<Record<number, PerfilDestino>> }[] = [
+  { id: 'M01', name: 'Convocatoria de Cultos', destino: perfilesDestino.ambos, variants: ['Foto a sangre', 'Hornacina de Titular'] },
+  { id: 'M02', name: 'Agenda y Horarios', destino: perfilesDestino.ambos, destinosVariantes: { 2: perfilesDestino.publicacion }, variants: ['Portada heráldica', 'Horario de apertura', 'Agenda semanal'] },
+  { id: 'M02B', name: 'Comunicado Oficial', destino: perfilesDestino.ambos, variants: ['Crema editorial'] },
+  { id: 'M03', name: 'Carrusel Patrimonial', destino: perfilesDestino.ambos, variants: ['Portada Burdeos', 'Interior Foto + Texto', 'Interior Cronología', 'Cierre · web'] },
+  { id: 'M04', name: 'Juventud y Caridad', destino: perfilesDestino.ambos, variants: ['Foto y datos prácticos'] },
+  { id: 'M05', name: 'Efeméride / Frase / Evangelio', destino: perfilesDestino.ambos, variants: ['Burdeos patrimonial', 'Crema con rombo', 'Detalle fotográfico'] },
+  { id: 'M06', name: 'Portada de Reel', destino: perfilesDestino.historia, variants: ['Portada centrada'] },
+  { id: 'M07', name: 'Agenda diaria', destino: perfilesDestino.historia, variants: ['Historia diaria'] },
 ];
+
+export function destinoPlantilla(id: TemplateId, variante = 0): PerfilDestino {
+  const plantilla = templates.find(item => item.id === id)!;
+  return plantilla.destinosVariantes?.[variante] ?? plantilla.destino;
+}
 
 /** Recursos dibujados por cada variante; compartidos por el lienzo y el editor. */
 export const variantResources: Record<TemplateId, readonly { photo: boolean; texture: boolean; veil: boolean }[]> = {
@@ -96,11 +114,20 @@ export function agendaGroups(value: string) {
   return groups;
 }
 
-export function safeArea(format: Format, reel = false) {
-  return { left: 80, right: 1000, top: format === '4-5' ? 72 : reel ? 320 : 250, bottom: format === '4-5' ? 1278 : 1580 };
+/** Perfiles separados; conservan exactamente las medidas verificadas del estudio. */
+export const medidasPublicacion = { ancho: 1080, alto: 1350, segura: { left: 80, right: 1000, top: 72, bottom: 1278 } } as const;
+export const medidasHistoria = { ancho: 1080, alto: 1920, segura: { left: 80, right: 1000, top: 250, bottom: 1580 }, inicioReel: 320 } as const;
+export const medidasFormato = (formato: Format) => formato === '4-5' ? medidasPublicacion : medidasHistoria;
+export function safeArea(format: Format, reel = false): { left: number; right: number; top: number; bottom: number } {
+  const segura = medidasFormato(format).segura;
+  return { ...segura, top: format === '9-16' && reel ? medidasHistoria.inicioReel : segura.top };
 }
 
-export function downloadName(id: TemplateId, format: Format, date = new Date()) {
-  const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-  return `${day}_${templates.find(t => t.id === id)!.filename}_${format}.png`;
+export function nombreDescarga(nombre: string, formato: Format, fecha = '', sufijo = '') {
+  return [nombre, destinoFormato(formato), fecha, sufijo, formato].filter(Boolean).join('-')
+    .toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '') + '.png';
+}
+
+export function downloadName(id: TemplateId, format: Format, variante = 0, numero = '') {
+  return nombreDescarga(id + '-' + String(variante).padStart(2, '0'), format, '', numero.trim().replace(/\s*\|\s*/, '-de-'));
 }

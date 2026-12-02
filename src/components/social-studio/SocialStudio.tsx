@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
-import { variantResources, type Problem, contentWarnings, downloadName, emptyText, fields, safeArea, templates, visibleFields, type FieldId, type Format, type StudioText, type TemplateId } from './model';
+import { medidasFormato, destinoPlantilla, etiquetaDestino, formatosPermitidos, type Destino, type PerfilDestino, variantResources, type Problem, contentWarnings, downloadName, emptyText, fields, safeArea, templates, visibleFields, type FieldId, type Format, type StudioText, type TemplateId } from './model';
 import { readPalette, renderComposition, type Assets, type Composition, type Fonts } from './render';
 import { horarioDia, actualizarSemana, cabecerasSemana, filasSemana, lineasSemana, temporadas, temporadaInicial, type Temporada, fechaLocal, leerFecha, lunesDeSemana, modelos, nombreSerie, proximoLunes, textosLamina } from './modelos';
 import ModelThumbnail from './ModelThumbnail';
@@ -53,6 +53,22 @@ async function localImage(file: File) {
 }
 
 export default function SocialStudio() {
+  const [filtroDestino, setFiltroDestino] = useState<Destino | 'todas'>('todas');
+  const [avisoFormato, setAvisoFormato] = useState('');
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      try {
+        const guardado = sessionStorage.getItem('estudio-destino');
+        if (guardado === 'publicacion' || guardado === 'historia') setFiltroDestino(guardado);
+      } catch { /* El filtro sigue funcionando si el navegador impide guardar preferencias. */ }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  function cambiarFiltro(valor: Destino | 'todas') {
+    setFiltroDestino(valor);
+    try { sessionStorage.setItem('estudio-destino', valor); } catch { /* Preferencia solo en memoria. */ }
+  }
+  const coincideDestino = (perfil: PerfilDestino) => filtroDestino === 'todas' || perfil.destinos.includes(filtroDestino);
   const [modelId, setModelId] = useState<string | null>(null);
   const [day, setDay] = useState(() => fechaLocal(new Date()));
   const [weeklySession, setWeeklySession] = useState<SemanaEnSesion | null>(null);
@@ -123,7 +139,7 @@ export default function SocialStudio() {
   const weeklySections = weeklyTexts[1]?.seccionesDias ?? dayDrafts.map((valor, indice) => seccionesDeLineas(valor.split('\n'), `dia-${indice}`));
   const seriesOriginals = diasDeSemana(week || proximoLunes()).map(date => textosAgendaDiaria(date, season, { semana: week, actos: dayDrafts, secciones: weeklySections }));
   const seriesWorkKeys = seriesTexts.map((item, index) => JSON.stringify([item, seriesDates[index], assetVersion, nivelVelo]));
-  const filename = seriesView ? nombreDiaria(seriesDates[slide]) : model && activeSlide ? nombreSerie(model, activeSlide, daily ? day : week) : downloadName(template, format);
+  const filename = seriesView ? nombreDiaria(seriesDates[slide]) : model && activeSlide ? nombreSerie(model, activeSlide, daily ? day : week) : downloadName(template, format, variant, text.number);
   const workKeys = model ? model.laminas.map((lamina, index) => JSON.stringify([{ ...composition, template: lamina.plantilla, variant: lamina.variante, format: lamina.formato, text: slideTexts[index] }, assetVersion, week])) : [renderKey];
   const pendingDrafts = !model && Object.entries(drafts).some(([id, draft]) => id !== template && draft && Object.values(draft).some(Boolean) && downloadedDrafts[id as TemplateId] !== JSON.stringify(draft));
   const hasWork = Boolean(model || photo || customTexture || credit || loadingPhoto || loadingTexture || Object.values(text).some(Boolean));
@@ -132,7 +148,8 @@ export default function SocialStudio() {
   const resources = variantResources[template][variant];
   const requiredPhoto = resources.photo;
   const niche = template === 'M01' && variant === 1;
-  const height = format === '4-5' ? 1350 : 1920;
+  const height = medidasFormato(format).alto;
+  const perfilActual = model?.destino ?? destinoPlantilla(template, variant);
   const safe = safeArea(format, template === 'M06');
   const ready = base !== null && rendered.key === renderKey && !loadingPhoto && !loadingTexture;
   const validation = contentWarnings(template, variant, text);
@@ -224,6 +241,7 @@ export default function SocialStudio() {
     setDayDrafts(lineasSemana(agenda?.rows ?? '').map(lineas => lineas.join('\n')));
     setDayHeaders(cabecerasSemana(monday));
     setWeeklyTexts(texts); setText(texts[0] ?? { ...emptyText });
+    ajustarFormato(next?.destino ?? destinoPlantilla('M01'));
     setTemplate(next?.laminas[0].plantilla ?? 'M01'); setVariant(next?.laminas[0].variante ?? 0); setFormat(next?.laminas[0].formato ?? '4-5');
     setAssetVersion(previous => previous + 1);
     setStatus(id === 'agenda-diaria' ? 'Agenda diaria creada. Revisa el horario, la atención y los actos antes de descargar. Solo se incorporan atención y cultos de una semana coincidente disponible en esta sesión.' : next ? 'Agenda creada. Revisa los actos habituales de la semana antes de descargarla.' : 'Composición en blanco preparada.');
@@ -263,11 +281,20 @@ export default function SocialStudio() {
     const notice = changedDates.length ? ` Has cambiado a mano las fechas de ${changedDates.join('; ')}; revísalas para la nueva semana.` : '';
     setStatus((value !== monday ? 'La fecha elegida no es lunes. Se ha ajustado al lunes ' + monday + '.' : 'Semana seleccionada: ' + monday + '.') + notice);
   }
+  function ajustarFormato(perfil: PerfilDestino) {
+    if (!formatosPermitidos(perfil).includes(format)) {
+      setFormat(perfil.recomendado);
+      setAvisoFormato('Formato ajustado a ' + (perfil.recomendado === '4-5' ? 'Publicación 4:5' : 'Historia 9:16') + ', recomendado para este destino.');
+    } else setAvisoFormato('');
+  }
+  function cambiarVariante(valor: number) {
+    setVariant(valor); ajustarFormato(destinoPlantilla(template, valor));
+  }
   function chooseTemplate(id: TemplateId) {
     setDrafts(previous => ({ ...previous, [template]: text }));
     setText(drafts[id] ?? { ...emptyText });
     setTemplate(id); setVariant(0); setError('');
-    if (id === 'M06' || id === 'M07') setFormat('9-16');
+    ajustarFormato(destinoPlantilla(id));
   }
   function changeDay(value: string) {
     if (!value) return;
@@ -328,15 +355,18 @@ export default function SocialStudio() {
     setSlideTexts(texts); setText(texts[slide]);
   }
   function showWeekly() {
+    ajustarFormato(modelos[0].destino);
     setSeriesView(false); setConfirmSeries(false);
     const lamina = modelos[0].laminas[weeklySlide];
     setText(weeklyTexts[weeklySlide]); setTemplate(lamina.plantilla); setVariant(lamina.variante); setFormat(lamina.formato);
   }
   function showSeries(index = seriesSlide) {
+    ajustarFormato(modeloDiarias.destino);
     setSeriesView(true); setSeriesSlide(index); setText(seriesTexts[index]);
     setTemplate('M07'); setVariant(0); setFormat('9-16');
   }
   function generateSeries() {
+    ajustarFormato(modeloDiarias.destino);
     setSeriesDates(diasDeSemana(week)); setSeriesTexts(seriesOriginals.map(item => ({ ...item })));
     setSeriesSource(sourceKey); setSeriesSlide(0); setSeriesView(true); setConfirmSeries(false);
     setText({ ...seriesOriginals[0] }); setTemplate('M07'); setVariant(0); setFormat('9-16');
@@ -466,14 +496,15 @@ export default function SocialStudio() {
           <a className={styles.mobilePreviewLink} href="#lienzo">Ver la publicación ↓</a>
           <fieldset className={styles.fieldset}>
             <legend>Empieza con un modelo</legend>
+            <label className={styles.field}>Destino de modelos y plantillas<select value={filtroDestino} onChange={event => cambiarFiltro(event.target.value as Destino | 'todas')}><option value="todas">Todas</option><option value="publicacion">Publicación</option><option value="historia">Historia</option></select></label>
             <div className={styles.gallery}>
-              {modelos.map(item => <button key={item.id} type="button" className={styles.modelCard} aria-pressed={modelId === item.id} onClick={event => requestModel(item.id, event.currentTarget)}>
+              {modelos.filter(item => coincideDestino(item.destino)).map(item => <button key={item.id} type="button" className={styles.modelCard} aria-pressed={modelId === item.id} onClick={event => requestModel(item.id, event.currentTarget)}>
                 <ModelThumbnail base={base} composition={{ template: item.laminas[0].plantilla, variant: item.laminas[0].variante, format: item.laminas[0].formato, text: item.id === 'agenda-diaria' ? textosAgendaDiaria(day, season, weeklySession) : week ? textosLamina(item.laminas[0], week) : { ...emptyText }, zoom: 1, positionY: 50, opacity: .88, credit: '' }} />
-                <strong>{item.nombre}</strong><span>{item.descripcion}</span>
+                <strong>{item.nombre}</strong><span>{etiquetaDestino(item.destino)}</span><span>{item.descripcion}</span>
               </button>)}
               <button type="button" className={styles.modelCard} aria-pressed={!model} onClick={event => requestModel('blank', event.currentTarget)}>
                 <ModelThumbnail base={base} composition={{ template: 'M01', variant: 0, format: '4-5', text: { ...emptyText }, zoom: 1, positionY: 50, opacity: .88, credit: '' }} />
-                <strong>Empezar en blanco</strong><span>Elige una composición y escribe tu contenido aprobado.</span>
+                <strong>Empezar en blanco</strong><span>{etiquetaDestino(destinoPlantilla('M01'))}</span><span>Elige una composición y escribe tu contenido aprobado.</span>
               </button>
             </div>
             {pendingModel && <div className={styles.notice} role="alertdialog" aria-labelledby="replace-title" aria-describedby="replace-description">
@@ -503,9 +534,14 @@ export default function SocialStudio() {
           <fieldset className={styles.fieldset}>
             <legend>Composición</legend>
             {daily && !seriesView && <label className={styles.field}>Día de la agenda<input type="date" value={day} onChange={event => changeDay(event.target.value)} /><span className={styles.help}>La fecha, el horario, la atención y los cultos se actualizan si no se han editado a mano. La atención solo se rellena desde una semana coincidente disponible en esta sesión.</span></label>}
-            <label className={styles.field}>Plantilla oficial<select value={template} disabled={Boolean(model)} onChange={event => chooseTemplate(event.target.value as TemplateId)}>{templates.filter(item => item.id !== 'M07' || daily).map(item => <option key={item.id} value={item.id}>{item.id} · {item.name}</option>)}</select></label>
-            <label className={styles.field}>Variante<select value={variant} disabled={Boolean(model)} onChange={event => setVariant(Number(event.target.value))}>{selected.variants.map((name, index) => <option value={index} key={name}>{name}</option>)}</select></label>
-            <label className={styles.field}>Formato<select value={format} disabled={Boolean(model) || (template === 'M06' || template === 'M07')} onChange={event => setFormat(event.target.value as Format)}><option value="4-5">Post 4:5 · 1080 × 1350</option><option value="9-16">Story o Reel 9:16 · 1080 × 1920</option></select></label>
+            <div className={styles.gallery} role="group" aria-label="Plantillas por destino">
+              {templates.filter(item => item.id !== 'M07' && coincideDestino(item.destino)).map(item => <button key={item.id} type="button" className={styles.modelCard} disabled={Boolean(model)} aria-pressed={template === item.id} onClick={() => chooseTemplate(item.id)}><strong>{item.id} · {item.name}</strong><span>{etiquetaDestino(item.destino)}</span><span>Recomendado: {item.destino.recomendado === '4-5' ? '4:5' : '9:16'}</span></button>)}
+            </div>
+            <label className={styles.field}>Plantilla oficial<select value={template} disabled={Boolean(model)} onChange={event => chooseTemplate(event.target.value as TemplateId)}>{templates.filter(item => item.id !== 'M07' || daily).map(item => <option key={item.id} value={item.id}>{item.id} · {item.name} · {etiquetaDestino(item.destino)}</option>)}</select></label>
+            <label className={styles.field}>Variante<select value={variant} disabled={Boolean(model)} onChange={event => cambiarVariante(Number(event.target.value))}>{selected.variants.map((name, index) => <option value={index} key={name}>{name} · {etiquetaDestino(destinoPlantilla(template, index))}</option>)}</select></label>
+            <p className={styles.help}>Destino: {etiquetaDestino(perfilActual)}. Formato recomendado: {perfilActual.recomendado === '4-5' ? '4:5' : '9:16'}.</p>
+            <label className={styles.field}>Formato<select value={format} disabled={Boolean(model) || formatosPermitidos(perfilActual).length === 1} onChange={event => { setFormat(event.target.value as Format); setAvisoFormato(''); }}>{formatosPermitidos(perfilActual).map(valor => <option key={valor} value={valor}>{valor === '4-5' ? 'Publicación 4:5 · 1080 × 1350' : 'Historia o Reel 9:16 · 1080 × 1920'}</option>)}</select></label>
+            <p role="status" className={styles.help}>{avisoFormato}</p>
             {template === 'M06' && <p className={styles.help}>La portada de Reel siempre usa el lienzo vertical 9:16.</p>}
           </fieldset>
           <fieldset className={styles.fieldset}>
@@ -588,6 +624,7 @@ export default function SocialStudio() {
               <button type="button" className={styles.secondary} disabled={!ready || exporting || seriesProblems.length > 0} onClick={() => void downloadSeries()}>Descargar las siete</button>
               <p className={styles.help}>Se descargan siete archivos PNG. El navegador puede pedir permiso para varias descargas.</p>
             </>}
+            <p className={styles.help}>Archivo: {filename}</p>
             <p className={styles.help}>Sin guías, sin compresión de calidad y con las fuentes oficiales.</p>
             {error && <p role="alert" className={styles.notice}>{error}</p>}
             <p role="status" className={styles.status}>{status}</p>

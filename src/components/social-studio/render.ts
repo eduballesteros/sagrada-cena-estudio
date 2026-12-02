@@ -1,4 +1,4 @@
-import { variantResources, type Problem, type FieldId, agendaGroups, agendaRows, contentWarnings, safeArea, validNumber, type Format, type StudioText, type TemplateId } from './model';
+import { medidasFormato, variantResources, type Problem, type FieldId, agendaGroups, agendaRows, contentWarnings, safeArea, validNumber, type Format, type StudioText, type TemplateId } from './model';
 import { parametrosVelo, type NivelVelo } from './velos';
 import { bloquesDiarios } from './secciones';
 
@@ -19,7 +19,7 @@ export function readPalette(element: Element): Palette {
 /** Un único renderizado a resolución de entrega: la interfaz solo escala el bitmap. */
 export function renderComposition(canvas: HTMLCanvasElement, composition: Composition, assets: Assets, palette: Palette, fonts: Fonts): Problem[] {
   const { template: id, variant: v, format, text: t } = composition;
-  const height = format === '4-5' ? 1350 : 1920;
+  const height = medidasFormato(format).alto;
   canvas.width = 1080; canvas.height = height;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Este navegador no permite dibujar el lienzo. Prueba con Chrome, Edge o Firefox actualizado.');

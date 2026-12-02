@@ -25,17 +25,36 @@ El **Estudio de Redes** es la herramienta interna de la Hermandad para preparar 
 
 En la sección **Empieza con un modelo** tienes dos modelos guiados listos para rellenar (**Agenda semanal** y **Agenda diaria**) y el botón **Empezar en blanco** para usar cualquiera de las plantillas oficiales desde **Composición** (**Plantilla oficial**, **Variante** y **Formato**).
 
+Cada tarjeta muestra **Publicación**, **Historia** o ambas. Usa **Destino de modelos y plantillas**
+para filtrar con ratón o con las flechas del teclado. El filtro se recuerda hasta cerrar la
+pestaña, incluso al recargar; los borradores siguen perdiéndose al recargar. Las tarjetas
+de plantillas en **Composición** usan el mismo filtro; el selector completo permanece
+disponible y cada variante indica su destino. El filtro no sustituye tu trabajo.
+
+El formato solo ofrece destinos válidos. **Agenda semanal**, incluida M02/2 en blanco,
+solo usa publicación; **Agenda diaria** y **M06** solo historia. M06 prepara una portada
+vertical de Reel. Las demás variantes admiten ambos y recomiendan 4:5. Si cambias a una
+plantilla o variante incompatible con el formato activo, se ajusta al recomendado y aparece
+un aviso discreto. Revisa siempre el contenido y el encuadre antes de descargar.
+
+El nombre se muestra junto a la descarga: código de plantilla y variante, o nombre del
+modelo, destino, fecha estructurada si existe, orden de lámina si corresponde y formato,
+en minúsculas y separados por guiones. Ejemplos: `m01-00-publicacion-4-5.png`,
+`agenda-semanal-publicacion-2026-11-30-01-portada-4-5.png` y
+`agenda-diaria-historia-2026-12-01-9-16.png`. Las fechas libres escritas en el texto no se
+interpretan para el nombre. «Descargar las siete» usa el mismo patrón que la diaria suelta.
+
 | Qué necesitas publicar | Modelo o plantilla a elegir | Formato recomendado |
 |---|---|---|
-| Agenda de la semana (portada + siete días con horario) | Modelo **Agenda semanal** (`M02`, dos láminas: **1 · Portada** y **2 · Semana**) | Publicación · carrusel (`Post 4:5 · 1080 × 1350`) |
-| Agenda del día (apertura, atención y cultos de hoy) | Modelo **Agenda diaria** (`M07`, lámina **1 · Día**) | Historia (`Story o Reel 9:16 · 1080 × 1920`) |
+| Agenda de la semana (portada + siete días con horario) | Modelo **Agenda semanal** (`M02`, dos láminas: **1 · Portada** y **2 · Semana**) | Publicación · carrusel (`Publicación 4:5 · 1080 × 1350`) |
+| Agenda del día (apertura, atención y cultos de hoy) | Modelo **Agenda diaria** (`M07`, lámina **1 · Día**) | Historia (`Historia o Reel 9:16 · 1080 × 1920`) |
 | Culto o acto con fotografía o retrato de un Sagrado Titular | **Empezar en blanco** → `M01 · Convocatoria de Cultos` (`Foto a sangre` o `Hornacina de Titular`) | Publicación (`4:5`) o Historia (`9:16`) |
-| Horario de apertura del templo o portada heráldica suelta | **Empezar en blanco** → `M02 · Agenda y Horarios` (`Portada heráldica`, `Horario de apertura` o `Agenda semanal`) | Publicación (`4:5`) o Historia (`9:16`) |
+| Horario de apertura del templo o portada heráldica suelta | **Empezar en blanco** → `M02 · Agenda y Horarios` (`Portada heráldica` o `Horario de apertura`; `Agenda semanal` solo publicación) | Publicación (`4:5`) o Historia (`9:16`) |
 | Comunicado oficial, aviso, cabildo o convocatoria formal sin foto | **Empezar en blanco** → `M02B · Comunicado Oficial` (`Crema editorial`) | Publicación (`4:5`) o Historia (`9:16`) |
 | Carrusel sobre patrimonio, historia, estrenos o cronología | **Empezar en blanco** → `M03 · Carrusel Patrimonial` (`Portada Burdeos`, `Interior Foto + Texto`, `Interior Cronología`, `Cierre · web`) | Publicación (`4:5`) o Historia (`9:16`) |
 | Actividad de Juventud, Caridad o convivencia con datos prácticos | **Empezar en blanco** → `M04 · Juventud y Caridad` (`Foto y datos prácticos`) | Publicación (`4:5`) o Historia (`9:16`) |
 | Cita, Evangelio, tiempo litúrgico, oración o efeméride | **Empezar en blanco** → `M05 · Efeméride / Frase / Evangelio` (`Burdeos patrimonial`, `Crema con rombo` o `Detalle fotográfico`) | Publicación (`4:5`) o Historia (`9:16`) |
-| Portada para un vídeo o Reel ya grabado | **Empezar en blanco** → `M06 · Portada de Reel` (`Portada centrada`) | Historia / Reel (`Story o Reel 9:16 · 1080 × 1920`, formato fijo) |
+| Portada para un vídeo o Reel ya grabado | **Empezar en blanco** → `M06 · Portada de Reel` (`Portada centrada`) | Historia / Reel (`Historia o Reel 9:16 · 1080 × 1920`, formato fijo) |
 
 **Casos sin modelo guiado propio todavía:**
 - **Difuntos o necrológicas:** no tienen modelo propio; el Estudio no prepara estas piezas.
@@ -60,13 +79,13 @@ La pantalla se divide en dos zonas: **Prepara tu publicación** (formulario de e
    - Escribe **un acto por renglón**. Si empiezas una línea con `*` (por ejemplo, `*Santa Misa 20:30 h`), aparecerá en negrita sin mostrar el asterisco.
    - Si un día queda vacío, no se dibuja en la imagen.
 6. Marca la casilla obligatoria **He revisado los actos de esta semana**. Sin marcarla no podrás descargar la segunda lámina (si cambias de semana, se desmarca sola para que vuelvas a revisarla).
-7. Descarga cada lámina por separado: selecciona **1 · Portada** y pulsa **Descargar PNG · 1080 × 1350** (`AAAA-MM-DD_Agenda_01-portada.png`); después selecciona **2 · Semana** y pulsa **Descargar PNG · 1080 × 1350** (`AAAA-MM-DD_Agenda_02-semana.png`).
+7. Descarga cada lámina por separado: selecciona **1 · Portada** y pulsa **Descargar PNG · 1080 × 1350** (`agenda-semanal-publicacion-AAAA-MM-DD-01-portada-4-5.png`); después selecciona **2 · Semana** y pulsa **Descargar PNG · 1080 × 1350** (`agenda-semanal-publicacion-AAAA-MM-DD-02-semana-4-5.png`).
 
 ### 3.2. Agenda diaria (historia 9:16)
 
 > **Consejo para ahorrar trabajo:** si preparas antes la **Agenda semanal** en la misma pestaña y después cambias a **Agenda diaria**, los cultos del día se copiarán solos siempre que la fecha pertenezca a esa misma semana (sin duplicar la apertura ni la atención). Si no abriste antes la semanal o recargaste la pestaña, **Cultos y actos del día** aparecerá vacío.
 
-1. En **Empieza con un modelo**, pulsa **Agenda diaria**. El formato queda fijado en `Story o Reel 9:16 · 1080 × 1920`.
+1. En **Empieza con un modelo**, pulsa **Agenda diaria**. El formato queda fijado en `Historia o Reel 9:16 · 1080 × 1920`.
 2. En **Composición**, elige **Día de la agenda** (empieza en el día de hoy).
 3. En **Contenido**, comprueba **Temporada** y revisa los bloques del día:
    - **Titular** y **Fecha del día**.
@@ -74,7 +93,7 @@ La pantalla se divide en dos zonas: **Prepara tu publicación** (formulario de e
    - **Título de atención** y **Atención al hermano** (viene precargada en todos los días; bórrala si ese día no hay atención).
    - **Título de cultos y actos** y **Cultos y actos del día** (un acto por renglón; usa `*` al principio para destacarlo en negrita).
 4. Si borras todo el texto de un bloque (**Horario del día**, **Atención al hermano** o **Cultos y actos del día**), ese bloque entero desaparece del PNG, incluido su título.
-5. Pulsa **Descargar PNG · 1080 × 1920** (`AAAA-MM-DD_Agenda-diaria_dia.png`).
+5. Pulsa **Descargar PNG · 1080 × 1920** (`agenda-diaria-historia-AAAA-MM-DD-9-16.png`).
 
 ### 3.3. Cambiar el fondo y el nivel de velo (`Sutil`, `Medio`, `Marcado`)
 
@@ -122,7 +141,7 @@ Si cambias de semana o de día tras haber editado a mano una fecha o cabecera, t
 
 1. Revisa la vista previa en **Tu publicación**. Puedes activar o desactivar las ayudas con **Ocultar zonas seguras** / **Mostrar zonas seguras** y, en formato 9:16, con **Ocultar recorte 3:4** / **Mostrar recorte 3:4**. Las guías nunca se incluyen en la imagen descargada.
 2. Pulsa **Descargar PNG · 1080 × 1350** o **Descargar PNG · 1080 × 1920**.
-3. El archivo se descarga en tu equipo con fecha y nombre ordenado (por ejemplo, `AAAA-MM-DD_Agenda_01-portada.png`, `AAAA-MM-DD_Agenda-diaria_dia.png` o `AAAA-MM-DD_Cultos_4-5.png`). Comprueba siempre el recorte real en Instagram antes de publicar.
+3. El archivo se descarga en tu equipo con nombre ordenado y fecha cuando procede (por ejemplo, `agenda-semanal-publicacion-AAAA-MM-DD-01-portada-4-5.png`, `agenda-diaria-historia-AAAA-MM-DD-9-16.png` o `m01-00-publicacion-4-5.png`). Comprueba siempre el recorte real en Instagram antes de publicar.
 
 ---
 

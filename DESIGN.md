@@ -1,5 +1,59 @@
 # Hermandad de la Sagrada Cena de Sevilla · Sistema de diseño
 
+## Destinos y formatos vigentes · 2 de diciembre de 2026
+
+Verificación de este cambio: referencia existente del estado 1816023 conservada,
+38/38 PNG idénticos byte a byte; build, typecheck y lint con código 0.
+Las notas de referencias anteriores del pulido son historial.
+
+El registro de ejecución está en `src/components/social-studio/model.ts`: cada plantilla
+hereda su perfil para todas las variantes, salvo la excepción explícita M02/2.
+Los modelos declaran su perfil en `modelos.ts` reutilizando los mismos perfiles.
+La recomendación no elimina composiciones existentes que sirven para ambos destinos.
+
+| Plantilla y variantes | Destino | Recomendado | Criterio |
+|---|---|---|---|
+| M01/0–1 | Publicación e Historia | 4:5 | Convocatoria y culto con Titular: ambos usos constan en el catálogo. |
+| M02/0–1 | Publicación e Historia | 4:5 | Portada y horario sueltos mantienen las dos composiciones; prima la lectura de horarios en publicación. |
+| M02/2 | Publicación | 4:5 | Siete días y horario: densidad semanal, según el catálogo aprobado. |
+| M02B/0 | Publicación e Historia | 4:5 | Comunicado editorial: conserva ambos lienzos; publicación facilita lectura y consulta. |
+| M03/0–3 | Publicación e Historia | 4:5 | Carrusel patrimonial recomendado para publicación; se conserva la secuencia vertical ya implementada. |
+| M04/0 | Publicación e Historia | 4:5 | Juventud y Caridad cubre actividad y campaña; el catálogo admite ambos para campañas. Evento con inscripción sigue recomendado para publicación. |
+| M05/0–2 | Publicación e Historia | 4:5 | Domingo, oración y efeméride admiten ambos usos en el catálogo. |
+| M06/0 | Historia | 9:16 | Portada de Reel vertical existente; «Historia» agrupa el destino vertical, sin convertirlo en vídeo. |
+| M07/0 | Historia | 9:16 | Agenda diaria aprobada para historia. |
+| Modelo Agenda semanal (dos láminas) | Publicación | 4:5 | Las dos láminas comparten el destino del modelo, incluida la portada. |
+| Modelo Agenda diaria y siete diarias | Historia | 9:16 | Una composición vertical para cada día. |
+
+Medidas separadas en `medidasPublicacion` y `medidasHistoria`, sin cambios numéricos:
+publicación 1080 × 1350, x=80–1000, y=72–1278; historia 1080 × 1920,
+x=80–1000, y=250–1580. M06 conserva el inicio seguro en y=320 y su recorte
+central 1080 × 1440 (y=240–1680). Las firmas y las composiciones permanecen intactas.
+Precedencia: tokens CSS para color, norma social vigente para composición y medidas,
+implementación verificada para detalle; auditorías y reglas antiguas son evidencia histórica.
+
+La galería y las tarjetas de plantillas muestran etiquetas y comparten el filtro nativo
+«Todas / Publicación / Historia», utilizable con teclado y ratón. Solo se guarda esa
+preferencia en `sessionStorage` hasta cerrar la pestaña; no se guardan fotos ni borradores.
+El filtro limita las tarjetas, sin cambiar el trabajo activo. El selector completo permite
+volver a cualquier plantilla; cada variante muestra su etiqueta. Al quedar un formato
+fuera del destino, pasa al recomendado y lo anuncia junto al selector de formato.
+
+### Convenio de nombres PNG
+
+- Plantilla libre: `m01-00-publicacion-4-5.png`; código y variante (índice desde 00),
+  destino y formato. M03 añade la paginación si existe: `m03-01-publicacion-02-de-04-4-5.png`.
+- Modelo semanal: `agenda-semanal-publicacion-2026-11-30-01-portada-4-5.png` y
+  `agenda-semanal-publicacion-2026-11-30-02-semana-4-5.png`; fecha del lunes elegido.
+- Diaria suelta y «Descargar las siete»: `agenda-diaria-historia-2026-12-01-9-16.png`;
+  fecha del día elegido. La descarga individual y el lote usan la misma función.
+
+Minúsculas, sin espacios ni tildes, campos separados por guiones y extensión `.png`.
+No se deducen fechas de texto libre ni se usa la fecha del dispositivo como si fuera la
+del acto: las plantillas libres no tienen fecha estructurada y la omiten. Los nombres
+anteriores del lote omitían destino y formato; se actualizan por eso. El nombre propuesto
+se muestra antes de descargar. No cambia ningún byte interno del PNG.
+
 ## Pulido del 2 de diciembre de 2026 · reglas vigentes del estudio
 
 Este apartado sustituye las medidas históricas de agendas, M04, M05 sobre papel y

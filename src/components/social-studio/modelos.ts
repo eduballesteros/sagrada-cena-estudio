@@ -1,4 +1,4 @@
-import { emptyText, type FieldId, type Format, type StudioText, type TemplateId } from './model';
+import { nombreDescarga, perfilesDestino, type PerfilDestino, emptyText, type FieldId, type Format, type StudioText, type TemplateId } from './model';
 import { nuevaSeccion, seccionesDeLineas, type Seccion } from './secciones';
 
 export type TextoModelo =
@@ -20,7 +20,7 @@ export type Modelo = {
   id: string;
   nombre: string;
   descripcion: string;
-  nombreArchivo: string;
+  destino: PerfilDestino;
   laminas: readonly LaminaModelo[];
 };
 
@@ -28,7 +28,7 @@ export const modelos: readonly Modelo[] = [{
   id: 'agenda-semanal',
   nombre: 'Agenda semanal',
   descripcion: 'Portada y semana de siete días, con fechas automáticas y actos habituales para revisar.',
-  nombreArchivo: 'Agenda',
+  destino: perfilesDestino.publicacion,
   laminas: [
     { id: 'portada', nombre: 'Portada', plantilla: 'M02', variante: 0, formato: '4-5', sufijo: '01-portada', textos: {
       title: { origen: 'fijo', valor: 'Agenda' },
@@ -50,7 +50,7 @@ export const modelos: readonly Modelo[] = [{
 }, {
   id: 'agenda-diaria', nombre: 'Agenda diaria',
   descripcion: 'Historia del día con horario por temporada y actos de la semana disponible en esta sesión.',
-  nombreArchivo: 'Agenda-diaria',
+  destino: perfilesDestino.historia,
   laminas: [{ id: 'dia', nombre: 'Día', plantilla: 'M07', variante: 0, formato: '9-16', sufijo: 'dia', textos: {} }],
 }];
 
@@ -175,7 +175,7 @@ export function actualizarSemana(lamina: LaminaModelo, texto: StudioText, semana
 }
 
 export function nombreSerie(modelo: Modelo, lamina: LaminaModelo, semana: string): string {
-  return `${semana}_${modelo.nombreArchivo}_${lamina.sufijo}.png`;
+  return nombreDescarga(modelo.id, lamina.formato, semana, modelo.id === 'agenda-semanal' ? lamina.sufijo : '');
 }
 
 /** La serie reutiliza los datos y la composición de la diaria suelta. */
@@ -187,11 +187,10 @@ export function diasDeSemana(semana: string): string[] {
 }
 
 export const modeloDiarias: Modelo = {
-  id: 'diarias-de-semana', nombre: 'Agendas diarias', descripcion: '', nombreArchivo: 'agenda-diaria',
+  id: 'diarias-de-semana', nombre: 'Agendas diarias', descripcion: '', destino: perfilesDestino.historia,
   laminas: dias.map((nombre, indice) => ({ id: String(indice), nombre, plantilla: 'M07', variante: 0, formato: '9-16', sufijo: '', textos: {} })),
 };
 
 export function nombreDiaria(dia: string): string {
-  const nombre = dias[(leerFecha(dia).getDay() + 6) % 7].toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  return `agenda-diaria-${dia}-${nombre}.png`;
+  return nombreDescarga('agenda-diaria', '9-16', dia);
 }

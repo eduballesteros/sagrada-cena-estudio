@@ -98,7 +98,13 @@ try {
           const nombre = `${id}-${v}-${formato}`;
           if (!incluye(nombre)) continue;
           await selector('Variante').selectOption(String(v));
-          if (id !== 'M06') await selector('Formato').selectOption(formato);
+          // Conserva también la composición histórica M02/2 en 9:16, retirada del selector.
+          // Solo la prueba añade esta opción al DOM; el producto mantiene su restricción.
+          if (id === 'M02' && v === 2 && formato === '9-16') await selector('Formato').evaluate(select => {
+            select.disabled = false;
+            select.add(new Option('Composición histórica 9:16', '9-16'));
+          });
+          if (await selector('Formato').inputValue() !== formato) await selector('Formato').selectOption(formato);
           for (const [n, valor] of TEXTOS) if (await campo(n).count()) await campo(n).fill(valor);
           const titular = pagina.getByRole('checkbox', { name: 'La fotografía muestra a uno de los Sagrados Titulares.' });
           if (await titular.count()) await titular.check();
@@ -112,7 +118,7 @@ try {
   const casosAgenda = ['agenda-portada', 'agenda-semana', ...DIAS.map((d, i) => `diaria-${i + 1}-${d.toLowerCase()}`)];
   if (casosAgenda.some(incluye)) {
     await abrir();
-    await pagina.getByRole('button', { name: /^Agenda semanal Portada/ }).click();
+    await pagina.getByRole('button', { name: /^Agenda semanal / }).click();
     await pagina.locator('input[type=date]').first().fill(SEMANA);
     if (incluye('agenda-portada')) await guardar('agenda-portada');
     await pagina.getByRole('button', { name: '2 · Semana', exact: true }).click();
