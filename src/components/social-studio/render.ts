@@ -8,6 +8,7 @@ export type Composition = {
   template: TemplateId; variant: number; format: Format; text: StudioText;
   zoom: number; positionY: number; opacity: number; credit: string;
   nivelVelo?: NivelVelo;
+  fondoLiso?: boolean;
 };
 export type Assets = { crest: HTMLImageElement; texture: HTMLImageElement; parish: HTMLImageElement; photo: HTMLImageElement | null };
 
@@ -43,7 +44,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     ctx!.restore();
   }
   const resources = variantResources[id][v];
-  const usesTexture = resources.texture;
+  const usesTexture = resources.texture && !(id === 'M08' && composition.fondoLiso !== false);
   if (usesTexture) {
     const parametros = parametrosVelo(composition.nivelVelo);
     ctx.save(); ctx.globalAlpha = parametros.imagenPatrimonial; ctx.filter = 'grayscale(1)'; cover(assets.texture, 0, 0, 1080, height); ctx.restore();
@@ -142,6 +143,66 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
       text(t.details, 108, posicion + 26 + primera.actualBoundingBoxAscent, 864, 101, tamano, { italic: true, min: tamano, field: 'details', label: 'Los datos prácticos', color: palette.ink });
     }
     return alto + 20;
+  }
+  if (id === 'M08') {
+    const historia = format === '9-16';
+    const pie = safe.bottom - 82;
+    const inicio = safe.top + (historia ? 270 : 230), fin = pie - 56;
+    crest(540, safe.top + 16, historia ? 112 : 96);
+    // Esta pieza conserva palabras completas; mide y dibuja exactamente las mismas filas.
+    function bloque(campo: FieldId, size: number, min: number, maxFilas: number, family: string, weight = '400', italic = false, color = palette.white) {
+      const valor = t[campo].trim();
+      if (!valor) return null;
+      function medir(tamano: number) {
+        font(tamano, family, weight, italic);
+        const filas = valor.split('\n').flatMap(parrafo => {
+          const resultado: string[] = []; let fila = '';
+          for (const palabra of parrafo.trim().split(/\s+/)) {
+            if (!palabra) continue;
+            const siguiente = fila ? fila + ' ' + palabra : palabra;
+            if (fila && ctx!.measureText(siguiente).width > 900) { resultado.push(fila); fila = palabra; }
+            else fila = siguiente;
+          }
+          if (fila) resultado.push(fila);
+          return resultado;
+        });
+        return filas.map(fila => ({ fila, medida: ctx!.measureText(fila) }));
+      }
+      let tamano = size, filas = medir(tamano);
+      const excede = () => filas.length > maxFilas || filas.some(({ medida }) => Math.max(medida.width, medida.actualBoundingBoxLeft + medida.actualBoundingBoxRight) > 900);
+      while (tamano > min && excede()) filas = medir(--tamano);
+      if (excede()) {
+        warnings.push({ field: campo, message: `${campo === 'title' ? 'El título' : 'El texto'} no cabe al tamaño mínimo de ${min} px. Acórtalo; no se dividen palabras ni se permite descargar una pieza incompleta.` });
+        return null;
+      }
+      return { campo, tamano, filas, family, weight, italic, color, alto: filas.length * tamano * 1.18 };
+    }
+    type Bloque = NonNullable<ReturnType<typeof bloque>>;
+    function pintar(item: Bloque, y: number) {
+      font(item.tamano, item.family, item.weight, item.italic);
+      ctx!.fillStyle = item.color; ctx!.textAlign = 'center'; ctx!.textBaseline = 'alphabetic';
+      item.filas.forEach(({ fila, medida }, i) => ctx!.fillText(fila, 540, y + i * item.tamano * 1.18 + medida.actualBoundingBoxAscent));
+    }
+    const frase = bloque('eyebrow', 36, 30, 2, fonts.editorial, '400', true);
+    if (frase) pintar(frase, safe.top + (historia ? 158 : 140));
+    const bloques = [
+      bloque('title', historia ? 84 : 76, 40, 2, fonts.display),
+      bloque('details', historia ? 68 : 60, 44, 2, fonts.display, '600', false, palette['gold-light']),
+      bloque('openingHours', historia ? 128 : 112, 64, 1, fonts.text, '700', false, palette['gold-light']),
+      bloque('reference', historia ? 46 : 42, 34, 2, fonts.editorial, '400', true),
+      bloque('body', historia ? 38 : 34, 32, 3, fonts.text),
+    ].filter((item): item is Bloque => item !== null);
+    let espacio = historia ? 44 : 36;
+    const alto = () => bloques.reduce((total, item) => total + item.alto, 0) + Math.max(0, bloques.length - 1) * espacio;
+    while (espacio > 24 && alto() > fin - inicio) espacio--;
+    if (alto() > fin - inicio) warnings.push({ field: 'body', message: 'La convocatoria no cabe en la zona segura. Acorta los textos antes de descargar.' });
+    else {
+      let y = inicio + (fin - inicio - alto()) / 2;
+      for (const item of bloques) { pintar(item, y); y += item.alto + espacio; }
+    }
+    line(80, pie, 920);
+    text('SAGRADA CENA | SEVILLA', 80, pie + 24, 920, 48, 32, { center: true, color: palette.white, weight: '700', tracking: 3.84, min: 32 });
+    return warnings;
   }
   if (id === 'M07') {
     font(80, fonts.display);

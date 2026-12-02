@@ -1,5 +1,25 @@
 # Hermandad de la Sagrada Cena de Sevilla · Sistema de diseño
 
+## Convocatoria · modelo tipográfico
+
+Modelo `convocatoria`, composición M08 y variante única «Convocatoria» burdeos,
+para publicación e historia; recomendado 4:5. Especificación en
+[convocatoria.md](docs/modelos/convocatoria.md). Fondo liso inicial, con galería
+patrimonial y tres velos existentes opcionales. No hay variante de difuntos.
+
+Escudo pequeño centrado, frase institucional en Cormorant cursiva, título Cinzel,
+fecha y hora en oro claro, lugar en cursiva y texto breve Lato blanco. Composiciones
+propias de 1080 × 1350 y 1080 × 1920 dentro de las zonas seguras vigentes.
+Los elementos vacíos se omiten y se centra de nuevo el grupo. El título baja de
+76/84 a un mínimo de 40 px, hasta dos líneas y sin partir palabras; el exceso
+avisa y bloquea la descarga. Firma de la familia centrada «SAGRADA CENA | SEVILLA»,
+Lato 700, 32 px y tracking 3,84 px. No se alteran las piezas anteriores.
+
+El selector genera la fecha en castellano; todos los textos admiten restauración.
+Nombres según el convenio común, por ejemplo
+`convocatoria-publicacion-2026-12-04-4-5.png` y
+`convocatoria-historia-2026-12-04-9-16.png`.
+
 ## Destinos y formatos vigentes · 2 de diciembre de 2026
 
 Verificación de este cambio: referencia existente del estado 1816023 conservada,
@@ -22,6 +42,7 @@ La recomendación no elimina composiciones existentes que sirven para ambos dest
 | M05/0–2 | Publicación e Historia | 4:5 | Domingo, oración y efeméride admiten ambos usos en el catálogo. |
 | M06/0 | Historia | 9:16 | Portada de Reel vertical existente; «Historia» agrupa el destino vertical, sin convertirlo en vídeo. |
 | M07/0 | Historia | 9:16 | Agenda diaria aprobada para historia. |
+| M08/0 y modelo Convocatoria | Publicación e Historia | 4:5 | Acto tipográfico sin fotografía, con dos composiciones propias. |
 | Modelo Agenda semanal (dos láminas) | Publicación | 4:5 | Las dos láminas comparten el destino del modelo, incluida la portada. |
 | Modelo Agenda diaria y siete diarias | Historia | 9:16 | Una composición vertical para cada día. |
 
@@ -95,7 +116,7 @@ firmas centradas descritas más adelante. Las verificaciones anteriores son hist
 | Piezas y variantes | Firma |
 |---|---|
 | M01/0–1, M02/1–2, M02B/0, M03/0–3, M04/0, M05/0–2 y lámina semanal | Escudo de 112 px, filete vertical y «Sagrada / Cena / Sevilla», Cormorant Garamond Italic 35 px/1,05, pie a la izquierda |
-| M02/0 (libre y portada semanal), M06/0, M07/0 (suelta y siete diarias) | «SAGRADA CENA \| SEVILLA», Lato 700, **32 px**, tracking **3,84 px (0,12 em)**, centrada |
+| M02/0 (libre y portada semanal), M06/0, M07/0 (suelta y siete diarias), M08/0 (Convocatoria) | «SAGRADA CENA \| SEVILLA», Lato 700, **32 px**, tracking **3,84 px (0,12 em)**, centrada |
 
 Se conservan las posiciones de firma y filete. Sin usuario de Instagram ni crédito
 del fondo. Colores, fuentes/licencias, zonas seguras, geometría y velos no cambian.

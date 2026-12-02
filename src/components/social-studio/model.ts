@@ -1,6 +1,6 @@
 import type { Seccion } from './secciones';
 
-export type TemplateId = 'M01' | 'M02' | 'M02B' | 'M03' | 'M04' | 'M05' | 'M06' | 'M07';
+export type TemplateId = 'M01' | 'M02' | 'M02B' | 'M03' | 'M04' | 'M05' | 'M06' | 'M07' | 'M08';
 export type Format = '4-5' | '9-16';
 export type FieldId = 'eyebrow' | 'title' | 'details' | 'body' | 'reference' | 'rows' | 'cta' | 'number' | 'openingHours';
 export type StudioText = Record<FieldId, string> & { secciones?: Seccion[]; seccionesDias?: Seccion[][] };
@@ -27,6 +27,7 @@ export const templates: { id: TemplateId; name: string; variants: string[]; dest
   { id: 'M05', name: 'Efeméride / Frase / Evangelio', destino: perfilesDestino.ambos, variants: ['Burdeos patrimonial', 'Crema con rombo', 'Detalle fotográfico'] },
   { id: 'M06', name: 'Portada de Reel', destino: perfilesDestino.historia, variants: ['Portada centrada'] },
   { id: 'M07', name: 'Agenda diaria', destino: perfilesDestino.historia, variants: ['Historia diaria'] },
+  { id: 'M08', name: 'Convocatoria', destino: perfilesDestino.ambos, variants: ['Convocatoria'] },
 ];
 
 export function destinoPlantilla(id: TemplateId, variante = 0): PerfilDestino {
@@ -44,6 +45,7 @@ export const variantResources: Record<TemplateId, readonly { photo: boolean; tex
   M05: [{ photo: false, texture: true, veil: false }, { photo: false, texture: false, veil: false }, { photo: true, texture: false, veil: true }],
   M06: [{ photo: false, texture: true, veil: false }],
   M07: [{ photo: false, texture: true, veil: false }],
+  M08: [{ photo: false, texture: true, veil: false }],
 };
 
 export type Problem = { field: FieldId | 'photo' | 'credit' | 'titular' | 'review'; message: string; day?: string; row?: number; part?: 'header' | 'acts'; marca?: { inicio: number; fin: number; etiqueta: string } };
@@ -70,6 +72,7 @@ export function visibleFields(id: TemplateId, variant: number): FieldId[] {
     case 'M05': return ['eyebrow', 'title', 'body', 'reference'];
     case 'M06': return ['eyebrow', 'title', 'reference'];
     case 'M07': return ['title', 'details', 'eyebrow', 'openingHours', 'reference', 'body', 'cta', 'rows'];
+    case 'M08': return ['eyebrow', 'title', 'details', 'openingHours', 'reference', 'body'];
   }
 }
 

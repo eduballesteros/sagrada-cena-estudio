@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { medidasFormato, destinoPlantilla, etiquetaDestino, formatosPermitidos, type Destino, type PerfilDestino, variantResources, type Problem, contentWarnings, downloadName, emptyText, fields, safeArea, templates, visibleFields, type FieldId, type Format, type StudioText, type TemplateId } from './model';
 import { readPalette, renderComposition, type Assets, type Composition, type Fonts } from './render';
-import { horarioDia, actualizarSemana, cabecerasSemana, filasSemana, lineasSemana, temporadas, temporadaInicial, type Temporada, fechaLocal, leerFecha, lunesDeSemana, modelos, nombreSerie, proximoLunes, textosLamina } from './modelos';
+import { etiquetasConvocatoria, lugaresConvocatoria, fechaConvocatoria, horarioDia, actualizarSemana, cabecerasSemana, filasSemana, lineasSemana, temporadas, temporadaInicial, type Temporada, fechaLocal, leerFecha, lunesDeSemana, modelos, nombreSerie, proximoLunes, textosLamina } from './modelos';
 import ModelThumbnail from './ModelThumbnail';
 import SectionEditor from './SectionEditor';
 import { lineaSeccion, seccionesDeLineas, type Seccion } from './secciones';
@@ -78,6 +78,8 @@ export default function SocialStudio() {
   const [seriesSource, setSeriesSource] = useState('');
   const [confirmSeries, setConfirmSeries] = useState(false);
   const [seriesSlide, setSeriesSlide] = useState(0);
+  const convocatoria = modelId === 'convocatoria';
+  const [fondoLiso, setFondoLiso] = useState(true);
   const daily = modelId === 'agenda-diaria' || seriesView;
   const [season, setSeason] = useState<Temporada>('Invierno');
   const [dayDrafts, setDayDrafts] = useState<string[]>(Array(7).fill(''));
@@ -132,15 +134,15 @@ export default function SocialStudio() {
 
   const encuadreM04 = template === 'M04' && format === '4-5';
   const posicionFoto = encuadreM04 ? posicionM04 : positionY;
-  const composition: Composition = { template, variant, format, text, zoom, positionY: posicionFoto, opacity, credit, nivelVelo };
+  const composition: Composition = { template, variant, format, text, zoom, positionY: posicionFoto, opacity, credit, nivelVelo, ...(template === 'M08' ? { fondoLiso } : {}) };
   const renderKey = JSON.stringify([composition, assetVersion]);
   const sourceKey = JSON.stringify([week, season, dayDrafts, dayHeaders, weeklyTexts]);
   const seriesStale = seriesTexts.length > 0 && seriesSource !== sourceKey;
   const weeklySections = weeklyTexts[1]?.seccionesDias ?? dayDrafts.map((valor, indice) => seccionesDeLineas(valor.split('\n'), `dia-${indice}`));
   const seriesOriginals = diasDeSemana(week || proximoLunes()).map(date => textosAgendaDiaria(date, season, { semana: week, actos: dayDrafts, secciones: weeklySections }));
   const seriesWorkKeys = seriesTexts.map((item, index) => JSON.stringify([item, seriesDates[index], assetVersion, nivelVelo]));
-  const filename = seriesView ? nombreDiaria(seriesDates[slide]) : model && activeSlide ? nombreSerie(model, activeSlide, daily ? day : week) : downloadName(template, format, variant, text.number);
-  const workKeys = model ? model.laminas.map((lamina, index) => JSON.stringify([{ ...composition, template: lamina.plantilla, variant: lamina.variante, format: lamina.formato, text: slideTexts[index] }, assetVersion, week])) : [renderKey];
+  const filename = convocatoria && model && activeSlide ? nombreSerie(model, { ...activeSlide, formato: format }, day) : seriesView ? nombreDiaria(seriesDates[slide]) : model && activeSlide ? nombreSerie(model, activeSlide, daily ? day : week) : downloadName(template, format, variant, text.number);
+  const workKeys = convocatoria ? [JSON.stringify([renderKey, day])] : model ? model.laminas.map((lamina, index) => JSON.stringify([{ ...composition, template: lamina.plantilla, variant: lamina.variante, format: lamina.formato, text: slideTexts[index] }, assetVersion, week])) : [renderKey];
   const pendingDrafts = !model && Object.entries(drafts).some(([id, draft]) => id !== template && draft && Object.values(draft).some(Boolean) && downloadedDrafts[id as TemplateId] !== JSON.stringify(draft));
   const hasWork = Boolean(model || photo || customTexture || credit || loadingPhoto || loadingTexture || Object.values(text).some(Boolean));
   const undownloaded = seriesWorkKeys.some(key => !downloadedKeys.includes(key)) || pendingDrafts || hasWork && workKeys.some(key => !downloadedKeys.includes(key));
@@ -235,8 +237,9 @@ export default function SocialStudio() {
     setModelId(next?.id ?? null);
     const monday = proximoLunes(); setWeek(monday);
     const hoy = fechaLocal(new Date()); setDay(hoy);
+    if (id === 'convocatoria') setFondoLiso(true);
     if (id !== 'agenda-diaria') setSeason(temporadaInicial);
-    const texts = next?.laminas.map(lamina => id === 'agenda-diaria' ? textosAgendaDiaria(hoy, season, session) : textosLamina(lamina, monday)) ?? [];
+    const texts = next?.laminas.map(lamina => id === 'agenda-diaria' ? textosAgendaDiaria(hoy, season, session) : textosLamina(lamina, id === 'convocatoria' ? hoy : monday)) ?? [];
     const agenda = texts.find((_, index) => next?.laminas[index].textos.rows?.origen === 'precargado');
     setDayDrafts(lineasSemana(agenda?.rows ?? '').map(lineas => lineas.join('\n')));
     setDayHeaders(cabecerasSemana(monday));
@@ -244,7 +247,7 @@ export default function SocialStudio() {
     ajustarFormato(next?.destino ?? destinoPlantilla('M01'));
     setTemplate(next?.laminas[0].plantilla ?? 'M01'); setVariant(next?.laminas[0].variante ?? 0); setFormat(next?.laminas[0].formato ?? '4-5');
     setAssetVersion(previous => previous + 1);
-    setStatus(id === 'agenda-diaria' ? 'Agenda diaria creada. Revisa el horario, la atención y los actos antes de descargar. Solo se incorporan atención y cultos de una semana coincidente disponible en esta sesión.' : next ? 'Agenda creada. Revisa los actos habituales de la semana antes de descargarla.' : 'Composición en blanco preparada.');
+    setStatus(id === 'convocatoria' ? 'Convocatoria creada. Elige la fecha y revisa todos los datos del acto antes de descargar.' : id === 'agenda-diaria' ? 'Agenda diaria creada. Revisa el horario, la atención y los actos antes de descargar. Solo se incorporan atención y cultos de una semana coincidente disponible en esta sesión.' : next ? 'Agenda creada. Revisa los actos habituales de la semana antes de descargarla.' : 'Composición en blanco preparada.');
     galleryTrigger.current?.focus();
   }
   function requestModel(id: string, trigger: HTMLButtonElement) {
@@ -314,6 +317,12 @@ export default function SocialStudio() {
     });
     setDay(value); setText(next); setSlideTexts([next]);
     setStatus('Día seleccionado: ' + value + '. Revisa la atención y los actos.' + (preserved.length ? ' Se conservan las ediciones manuales de ' + preserved.join(', ') + '; revísalas o restaura el texto del modelo.' : ''));
+  }
+  function changeConvocatoriaDate(value: string) {
+    const manual = text.details !== fechaConvocatoria(day);
+    const next = { ...text, details: manual ? text.details : fechaConvocatoria(value) };
+    setDay(value); setText(next); setSlideTexts([next]);
+    setStatus(manual ? 'Has cambiado la fecha a mano; se conserva. Revísala o restaura el texto del modelo para el día elegido.' : 'Fecha del acto actualizada. Revisa los datos antes de descargar.');
   }
   function changeField(id: FieldId, value: string) {
     const next = { ...text, [id]: value };
@@ -417,7 +426,7 @@ export default function SocialStudio() {
     try {
       const image = await localImage(file);
       if (request !== (texture ? textureRequest.current : photoRequest.current)) return;
-      if (texture) { setCustomTexture(image); setTextureName(file.name); setFondoId('propio'); }
+      if (texture) { setCustomTexture(image); setTextureName(file.name); setFondoId('propio'); if (template === 'M08') setFondoLiso(false); }
       else { setPhoto(image); setPhotoName(file.name); setCredit(''); setIsTitular(false); setZoom(1); setPositionY(50); setPosicionM04(35); }
       setAssetVersion(previous => previous + 1);
       setStatus('Fotografía abierta en este dispositivo. No se ha enviado al servidor.');
@@ -438,6 +447,7 @@ export default function SocialStudio() {
       if (request !== textureRequest.current) return;
       textureCache.current.set(fondo.id, image);
       setCustomTexture(image); setFondoId(fondo.id); setTextureName(fondo.nombre);
+      if (template === 'M08') setFondoLiso(false);
       setAssetVersion(previous => previous + 1);
       setStatus('Fondo seleccionado: ' + fondo.nombre + '. Se aplica a todas las láminas.');
     } catch {
@@ -498,8 +508,9 @@ export default function SocialStudio() {
             <legend>Empieza con un modelo</legend>
             <label className={styles.field}>Destino de modelos y plantillas<select value={filtroDestino} onChange={event => cambiarFiltro(event.target.value as Destino | 'todas')}><option value="todas">Todas</option><option value="publicacion">Publicación</option><option value="historia">Historia</option></select></label>
             <div className={styles.gallery}>
-              {modelos.filter(item => coincideDestino(item.destino)).map(item => <button key={item.id} type="button" className={styles.modelCard} aria-pressed={modelId === item.id} onClick={event => requestModel(item.id, event.currentTarget)}>
-                <ModelThumbnail base={base} composition={{ template: item.laminas[0].plantilla, variant: item.laminas[0].variante, format: item.laminas[0].formato, text: item.id === 'agenda-diaria' ? textosAgendaDiaria(day, season, weeklySession) : week ? textosLamina(item.laminas[0], week) : { ...emptyText }, zoom: 1, positionY: 50, opacity: .88, credit: '' }} />
+              {modelos.filter(item => coincideDestino(item.destino)).map(item => <button key={item.id} type="button" className={styles.modelCard + (item.id === 'convocatoria' ? ' ' + styles.convocatoriaCard : '')} aria-pressed={modelId === item.id} onClick={event => requestModel(item.id, event.currentTarget)}>
+                <ModelThumbnail base={base} composition={{ template: item.laminas[0].plantilla, variant: item.laminas[0].variante, format: item.id === 'convocatoria' && filtroDestino === 'historia' ? '9-16' : item.laminas[0].formato, text: item.id === 'agenda-diaria' ? textosAgendaDiaria(day, season, weeklySession) : week ? textosLamina(item.laminas[0], item.id === 'convocatoria' ? day : week) : { ...emptyText }, zoom: 1, positionY: 50, opacity: .88, credit: '' }} />
+                {item.id === 'convocatoria' && filtroDestino === 'todas' && <ModelThumbnail base={base} composition={{ template: 'M08', variant: 0, format: '9-16', text: textosLamina(item.laminas[0], day), zoom: 1, positionY: 50, opacity: .88, credit: '' }} />}
                 <strong>{item.nombre}</strong><span>{etiquetaDestino(item.destino)}</span><span>{item.descripcion}</span>
               </button>)}
               <button type="button" className={styles.modelCard} aria-pressed={!model} onClick={event => requestModel('blank', event.currentTarget)}>
@@ -512,7 +523,7 @@ export default function SocialStudio() {
               <p id="replace-description">Empezar de nuevo sustituirá los textos, fotografías y láminas de esta pestaña. Descarga lo que quieras conservar antes de continuar.</p>
               <div className={styles.buttonRow}><button type="button" className={styles.secondary} autoFocus onClick={() => { setPendingModel(null); galleryTrigger.current?.focus(); }}>Conservar mi trabajo</button><button type="button" className={styles.secondary} onClick={() => startModel(pendingModel)}>Sustituir y empezar</button></div>
             </div>}
-            {model && !daily && <label className={styles.field}>Semana que empieza el lunes…<input type="date" value={week} onChange={event => changeWeek(event.target.value)} /><span className={styles.help}>Las fechas se calculan automáticamente. Al cambiar de semana se conservan las descripciones y tendrás que revisarlas de nuevo.</span></label>}
+            {model && !daily && !convocatoria && <label className={styles.field}>Semana que empieza el lunes…<input type="date" value={week} onChange={event => changeWeek(event.target.value)} /><span className={styles.help}>Las fechas se calculan automáticamente. Al cambiar de semana se conservan las descripciones y tendrás que revisarlas de nuevo.</span></label>}
           </fieldset>
           {modelId === 'agenda-semanal' && <fieldset className={styles.fieldset}>
             <legend>Agendas diarias de esta semana</legend>
@@ -533,14 +544,15 @@ export default function SocialStudio() {
           </fieldset>}
           <fieldset className={styles.fieldset}>
             <legend>Composición</legend>
+            {convocatoria && <label className={styles.field}>Fecha del acto<input type="date" value={day} onChange={event => changeConvocatoriaDate(event.target.value)} /><span className={styles.help}>Genera la fecha en castellano. Si editas el texto a mano, se conserva hasta que lo restaures.</span></label>}
             {daily && !seriesView && <label className={styles.field}>Día de la agenda<input type="date" value={day} onChange={event => changeDay(event.target.value)} /><span className={styles.help}>La fecha, el horario, la atención y los cultos se actualizan si no se han editado a mano. La atención solo se rellena desde una semana coincidente disponible en esta sesión.</span></label>}
             <div className={styles.gallery} role="group" aria-label="Plantillas por destino">
-              {templates.filter(item => item.id !== 'M07' && coincideDestino(item.destino)).map(item => <button key={item.id} type="button" className={styles.modelCard} disabled={Boolean(model)} aria-pressed={template === item.id} onClick={() => chooseTemplate(item.id)}><strong>{item.id} · {item.name}</strong><span>{etiquetaDestino(item.destino)}</span><span>Recomendado: {item.destino.recomendado === '4-5' ? '4:5' : '9:16'}</span></button>)}
+              {templates.filter(item => item.id !== 'M07' && item.id !== 'M08' && coincideDestino(item.destino)).map(item => <button key={item.id} type="button" className={styles.modelCard} disabled={Boolean(model)} aria-pressed={template === item.id} onClick={() => chooseTemplate(item.id)}><strong>{item.id} · {item.name}</strong><span>{etiquetaDestino(item.destino)}</span><span>Recomendado: {item.destino.recomendado === '4-5' ? '4:5' : '9:16'}</span></button>)}
             </div>
-            <label className={styles.field}>Plantilla oficial<select value={template} disabled={Boolean(model)} onChange={event => chooseTemplate(event.target.value as TemplateId)}>{templates.filter(item => item.id !== 'M07' || daily).map(item => <option key={item.id} value={item.id}>{item.id} · {item.name} · {etiquetaDestino(item.destino)}</option>)}</select></label>
+            <label className={styles.field}>Plantilla oficial<select value={template} disabled={Boolean(model)} onChange={event => chooseTemplate(event.target.value as TemplateId)}>{templates.filter(item => (item.id !== 'M07' || daily) && (item.id !== 'M08' || convocatoria)).map(item => <option key={item.id} value={item.id}>{item.id} · {item.name} · {etiquetaDestino(item.destino)}</option>)}</select></label>
             <label className={styles.field}>Variante<select value={variant} disabled={Boolean(model)} onChange={event => cambiarVariante(Number(event.target.value))}>{selected.variants.map((name, index) => <option value={index} key={name}>{name} · {etiquetaDestino(destinoPlantilla(template, index))}</option>)}</select></label>
             <p className={styles.help}>Destino: {etiquetaDestino(perfilActual)}. Formato recomendado: {perfilActual.recomendado === '4-5' ? '4:5' : '9:16'}.</p>
-            <label className={styles.field}>Formato<select value={format} disabled={Boolean(model) || formatosPermitidos(perfilActual).length === 1} onChange={event => { setFormat(event.target.value as Format); setAvisoFormato(''); }}>{formatosPermitidos(perfilActual).map(valor => <option key={valor} value={valor}>{valor === '4-5' ? 'Publicación 4:5 · 1080 × 1350' : 'Historia o Reel 9:16 · 1080 × 1920'}</option>)}</select></label>
+            <label className={styles.field}>Formato<select value={format} disabled={Boolean(model && !convocatoria) || formatosPermitidos(perfilActual).length === 1} onChange={event => { setFormat(event.target.value as Format); setAvisoFormato(''); }}>{formatosPermitidos(perfilActual).map(valor => <option key={valor} value={valor}>{valor === '4-5' ? 'Publicación 4:5 · 1080 × 1350' : 'Historia o Reel 9:16 · 1080 × 1920'}</option>)}</select></label>
             <p role="status" className={styles.help}>{avisoFormato}</p>
             {template === 'M06' && <p className={styles.help}>La portada de Reel siempre usa el lienzo vertical 9:16.</p>}
           </fieldset>
@@ -551,10 +563,10 @@ export default function SocialStudio() {
             {daily && (text.secciones ?? []).filter(item => item.texto.trim()).length >= 6 && <p className={styles.notice} role="status">{text.details}: una historia con más de seis bloques se lee mal; considera dividirla. Aviso orientativo desde seis secciones.</p>}
             {visibleFields(template, variant).filter(id => !daily || id === 'title' || id === 'details').map(id => {
               const source = activeSlide?.textos[id];
-              const original = seriesView ? textosAgendaDiaria(seriesDates[slide], season, { semana: week, actos: dayDrafts, secciones: weeklySections })[id] : daily ? textosAgendaDiaria(day, season, weeklySession)[id] : activeSlide ? textosLamina(activeSlide, week)[id] : '';
-              const label = daily ? etiquetasDiarias[id] ?? fields[id].label : fields[id].label;
-              const changed = (daily || source?.origen === 'fijo' || source?.origen === 'generado') && text[id] !== original;
-              const maximum = id === 'rows' && template === 'M02' && variant === 2 ? 20000 : fields[id].max;
+              const original = seriesView ? textosAgendaDiaria(seriesDates[slide], season, { semana: week, actos: dayDrafts, secciones: weeklySections })[id] : daily ? textosAgendaDiaria(day, season, weeklySession)[id] : activeSlide ? textosLamina(activeSlide, convocatoria ? day : week)[id] : '';
+              const label = convocatoria ? etiquetasConvocatoria[id] ?? fields[id].label : daily ? etiquetasDiarias[id] ?? fields[id].label : fields[id].label;
+              const changed = (convocatoria || daily || source?.origen === 'fijo' || source?.origen === 'generado') && text[id] !== original;
+              const maximum = convocatoria && id === 'openingHours' ? 30 : id === 'rows' && template === 'M02' && variant === 2 ? 20000 : fields[id].max;
               if (id === 'rows' && model && activeSlide?.variante === 2) return <div key={id}>
                 <p id="ayuda-dias" className={styles.help}>Añade, ordena y revisa las secciones de cada día. Las cabeceras se calculan desde el lunes y también se pueden editar. Las líneas históricas conservan sus destacados.</p>
                 {cabecerasSemana(week).map((dia, indice) => <div key={indice}>
@@ -565,13 +577,14 @@ export default function SocialStudio() {
                 <label className={styles.check}><input id="review" {...problemProps("review")} type="checkbox" checked={reviewed} onChange={event => setReviewed(event.target.checked)} />He revisado los actos de esta semana{fieldProblems("review")}</label>
               </div>;
               return <div key={id}>
-                <label className={styles.field}>{label}{fields[id].multiline ? <textarea id={`texto-${id}`} {...problemProps(`texto-${id}`)} rows={id === 'rows' ? 8 : 5} value={text[id]} maxLength={maximum} placeholder={daily ? id === 'body' ? 'Ej.: Hermano Mayor, Mayordomía y Secretaría · 19:30-21:30 h' : label : fields[id].placeholder} onChange={event => changeField(id, event.target.value)} /> : <input id={`texto-${id}`} {...problemProps(`texto-${id}`)} value={text[id]} maxLength={maximum} placeholder={daily ? id === 'body' ? 'Ej.: Hermano Mayor, Mayordomía y Secretaría · 19:30-21:30 h' : label : fields[id].placeholder} onChange={event => changeField(id, event.target.value)} />}
-                  {fieldProblems(`texto-${id}`)}<span className={styles.help}>{daily ? id === 'rows' ? 'Un acto por renglón; empieza por * para destacarlo. Puedes restaurar los actos de la semana coincidente disponible en esta sesión.' : 'Texto editable del día; puedes restaurar el valor del modelo para la fecha y temporada actuales.' : source?.origen === 'fijo' ? 'Texto aprobado del modelo; puedes editarlo y restaurarlo.' : source?.origen === 'generado' ? 'Fecha calculada desde el lunes; si la editas, se conserva al cambiar de semana.' : source?.origen === 'precargado' ? 'Actos habituales precargados y editables. Revisa cada día.' : id === 'rows' ? template === 'M02' && variant === 2 ? 'Un acto por línea: día | línea. Repite el día en filas consecutivas para agrupar. Empieza la descripción por * para destacarla.' : 'Un acto por línea. Separa el día o año de la descripción con |.' : text[id].length + ' / ' + maximum + ' caracteres'}</span>
+                <label className={styles.field}>{label}{fields[id].multiline && !(convocatoria && id === 'openingHours') ? <textarea id={`texto-${id}`} {...problemProps(`texto-${id}`)} rows={id === 'rows' ? 8 : 5} value={text[id]} maxLength={maximum} placeholder={convocatoria ? label : daily ? id === 'body' ? 'Ej.: Hermano Mayor, Mayordomía y Secretaría · 19:30-21:30 h' : label : fields[id].placeholder} onChange={event => changeField(id, event.target.value)} /> : <input list={convocatoria && id === 'reference' ? 'lugares-convocatoria' : undefined} id={`texto-${id}`} {...problemProps(`texto-${id}`)} value={text[id]} maxLength={maximum} placeholder={convocatoria ? label : daily ? id === 'body' ? 'Ej.: Hermano Mayor, Mayordomía y Secretaría · 19:30-21:30 h' : label : fields[id].placeholder} onChange={event => changeField(id, event.target.value)} />}
+                  {fieldProblems(`texto-${id}`)}<span className={styles.help}>{convocatoria ? source?.origen === 'generado' ? 'Fecha generada desde el selector; editable y restaurable para el día actual.' : 'Texto editable y restaurable. Vacío no se dibuja.' : daily ? id === 'rows' ? 'Un acto por renglón; empieza por * para destacarlo. Puedes restaurar los actos de la semana coincidente disponible en esta sesión.' : 'Texto editable del día; puedes restaurar el valor del modelo para la fecha y temporada actuales.' : source?.origen === 'fijo' ? 'Texto aprobado del modelo; puedes editarlo y restaurarlo.' : source?.origen === 'generado' ? 'Fecha calculada desde el lunes; si la editas, se conserva al cambiar de semana.' : source?.origen === 'precargado' ? 'Actos habituales precargados y editables. Revisa cada día.' : id === 'rows' ? template === 'M02' && variant === 2 ? 'Un acto por línea: día | línea. Repite el día en filas consecutivas para agrupar. Empieza la descripción por * para destacarla.' : 'Un acto por línea. Separa el día o año de la descripción con |.' : text[id].length + ' / ' + maximum + ' caracteres'}</span>
                 </label>
                 {changed && <button type="button" className={styles.secondary} aria-label={`Restaurar texto del modelo: ${label}`} onClick={() => { changeField(id, original); document.getElementById(`texto-${id}`)?.focus(); }}>Restaurar texto del modelo</button>}
                 {source?.origen === 'precargado' && <label className={styles.check}><input id="review" {...problemProps("review")} type="checkbox" checked={reviewed} onChange={event => setReviewed(event.target.checked)} />He revisado los actos de esta semana{fieldProblems("review")}</label>}
               </div>;
             })}
+            {convocatoria && <datalist id="lugares-convocatoria">{lugaresConvocatoria.map(lugar => <option key={lugar} value={lugar} />)}</datalist>}
             {longStatement && <p className={styles.notice} role="status">Este comunicado es extenso. Conviene dividirlo en dos láminas para facilitar su lectura.</p>}
           </fieldset>
           {resources.photo ? <fieldset className={styles.fieldset}>
@@ -592,6 +605,7 @@ export default function SocialStudio() {
           {resources.texture && <details className={styles.texture} open={galleryOpen} onToggle={event => setGalleryOpen(event.currentTarget.open)}>
             <summary>Fondos patrimoniales</summary>
             <p className={styles.help}>El fondo se encuadra centrado, sin deformarse, y se conserva entre plantillas y láminas. Solo se abre la imagen completa al elegirla.</p>
+            {template === 'M08' && <label className={styles.check}><input type="checkbox" checked={fondoLiso} onChange={event => setFondoLiso(event.target.checked)} />Fondo burdeos liso</label>}
             {galleryOpen && <div className={styles.backgroundGallery} role="group" aria-label="Fondos patrimoniales">
               {fondos.map(fondo => <button key={fondo.id} type="button" className={styles.backgroundCard} aria-pressed={fondoId === fondo.id} onClick={() => void chooseBackground(fondo)}>
                 {/* Las miniaturas son recursos ligeros; el original se carga solo al elegirlo. */}
@@ -632,7 +646,7 @@ export default function SocialStudio() {
         </section>
         <section id="lienzo" className={styles.preview} aria-labelledby="preview-title" tabIndex={-1}>
           <div className={styles.previewHeading}><div className={styles.sectionHeading}><span>02</span><h2 id="preview-title">Tu publicación</h2></div><span className={styles.dimensions}>1080 × {height} PX</span></div>
-          {model && <nav className={styles.slideSelector} aria-label="Láminas de la serie">{model.laminas.map((lamina, index) => <button key={lamina.id} type="button" className={styles.secondary} aria-current={slide === index ? 'step' : undefined} onClick={() => chooseSlide(index)}>{index + 1} · {lamina.nombre}</button>)}</nav>}
+          {model && !convocatoria && <nav className={styles.slideSelector} aria-label="Láminas de la serie">{model.laminas.map((lamina, index) => <button key={lamina.id} type="button" className={styles.secondary} aria-current={slide === index ? 'step' : undefined} onClick={() => chooseSlide(index)}>{index + 1} · {lamina.nombre}</button>)}</nav>}
           <div className={styles.previewControls}><button type="button" aria-pressed={guides} onClick={() => setGuides(!guides)} className={styles.secondary}>{guides ? 'Ocultar zonas seguras' : 'Mostrar zonas seguras'}</button>{format === '9-16' && <button type="button" aria-pressed={crop} onClick={() => setCrop(!crop)} className={styles.secondary}>{crop ? 'Ocultar recorte 3:4' : 'Mostrar recorte 3:4'}</button>}</div>
           <div className={styles.artboard} style={{ aspectRatio: `1080 / ${height}`, maxWidth: `min(520px, max(240px, calc((100dvh - 360px) * ${1080 / height})))` }} aria-busy={!ready}>
             <canvas ref={canvas} className={styles.canvas} width="1080" height={height} role="img" aria-label={`${selected.name}. ${text.title || 'Titular pendiente'}. ${daily ? (text.secciones ?? []).map(item => item.titulo + '. ' + item.texto).join('. ') : visibleFields(template, variant).filter(id => id !== 'title').map(id => text[id]).filter(Boolean).join('. ')}. Firma de la Hermandad de la Sagrada Cena de Sevilla.`} />

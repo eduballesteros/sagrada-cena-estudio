@@ -1,5 +1,28 @@
 # Estudio de Redes
 
+## Modelo Convocatoria
+
+Disponible en «Empieza con un modelo», con miniaturas de publicación e historia
+generadas por el motor común. Destino ambos, recomendado 4:5, variante única burdeos.
+El selector de formato conserva el contenido y ofrece 1080 × 1350 y 1080 × 1920.
+
+Elegir el día del acto y editar título, fecha visible, hora, lugar y texto breve.
+La frase institucional también es editable. Hora, lugar y texto breve empiezan
+vacíos para introducir datos confirmados. Los lugares frecuentes son sugerencias;
+se admite cualquier otro. Todo campo vacío se omite de la composición.
+
+«Restaurar texto del modelo» recupera el valor inicial o la fecha del selector
+actual y devuelve el foco. Cambiar el día conserva una fecha editada manualmente
+y muestra un aviso. El título se ajusta hasta 40 px sin partir palabras; si no cabe,
+se avisa y se bloquea la descarga. Fondo liso por defecto, con fondos patrimoniales
+y velos existentes opcionales. Firma centrada «SAGRADA CENA | SEVILLA».
+
+Descargar cada formato con «Descargar PNG». Ejemplos:
+`convocatoria-publicacion-2026-12-04-4-5.png` y
+`convocatoria-historia-2026-12-04-9-16.png`. La fecha procede del selector.
+No se añade ninguna subida de fotografías ni dependencia.
+Especificación y pruebas en [convocatoria.md](modelos/convocatoria.md).
+
 **Edición de agendas vigente:** ahora cada día se edita mediante secciones tipificadas;
 el apartado final sustituye las instrucciones históricas sobre cuadros de actos y
 los bloques diarios fijos.
@@ -28,6 +51,7 @@ La recomendación no elimina composiciones existentes que sirven para ambos dest
 | M05/0–2 | Publicación e Historia | 4:5 | Domingo, oración y efeméride admiten ambos usos en el catálogo. |
 | M06/0 | Historia | 9:16 | Portada de Reel vertical existente; «Historia» agrupa el destino vertical, sin convertirlo en vídeo. |
 | M07/0 | Historia | 9:16 | Agenda diaria aprobada para historia. |
+| M08/0 y modelo Convocatoria | Publicación e Historia | 4:5 | Acto tipográfico sin fotografía, con dos composiciones propias. |
 | Modelo Agenda semanal (dos láminas) | Publicación | 4:5 | Las dos láminas comparten el destino del modelo, incluida la portada. |
 | Modelo Agenda diaria y siete diarias | Historia | 9:16 | Una composición vertical para cada día. |
 

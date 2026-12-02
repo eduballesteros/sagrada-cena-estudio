@@ -3,7 +3,7 @@ import { nuevaSeccion, seccionesDeLineas, type Seccion } from './secciones';
 
 export type TextoModelo =
   | { origen: 'fijo'; valor: string }
-  | { origen: 'generado'; generador: 'intervalo-semana' }
+  | { origen: 'generado'; generador: 'intervalo-semana' | 'fecha-dia' }
   | { origen: 'precargado'; cabeceras: 'generadas-desde-semana'; dias: readonly (readonly string[])[] };
 
 export type LaminaModelo = {
@@ -52,10 +52,33 @@ export const modelos: readonly Modelo[] = [{
   descripcion: 'Historia del día con horario por temporada y actos de la semana disponible en esta sesión.',
   destino: perfilesDestino.historia,
   laminas: [{ id: 'dia', nombre: 'Día', plantilla: 'M07', variante: 0, formato: '9-16', sufijo: 'dia', textos: {} }],
+}, {
+  id: 'convocatoria', nombre: 'Convocatoria',
+  descripcion: 'Acto sin fotografía, con fecha y hora destacadas. Publicación e historia.',
+  destino: perfilesDestino.ambos,
+  laminas: [{ id: 'convocatoria', nombre: 'Convocatoria', plantilla: 'M08', variante: 0, formato: '4-5', sufijo: '', textos: {
+    eyebrow: { origen: 'fijo', valor: 'Hermandad de la Sagrada Cena' },
+    title: { origen: 'fijo', valor: 'Convocatoria' },
+    details: { origen: 'generado', generador: 'fecha-dia' },
+    openingHours: { origen: 'fijo', valor: '' },
+    reference: { origen: 'fijo', valor: '' },
+    body: { origen: 'fijo', valor: '' },
+  } }],
 }];
 
 const dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+export const lugaresConvocatoria = ['Casa Hermandad · Plaza Ponce de León', 'Iglesia de Nuestra Señora de Consolación', 'Capilla Sacramental de Los Terceros'];
+export const etiquetasConvocatoria: Partial<Record<FieldId, string>> = {
+  eyebrow: 'Frase institucional', title: 'Título del acto', details: 'Fecha del acto (texto)',
+  openingHours: 'Hora', reference: 'Lugar', body: 'Texto breve',
+};
+export function fechaConvocatoria(valor: string): string {
+  if (!valor) return '';
+  const fecha = leerFecha(valor);
+  return `${dias[(fecha.getDay() + 6) % 7]} ${fecha.getDate()} de ${meses[fecha.getMonth()]}`;
+}
 
 export function fechaLocal(fecha: Date): string {
   return `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`;
@@ -152,7 +175,7 @@ export function lineasSemana(valor: string): string[][] {
 export function textosLamina(lamina: LaminaModelo, semana: string): StudioText {
   const texto = { ...emptyText };
   for (const [campo, fuente] of Object.entries(lamina.textos)) {
-    texto[campo as FieldId] = fuente.origen === 'fijo' ? fuente.valor : fuente.origen === 'generado' ? intervaloSemana(semana) : filasSemana(semana, fuente.dias);
+    texto[campo as FieldId] = fuente.origen === 'fijo' ? fuente.valor : fuente.origen === 'generado' ? fuente.generador === 'fecha-dia' ? fechaConvocatoria(semana) : intervaloSemana(semana) : filasSemana(semana, fuente.dias);
   }
   if (lamina.variante === 2) {
     texto.openingHours = temporadas[temporadaInicial];
