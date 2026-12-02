@@ -12,8 +12,9 @@ al 6 de diciembre de 2026). Pendiente de implementar; sirve de base para el enca
    - Escudo central y «Sagrada Cena | Sevilla» (nunca «La Sagrada Cena»).
 2. **Agenda semanal** (variante nueva «día con varios actos»)
    - Titular: «Agenda semanal».
-   - Escudo arriba a la izquierda y **emblema parroquial obligatorio arriba a la derecha**
-     (pendiente de recibir el archivo y su autorización).
+   - Escudo arriba a la izquierda y **emblema parroquial obligatorio arriba a la derecha**:
+     `public/images/institucional/emblema-parroquia-san-roman.webp` (versión provisional; ver
+     docs/creditos.md). Mismo alto visual que el escudo, sin deformar.
    - Siete bloques, de lunes a domingo, con cabecera generada desde la fecha («Lunes 30», «Martes 1»…)
      y de una a cinco líneas por día.
    - Una línea marcada como destacada se dibuja en negrita (p. ej. «Reposición al Culto del Stmo. Cristo
