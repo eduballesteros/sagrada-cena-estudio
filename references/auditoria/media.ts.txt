@@ -1,0 +1,104 @@
+/**
+ * Manifiesto de imágenes.
+ *
+ * Imágenes incorporadas a petición del usuario (14-11-2026) desde la web
+ * oficial de la Hermandad (sagradacenadesevilla.org), cada una tomada de la
+ * página oficial de su propio Titular, paso o templo. `origin` recoge la URL
+ * original y `credit` el autor cuando figura en la fotografía.
+ *
+ * Para sustituir una imagen: copiar el archivo en /public/images/... y
+ * actualizar `src`, `width` y `height`. Con `src: null` el componente muestra
+ * un marco rotulado como «fotografía pendiente», sin imágenes rotas.
+ */
+
+export type MediaItem = {
+  /** Ruta pública del archivo, o null si está pendiente. */
+  src: string | null;
+  alt: string;
+  /** Rótulo visible cuando la fotografía está pendiente. */
+  label: string;
+  width?: number;
+  height?: number;
+  /** Encuadre para object-position (p. ej. 'center 30%'). */
+  focus?: string;
+  credit?: string;
+  origin?: string;
+};
+
+const WP = 'https://sagradacenadesevilla.org/wp-content/uploads';
+
+export const media = {
+  escudo: {
+    src: '/images/institucional/escudo.webp',
+    alt: 'Escudo de la Hermandad de la Sagrada Cena',
+    label: 'Escudo oficial',
+    width: 340,
+    height: 452,
+    origin: `${WP}/2026/09/cropped-reescalado.png`,
+  },
+  portada: {
+    src: '/images/institucional/portada-sagrada-cena.webp',
+    alt: 'El paso de misterio de la Sagrada Cena con el Señor y el apostolado, en la Iglesia de Los Terceros',
+    label: 'Paso de misterio de la Sagrada Cena',
+    width: 2560,
+    height: 1703,
+    focus: 'center 38%',
+    origin: `${WP}/2026/09/IMG-20250616-WA0027-scaled.jpg`,
+  },
+  terceros: {
+    src: '/images/institucional/los-terceros-portada.webp',
+    alt: 'Portada barroca de la Iglesia de Nuestra Señora de Consolación, Los Terceros, en la calle Sol',
+    label: 'Iglesia de Los Terceros',
+    width: 1703,
+    height: 2560,
+    focus: 'center 60%',
+    origin: `${WP}/2022/01/01-FACHADA-IGLESIA-DE-LOS-TERCEROS-2-scaled.jpg`,
+  },
+  'sagrada-cena': {
+    src: '/images/titulares/sagrada-cena.webp',
+    alt: 'El Señor de la Sagrada Cena, con la mirada elevada y el cáliz en la mano izquierda',
+    label: 'Señor de la Sagrada Cena',
+    width: 1703,
+    height: 2560,
+    focus: 'center 25%',
+    credit: 'Luis Selvático',
+    origin: `${WP}/2024/05/CORPUS-2024-scaled.jpg`,
+  },
+  'humildad-y-paciencia': {
+    src: '/images/titulares/humildad-y-paciencia.webp',
+    alt: 'El Santísimo Cristo de la Humildad y Paciencia, sentado sobre la peña con el rostro apoyado en la mano derecha, sobre fondo negro',
+    label: 'Cristo de la Humildad y Paciencia',
+    width: 1367,
+    height: 2048,
+    focus: '62% 38%',
+    credit: 'Antonio Jaén Sánchez',
+    origin: 'Aportada por el responsable del proyecto (15-11-2026)',
+  },
+  subterraneo: {
+    src: '/images/titulares/subterraneo.webp',
+    alt: 'Nuestra Señora del Subterráneo, con corona y manto bordado en oro',
+    label: 'Nuestra Señora del Subterráneo',
+    width: 1704,
+    height: 2560,
+    focus: 'center 25%',
+    origin: `${WP}/2026/02/01-Cambio-Subterraneo-triduo_20260217-scaled.jpg`,
+  },
+  encarnacion: {
+    // Sustituye (17-11-2026) a la foto enlazada en la ficha oficial, alojada en un blog externo sin autor identificado.
+    src: '/images/titulares/encarnacion/imagen-2026.webp',
+    alt: 'Nuestra Señora de la Encarnación con corona y ráfaga de plata, vestida de rojo y sosteniendo un libro',
+    label: 'Nuestra Señora de la Encarnación',
+    width: 1075,
+    height: 1346,
+    focus: 'center 15%',
+    credit: 'Hermandad de la Sagrada Cena',
+    origin: 'Fotografía de la Hermandad tras los cultos de octubre de 2026',
+  },
+} satisfies Record<string, MediaItem>;
+
+export type MediaKey = keyof typeof media;
+
+export const isPortrait = (key: MediaKey) => {
+  const item: MediaItem = media[key];
+  return Boolean(item.width && item.height && item.height > item.width);
+};

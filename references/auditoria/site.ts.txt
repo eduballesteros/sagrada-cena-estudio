@@ -1,0 +1,69 @@
+/**
+ * Datos institucionales.
+ * Fuente: https://sagradacenadesevilla.org/ (portada y página de contacto),
+ * consultadas el 14 de noviembre de 2026.
+ */
+
+export const OFFICIAL_SITE = 'https://sagradacenadesevilla.org/';
+
+/** Construye un enlace a una página de la web oficial actual (WordPress). */
+export const officialPage = (pageId: number) => `${OFFICIAL_SITE}?page_id=${pageId}`;
+export const officialPost = (postId: number) => `${OFFICIAL_SITE}?p=${postId}`;
+
+export const site = {
+  shortName: 'Hermandad de la Sagrada Cena',
+  city: 'Sevilla',
+  officialName:
+    'Antigua, Real, Ilustre y Fervorosa Hermandad Sacramental Esclavitud de Nuestra Señora de la Encarnación y Cofradía de Nazarenos de la Sagrada Cena, Santísimo Cristo de la Humildad y Paciencia y Nuestra Señora del Subterráneo Reina de Cielos y Tierra',
+  tagline: 'Hermandad Sacramental · Esclavitud de Nuestra Señora de la Encarnación',
+  seat: {
+    name: 'Iglesia de Nuestra Señora de Consolación',
+    popular: 'Los Terceros',
+    street: 'Calle Sol, 8',
+    postal: '41003 Sevilla',
+  },
+  house: {
+    name: 'Casa de Hermandad',
+    street: 'Plaza Ponce de León, 10',
+    postal: '41003 Sevilla',
+  },
+  phone: { label: '954 22 26 96', href: 'tel:+34954222696' },
+  emails: [
+    { role: 'Secretaría', address: 'secretaria@sagradacenadesevilla.org' },
+    { role: 'Mayordomía', address: 'mayordomia@sagradacenadesevilla.org' },
+    { role: 'Hermano Mayor', address: 'hermanomayor@sagradacenadesevilla.org' },
+    { role: 'Fiscalía', address: 'fiscalia@sagradacenadesevilla.org' },
+    { role: 'Diputado Mayor de Gobierno', address: 'dmg@sagradacenadesevilla.org' },
+    { role: 'Caridad', address: 'caridad@sagradacenadesevilla.org' },
+  ],
+  memberService: 'Martes y jueves, de 19:30 a 21:30 h',
+  templeHours: [
+    { day: 'Lunes', time: 'Cerrado' },
+    { day: 'Martes', time: '11:30 – 13:30 h · 18:00 – 21:00 h' },
+    { day: 'Miércoles a sábado', time: '10:30 – 13:30 h · 18:00 – 21:00 h' },
+    { day: 'Domingo', time: '11:30 – 13:30 h' },
+  ],
+  massSchedule: [
+    { day: 'Jueves', time: '20:30 h', note: 'Capilla de Nuestra Señora de la Encarnación, salvo Jueves Eucarísticos y días de mayor afluencia' },
+    { day: 'Sábados', time: '20:30 h', note: 'Santa Misa' },
+    { day: 'Domingos', time: '12:30 h', note: 'Misa dominical' },
+  ],
+  portal: 'https://portaldelhermano.es/login?id=278',
+  /**
+   * Velario virtual: Bizum al que se envía el donativo de cada vela. La web
+   * oficial no lo publica; hasta que la Hermandad lo facilite (número de
+   * teléfono o código de ONG), el formulario lo indica como pendiente.
+   */
+  candleBizum: null as string | null,
+  youtube: 'https://www.youtube.com/user/sagradacenasevilla',
+  social: [
+    { name: 'Instagram', href: 'https://www.instagram.com/lacenadesevilla/' },
+    { name: 'Facebook', href: 'https://www.facebook.com/lacenadesevilla/' },
+    { name: 'X', href: 'https://x.com/LaCenaSevilla' },
+    { name: 'YouTube', href: 'https://www.youtube.com/user/sagradacenasevilla' },
+    { name: 'TikTok', href: 'https://www.tiktok.com/@lacenadesevilla' },
+    { name: 'WhatsApp', href: 'https://wa.me/34606338343' },
+  ],
+  /** Domingo de Ramos 2027 (Pascua: 28 de marzo de 2027). */
+  palmSunday: { iso: '2027-03-21', label: 'Domingo de Ramos, 21 de marzo de 2027' },
+} as const;

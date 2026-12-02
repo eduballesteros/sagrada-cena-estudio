@@ -1,0 +1,1215 @@
+import type { MediaKey } from './media';
+import { officialPage } from './site';
+
+/**
+ * Sagrados Titulares.
+ * Datos resumidos de las fichas de cada titular en la web oficial
+ * (page_id 145, 148, 151 y 154), consultadas el 14 de noviembre de 2026.
+ */
+export type Titular = {
+  slug: 'sagrada-cena' | 'humildad-y-paciencia' | 'subterraneo' | 'encarnacion';
+  name: string;
+  subtitle?: string;
+  shortName: string;
+  role: string;
+  attribution: string;
+  media: MediaKey;
+  summary: string;
+  facts: { term: string; detail: string }[];
+  paragraphs: string[];
+  cults?: { term: string; detail: string }[];
+  source: string;
+  /** Ficha extensa (formato de página de titular): si existe, se usa su plantilla propia. */
+  story?: TitularStory;
+};
+
+export type StoryImage = { src: string; width: number; height: number; alt: string; caption?: string; credit?: string; frame?: 'square'; position?: string; displayWidth?: number };
+
+export type TitularStory = {
+  /** Cita destacada bajo el nombre (de las Reglas u otra fuente). */
+  quote: { text: string; cite: string };
+  sections: StorySection[];
+};
+
+export type StorySection = {
+    id: string;
+    title: string;
+    /** Antetítulo propio (p. ej. la época en la página de Historia); si falta, el de la página. */
+    kicker?: string;
+    paragraphs: string[];
+    layout?: 'narrative';
+    /** Foto vertical que acompaña al texto (fija al hacer scroll en escritorio). */
+    image?: StoryImage;
+    /** Fotos secundarias bajo el texto. */
+    figures?: StoryImage[];
+    /** Foto panorámica a todo el ancho, antes del texto. */
+    wide?: StoryImage;
+    /** Datos destacados de la sección. */
+    facts?: { term: string; detail: string }[];
+    /** Hitos (año y texto) que acompañan a la sección. */
+    milestones?: { year: string; text: string }[];
+    /** Franja de color de fondo. */
+    band?: boolean;
+    /** Foto a la izquierda en lugar de a la derecha. */
+    imageLeft?: boolean;
+    /** Centra la fotografía junto al texto y conserva su encuadre completo. */
+    imageAlign?: 'center';
+    /** Fichas una a una (p. ej. los apóstoles del misterio), en el orden dado. */
+    people?: { name: string; year: string; image: StoryImage; text: string; details: { term: string; detail: string }[] }[];
+    /** Nota al pie de la sección (créditos de los dibujos, etc.). */
+    note?: string;
+    /** Referencias documentales para ampliar la lectura. */
+    sources?: { title: string; href: string }[];
+    /** Episodios dentro de un mismo apartado, sin entradas en el menú principal. */
+    subsections?: StorySection[];
+};
+
+export const titulares: Titular[] = [
+  {
+    slug: 'sagrada-cena',
+    name: 'Señor de la Sagrada Cena',
+    shortName: 'Sagrada Cena',
+    role: 'Misterio',
+    attribution: 'Sebastián Santos Rojas, 1955',
+    media: 'sagrada-cena',
+    summary:
+      'Talla de Sebastián Santos de 1955. Preside el misterio de la Institución de la Eucaristía, rodeado del apostolado de Luis Ortega Bru.',
+    facts: [
+      { term: 'Autor', detail: 'Sebastián Santos Rojas' },
+      { term: 'Fecha', detail: '1955' },
+      { term: 'Técnica', detail: 'Madera tallada y policromada' },
+      { term: 'Restauración', detail: '2012, Silvia Martínez García-Otero y Juan Abad' },
+      { term: 'Apostolado', detail: 'Luis Ortega Bru, 1975 – 1983' },
+    ],
+    paragraphs: [
+      'La imagen del Señor de la Sagrada Cena fue tallada por Sebastián Santos Rojas en 1955, en sustitución de una talla anterior de Manuel Gutiérrez-Reyes Cano fechada en 1860.',
+      'Aparece de pie, con los brazos abiertos en actitud de bendecir. Su composición evoca las imágenes del Niño Jesús del barroco sevillano, y numerosos especialistas la consideran una de las imágenes cristíferas más logradas del siglo XX en las cofradías de Sevilla.',
+      'En la tarde del Domingo de Ramos procesiona acompañado por el apostolado tallado por Luis Ortega Bru.',
+    ],
+    cults: [
+      { term: 'Domingo de Pasión', detail: 'Devoto besapiés.' },
+      { term: 'Domingo de Ramos', detail: 'Estación de penitencia a la Santa Iglesia Catedral.' },
+      { term: 'En torno al Corpus Christi', detail: 'Solemne Triduo y Función Solemne el domingo siguiente, en las fechas que determine la Junta de Gobierno.' },
+      { term: 'Corpus Christi', detail: 'Traslado al altar del Palacio Arzobispal durante la procesión de la Catedral. En circunstancias especiales se hace con el paso de misterio y los apóstoles.' },
+    ],
+    source: officialPage(145),
+    story: {
+      quote: {
+        text: 'Nuestro Salvador, en la última Cena, la noche que le traicionaron, instituyó el Sacrificio Eucarístico de su Cuerpo y de su Sangre, con el cual iba a perpetuar por los siglos el Sacrificio de la Cruz, confiando así a la Iglesia el Memorial de su Muerte y Resurrección.',
+        cite: 'Reglas de la Hermandad · Preámbulo (Sacr. Concilium, 47)',
+      },
+      sections: [
+        {
+          id: 'historia',
+          title: 'Historia',
+          image: {
+            src: '/images/titulares/sagrada-cena/senor-cambio-noviembre.webp',
+            width: 4024,
+            height: 6048,
+            alt: 'El Señor de la Sagrada Cena con túnica morada de terciopelo, potencias doradas y los brazos abiertos, ante el retablo mayor',
+            caption: 'El Señor de la Sagrada Cena, noviembre de 2026.',
+            credit: 'Hermandad de la Sagrada Cena',
+          },
+          paragraphs: [
+            'La primera imagen documentada del Señor de la Cena la talló Manuel Gutiérrez-Reyes Cano y se bendijo en 1860 con la advocación de la Sagrada Cena. Restaurada en 1895 por Juan Jiménez Jáuregui, procesionó desde 1897 en un paso neogótico hasta 1954.',
+          ],
+          figures: [
+            {
+              src: '/images/titulares/sagrada-cena/senor-retablo-1926.webp',
+              width: 562,
+              height: 1003,
+              alt: 'El antiguo Señor de la Cena en el retablo de Omnium Sanctorum en 1926',
+              caption: 'El antiguo Señor de la Cena en su desaparecido retablo de Omnium Sanctorum, 1926.',
+              credit: 'Archivo de Víctor José González Ramallo · XVIII Simposio (2017), p. 149',
+            },
+          ],
+          subsections: [
+            {
+              id: 'talla-santos',
+              title: 'La talla de Sebastián Santos',
+              paragraphs: [
+                'A finales de 1954, ante el mal estado de aquella talla, la Hermandad encargó una nueva a Sebastián Santos Rojas (1895 – 1977). Antes de tallarla en madera, el escultor modeló en barro cocido y policromado un boceto del busto del Señor, que firmó y fechó en 1955 y regaló al mayordomo Pedro Luis Acosta Gutiérrez.',
+                'La nueva imagen se estrenó en 1955. La de Gutiérrez Cano no se perdió: en 1966 pasó a formar parte del misterio como uno de los apóstoles.',
+              ],
+              image: {
+                src: '/images/titulares/sagrada-cena/primera-fotografia-1955.webp',
+                width: 1119,
+                height: 1600,
+                alt: 'Fotografía antigua en blanco y negro del rostro del Señor de la Sagrada Cena con potencias',
+                caption: 'Primera fotografía del Señor de la Sagrada Cena, 1955.',
+                credit: 'Archivo de la Hermandad',
+              },
+            },
+            {
+              id: 'boceto',
+              title: 'El boceto',
+              paragraphs: [
+                'El boceto, legado en 1996 a Miguel Román Pérez, llegó a la Hermandad por su testamento en 2006. En 2024 lo restauró Sebastián Santos Calero, hijo del autor y catedrático de Escultura de la Universidad de Sevilla.',
+              ],
+            },
+          ],
+        },
+        {
+          id: 'imagen',
+          title: 'La imagen',
+          band: true,
+          imageLeft: true,
+          image: {
+            src: '/images/titulares/sagrada-cena/boceto-firma.webp',
+            width: 1800,
+            height: 2400,
+            alt: 'Detalle del boceto de barro con la firma «S. Santos, Sevilla 1955» grabada bajo los cabellos',
+            caption: 'Firma de Sebastián Santos en el boceto: «Sevilla, 1955».',
+            credit: 'Hermandad de la Sagrada Cena',
+          },
+          paragraphs: [
+            'Es una talla en madera policromada, de vestir, que representa a Cristo de pie, con los brazos abiertos en ademán de bendecir y la mirada elevada al cielo, en el momento de instituir la Eucaristía. Su composición evoca a los Niños Jesús del barroco sevillano, y el rostro, de una unción mística y elegante, se inspira en el Resucitado de Jerónimo Hernández.',
+            'Numerosos especialistas la consideran la mejor imagen cristífera realizada en el siglo XX para las cofradías de Sevilla. La mano izquierda, que sostiene el cáliz, se modificó después, pues la talla no se concibió para portarlo.',
+            'La restauraron en 2012 Silvia Martínez García-Otero y Juan Abad.',
+          ],
+          facts: [
+            { term: 'Autor', detail: 'Sebastián Santos Rojas' },
+            { term: 'Fecha', detail: '1955' },
+            { term: 'Técnica', detail: 'Madera tallada y policromada, de vestir' },
+            { term: 'Restauración', detail: '2012, Silvia Martínez García-Otero y Juan Abad' },
+          ],
+          figures: [
+            {
+              src: '/images/titulares/sagrada-cena/boceto-antes-despues.webp',
+              width: 1709,
+              height: 1441,
+              alt: 'El boceto en barro del busto del Señor antes y después de su restauración de 2024',
+              caption: 'El boceto de barro, antes y después de su restauración (2024).',
+              credit: 'Sebastián Santos Calero',
+            },
+          ],
+        },
+        {
+          id: 'apostoles',
+          title: 'Los apóstoles',
+          wide: {
+            src: '/images/terceros/misterio-retablo-mayor.webp',
+            width: 5891,
+            height: 2674,
+            alt: 'El misterio de la Sagrada Cena: el Señor y los doce apóstoles en torno a la mesa, ante el retablo mayor de Los Terceros',
+            caption: 'El misterio completo ante el retablo mayor de Los Terceros.',
+            credit: 'Hermandad de la Sagrada Cena',
+          },
+          paragraphs: [
+            'El Señor preside el misterio de la Institución de la Eucaristía, rodeado por los doce apóstoles de Luis Ortega Bru. Antes que ellos, el misterio tuvo otros dos apostolados.',
+          ],
+          milestones: [
+            { year: '1860', text: 'Señor de la Cena de Manuel Gutiérrez-Reyes Cano.' },
+            { year: '1913', text: 'Apostolado de un taller de Zaragoza, perdido en el incendio de 1936.' },
+            { year: '1938', text: 'Apostolado de Antonio Bidón, estrenado en Los Terceros.' },
+            { year: '1955', text: 'El Señor de Sebastián Santos sustituye al de 1860.' },
+            { year: '1966', text: 'El antiguo Señor de 1860 pasa a formar parte del misterio como apóstol.' },
+            { year: '1983', text: 'Bendición del apostolado de Luis Ortega Bru.' },
+          ],
+          subsections: [
+            {
+              id: 'apostolado-1913',
+              title: 'El apostolado de 1913',
+              paragraphs: [
+                'En 1913 llegó al misterio un apostolado procedente de un taller de Zaragoza. Acompañó al Señor de Gutiérrez-Reyes Cano en sus salidas desde Omnium Sanctorum durante más de dos décadas, hasta que se perdió en el incendio del templo, en julio de 1936.',
+              ],
+              figures: [
+                {
+                  src: '/images/titulares/sagrada-cena/misterio-correduria-1919.webp', width: 1200, height: 851,
+                  alt: 'Fotografía antigua desde un balcón: el misterio de la Cena avanza por la calle Correduría entre una multitud',
+                  caption: 'El misterio por la calle Correduría en 1919.',
+                  credit: 'Archivo histórico de la Hermandad',
+                },
+                {
+                  src: '/images/titulares/sagrada-cena/misterio-1921.webp', width: 1600, height: 1015,
+                  alt: 'Postal antigua del misterio de la Sagrada Cena en 1921: el antiguo Señor y los apóstoles en torno a la mesa sobre un paso con medallones',
+                  caption: 'El misterio con el apostolado de 1913, en una postal de 1921.',
+                  credit: 'Archivo histórico de la Hermandad',
+                },
+                {
+                  src: '/images/titulares/sagrada-cena/misterio-omnium-anos-20.webp', width: 1600, height: 1052,
+                  alt: 'Postal antigua: el misterio de la Cena saliendo de Omnium Sanctorum, con los apóstoles en torno a la mesa',
+                  caption: 'El misterio saliendo de Omnium Sanctorum a principios de la década de 1920.',
+                  credit: 'Archivo histórico de la Hermandad',
+                },
+                {
+                  src: '/images/titulares/sagrada-cena/misterio-plaza-europa-1932.webp', width: 1139, height: 783,
+                  alt: 'El misterio de la Cena entre una gran multitud en la plaza de Europa, en 1932',
+                  caption: 'El misterio en la plaza de Europa, 1932.',
+                  credit: 'Archivo histórico de la Hermandad',
+                },
+              ],
+            },
+            {
+              id: 'apostolado-bidon',
+              title: 'El apostolado de Antonio Bidón',
+              paragraphs: [
+                'Tras el traslado a Los Terceros, el escultor Antonio Bidón Villar talló en 1938 un nuevo apostolado. Con él salió el misterio durante más de cuarenta años, primero desde Los Terceros y, entre 1958 y 1973, desde la iglesia de la Misericordia. En 1966 se le sumó como apóstol la antigua imagen del Señor de Gutiérrez-Reyes Cano.',
+                'Sustituido por el de Ortega Bru en 1983, el apostolado de Bidón se conserva hoy en Puente Genil.',
+              ],
+              figures: [
+                {
+                  src: '/images/titulares/sagrada-cena/misterio-anos-50.webp', width: 1180, height: 1600,
+                  alt: 'Vista desde lo alto del misterio de la Cena con el apostolado de Bidón en el interior de Los Terceros, sobre un suelo ajedrezado',
+                  caption: 'El misterio a principios de la década de 1950.',
+                  credit: 'Archivo histórico de la Hermandad',
+                },
+                {
+                  src: '/images/titulares/sagrada-cena/misterio-misericordia-1971.webp', width: 1600, height: 1077,
+                  alt: 'El Señor y los apóstoles de Bidón en torno a la mesa, entre faroles, a punto de salir de la Misericordia',
+                  caption: 'El misterio preparado para salir de la Misericordia, Domingo de Ramos de 1971.',
+                  credit: 'Archivo histórico de la Hermandad',
+                },
+                {
+                  src: '/images/titulares/sagrada-cena/altar-eucaristico-1972.webp', width: 1600, height: 1222,
+                  alt: 'Altar eucarístico en el presbiterio con el Señor y los apóstoles alrededor de la mesa y candeleros encendidos',
+                  caption: 'Primer altar eucarístico con el apostolado, 19 de marzo de 1972.',
+                  credit: 'Archivo histórico de la Hermandad',
+                },
+                {
+                  src: '/images/titulares/sagrada-cena/misterio-plaza-encarnacion-1974.webp', width: 1600, height: 1295,
+                  alt: 'Fotografía en color: el misterio con el apostolado de Bidón y flores rojas por la plaza de la Encarnación',
+                  caption: 'El misterio por la plaza de la Encarnación en 1974.',
+                  credit: 'Archivo histórico de la Hermandad',
+                },
+                {
+                  src: '/images/titulares/sagrada-cena/misterio-altar-1975.webp', width: 1153, height: 1600,
+                  alt: 'El misterio de la Cena montado en el altar de Los Terceros, entre cortinas rojas y flores',
+                  caption: 'El misterio en el altar de Los Terceros en 1975.',
+                  credit: 'Archivo histórico de la Hermandad',
+                },
+                {
+                  src: '/images/titulares/sagrada-cena/apostolado-bidon.webp', width: 1234, height: 1600,
+                  alt: 'El misterio de la Cena con el antiguo apostolado de Antonio Bidón, en color, con faroles dorados y flores rojas',
+                  caption: 'El apostolado de Antonio Bidón en una de sus últimas salidas.',
+                  credit: 'Archivo histórico de la Hermandad',
+                },
+              ],
+            },
+            {
+              id: 'apostolado-ortega-bru',
+              title: 'El apostolado de Luis Ortega Bru',
+              paragraphs: [
+                'La Hermandad acordó en cabildo, el 18 de mayo de 1973, encargar a Luis Ortega Bru un nuevo apostolado, que talló entre 1975 y 1982; el conjunto, obra póstuma del imaginero, se bendijo en 1983.',
+                'Los tres primeros, Judas, San Andrés y Santo Tomás, los talló de cuerpo entero en madera; a petición de la Hermandad, que le pidió dulcificar rostros y actitudes, y por consejo del capataz, por el peso, los nueve restantes los hizo de candelero. Más tarde Manuel Hernández León sustituyó esos candeleros por cuerpos de madera más ligeros, para que las vestiduras cayeran con naturalidad.',
+              ],
+              figures: [
+                {
+                  src: '/images/titulares/sagrada-cena/apostolado-1983-calle.webp', width: 1155, height: 1173,
+                  alt: 'Nazarenos de capirote blanco delante del misterio de la Cena por una calle estrecha en 1983',
+                  caption: 'Primera salida del apostolado de Luis Ortega Bru, Domingo de Ramos de 1983.',
+                  credit: 'Archivo histórico de la Hermandad',
+                },
+              ],
+            },
+            {
+              id: 'ropajes-2023',
+              title: 'Los ropajes de 2023',
+              paragraphs: [
+                'En 2023 se estrenaron ropajes nuevos para todo el apostolado, donados por un grupo de hermanos y pensados para acercar las vestiduras a las de la Palestina de la época del Señor. Así son, uno a uno, en el orden en que se tallaron:',
+              ],
+            },
+          ],
+          sources: [
+            { title: 'Breve reseña histórica · archivo histórico de la Hermandad', href: 'https://sagradacenasevilla.blogspot.com/2011/12/breve-resena-historica.html' },
+            { title: 'Principios del siglo XX (1900–1920) · archivo histórico de la Hermandad', href: 'https://sagradacenasevilla.blogspot.com/2011/12/principios-del-siglo-xx-1900-1920.html' },
+            { title: 'La Hermandad en la década de 1920 · archivo histórico de la Hermandad', href: 'https://sagradacenasevilla.blogspot.com/2011/12/la-hermandad-en-la-decada-de-1920.html' },
+            { title: 'Últimos años en Omnium Sanctorum · archivo histórico de la Hermandad', href: 'https://sagradacenasevilla.blogspot.com/2011/12/la-hermandad-en-la-decada-de-1930.html' },
+            { title: 'Primera época en Los Terceros (1936–1958) · archivo histórico de la Hermandad', href: 'https://sagradacenasevilla.blogspot.com/2011/12/la-hermandad-en-la-decada-de-1940.html' },
+            { title: 'La Hermandad en la Misericordia (1958–1973) · archivo histórico de la Hermandad', href: 'https://sagradacenasevilla.blogspot.com/2011/12/decada-de-1960.html' },
+            { title: 'Los años 70. Vuelta a Los Terceros · archivo histórico de la Hermandad', href: 'https://sagradacenasevilla.blogspot.com/2011/12/los-anos-7o-vuelta-los-terceros.html' },
+            { title: 'Los años 80. La consolidación en Los Terceros · archivo histórico de la Hermandad', href: 'https://sagradacenasevilla.blogspot.com/2011/12/los-anos-80-la-consolidacion-en-los.html' },
+          ],
+          people: [
+            {
+              name: 'Judas Iscariote',
+              year: '1975',
+              image: { src: '/images/titulares/sagrada-cena/apostoles/judas-iscariote.webp', width: 1627, height: 2400, alt: 'Dibujo de Judas Iscariote con el ropaje estrenado en 2023' },
+              text: 'El que había de entregar al Señor y guardaba la bolsa del grupo. Fue el primero que talló Ortega Bru para el misterio.',
+              details: [{ term: 'Talla', detail: 'Talla completa en madera' }, { term: 'Ropaje (2023)', detail: 'Pana aterciopelada color visón, forrada de loneta marfil rayada en beige, visón y azul' }, { term: 'Restauración', detail: 'Restaurado por la Hermandad' }],
+            },
+            {
+              name: 'San Andrés',
+              year: '1976',
+              image: { src: '/images/titulares/sagrada-cena/apostoles/andres.webp', width: 1671, height: 2400, alt: 'Dibujo de San Andrés con el ropaje estrenado en 2023' },
+              text: 'Hermano de Simón Pedro y pescador de Betsaida, el primero que siguió a Jesús. Muestra, como Santo Tomás, una actitud conversante y sorprendida.',
+              details: [{ term: 'Talla', detail: 'Talla completa en madera' }, { term: 'Ropaje (2023)', detail: 'Túnica de chenilla turquesa con forro de seda salvaje ocre y mantolín de chenilla rayada en ocre, turquesa y marfil' }],
+            },
+            {
+              name: 'Santo Tomás',
+              year: '1977',
+              image: { src: '/images/titulares/sagrada-cena/apostoles/tomas.webp', width: 1697, height: 2400, alt: 'Dibujo de Santo Tomás con el ropaje estrenado en 2023' },
+              text: 'Llamado Dídimo, el que en la Cena preguntó: «Señor, no sabemos adónde vas». Es el primero de los apóstoles que se muestra de pie, con un turbante tallado y las manos grandes y abiertas.',
+              details: [{ term: 'Talla', detail: 'Talla completa en madera de pino, de unos 1,80 m' }, { term: 'Ropaje (2023)', detail: 'Túnica de chenilla roja y casaca de manga corta en chenilla verde oliva, roja y marfil' }],
+            },
+            {
+              name: 'San Pedro',
+              year: '1978',
+              image: { src: '/images/titulares/sagrada-cena/apostoles/pedro.webp', width: 1671, height: 2400, alt: 'Dibujo de San Pedro con el ropaje estrenado en 2023' },
+              text: 'Simón, a quien el Señor llamó Pedro, la piedra sobre la que edificaría su Iglesia.',
+              details: [{ term: 'Talla', detail: 'Cabeza y manos de Ortega Bru; cuerpo de candelero, sustituido después por otro de madera de Manuel Hernández León' }, { term: 'Ropaje (2023)', detail: 'Túnica de terciopelo tornasolado malva con corbata y bocamangas de chenilla rayada en ocres y verdes, y mantolín del mismo tejido' }],
+            },
+            {
+              name: 'Santiago el Mayor',
+              year: '1978',
+              image: { src: '/images/titulares/sagrada-cena/apostoles/santiago-el-mayor.webp', width: 1613, height: 2400, alt: 'Dibujo de Santiago el Mayor con el ropaje estrenado en 2023' },
+              text: 'Hijo de Zebedeo y hermano de San Juan, patrón de España.',
+              details: [{ term: 'Talla', detail: 'Cabeza y manos de Ortega Bru; cuerpo de candelero, sustituido después por otro de madera de Manuel Hernández León' }, { term: 'Ropaje (2023)', detail: 'Túnica de chenilla rayada en turquesa y gris, con bocamangas y muceta de diseño geométrico, y mantolín de pana aterciopelada gris' }],
+            },
+            {
+              name: 'San Simón',
+              year: '1978',
+              image: { src: '/images/titulares/sagrada-cena/apostoles/simon.webp', width: 1640, height: 2400, alt: 'Dibujo de San Simón con el ropaje estrenado en 2023' },
+              text: 'Llamado el Cananeo o el Zelote.',
+              details: [{ term: 'Talla', detail: 'Cabeza y manos de Ortega Bru; cuerpo de candelero, sustituido después por otro de madera de Manuel Hernández León' }, { term: 'Ropaje (2023)', detail: 'Túnica de terciopelo tornasolado granate y casaca de manga corta con capucha, rayada en gris y burdeos' }],
+            },
+            {
+              name: 'Santiago el Menor',
+              year: '1981',
+              image: { src: '/images/titulares/sagrada-cena/apostoles/santiago-el-menor.webp', width: 1586, height: 2400, alt: 'Dibujo de Santiago el Menor con el ropaje estrenado en 2023' },
+              text: 'Hijo de Alfeo, al que la tradición tiene por primer obispo de Jerusalén.',
+              details: [{ term: 'Talla', detail: 'Cabeza y manos de Ortega Bru; cuerpo de candelero, sustituido después por otro de madera de Manuel Hernández León' }, { term: 'Ropaje (2023)', detail: 'Túnica de chenilla verde agua con dibujo geométrico y mantolín de chenilla color visón' }],
+            },
+            {
+              name: 'San Juan',
+              year: '1981',
+              image: { src: '/images/titulares/sagrada-cena/apostoles/juan.webp', width: 1659, height: 2400, alt: 'Dibujo de San Juan con el ropaje estrenado en 2023' },
+              text: 'El discípulo amado, que en la Cena se reclinó sobre el pecho del Señor.',
+              details: [{ term: 'Talla', detail: 'Cabeza y manos de Ortega Bru; cuerpo de candelero, sustituido después por otro de madera de Manuel Hernández León' }, { term: 'Ropaje (2023)', detail: 'Túnica de esterilla verde seco y mantolín de chenilla burdeos con trama cuadrangular' }],
+            },
+            {
+              name: 'San Judas Tadeo',
+              year: '1981',
+              image: { src: '/images/titulares/sagrada-cena/apostoles/judas-tadeo.webp', width: 1649, height: 2400, alt: 'Dibujo de San Judas Tadeo con el ropaje estrenado en 2023' },
+              text: 'El otro Judas, que en la Cena preguntó al Señor por qué había de manifestarse a ellos y no al mundo.',
+              details: [{ term: 'Talla', detail: 'Cabeza y manos de Ortega Bru; cuerpo de candelero, sustituido después por otro de madera de Manuel Hernández León' }, { term: 'Ropaje (2023)', detail: 'Túnica de chenilla sin mangas con trama rectangular y casaca de manga larga con puños de tejido caldera y raya en relieve marrón' }],
+            },
+            {
+              name: 'San Felipe',
+              year: '1982',
+              image: { src: '/images/titulares/sagrada-cena/apostoles/felipe.webp', width: 1639, height: 2400, alt: 'Dibujo de San Felipe con el ropaje estrenado en 2023' },
+              text: 'De Betsaida, el que en la Cena pidió: «Señor, muéstranos al Padre».',
+              details: [{ term: 'Talla', detail: 'Cabeza y manos de Ortega Bru; cuerpo de candelero, sustituido después por otro de madera de Manuel Hernández León' }, { term: 'Ropaje (2023)', detail: 'Túnica de pana aterciopelada morada y poncho de chenilla rayada en marfil y morado' }, { term: 'Restauración', detail: 'En 2026, en el taller de Fernando Aguado Hernández, tercero de los apóstoles restaurados' }],
+            },
+            {
+              name: 'San Mateo',
+              year: '1982',
+              image: { src: '/images/titulares/sagrada-cena/apostoles/mateo.webp', width: 1607, height: 2400, alt: 'Dibujo de San Mateo con el ropaje estrenado en 2023' },
+              text: 'El publicano de Cafarnaún que dejó su mesa de recaudador para seguir al Señor; autor del primer Evangelio.',
+              details: [{ term: 'Talla', detail: 'Cabeza y manos de Ortega Bru; cuerpo de candelero, sustituido después por otro de madera de Manuel Hernández León' }, { term: 'Ropaje (2023)', detail: 'Túnica de chenilla beige con trama cuadrangular y mantolín de chenilla marrón con dibujo adamascado ocre' }, { term: 'Restauración', detail: 'Restaurado por la Hermandad' }],
+            },
+            {
+              name: 'San Bartolomé',
+              year: '1982',
+              image: { src: '/images/titulares/sagrada-cena/apostoles/bartolome.webp', width: 1659, height: 2400, alt: 'Dibujo de San Bartolomé con el ropaje estrenado en 2023' },
+              text: 'Identificado con Natanael, a quien el Señor llamó «un israelita en quien no hay engaño».',
+              details: [{ term: 'Talla', detail: 'Cabeza y manos de Ortega Bru; cuerpo de candelero, sustituido después por otro de madera de Manuel Hernández León' }, { term: 'Ropaje (2023)', detail: 'Túnica de chenilla rayada beige con puños marrones y casaca sin mangas del mismo tejido que los puños' }],
+            },
+          ],
+          note: 'Dibujos de José María Ariza Castillo (2022) para los ropajes diseñados por Antonio Jesús del Castillo Fernández y confeccionados por Antonia Pérez Linares, Amparo Rodríguez Salazar, Pilar Pérez Linares, Isabel Román Juliá y Antonio Jesús del Castillo Fernández.',
+        },
+        {
+          id: 'paso',
+          title: 'El paso',
+          band: true,
+          wide: {
+            src: '/images/patrimonio/paso-de-misterio.webp',
+            width: 2560,
+            height: 1703,
+            alt: 'Paso de misterio de la Sagrada Cena, con el canasto tallado, los medallones y los faroles dorados',
+            caption: 'El paso de misterio de la Sagrada Cena.',
+            credit: 'Hermandad de la Sagrada Cena',
+          },
+          paragraphs: [
+            'Salvador Domínguez talló en 1929 la parihuela, el canasto y los respiraderos de este paso barroco, de madera en color guinda oscuro. Sobre él procesionan cada Domingo de Ramos el Señor de la Sagrada Cena y los doce apóstoles de Luis Ortega Bru, en torno a la mesa de la Institución de la Eucaristía.',
+            'Lo enriquecen seis medallones de hacia 1680 con escenas de la Pasión, obra de Luis Antonio de los Arcos, Cristóbal Guadix y Pedro Roldán. Originalmente en negro, fueron policromados con posterioridad.',
+            'Los faroles son obra de Jiménez, de 1965; se doraron en 2002 y recibieron nuevos cristales de Cristalería Luque en 2004. Las jarras las realizó Manuel de los Ríos en 1979.',
+            'Antes del paso actual, el misterio procesionó sobre otros: el que recoge el Santo Entierro Grande de 1854 y unas andas neogóticas utilizadas en 1897 y 1898.',
+          ],
+          figures: [
+            {
+              src: '/images/titulares/sagrada-cena/santo-entierro-1854.webp', width: 733, height: 491,
+              alt: 'El paso de la Cena representado en el ciclorama del Santo Entierro Grande de 1854',
+              caption: 'El paso de la Cena en el Santo Entierro Grande de 1854. Detalle del ciclorama.',
+              credit: 'Francisco Manuel Delgado Aboza · XVIII Simposio (2017), p. 147',
+            },
+            {
+              src: '/images/titulares/sagrada-cena/corpus-1991.webp', width: 1600, height: 1166,
+              alt: 'El paso de misterio completo con los apóstoles en la plaza de San Francisco durante el Corpus, junto a un altar con dosel rojo',
+              caption: 'El misterio completo en su salida extraordinaria del Corpus de 1991.',
+              credit: 'Archivo histórico de la Hermandad',
+            },
+          ],
+          facts: [
+            { term: 'Talla', detail: 'Salvador Domínguez, 1929' },
+            { term: 'Medallones', detail: 'Luis Antonio de los Arcos, Cristóbal Guadix y Pedro Roldán, hacia 1680' },
+            { term: 'Faroles', detail: 'Jiménez, 1965' },
+            { term: 'Jarras', detail: 'Manuel de los Ríos, 1979' },
+            { term: 'Estructura', detail: 'Nueve trabajaderas' },
+          ],
+          sources: [
+            { title: 'Paso de misterio · web oficial de la Hermandad', href: officialPage(4195) },
+            { title: 'Corpus 2022 · datos artísticos de la Hermandad', href: 'https://lacenadesevilla.es/corpus-2022/' },
+            { title: 'Los tres pasos · Consejo General de Hermandades y Cofradías de Sevilla', href: 'https://www.hermandades-de-sevilla.org/semanasanta/dramos_la_cena.html' },
+            { title: 'Francisco Manuel Delgado Aboza · La Hermandad de la Cena de Sevilla durante el siglo XIX · XVIII Simposio (2017), pp. 147–148', href: 'https://www.hermandades-de-sevilla.org/wp-content/uploads/2013/12/xviii_simposio.pdf#page=147' },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    slug: 'humildad-y-paciencia',
+    name: 'Santísimo Cristo de la Humildad y Paciencia',
+    shortName: 'Humildad y Paciencia',
+    role: 'Titular cristífero',
+    attribution: 'Anónimo, siglo XVI',
+    media: 'humildad-y-paciencia',
+    summary:
+      'Obra anónima del siglo XVI modelada en telas encoladas. Representa a Cristo sentado sobre la roca, momentos antes de la crucifixión.',
+    facts: [
+      { term: 'Autor', detail: 'Anónimo' },
+      { term: 'Fecha', detail: 'Siglo XVI' },
+      { term: 'Técnica', detail: 'Telas encoladas' },
+      { term: 'Restauraciones', detail: '1900, Andrés Cañada; 1996, Silvia Martínez García-Otero' },
+    ],
+    paragraphs: [
+      'Imagen anónima del siglo XVI, modelada en telas encoladas y no en madera. Representa a Cristo sentado sobre una roca, instantes antes de la crucifixión, con el rostro apoyado en la mano derecha.',
+      'Hasta 1936 procesionó acompañado de un grupo de sayones. Ese año sus enseres se perdieron en el incendio de la parroquia de Omnium Sanctorum. En 1974 recuperó su salida sobre un nuevo paso, iniciado por Guzmán Bejarano y concluido en los años noventa por Juan Mayorga según diseño de Antonio J. Dubé de Luque.',
+      'En 2015 presidió el Vía Crucis del Consejo de Hermandades y Cofradías de Sevilla en la Catedral, el primer lunes de Cuaresma.',
+    ],
+    cults: [
+      { term: 'Enero', detail: 'Solemne Triduo y Función Solemne el domingo siguiente, en las fechas que determine la Junta de Gobierno. El domingo posterior, devoto besapiés.' },
+      { term: 'Domingo de Ramos', detail: 'Estación de penitencia a la Santa Iglesia Catedral.' },
+    ],
+    source: officialPage(148),
+    // Fuentes complementarias: ficha e historia de la web histórica de la Hermandad
+    // (/patrimonio/titulares/humildad-y-paciencia.html y /personal-injury/historia.html),
+    // boletín Sagrada Cena n.º 108 (mayo de 2014) y Regla 24 de las Reglas.
+    story: {
+      quote: {
+        text: 'La Imagen de Nuestro Señor Jesucristo, Titular de esta Hermandad, representa el profundo sentimiento de unión de Cristo con el Padre, cuando espera con Humildad y Paciencia, el momento de su crucifixión. Nos recuerda al Hijo de Dios vivo, que se hizo hombre y que se asoció con los que sufren moral y físicamente, para redimirnos de toda situación de muerte y llevarnos a la salvación eterna.',
+        cite: 'Reglas de la Hermandad · Regla 9 · Vocación cristiana',
+      },
+      sections: [
+        {
+          id: 'historia',
+          title: 'Historia',
+          image: {
+            src: '/images/titulares/humildad-y-paciencia.webp',
+            width: 1367,
+            height: 2048,
+            alt: 'El Cristo de la Humildad y Paciencia sentado sobre la roca, con el rostro apoyado en su mano derecha',
+            caption: 'Santísimo Cristo de la Humildad y Paciencia.',
+            credit: 'Antonio Jaén Sánchez',
+          },
+          paragraphs: [
+            'La devoción al Cristo Humillado está vinculada a los orígenes de la corporación. Según las investigaciones de Víctor D. Regalado González-Serna, la cofradía del Santo Cristo Humillado, procedente de San Lázaro, coincidió con la de la Sagrada Cena en Omnium Sanctorum, y en 1574 ambas se fusionaron en aquel templo.',
+            'En 1621 la Hermandad se trasladó al convento de San Basilio. Allí, a los cofrades de la Esperanza se les autorizó a hacer estación de penitencia como encomendados tras el Cristo Humillado, al no tener licencia para salir de forma independiente. Los cambios de sede marcaron después la vida de la corporación, que conoció largos periodos sin procesionar.',
+          ],
+          milestones: [
+            { year: '1574', text: 'Fusión con la Sagrada Cena en Omnium Sanctorum.' },
+            { year: '1621', text: 'Traslado a San Basilio; la Macarena procesiona tras el Cristo Humillado.' },
+          ],
+          subsections: [
+            {
+              id: 'santo-entierro',
+              title: 'El Santo Entierro Grande',
+              paragraphs: [
+                'El Cristo participó en los Santos Entierros Grandes de 1850 y 1854, reuniones extraordinarias de pasos de diferentes hermandades que narraban la Pasión. En 1850 el cortejo partió de San Pablo; el de 1854 se organizó desde San Francisco de Paula y reunió quince pasos, entre ellos también el misterio de la Cena.',
+                'De la procesión del 14 de abril de 1854 queda un testimonio singular: el ciclorama anónimo conservado en el Real Alcázar. Esta pintura sobre seda, de más de diez metros de longitud, representa el cortejo y el paisaje urbano de Sevilla. En ella figura el paso de la Humildad y Paciencia, una referencia gráfica para conocer su presentación procesional en el siglo XIX.',
+              ],
+              image: {
+                src: '/images/titulares/humildad-y-paciencia/santo-entierro-1854-simposio.webp',
+                width: 733,
+                height: 491,
+                alt: 'El Cristo de la Humildad y Paciencia con los sayones en su paso, representado en el ciclorama del Santo Entierro Grande de 1854',
+                caption: 'El paso de Humildad y Paciencia en el Santo Entierro Grande de 1854. Detalle del ciclorama.',
+                credit: 'Francisco Manuel Delgado Aboza · XVIII Simposio (2017), p. 147',
+              },
+              facts: [
+                { term: 'La procesión', detail: '14 de abril de 1854' },
+                { term: 'La obra', detail: 'Ciclorama anónimo sobre seda' },
+                { term: 'Conservación', detail: 'Real Alcázar de Sevilla' },
+                { term: 'Formato', detail: 'Más de diez metros de longitud' },
+              ],
+            },
+            {
+              id: 'antiguo-misterio',
+              title: 'El antiguo misterio',
+              image: {
+                src: '/images/titulares/humildad-y-paciencia/procesion-hacia-1915.webp',
+                width: 640,
+                height: 456,
+                alt: 'El Cristo sentado en su antiguo paso junto a los dos sayones, hacia 1915',
+                caption: 'El antiguo misterio con los sayones, hacia 1915.',
+                credit: 'Archivo del blog de la Hermandad; autor no identificado',
+              },
+              paragraphs: [
+                'El antiguo misterio mostraba al Señor esperando mientras dos sayones preparaban el hoyo de la cruz. Bermejo ya describía el conjunto en 1882. Según el boletín de la Hermandad, la Estrella utilizó aquellas figuras secundarias tras solicitarlas en 1891; la Cena reclamó su devolución en 1912. El archivo fotográfico de la corporación conserva una imagen del paso con los sayones fechada hacia 1915.',
+                'En 1936 las imágenes se salvaron del incendio de Omnium Sanctorum, pero se perdió el paso del Cristo. La Hermandad se trasladó a Los Terceros. En 1937 salió sobre el paso de San José de Calasanz. Después comenzó una ausencia de treinta y siete años.',
+              ],
+              milestones: [
+                { year: '1936', text: 'Pérdida del paso en el incendio de Omnium Sanctorum.' },
+                { year: '1937', text: 'Última salida antes del largo periodo sin procesionar.' },
+              ],
+              figures: [
+                {
+                  src: '/images/titulares/humildad-y-paciencia/omnium-1922.webp', width: 1600, height: 1044,
+                  alt: 'Fotografía antigua: el paso del Cristo sale de Omnium Sanctorum entre una gran multitud, con la portada gótica al fondo',
+                  caption: 'El Cristo saliendo de Omnium Sanctorum, hacia 1922.',
+                  credit: 'Archivo histórico de la Hermandad',
+                },
+                {
+                  src: '/images/titulares/humildad-y-paciencia/paso-calasanz-1937.webp', width: 1600, height: 1037,
+                  alt: 'El Cristo sentado sobre un paso con candelabros de plata, prestado por la imagen de San José de Calasanz, en el interior de un templo',
+                  caption: 'En 1937 el Cristo salió en un paso que pertenecía a la imagen de San José de Calasanz.',
+                  credit: 'Archivo histórico de la Hermandad',
+                },
+              ],
+            },
+            {
+              id: 'regreso',
+              title: 'El regreso de 1974',
+              image: {
+                src: '/images/titulares/humildad-y-paciencia/salida-archivo-diario.webp',
+                width: 1600,
+                height: 1099,
+                alt: 'El Cristo en la calle sobre el paso con faroles y faldones burdeos durante la salida de abril de 1974',
+                caption: 'Domingo de Ramos de 1974: el regreso del Cristo a la estación de penitencia.',
+                credit: 'M. G., según el pie de Diario de Sevilla',
+              },
+              paragraphs: [
+                'La recuperación tomó forma en 1972, cuando la junta acordó promover un nuevo paso. El encargo a Manuel Guzmán Bejarano se aprobó en mayo de 1973, siguiendo líneas aportadas por Francisco de Paula Rodríguez Porras. El 4 de marzo de 1974 fue bendecido; el permiso eclesiástico para la salida llegó el día 13.',
+                'El 7 de abril de 1974 el Cristo volvió a formar parte de la estación de penitencia. Para aquella salida se adaptaron faroles procedentes del palio y un grupo de hermanas confeccionó los faldones. Rafael Franco Rojas estuvo al frente de los costaleros profesionales que portaron el paso.',
+              ],
+              milestones: [
+                { year: '1972', text: 'La junta impulsa la construcción de un nuevo paso.' },
+                { year: '1973', text: 'Aprobación del encargo a Manuel Guzmán Bejarano.' },
+                { year: '1974', text: 'Bendición el 4 de marzo y salida el 7 de abril, Domingo de Ramos.' },
+              ],
+              figures: [
+                {
+                  src: '/images/titulares/humildad-y-paciencia/plaza-encarnacion-1974.webp', width: 1600, height: 1250,
+                  alt: 'Fotografía en color de 1974: el Cristo sentado sobre su nuevo paso con faldones rojos y faroles, en la plaza de la Encarnación',
+                  caption: 'El nuevo paso por la plaza de la Encarnación en su primera salida, 1974.',
+                  credit: 'Archivo histórico de la Hermandad',
+                },
+              ],
+            },
+            {
+              id: 'devocion',
+              title: 'Una devoción viva',
+              image: {
+                src: '/images/titulares/humildad-y-paciencia/via-crucis-terceros-2024-montero.webp',
+                width: 3656,
+                height: 5485,
+                alt: 'Vista frontal del Cristo de la Humildad y Paciencia sobre andas en la puerta del compás de Los Terceros durante el Vía Crucis de 2024',
+                caption: 'El Cristo en el acceso al compás de Los Terceros durante el Vía Crucis del cincuentenario, 2024.',
+                credit: 'José Luis Montero · Hermandad de la Sagrada Cena',
+              },
+              paragraphs: [
+                'El 23 de febrero de 2015 presidió en la Catedral el Vía Crucis de las Hermandades y Cofradías de Sevilla, uno de los acontecimientos más recordados de su historia reciente.',
+                'En 2024 la Hermandad conmemoró los cincuenta años de la recuperación de su salida. El Miércoles de Ceniza celebró un Vía Crucis con el Cristo por Los Terceros y su compás, recuperando una práctica vinculada a los años de estancia en la iglesia de la Misericordia.',
+                'En el cortejo participaron hermanos que lo habían acompañado en 1974, antiguos hermanos mayores y familiares de quienes ya habían fallecido. La celebración unió la memoria de aquella salida con la vida de culto de la corporación.',
+              ],
+              sources: [
+                { title: 'Historia de la Hermandad · web histórica de la Hermandad', href: 'https://www.sagradacenadesevilla.org/personal-injury/historia.html' },
+                { title: 'Sagrada Cena, n.º 108 · mayo de 2014, pp. 22–25', href: 'https://sagradacenadesevilla.org/Documentos/Boletines/Sagrada_Cena_108.pdf' },
+                { title: 'Francisco Manuel Delgado Aboza · La Hermandad de la Cena de Sevilla durante el siglo XIX · XVIII Simposio (2017), p. 147', href: 'https://www.hermandades-de-sevilla.org/wp-content/uploads/2013/12/xviii_simposio.pdf#page=147' },
+                { title: 'Siete Palabras, n.º 87 · febrero de 2017', href: 'https://siete-palabras.com/boletines/87%20-%20febrero%202017.pdf' },
+                { title: 'El ciclorama del Real Alcázar · catálogo municipal', href: 'https://www.sevilla.org/patrimonium-hispalense/patrimonium-hispalense/pintura/real-alcazar' },
+                { title: 'Detalle del Santo Entierro Grande de 1854 · La Sevilla que no vemos', href: 'https://lasevillaquenovemos.com/2003/seg54.html' },
+                { title: 'Principios del siglo XX (1900–1920) · archivo histórico de la Hermandad', href: 'https://sagradacenasevilla.blogspot.com/2011/12/principios-del-siglo-xx-1900-1920.html' },
+                { title: 'La salida de 1974 · Diario de Sevilla', href: 'https://www.diariodesevilla.es/semana_santa/Cena-Hiniesta_0_1887112246.html' },
+                { title: 'Vía Crucis del cincuentenario · reportaje de la Hermandad', href: 'https://lacenadesevilla.es/via-crucis-con-mucha-humildad-y-paciencia/' },
+              ],
+            },
+          ],
+        },
+        {
+          id: 'imagen',
+          title: 'La imagen',
+          band: true,
+          imageLeft: true,
+          image: {
+            src: '/images/titulares/humildad-y-paciencia/rostro.webp',
+            width: 1180,
+            height: 1776,
+            alt: 'Primer plano del rostro del Cristo de la Humildad y Paciencia, con la corona de espinas, las potencias y la mano derecha apoyada en la mejilla',
+            caption: 'El rostro del Santísimo Cristo de la Humildad y Paciencia.',
+            credit: 'Hermandad de la Sagrada Cena',
+          },
+          paragraphs: [
+            'Es una obra anónima del siglo XVI realizada en telas encoladas. Esta técnica constituye una de las singularidades de la imagen, que representa a Cristo sentado sobre una roca en los instantes anteriores a la crucifixión.',
+            'El Señor inclina la cabeza y apoya el rostro en la mano derecha. La actitud recogida y reflexiva expresa la espera ante la cruz y da sentido a su advocación de Humildad y Paciencia.',
+            'Fue restaurado por Andrés Cañada en 1900 y por Silvia Martínez García-Otero en 1996. Recibe culto en la iglesia de Los Terceros, en el brazo de la Epístola del crucero.',
+          ],
+          facts: [
+            { term: 'Autor', detail: 'Anónimo' },
+            { term: 'Fecha', detail: 'Siglo XVI' },
+            { term: 'Técnica', detail: 'Telas encoladas' },
+            { term: 'Iconografía', detail: 'Cristo sedente, en espera de la crucifixión' },
+            { term: 'Restauraciones', detail: '1900, Andrés Cañada; 1996, Silvia Martínez García-Otero' },
+          ],
+          figures: [
+            {
+              src: '/images/titulares/humildad-y-paciencia/via-crucis-2024.webp',
+              width: 4928,
+              height: 3264,
+              alt: 'Rostro del Cristo con corona de espinas y clámide burdeos bordada en oro',
+              caption: 'El Cristo en el Vía Crucis del cincuentenario, 2024.',
+              credit: 'Andrés Quiles · Hermandad de la Sagrada Cena',
+            },
+          ],
+        },
+        {
+          id: 'paso',
+          title: 'El paso',
+          imageAlign: 'center',
+          image: {
+            src: '/images/patrimonio/paso-de-cristo.webp',
+            width: 1703,
+            height: 2560,
+            alt: 'Paso procesional del Cristo de la Humildad y Paciencia, con talla de madera y candelabros de plata',
+            caption: 'El paso del Santísimo Cristo de la Humildad y Paciencia.',
+            credit: 'Luis Selvático',
+          },
+          paragraphs: [
+            'El Cristo procesiona en la tarde del Domingo de Ramos en su propio paso, dentro del cortejo de la Hermandad de la Sagrada Cena.',
+            'Guzmán Bejarano talló el canasto de embero en 1973, siguiendo el diseño de Francisco de Paula Rodríguez Porras. La madera en su color se combina con aplicaciones plateadas. En los años noventa, Antonio J. Dubé de Luque diseñó la terminación del conjunto.',
+            'En 1992, Juan Mayorga realizó el sobrecanasto y los candelabros, con orfebrería de Manuel de los Ríos. Los cuatro evangelistas de las esquinas son obra de Darío Fernández. El monte que sostiene al Cristo fue realizado por Francisco Fernández y su hijo Darío.',
+            'Los respiraderos incorporan cartelas con atributos de la Pasión. Completan el conjunto ángeles pasionistas de Castejón y jarrones plateados. Mayorga restauró y barnizó el canasto en 2004.',
+            'Los faldones morados llevan bordados de plata de los talleres Santa Bárbara, de 1994. El llamador fue donado por la Hermandad de la Exaltación.',
+          ],
+          facts: [
+            { term: 'Canasto', detail: 'Guzmán Bejarano, 1973 · diseño de Francisco de Paula Rodríguez Porras' },
+            { term: 'Terminación', detail: 'Diseño de Antonio J. Dubé de Luque · talla de Juan Mayorga' },
+            { term: 'Evangelistas', detail: 'Darío Fernández, 1992' },
+            { term: 'Estructura', detail: 'Seis trabajaderas' },
+          ],
+          figures: [
+            {
+              src: '/images/titulares/humildad-y-paciencia/paso-1992-1994.webp', width: 1135, height: 1600,
+              alt: 'El paso del Cristo de la Humildad y Paciencia ya terminado, con candelabros y faldones oscuros, en el interior del templo',
+              caption: 'El paso, terminado entre 1992 y 1994.',
+              credit: 'Archivo histórico de la Hermandad',
+            },
+          ],
+          sources: [
+            { title: 'Paso del Cristo de la Humildad y Paciencia · blog histórico de la Hermandad (2011)', href: 'https://sagradacenasevilla.blogspot.com/2011/12/paso-del-senor-de-la-humildad-y.html' },
+            { title: 'Dossier oficial del Domingo de Ramos de 2025 · descripción del paso, p. 18', href: 'https://lacenadesevilla.es/wp-content/uploads/2025/04/INFORMACION-PRENSA-de-SALIDA-DOMINGO-DE-RAMOS-2025.pdf#page=18' },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    slug: 'subterraneo',
+    name: 'Nuestra Señora del Subterráneo',
+    subtitle: 'Reina de Cielos y Tierra',
+    shortName: 'Subterráneo',
+    role: 'Reina de Cielos y Tierra',
+    attribution: 'Atribuida a Juan de Astorga, siglo XIX',
+    media: 'subterraneo',
+    summary:
+      'Dolorosa de hechura decimonónica atribuida tradicionalmente a Juan de Astorga. Procesiona bajo el palio bordado por Juan Manuel Rodríguez Ojeda.',
+    facts: [
+      { term: 'Autor', detail: 'Anónimo; atribuida tradicionalmente a Juan de Astorga' },
+      { term: 'Fecha', detail: 'Siglo XIX' },
+      { term: 'Técnica', detail: 'Madera policromada, de candelero' },
+      { term: 'Restauraciones', detail: '2004, Instituto Andaluz del Patrimonio Histórico; 2022, nueva intervención del IAPH' },
+      { term: 'Título', detail: 'Reina de Cielos y Tierra (2004)' },
+    ],
+    paragraphs: [
+      'La actual hechura de Nuestra Señora del Subterráneo, realizada en el siglo XIX, se atribuye tradicionalmente a Juan de Astorga, aunque algunos especialistas consideran que la obra podría ser anterior.',
+      'Fue restaurada en 2004 por el Instituto Andaluz del Patrimonio Histórico. Ese mismo año recibió el título de Reina de Cielos y Tierra.',
+      'Cada Domingo de Ramos procesiona hacia la Catedral bajo un palio de cajón bordado por Juan Manuel Rodríguez Ojeda, una de las obras cumbre del bordado sevillano.',
+    ],
+    cults: [
+      { term: 'Febrero', detail: 'Solemne Triduo y, el domingo siguiente, Función Principal de Instituto, con renovación de la Protestación de Fe y del juramento de defender la Realeza de María. Las fechas se fijan en torno al Jubileo Circular de las Cuarenta Horas.' },
+      { term: 'Domingo de Ramos', detail: 'Estación de penitencia a la Santa Iglesia Catedral.' },
+      { term: '22 de agosto', detail: 'Misa Solemne en la festividad de Santa María Reina y renovación de la devoción a la Virgen como Reina de Cielos y Tierra.' },
+      { term: '8 de diciembre', detail: 'Devoto besamanos en la festividad de la Inmaculada Concepción.' },
+    ],
+    source: officialPage(151),
+    story: {
+      quote: {
+        text: 'La devoción de los cofrades de esta Hermandad a la Madre de Jesús, debe llevarnos a la imitación de María, que supo aceptar la primera a Cristo, comprometiendo su vida con Él, desde la Encarnación hasta la Cruz. En la Bendita Imagen Dolorosa de Nuestra Señora del Subterráneo, se debe ver a la Madre que se identificó con el dolor de su Hijo, para salvar a la Humanidad.',
+        cite: 'Reglas de la Hermandad · Regla 9 · Vocación cristiana',
+      },
+      sections: [
+        {
+          id: 'historia',
+          title: 'Historia',
+          image: {
+            src: '/images/titulares/subterraneo/virgen-altar-selvatico.webp',
+            width: 1064, height: 1600,
+            alt: 'Nuestra Señora del Subterráneo en su altar, con corona y ráfaga doradas, saya blanca bordada en sedas de colores, manto azul y encaje sobre la cabeza, entre cortinas de terciopelo rojo y cirios encendidos',
+            caption: 'Nuestra Señora del Subterráneo en su altar de Los Terceros.',
+            credit: 'Luis Selvático',
+          },
+          paragraphs: [
+            'La advocación del Subterráneo, también llamada Soterraña, pertenece a una antigua devoción mariana presente en Sevilla y vinculada a la Virgen de la Soterraña de Ávila. La tradición sitúa su llegada a la ciudad con los caballeros castellanos que acompañaron a Fernando III. Ese relato devocional debe distinguirse de la historia documentada de las imágenes que recibieron este nombre: en San Nicolás de Bari se veneró una antigua Virgen del Subterráneo, distinta de la actual Dolorosa de la Hermandad de la Cena.',
+            'La talla que hoy recibe culto en Los Terceros es anónima y se atribuye tradicionalmente a Juan de Astorga, dentro del siglo XIX. La propia Hermandad recoge también la posibilidad de una mayor antigüedad. Por eso, la continuidad de la advocación no permite identificar sin más la imagen actual con las efigies mencionadas en los primeros tiempos de esta devoción.',
+          ],
+          figures: [
+            {
+              src: '/images/titulares/subterraneo/retrato-anos-30.webp', width: 1106, height: 1600,
+              alt: 'Retrato antiguo en blanco y negro de la Virgen del Subterráneo con corona y ráfaga, manto bordado y las manos sobre el pecho',
+              caption: 'Nuestra Señora del Subterráneo a principios de la década de 1930.',
+              credit: 'Archivo histórico de la Hermandad',
+            },
+          ],
+          subsections: [
+            {
+              id: 'omnium-sanctorum',
+              title: 'En Omnium Sanctorum',
+              paragraphs: [
+                'La Virgen acompañó a la corporación en sus cambios de sede. El regreso de la Hermandad a Omnium Sanctorum en 1880 abrió una larga etapa en la parroquia de la calle Feria. Las fotografías conservadas tras la reorganización de 1912 permiten reconocer la presentación de la Dolorosa y de su paso antes de las grandes incorporaciones patrimoniales del siglo XX. Las bambalinas que Juan Manuel Rodríguez Ojeda bordó en 1923 pasarían a formar parte de su imagen procesional.',
+                'El incendio de Omnium Sanctorum, el 18 de julio de 1936, puso fin a aquella etapa y obligó al traslado de la Hermandad a la iglesia de Nuestra Señora de Consolación, Los Terceros. Allí continuó el culto a la Virgen durante los años de la posguerra.',
+              ],
+              image: {
+                src: '/images/titulares/subterraneo/palio-omnium-tras-1912.webp',
+                width: 733, height: 1005,
+                alt: 'La Virgen del Subterráneo bajo su antiguo palio en el interior de Omnium Sanctorum',
+                caption: 'El palio en Omnium Sanctorum, tras la reorganización de 1912.',
+                credit: 'Archivo de Víctor José González Ramallo · XVIII Simposio (2017), p. 150',
+              },
+              figures: [
+                {
+                  src: '/images/titulares/subterraneo/postal-omnium-anos-20.webp', width: 1600, height: 1036,
+                  alt: 'Postal antigua: el palio de la Virgen sale bajo la portada gótica de Omnium Sanctorum entre una multitud',
+                  caption: 'Postal de la Virgen saliendo de Omnium Sanctorum en la década de 1920.',
+                  credit: 'Archivo histórico de la Hermandad',
+                },
+                {
+                  src: '/images/titulares/subterraneo/calle-relator-1928.webp', width: 1600, height: 997,
+                  alt: 'El palio de la Virgen del Subterráneo por la calle Relator, con el público en primer plano',
+                  caption: 'El palio por la calle Relator, hacia 1928.',
+                  credit: 'Archivo histórico de la Hermandad',
+                },
+              ],
+            },
+            {
+              id: 'realeza',
+              title: 'La Realeza de María',
+              paragraphs: [
+                'En Los Terceros tuvo lugar uno de los episodios centrales de su historia: el 22 de febrero de 1948, durante la Protestación de Fe de la Función Principal de Instituto, la Hermandad proclamó a María Reina y Emperatriz de Cielos y Tierra. La iniciativa partió del prioste Miguel Román Pérez, que había solicitado previamente el beneplácito del cardenal Pedro Segura.',
+                'En 1950, con motivo del cuarto centenario fundacional celebrado por la corporación, se organizaron cultos extraordinarios y un Rosario de la Aurora al convento de Santa Paula, cuyo recuerdo conserva el archivo fotográfico. Miguel Román continuó promoviendo la Realeza de María y participó en la peregrinación sevillana a Roma con motivo de su proclamación pontificia en 1954. Llevó consigo la primera Bandera de la Realeza de la Hermandad, bendecida por Pío XII. La memoria de aquella iniciativa sigue presente en sus insignias y en la renovación anual del voto durante la Función Principal.',
+              ],
+              figures: [
+                {
+                  src: '/images/titulares/subterraneo/rosario-aurora-1950.webp', width: 1066, height: 1600,
+                  alt: 'La Virgen del Subterráneo en andas por una calle estrecha, entre faroles y fieles, en el Rosario de la Aurora de 1950',
+                  caption: 'Rosario de la Aurora al convento de Santa Paula, 10 de diciembre de 1950.',
+                  credit: 'Archivo histórico de la Hermandad',
+                },
+                {
+                  src: '/images/titulares/subterraneo/rosario-aurora-1950-santa-paula.webp', width: 1075, height: 1600,
+                  alt: 'Hermanos y sacerdotes posando ante la Virgen en andas a las puertas del convento de Santa Paula en 1950',
+                  caption: 'Los hermanos ante Santa Paula en el mismo Rosario de la Aurora.',
+                  credit: 'Archivo histórico de la Hermandad',
+                },
+              ],
+            },
+            {
+              id: 'misericordia',
+              title: 'La Misericordia y el regreso a Los Terceros',
+              image: {
+                src: '/images/titulares/subterraneo/salida-misericordia.webp',
+                width: 1222, height: 870,
+                alt: 'Fotografía en blanco y negro: el paso de palio de la Virgen del Subterráneo sale por la puerta de la iglesia de la Misericordia entre nazarenos de capirote y el público; en la fachada, un retablo cerámico de la Virgen',
+                caption: 'La Virgen del Subterráneo saliendo de la iglesia de la Misericordia, donde residió la Hermandad entre 1958 y 1973.',
+                credit: 'Archivo histórico de la Hermandad',
+              },
+              paragraphs: [
+                'En marzo de 1958 la Hermandad dejó Los Terceros y se estableció en la iglesia de la Misericordia. La Virgen compartió con sus hermanos los quince años de estancia en aquel templo, hasta el regreso a Los Terceros en 1973. Desde entonces, esta iglesia constituye el centro de su vida de culto; la Dolorosa recibe veneración en el altar del brazo del Evangelio del crucero y sale de él cada Domingo de Ramos para realizar su estación de penitencia.',
+              ],
+              figures: [
+                {
+                  src: '/images/titulares/subterraneo/salida-misericordia-1971.webp', width: 1066, height: 1600,
+                  alt: 'Fotografía en blanco y negro: el palio de la Virgen del Subterráneo en la calle con dos nazarenos de capirote blanco en primer plano',
+                  caption: 'Salida del Domingo de Ramos, 4 de abril de 1971.',
+                  credit: 'Archivo histórico de la Hermandad',
+                },
+              ],
+            },
+            {
+              id: 'aniversarios',
+              title: 'Los aniversarios de la Realeza',
+              image: {
+                src: '/images/titulares/subterraneo/omnium-1979-manuel-esteban.webp',
+                width: 1540, height: 1094,
+                alt: 'Fotografía en color de 1979: la Virgen del Subterráneo en su paso, sin palio, entre cirios y flores, ante la portada gótica de Omnium Sanctorum, con el público en primer plano',
+                caption: 'La Virgen ante Omnium Sanctorum en la salida extraordinaria de 1979.',
+                credit: 'Manuel Esteban · archivo histórico de la Hermandad',
+              },
+              paragraphs: [
+                'En 1979, al cumplirse veinticinco años de la proclamación pontificia, la Virgen volvió de forma extraordinaria a Omnium Sanctorum. Lo hizo sobre su paso, sin palio, en procesión de gloria. Las fotografías de la jornada documentan el regreso al antiguo templo y el paso por lugares de la memoria de la Hermandad, como Monte-Sión y San Román.',
+                'El año 2004 reunió la restauración de la imagen por el Instituto Andaluz del Patrimonio Histórico y la celebración del cincuentenario de la proclamación pontificia. El 6 de julio, el cardenal Carlos Amigo Vallejo reconoció mediante decreto el título de Nuestra Señora del Subterráneo Reina de Cielos y Tierra, atendiendo al papel de la Hermandad en la difusión de esta devoción.',
+                'El 7 de noviembre de aquel año, la Virgen fue trasladada bajo palio a la Catedral para la celebración de un solemne pontifical. Regresó por la tarde a Los Terceros, con acompañamiento de la Banda de las Cigarreras, y el cortejo pasó por la Plaza Nueva para ser recibido por las autoridades municipales. La jornada quedó recogida en un amplio reportaje del archivo de la Hermandad.',
+              ],
+            },
+            {
+              id: 'devocion-viva',
+              title: 'Una devoción viva',
+              paragraphs: [
+                'La historia de la Virgen continúa en los cultos de febrero, en la estación de penitencia del Domingo de Ramos, en la festividad de Santa María Reina del 22 de agosto y en el besamanos de la Inmaculada. En ellos se unen la devoción a la Madre dolorosa y la veneración de María como Reina de Cielos y Tierra, inseparables de la identidad actual de la Hermandad.',
+              ],
+            },
+          ],
+          sources: [
+            { title: 'La Cena · reseña histórica del Consejo General de Hermandades y Cofradías de Sevilla', href: 'https://www.hermandades-de-sevilla.org/semanasanta/dramos_la_cena.html' },
+            { title: 'Nuestra Señora del Subterráneo · ficha histórica de la Hermandad', href: 'https://sagradacenasevilla.blogspot.com/2011/12/nuestra-senora-del-subterraneo.html' },
+            { title: 'Primera época en Los Terceros (1936–1958) · archivo histórico de la Hermandad', href: 'https://sagradacenasevilla.blogspot.com/2011/12/la-hermandad-en-la-decada-de-1940.html' },
+            { title: '75 años del Voto de la Realeza · Hermandad de la Sagrada Cena', href: 'https://lacenadesevilla.es/75-anos-del-voto-de-la-realeza/' },
+            { title: 'Salida extraordinaria de 1979 · archivo histórico de la Hermandad', href: 'https://sagradacenasevilla.blogspot.com/2011/12/salida-extraordinaria-de-1979.html' },
+            { title: 'Actos conmemorativos y salida extraordinaria de 2004 · archivo histórico de la Hermandad', href: 'https://sagradacenasevilla.blogspot.com/2011/12/actos-conmemorativos-y-salida.html' },
+            { title: 'Francisco Manuel Delgado Aboza · La Hermandad de la Cena de Sevilla durante el siglo XIX · XVIII Simposio (2017), p. 150', href: 'https://www.hermandades-de-sevilla.org/wp-content/uploads/2013/12/xviii_simposio.pdf#page=150' },
+          ],
+        },
+        {
+          id: 'imagen',
+          title: 'La imagen',
+          band: true,
+          imageLeft: true,
+          image: {
+            src: '/images/titulares/subterraneo-detalle.webp', width: 1704, height: 2560,
+            frame: 'square',
+            position: '50% 15%',
+            alt: 'Nuestra Señora del Subterráneo con corona y manto bordado en oro',
+            caption: 'Nuestra Señora del Subterráneo, Reina de Cielos y Tierra.',
+          },
+          paragraphs: [
+            'Nuestra Señora del Subterráneo es una Dolorosa de candelero, realizada en madera policromada para ser vestida. La Hermandad la presenta como obra anónima atribuida tradicionalmente a Juan de Astorga. Su datación se sitúa en el siglo XIX, aunque algunos especialistas proponen una mayor antigüedad.',
+            'La corona, el tocado y los bordados enmarcan su rostro y expresan la dignidad regia con la que la venera la corporación. Las Reglas invitan a reconocer en ella a la Madre que comparte el sufrimiento de su Hijo.',
+            'En 2004 fue restaurada por el Instituto Andaluz del Patrimonio Histórico, bajo la dirección de Cinta Rubio, y en octubre de 2022 el mismo equipo del IAPH volvió a intervenirla.',
+          ],
+          facts: [
+            { term: 'Autor', detail: 'Anónimo; atribuida tradicionalmente a Juan de Astorga' },
+            { term: 'Fecha', detail: 'Siglo XIX' },
+            { term: 'Técnica', detail: 'Madera policromada, de candelero' },
+            { term: 'Restauraciones', detail: '2004, Instituto Andaluz del Patrimonio Histórico, bajo la dirección de Cinta Rubio; 2022, nueva intervención del mismo equipo' },
+          ],
+          sources: [{ title: 'La Virgen del Subterráneo · ficha de la Hermandad', href: 'https://lacenadesevilla.es/virgen-del-subterraneo/' }],
+        },
+        {
+          id: 'paso',
+          title: 'El paso',
+          image: {
+            src: '/images/titulares/subterraneo/paso-palio-selvatico.webp', width: 1196, height: 1800,
+            alt: 'Paso de palio de Nuestra Señora del Subterráneo en Los Terceros: bambalinas moradas bordadas en oro, varales y candelería de plata con los cirios, respiraderos de plata con capillas y faldón negro bordado con la cruz de Jerusalén',
+            caption: 'Nuestra Señora del Subterráneo en su paso de palio, vestida para el Domingo de Ramos.',
+            credit: 'Luis Selvático',
+          },
+          paragraphs: [
+            'Cada Domingo de Ramos, la Virgen realiza su estación de penitencia bajo un palio que reúne bordado, orfebrería y escultura. Sus bambalinas, de terciopelo morado bordado en oro, son obra de Juan Manuel Rodríguez Ojeda de 1923. Fueron restauradas en el taller de Paleteiro en 1994.',
+            'El techo, de terciopelo rojo oscuro, lleva bordados de las Hermanas Martín Cruz de 1954. La gloria incorpora una imagen de la Virgen de los Reyes tallada por Sebastián Santos Rojas ese mismo año.',
+            'Los doce varales son obra de Juan Fernández Gómez de 1944, restaurados y plateados por Mallol en 1990. Los respiraderos, de Juan Fernández y fechados en 1957, se organizan en capillas: las centrales muestran la Purísima, la Asunción y la Coronación, talladas por Sebastián Santos; las laterales, santos vinculados a Sevilla y a la Hermandad.',
+            'La candelería reúne 84 piezas de los talleres de Viuda de Villarreal, de 1985. Entre ellas figura el relicario de San José de Calasanz, realizado por Jesús Domínguez en 1954. El llamador actual, diseñado por Fernando Castejón y realizado por Orfebrería Andaluza, fue donado por la cuadrilla de hermanos costaleros en 2014, en sustitución del anterior de 1984.',
+            'Las jarras de Juan Fernández completan el exorno floral. Los faroles de Julio Jiménez, de 1957, combinan águilas, arcángeles y coronas; en 2004 se añadió otro adaptado por los Hermanos Delgado. La sobrepeana de plata labrada con rostros de ángeles es de Jesús Domínguez, de 1971.',
+          ],
+          facts: [
+            { term: 'Bambalinas', detail: 'Juan Manuel Rodríguez Ojeda, 1923' },
+            { term: 'Techo', detail: 'Hermanas Martín Cruz, 1954' },
+            { term: 'Gloria', detail: 'Virgen de los Reyes, Sebastián Santos Rojas, 1954' },
+            { term: 'Respiraderos', detail: 'Juan Fernández, 1957' },
+            { term: 'Varales', detail: 'Juan Fernández Gómez, 1944' },
+            { term: 'Candelería', detail: '84 piezas · Viuda de Villarreal, 1985' },
+            { term: 'Relicario', detail: 'San José de Calasanz · Jesús Domínguez, 1954' },
+            { term: 'Llamador', detail: 'Diseño de Fernando Castejón · Orfebrería Andaluza, 2014' },
+            { term: 'Estructura', detail: 'Siete trabajaderas' },
+          ],
+          sources: [
+            { title: 'Paso de Nuestra Señora del Subterráneo · ficha patrimonial de la Hermandad, actualizada con el llamador de 2014', href: 'https://www.sagradacenadesevilla.org/patrimonio/pasos/v-subterraneo.html' },
+            { title: 'Los tres pasos · Consejo General de Hermandades y Cofradías de Sevilla', href: 'https://www.hermandades-de-sevilla.org/semanasanta/dramos_la_cena.html' },
+            { title: 'Paso de Nuestra Señora del Subterráneo · blog histórico de la Hermandad (2011)', href: 'https://sagradacenasevilla.blogspot.com/2011/12/paso-de-nuestra-senora-del-subterraneo.html' },
+            { title: 'Dossier oficial del Domingo de Ramos de 2025 · descripción del palio, p. 20', href: 'https://lacenadesevilla.es/wp-content/uploads/2025/04/INFORMACION-PRENSA-de-SALIDA-DOMINGO-DE-RAMOS-2025.pdf#page=20' },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    slug: 'encarnacion',
+    name: 'Nuestra Señora de la Encarnación',
+    shortName: 'Encarnación',
+    role: 'Esclavitud',
+    attribution: 'Atribuida a Juan de Mesa, siglo XVII',
+    media: 'encarnacion',
+    summary:
+      'Escultura del siglo XVII atribuida a Juan de Mesa. Procede de la Esclavitud de la Encarnación, integrada en la Hermandad en 1995.',
+    facts: [
+      { term: 'Autor', detail: 'Anónimo; atribuida a Juan de Mesa' },
+      { term: 'Fecha', detail: 'Siglo XVII' },
+      { term: 'Restauración', detail: 'Juan Manuel Miñarro, recuperación de la policromía original' },
+      { term: 'Procedencia', detail: 'Esclavitud de Nuestra Señora de la Encarnación' },
+    ],
+    paragraphs: [
+      'Escultura anónima del siglo XVII que numerosos especialistas atribuyen a Juan de Mesa. En el siglo XIX se le incorporaron ojos de cristal.',
+      'En su última restauración, Juan Manuel Miñarro retiró una encarnadura posterior para recuperar la policromía original.',
+      'Procede de la Esclavitud de Nuestra Señora de la Encarnación, corporación integrada en la Hermandad en 1995. Desde 2006 ha recuperado su salida procesional.',
+    ],
+    cults: [
+      { term: 'Domingo anterior al de Pasión', detail: 'Devoto besamanos.' },
+      { term: '25 de marzo', detail: 'Misa en la festividad de la Encarnación, siempre que la fecha lo permita.' },
+      { term: 'Octubre', detail: 'Solemne Triduo y Función Solemne el domingo siguiente, en las fechas que determine la Junta de Gobierno. Por la tarde, procesión de la Santísima Virgen.' },
+    ],
+    source: officialPage(154),
+    story: {
+      "quote": {
+        "text": "El Misterio Glorioso de la Encarnación de Nuestro Señor Jesucristo en el seno inmaculado de María, su Madre, por obra y gracia del Espíritu Santo aceptando la voluntad del Altísimo al exclamar: “He aquí la esclava del Señor, hágase en mí según tu palabra.” (Lc. 1.38)",
+        "cite": "Reglas de la Hermandad · Regla 9 · Vocación cristiana"
+      },
+      "sections": [
+        {
+          "id": "historia",
+          "title": "Historia",
+          "band": true,
+          "imageLeft": true,
+          "layout": "narrative",
+          "paragraphs": [
+            "Nuestra Señora de la Encarnación conserva la memoria de una antigua devoción de Los Terceros. Su historia está unida a la Esclavitud que le rindió culto en el templo y a la Hermandad de la Sagrada Cena, que recibió su legado y recuperó su presencia en las calles del barrio."
+          ],
+          "milestones": [
+            {
+              "year": "Siglo XVII",
+              "text": "Orígenes de la Esclavitud en Los Terceros."
+            },
+            {
+              "year": "1693",
+              "text": "Fecha de terminación de la capilla, recogida en su lápida."
+            },
+            {
+              "year": "1995–1997",
+              "text": "Integración de la Esclavitud en la Hermandad de la Cena."
+            },
+            {
+              "year": "2006",
+              "text": "Recuperación de la procesión gloriosa de octubre."
+            },
+            {
+              "year": "2019",
+              "text": "Reapertura al culto de la capilla rehabilitada."
+            },
+            {
+              "year": "2023",
+              "text": "Restauración del retablo de la Virgen."
+            }
+          ],
+          "subsections": [
+            {
+              "id": "antigua-esclavitud",
+              "title": "La antigua Esclavitud y su capilla",
+              "paragraphs": [
+                "La Hermandad sitúa el nacimiento de la Esclavitud a comienzos del siglo XVII, en la iglesia de la calle Sol. Aquella asociación de devotos de María se reunió en torno al misterio de la Encarnación y dispuso de una capilla propia en Los Terceros.",
+                "La solería conserva un testimonio de esa vinculación: una lápida identifica el recinto como propiedad de los esclavos de la Madre de Dios de la Encarnación y señala 1693 como año de su terminación. El Anuario de 2019 reproduce esta inscripción y otra sepultura relacionada con uno de los fundadores. Estos vestigios mantienen visible la memoria de la corporación dentro del templo."
+              ],
+              "sources": [
+                {
+                  "title": "Anuario 2019 · Hermandad de la Sagrada Cena, p. 84",
+                  "href": "https://sagradacenadesevilla.org/Documentos/Anuarios/Anuario_2019.pdf#page=85"
+                }
+              ],
+              "image": {
+                "src": "/images/titulares/encarnacion/frescos-capilla-2023.webp",
+                "width": 1697,
+                "height": 1961,
+                "displayWidth": 520,
+                "alt": "Pinturas murales y decoración dorada del arco de la capilla de la Encarnación",
+                "caption": "Decoración de la capilla de la antigua Esclavitud tras la restauración de 2023.",
+                "credit": "Hermandad de la Sagrada Cena · documentación de la restauración"
+              }
+            },
+            {
+              "id": "encarnacion-siglo-xx",
+              "title": "La Virgen en el siglo XX",
+              "paragraphs": [
+                "El 19 de junio de 1919 la Virgen participó en la procesión del Corpus Christi, en cuyo cortejo figuró también el misterio de la Sagrada Cena. La fotografía conservada en el archivo de la Hermandad permite recordar aquella presencia de la Encarnación en una de las grandes celebraciones religiosas de Sevilla.",
+                "Su salida no tuvo continuidad anual durante el siglo XX. El archivo histórico documenta también sus antiguas andas y los elementos que se conservarían para volver a organizar la procesión: la peana, los candelabros de guardabrisas y los frisos de la mesa del paso."
+              ],
+              "sources": [
+                {
+                  "title": "Paso de Nuestra Señora de la Encarnación · archivo histórico de la Hermandad",
+                  "href": "https://sagradacenasevilla.blogspot.com/2011/12/paso-de-nuestra-senora-de-la.html"
+                }
+              ],
+              "image": {
+                "src": "/images/historia/blog/encarnacion-corpus-1919.webp",
+                "width": 938,
+                "height": 1333,
+                "alt": "Fotografía antigua y amarillenta de la Virgen de la Encarnación en su paso, entre árboles y una gran multitud, durante el Corpus",
+                "caption": "Nuestra Señora de la Encarnación en la procesión del Corpus de 1919.",
+                "credit": "Archivo histórico de la Hermandad",
+                "displayWidth": 420
+              }
+            },
+            {
+              "id": "integracion-esclavitud",
+              "title": "La integración en la Hermandad de la Cena",
+              "paragraphs": [
+                "La reseña histórica de la Hermandad recoge en 1995 la fusión con la Esclavitud, que residía en el mismo templo. En 1997 un decreto arzobispal extinguió aquella asociación, cuya actividad interna y de culto había decaído, y encomendó sus cargas y propiedades a la Sagrada Cena.",
+                "Con esta incorporación, la Virgen quedó integrada como titular de gloria y la Hermandad asumió el cuidado de su capilla y de su patrimonio. La memoria de la Esclavitud permanece también en la denominación completa de la corporación y en su escudo, que incluye la S atravesada por un clavo."
+              ],
+              "sources": [
+                {
+                  "title": "Reseña histórica · archivo de la Hermandad",
+                  "href": "https://sagradacenasevilla.blogspot.com/search/label/RESE%C3%91A%20HIST%C3%93RICA"
+                },
+                {
+                  "title": "Reglas de la Hermandad · denominación y escudo",
+                  "href": "/hermandad/reglas"
+                }
+              ],
+              "image": {
+                "src": "/images/titulares/encarnacion/besamanos-2011.webp",
+                "width": 1600,
+                "height": 1200,
+                "alt": "La Virgen de la Encarnación ante un dosel rojo durante su besamanos de 2011",
+                "caption": "Besamanos de 2011, ya como titular de gloria de la Hermandad de la Cena.",
+                "credit": "Archivo histórico de la Hermandad"
+              }
+            },
+            {
+              "id": "regreso-procesion-2006",
+              "title": "El regreso a las calles en 2006",
+              "paragraphs": [
+                "La nueva etapa tuvo un momento decisivo en octubre de 2006, cuando la Virgen volvió a salir en procesión. Para hacerlo posible se restauraron las andas, muy deterioradas, con especial atención a los candelabros, y se completó el conjunto con respiraderos bordados, faldones de damasco rojo y una moldura alrededor de la parihuela.",
+                "La salida gloriosa quedó vinculada a los cultos de octubre. El Triduo y la Función preceden a la procesión de la tarde, que devuelve a la Encarnación su encuentro con los vecinos del entorno de Los Terceros. El besamanos y la celebración de marzo completan su presencia en el calendario de la Hermandad."
+              ],
+              "sources": [
+                {
+                  "title": "Nuestra Señora de la Encarnación · web oficial",
+                  "href": "https://lacenadesevilla.es/virgen-de-la-encarnacion/"
+                },
+                {
+                  "title": "Cultos y procesión de octubre de 2023 · reportaje oficial",
+                  "href": "https://lacenadesevilla.es/finaliza-una-gloriosa-y-solemne-semana-dedicada-a-la-virgen-de-la-encarnacion/"
+                }
+              ],
+              "image": {
+                "src": "/images/titulares/encarnacion/procesion-2023.webp",
+                "width": 1599,
+                "height": 1066,
+                "alt": "La Virgen de la Encarnación sobre su paso en una calle de la feligresía durante la procesión de 2023",
+                "caption": "Procesión de octubre de 2023, continuidad de la salida recuperada en 2006.",
+                "credit": "Hermandad de la Sagrada Cena · reportaje de cultos y procesión de 2023"
+              }
+            },
+            {
+              "id": "recuperacion-capilla-encarnacion",
+              "title": "La recuperación de la capilla y del retablo",
+              "paragraphs": [
+                "El derrumbe de la cubierta de la capilla en 1979 había dañado este espacio y favorecido su deterioro. La rehabilitación acometida por la Hermandad permitió reabrirlo al culto en 2019, recuperando también pinturas murales que habían sobrevivido.",
+                "El 27 de octubre de 2023 se presentaron los trabajos de conservación del retablo, dirigidos por Carlos Peñuela Jordán durante nueve meses. La intervención atendió su estructura, dorados y policromías, además de las imágenes y elementos decorativos. Con ella se completó una etapa de recuperación del lugar donde la antigua Esclavitud había venerado a la Virgen."
+              ],
+              "image": {
+                "src": "/images/titulares/encarnacion/retablo-restaurado-2023.webp",
+                "width": 3360,
+                "height": 5120,
+                "displayWidth": 520,
+                "alt": "Retablo dorado de la capilla de la Encarnación con el camarín vacío al finalizar su restauración",
+                "caption": "El retablo al finalizar su restauración en octubre de 2023, antes de reponer a la Virgen.",
+                "credit": "Hermandad de la Sagrada Cena · reportaje de la restauración"
+              },
+              "sources": [
+                {
+                  "title": "Finaliza la restauración del retablo de la Encarnación · Hermandad, 27 de octubre de 2023",
+                  "href": "https://lacenadesevilla.es/finaliza-la-restauracion-del-retablo-de-la-virgen-de-la-encarnacion-de-la-hermandad-de-la-sagrada-cena/"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "imagen",
+          "title": "La imagen",
+          "image": {
+            "src": "/images/titulares/encarnacion/imagen-2026.webp",
+            "width": 1075,
+            "height": 1346,
+            "displayWidth": 520,
+            "alt": "Nuestra Señora de la Encarnación con corona y ráfaga de plata, vestida de rojo y sosteniendo un libro",
+            "caption": "Nuestra Señora de la Encarnación tras sus cultos de octubre de 2026.",
+            "credit": "Hermandad de la Sagrada Cena"
+          },
+          "paragraphs": [
+            "Es una escultura anónima del siglo XVII que muchos especialistas atribuyen a Juan de Mesa. En el siglo XIX sufrió diversas modificaciones que alteraron su fisonomía, como la incorporación de ojos de cristal y una nueva encarnadura.",
+            "Juan Manuel Miñarro retiró aquella encarnadura en su última restauración para recuperar el cromatismo original de la talla.",
+            "Su morfología es muy peculiar: está tallada desde el busto hacia abajo, algo que no se aprecia porque habitualmente se presenta vestida. Tiene los brazos articulados y sostiene un libro entre las manos."
+          ],
+          "facts": [
+            {
+              "term": "Autor",
+              "detail": "Anónimo; atribuida a Juan de Mesa"
+            },
+            {
+              "term": "Fecha",
+              "detail": "Siglo XVII"
+            },
+            {
+              "term": "Técnica",
+              "detail": "Madera tallada y policromada, con brazos articulados"
+            },
+            {
+              "term": "Restauración",
+              "detail": "Juan Manuel Miñarro, recuperación de la policromía original"
+            }
+          ],
+          "figures": [
+            {
+              "src": "/images/titulares/encarnacion/altar-cultos-2013.webp",
+              "width": 1600,
+              "height": 1116,
+              "alt": "Altar de cultos con la Virgen de la Encarnación en lo alto, entre cortinas rojas, candelería y flores blancas",
+              "caption": "Altar de cultos de la Virgen en octubre de 2013.",
+              "credit": "Archivo histórico de la Hermandad"
+            }
+          ],
+          "imageAlign": "center",
+          "sources": [
+            {
+              "title": "La Virgen tras sus cultos de octubre de 2026 · fotografía oficial",
+              "href": "https://lacenadesevilla.es/nuestra-senora-de-la-encarnacion-ataviada-tras-sus-solemnes-cultos/"
+            }
+          ]
+        },
+        {
+          "id": "paso",
+          "title": "El paso",
+          "wide": {
+            "src": "/images/titulares/encarnacion/encarnacion-paso-los-terceros.webp",
+            "width": 2048,
+            "height": 1362,
+            "displayWidth": 1000,
+            "alt": "Nuestra Señora de la Encarnación sobre su paso dorado en Los Terceros, con candelabros de guardabrisas, flores blancas y faldones rojos",
+            "caption": "Nuestra Señora de la Encarnación sobre su paso en el interior de Los Terceros.",
+            "credit": "Hermandad de la Sagrada Cena"
+          },
+          "paragraphs": [
+            "Aunque durante el siglo XX la Virgen no salía habitualmente, su paso ya existía: las fotografías del Corpus muestran la peana, los candelabros de guardabrisas y los frisos de la mesa sobre la parihuela.",
+            "Al pasar a ser titular de la Hermandad surgió el deseo de recuperar su procesión, que se hizo realidad en octubre de 2006, tras restaurar las andas, muy deterioradas, en especial los candelabros. Para aquella salida se completaron los enseres antiguos con respiraderos bordados, faldones de damasco rojo y una moldura alrededor de la parihuela.",
+            "Todo el conjunto es de estilo barroco y realza la elevación y la elegancia de la talla. Desde entonces la procesión gloriosa recorre las calles del barrio el primer o segundo domingo de octubre por la tarde, tras el Triduo y la Función."
+          ],
+          "sources": [
+            {
+              "title": "Nuestra Señora de la Encarnación · web oficial de la Hermandad",
+              "href": "https://lacenadesevilla.es/virgen-de-la-encarnacion/"
+            },
+            {
+              "title": "Nuestra Señora de la Encarnación · archivo histórico de la Hermandad",
+              "href": "https://sagradacenasevilla.blogspot.com/2011/12/nuestra-senora-de-la-encarnacion.html"
+            },
+            {
+              "title": "Paso de Nuestra Señora de la Encarnación · archivo histórico de la Hermandad",
+              "href": "https://sagradacenasevilla.blogspot.com/2011/12/paso-de-nuestra-senora-de-la.html"
+            }
+          ],
+          "imageAlign": "center"
+        }
+      ]
+    },
+  },
+];
+
+export const getTitular = (slug: string) => titulares.find((t) => t.slug === slug);
