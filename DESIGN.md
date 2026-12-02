@@ -1,5 +1,69 @@
 # Hermandad de la Sagrada Cena de Sevilla · Sistema de diseño
 
+## Pulido del 2 de diciembre de 2026 · reglas vigentes del estudio
+
+Este apartado sustituye las medidas históricas de agendas, M04, M05 sobre papel y
+firmas centradas descritas más adelante. Las verificaciones anteriores son historial.
+
+- **Diaria M07:** título centrado entre los bordes interiores de los signos, con
+  reserva de 36 px a cada lado. Parte de 80 px y signos de 110 px; si no cabe,
+  pasa a 72/96 px (caso «Agenda diaria»). Fecha Cinzel 600 de 62 px y títulos Cinzel
+  600 de 50 px, ambos oro claro. Cuerpos Lato 400/700 de 44–32 px, títulos en proporción
+  50/44. Se mantienen y=570–1210, separación mínima de 16 px y ajuste previo desde 88 px.
+  El inicio se limita a y=648 para dejar la tinta antes de y=650; el aire sobrante se
+  distribuye entre bloques. « · » del cuerpo pasa a salto limpio, conservando el peso.
+  Escudo inferior de **200 px de alto, 150,44 px de ancho**, y=1240–1440; filete y=1490:
+  aire de **50 px (33,24 % del ancho)**. Firma desde y=1510.
+- **Semanal M02/2:** actos Lato 400 redonda, cultos Lato 700 redonda; se conserva
+  también el destacado explícito `*`. La hora final se separa con `|` y se pinta en
+  oro claro. Los campos conservan su transcripción. Cuerpo 32–24 px y proporción de
+  cabeceras 1,25. Horario del pie: **Lato 400 redonda, 23 px, interlineado 25 px**,
+  ancho 480 px (x=520–1000), hasta cinco líneas. Cabecera Cormorant 700 de 24 px
+  en y=1124; horarios desde y=1152 hasta y=1252 en 4:5, tinta alineada dentro de x=1000.
+- **Portada M02/0:** intervalo en Cormorant Garamond Italic de **46 px**, incluido
+  en la medición del grupo centrado. También en la variante libre.
+- **Exceso de agendas:** se dibuja a tamaño mínimo hasta el límite del contenido,
+  protegiendo el pie. Un marco HTML superpuesto identifica las secciones o los días
+  excedidos, además de los avisos enlazados al editor. No pertenece al Canvas ni al PNG.
+  Descarga individual y lote siguen bloqueados cuando corresponda.
+- **M04:** el estado anterior cortaba el rostro en 4:5; en 9:16 ya lo mostraba entero.
+  En 4:5, banda superior de **440 px**, encuadre inicial propio al **35 %**, zoom 1,
+  revisado con la fotografía de Encarnación de la matriz. Conserva el ajuste manual;
+  no cambia el encuadre de otras piezas ni el de M04 en 9:16. Bandas de etiqueta/fecha
+  y datos prácticos con **26 px sobre y bajo la tinta**, altura por métricas reales.
+  Otras fotografías requieren revisar su encuadre; no hay reconocimiento facial.
+- **M05/1 sobre papel:** comprobado el bloque pegado arriba en ambos formatos.
+  Etiqueta, rombo, título, cita y referencia se miden y centran como un grupo entre
+  el inicio seguro y el límite de contenido. Las otras variantes no cambian.
+
+### Las dos firmas del estudio
+
+| Piezas y variantes | Firma |
+|---|---|
+| M01/0–1, M02/1–2, M02B/0, M03/0–3, M04/0, M05/0–2 y lámina semanal | Escudo de 112 px, filete vertical y «Sagrada / Cena / Sevilla», Cormorant Garamond Italic 35 px/1,05, pie a la izquierda |
+| M02/0 (libre y portada semanal), M06/0, M07/0 (suelta y siete diarias) | «SAGRADA CENA \| SEVILLA», Lato 700, **32 px**, tracking **3,84 px (0,12 em)**, centrada |
+
+Se conservan las posiciones de firma y filete. Sin usuario de Instagram ni crédito
+del fondo. Colores, fuentes/licencias, zonas seguras, geometría y velos no cambian.
+La referencia de 38 piezas de `aaf57ef` en
+`%TEMP%/estudio-redes-audit/regresion/referencia` **no se regenera** para este encargo.
+Evidencias fuera del repositorio: `%TEMP%/estudio-redes-audit/evidence/pulido/`.
+Cambian 18 piezas citadas; las otras 20 deben conservar sus bytes.
+
+Verificación final del pulido: Chrome 158, 38 descargas mediante «Descargar PNG»
+idénticas a sus lienzos; 20/38 PNG idénticos a la referencia y 18 cambios previstos.
+Los 38 hashes originales de la referencia siguen intactos. `build`, `typecheck`
+y `lint`: código 0. `regresion`: código 1 por los 18 cambios intencionados.
+Hojas individuales en `evidence/pulido/antes-despues-1080/` y
+`evidence/pulido/antes-despues-390/`, dentro del directorio temporal de auditoría;
+índice `evidence/pulido/indice.html`. Medidas y manifiesto SHA-256 junto al índice.
+No se han comprobado Instagram, móvil físico ni lector de pantalla real.
+
+Revalidación tras la interrupción del equipo: los doce puntos del encargo ya estaban
+implementados y no han requerido cambios adicionales de píxeles. Se repiten los
+checks, casos límite, 38 descargas y regresión con un único navegador headless cada
+vez, cerrado al acabar; se comprueban de nuevo hojas, medidas y hashes originales.
+
 **Proyecto independiente de comunicación.** Los valores y las observaciones sobre la web describen la auditoría histórica del repositorio original. Las fuentes del estudio se alojan aquí; este proyecto no consulta ni modifica la aplicación principal.
 
 Especificación para web, panel, correo y comunicación de `@sagradacenadesevilla`.

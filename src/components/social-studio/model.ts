@@ -28,7 +28,7 @@ export const variantResources: Record<TemplateId, readonly { photo: boolean; tex
   M07: [{ photo: false, texture: true, veil: false }],
 };
 
-export type Problem = { field: FieldId | 'photo' | 'credit' | 'titular' | 'review'; message: string; day?: string; row?: number; part?: 'header' | 'acts' };
+export type Problem = { field: FieldId | 'photo' | 'credit' | 'titular' | 'review'; message: string; day?: string; row?: number; part?: 'header' | 'acts'; marca?: { inicio: number; fin: number; etiqueta: string } };
 
 export const fields: Record<FieldId, { label: string; placeholder: string; max: number; multiline?: boolean }> = {
   eyebrow: { label: 'Antetítulo o etiqueta', placeholder: 'Escribe el contexto de la publicación', max: 65 },

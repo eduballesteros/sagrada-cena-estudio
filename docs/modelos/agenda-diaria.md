@@ -1,6 +1,44 @@
 # Modelo «Agenda diaria»
 
-**Actualización vigente: secciones tipificadas (2/12/2026).** El apartado final sustituye
+## Pulido de diseño · reglas vigentes del 2 de diciembre de 2026
+
+Este apartado sustituye las medidas y el desbordamiento del historial siguiente.
+Se mantienen las secciones tipificadas, los datos y la edición/restauración.
+
+- Cabecera centrada entre bordes interiores de los signos, reservando 36 px a cada
+  uno. Título/signos 80/110 px; si no cabe, **72/96 px**, como en «Agenda diaria».
+- Fecha **Cinzel 600, 62 px**, títulos **Cinzel 600, 50 px**, ambos oro claro.
+  Se carga explícitamente el peso 600 antes de preparar el estudio. Cuerpos Lato
+  44–32 px; títulos en proporción 50/44. Interlineados y límites seguros se conservan.
+- Área y=570–1210. Primero separación 88–16 px, después reducción de letra. Inicio
+  como máximo en **y=648** (tinta de «Templo abierto» antes de 650); aire sobrante
+  repartido entre secciones. Una sección sola queda arriba. «Cargo · horario» pasa
+  a renglones limpios sin punto, también en secciones añadidas, sin alterar los campos.
+- Escudo inferior: **200 px de alto, 150,44 px de ancho**, y=1240–1440. Filete y=1490:
+  **50 px de aire, 33,24 % del ancho**. Firma desde y=1510 en **Lato 700, 32 px,
+  tracking 3,84 px (0,12 em)**: «SAGRADA CENA | SEVILLA».
+- Si no cabe al mínimo, el contenido se dibuja hasta su límite y un marco HTML señala
+  la sección excedida por su nombre. No desaparecen todos los bloques. El marco no
+  está en el Canvas ni se exporta. Descarga y lote siguen bloqueados; las otras
+  diarias que caben se pueden descargar por separado. El pie conserva su posición.
+
+Casos límite: seis secciones completas exceden el área fija y señalan «Priostía»;
+seis secciones breves sin títulos sí caben y se descargan. Se conserva el aviso
+orientativo desde seis secciones y el mínimo de 32 px. No se amplía la zona segura.
+
+Las siete diarias cambian a propósito. La referencia de `aaf57ef` permanece intacta.
+Evidencias fuera del repositorio en `%TEMP%/estudio-redes-audit/evidence/pulido/`:
+descargas reales de Chrome, medidas, casos y hojas antes/después a 1080 y 390 px por
+pieza. No se certifican Instagram, móvil físico ni lector de pantalla real.
+
+Medición final de la tinta de cabecera: aire izquierdo **78,35 px**, derecho
+**77,62 px** (diferencia de 0,74 px por las métricas de los glifos; caja centrada
+en el hueco). Primera tinta de apertura en días breves: **y=648,20**.
+Comprobaciones finales: `build`, `typecheck` y `lint` con código 0; `regresion`
+con código 1 por 18 cambios previstos, siete de ellos las diarias. Las otras 20
+piezas conservan sus bytes y los 38 hashes de la referencia permanecen intactos.
+
+**Historial: secciones tipificadas (2/12/2026).** El apartado de secciones sustituye
 los tres bloques fijos y sus ocho campos de edición descritos en el historial siguiente.
 Se mantienen las dimensiones, fuentes, firma, escudos, ajuste y mínimos.
 

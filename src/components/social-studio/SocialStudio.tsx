@@ -95,6 +95,7 @@ export default function SocialStudio() {
   const [credit, setCredit] = useState('');
   const [zoom, setZoom] = useState(1);
   const [positionY, setPositionY] = useState(50);
+  const [posicionM04, setPosicionM04] = useState(35);
   const [nivelVelo, setNivelVelo] = useState<NivelVelo>('medio');
   const opacity = parametrosVelo(nivelVelo).foto;
   const [guides, setGuides] = useState(true);
@@ -113,7 +114,9 @@ export default function SocialStudio() {
   const textureRequest = useRef(0);
   const [assetVersion, setAssetVersion] = useState(0);
 
-  const composition: Composition = { template, variant, format, text, zoom, positionY, opacity, credit, nivelVelo };
+  const encuadreM04 = template === 'M04' && format === '4-5';
+  const posicionFoto = encuadreM04 ? posicionM04 : positionY;
+  const composition: Composition = { template, variant, format, text, zoom, positionY: posicionFoto, opacity, credit, nivelVelo };
   const renderKey = JSON.stringify([composition, assetVersion]);
   const sourceKey = JSON.stringify([week, season, dayDrafts, dayHeaders, weeklyTexts]);
   const seriesStale = seriesTexts.length > 0 && seriesSource !== sourceKey;
@@ -179,7 +182,7 @@ export default function SocialStudio() {
       try {
         const css = getComputedStyle(root.current!);
         const fonts = { display: css.getPropertyValue('--font-serif').trim(), text: css.getPropertyValue('--font-sans').trim(), editorial: css.getPropertyValue('--font-editorial').trim() };
-        const specs = [`400 78px ${fonts.display}`, `400 37px ${fonts.text}`, `700 26px ${fonts.text}`, `italic 300 40px ${fonts.text}`, `italic 400 34px ${fonts.text}`, `italic 700 24px ${fonts.text}`, `400 42px ${fonts.editorial}`, `700 42px ${fonts.editorial}`, `italic 400 35px ${fonts.editorial}`];
+        const specs = [`400 78px ${fonts.display}`, `600 62px ${fonts.display}`, `400 37px ${fonts.text}`, `700 26px ${fonts.text}`, `italic 300 40px ${fonts.text}`, `italic 400 34px ${fonts.text}`, `italic 700 24px ${fonts.text}`, `400 42px ${fonts.editorial}`, `700 42px ${fonts.editorial}`, `italic 400 35px ${fonts.editorial}`];
         const [crest, texture, parish] = await Promise.all([loadImage('/images/institucional/escudo.webp'), loadImage(defaultTexture), loadImage('/images/institucional/emblema-parroquia-san-roman.webp'), ...specs.map(spec => document.fonts.load(spec))]);
         await document.fonts.ready;
         if (specs.some(spec => !document.fonts.check(spec))) throw new Error('No se han podido cargar todas las fuentes. Recarga la página antes de descargar.');
@@ -210,7 +213,7 @@ export default function SocialStudio() {
     ++photoRequest.current;
     setPhoto(null); setLoadingPhoto(false);
     setPhotoName('Ninguna fotografía seleccionada');
-    setCredit(''); setZoom(1); setPositionY(50); setIsTitular(false);
+    setCredit(''); setZoom(1); setPositionY(50); setPosicionM04(35); setIsTitular(false);
     setDrafts({}); setDownloadedKeys([]); setDownloadedDrafts({}); setError(''); setPendingModel(null); setReviewed(false); setWeeklySlide(0); setSeriesSlide(0);
     setModelId(next?.id ?? null);
     const monday = proximoLunes(); setWeek(monday);
@@ -385,7 +388,7 @@ export default function SocialStudio() {
       const image = await localImage(file);
       if (request !== (texture ? textureRequest.current : photoRequest.current)) return;
       if (texture) { setCustomTexture(image); setTextureName(file.name); setFondoId('propio'); }
-      else { setPhoto(image); setPhotoName(file.name); setCredit(''); setIsTitular(false); setZoom(1); setPositionY(50); }
+      else { setPhoto(image); setPhotoName(file.name); setCredit(''); setIsTitular(false); setZoom(1); setPositionY(50); setPosicionM04(35); }
       setAssetVersion(previous => previous + 1);
       setStatus('Fotografía abierta en este dispositivo. No se ha enviado al servidor.');
     } catch (reason) {
@@ -418,7 +421,7 @@ export default function SocialStudio() {
     try {
       const image = await loadImage(defaultPhoto);
       if (request !== photoRequest.current) return;
-      setPhoto(image); setPhotoName('Nuestra Señora de la Encarnación · octubre de 2026'); setCredit(officialCredit); setIsTitular(true); setZoom(1); setPositionY(15); setAssetVersion(previous => previous + 1);
+      setPhoto(image); setPhotoName('Nuestra Señora de la Encarnación · octubre de 2026'); setCredit(officialCredit); setIsTitular(true); setZoom(1); setPositionY(15); setPosicionM04(35); setAssetVersion(previous => previous + 1);
     } catch { if (request === photoRequest.current) setError('No se ha podido abrir la fotografía del archivo. Prueba de nuevo o elige una fotografía local.' + (photo ? ' La fotografía anterior se conserva.' : '')); }
     finally { if (request === photoRequest.current) setLoadingPhoto(false); }
   }
@@ -448,6 +451,7 @@ export default function SocialStudio() {
     finally { setExporting(false); }
   }
 
+  const marcas = rendered.key === renderKey ? rendered.warnings.flatMap(problem => problem.marca ? [problem.marca] : []) : [];
   return (
     <div ref={root} className={styles.studio}>
       <a className={styles.skip} href="#lienzo">Saltar a la vista previa</a>
@@ -544,7 +548,7 @@ export default function SocialStudio() {
             {fieldProblems("photo")}<p className={styles.help}>{photoName}</p>
             <div className={styles.buttonRow}><button type="button" className={styles.secondary} onClick={() => void chooseOfficialPhoto()}>Usar Encarnación · archivo</button>{(photo || loadingPhoto) && <button type="button" className={styles.textButton} onClick={() => { ++photoRequest.current; setPhoto(null); setLoadingPhoto(false); setError(''); setPhotoName('Ninguna fotografía seleccionada'); setCredit(''); setIsTitular(false); setAssetVersion(previous => previous + 1); }}>Retirar foto</button>}</div>
             <label className={styles.field}>Zoom <output>{zoom.toFixed(2)}×</output><input type="range" min="1" max="3" step="0.01" value={zoom} disabled={!photo} onChange={event => setZoom(Number(event.target.value))} /></label>
-            <label className={styles.field}>Posición vertical <output>{positionY}%</output><input type="range" min="0" max="100" value={positionY} disabled={!photo} onChange={event => setPositionY(Number(event.target.value))} /></label>
+            <label className={styles.field}>Posición vertical <output>{posicionFoto}%</output><input type="range" min="0" max="100" value={posicionFoto} disabled={!photo} onChange={event => (encuadreM04 ? setPosicionM04 : setPositionY)(Number(event.target.value))} /></label>
             <label className={styles.field}>Crédito fotográfico (opcional)<input id="credit" {...problemProps("credit")} maxLength={100} value={credit} placeholder="Nombre del fotógrafo o titular de los derechos" onChange={event => setCredit(event.target.value)} />{fieldProblems("credit")}</label>
             {photo && !credit.trim() && <p className={styles.notice}>Añade la autoría cuando la conozcas y comprueba la autorización antes de publicar.</p>}
             {niche && <label className={styles.check}><input id="titular" {...problemProps("titular")} type="checkbox" checked={isTitular} onChange={event => setIsTitular(event.target.checked)} />La fotografía muestra a uno de los Sagrados Titulares.{fieldProblems("titular")}</label>}
@@ -597,6 +601,7 @@ export default function SocialStudio() {
             <canvas ref={canvas} className={styles.canvas} width="1080" height={height} role="img" aria-label={`${selected.name}. ${text.title || 'Titular pendiente'}. ${daily ? (text.secciones ?? []).map(item => item.titulo + '. ' + item.texto).join('. ') : visibleFields(template, variant).filter(id => id !== 'title').map(id => text[id]).filter(Boolean).join('. ')}. Firma de la Hermandad de la Sagrada Cena de Sevilla.`} />
             {guides && <div aria-hidden="true" className={styles.safeGuide} style={{ left: `${80 / 1080 * 100}%`, right: `${80 / 1080 * 100}%`, top: `${safe.top / height * 100}%`, bottom: `${(height - safe.bottom) / height * 100}%` }}><span>ZONA SEGURA · 80 PX</span></div>}
             {crop && format === '9-16' && <div aria-hidden="true" className={styles.cropGuide}><span>PERFIL · 3:4 · 1080 × 1440</span></div>}
+            {marcas.length > 0 && <div className={styles.overflowGuide} style={{ top: `${Math.min(...marcas.map(marca => marca.inicio)) / height * 100}%`, height: `${(Math.max(...marcas.map(marca => marca.fin)) - Math.min(...marcas.map(marca => marca.inicio))) / height * 100}%` }}><span>{[...new Set(marcas.map(marca => marca.etiqueta))].join(' · ')} · no se puede descargar</span></div>}
             {!base && <p className={styles.loading}>Preparando el lienzo…</p>}
           </div>
           <p className={styles.caption}>{selected.id} · {selected.variants[variant]} <span aria-hidden="true">|</span> {format === '4-5' ? 'Post editorial' : 'Composición vertical'}</p>

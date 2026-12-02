@@ -1,6 +1,40 @@
 # Modelo «Agenda semanal»
 
-**Actualización vigente: secciones tipificadas (2/12/2026).** Sustituye la edición por
+## Pulido de diseño · reglas vigentes del 2 de diciembre de 2026
+
+Este apartado sustituye las medidas y el desbordamiento del historial siguiente.
+Se mantienen las secciones por día, datos, revisión obligatoria y edición/restauración.
+
+- Portada: intervalo **Cormorant Garamond Italic 46 px**, medido dentro del grupo
+  centrado. Firma **Lato 700, 32 px, tracking 3,84 px (0,12 em)**.
+- Actos **Lato 400 redonda**, cultos **Lato 700 redonda** y conservación del destacado
+  explícito `*`. La hora final se separa con `|` y pasa a oro claro. La transcripción
+  editable permanece intacta. Cuerpo 32–24 px, cabeceras en proporción 1,25;
+  interlineados 1,12/1,08 y límites de contenido anteriores. También en M02/2 libre.
+- Horario de apertura: **Lato 400 redonda, 23 px, interlineado 25 px**, x=520–1000,
+  cinco renglones como máximo. Cabecera Cormorant 700 de 24 px en y=1124; horarios
+  desde y=1152 hasta y=1252 (4:5). Tinta alineada dentro de x=1000, sin invadir firma.
+  La lámina semanal conserva el lockup izquierdo; solo la portada lleva firma centrada.
+- Si no cabe al mínimo, los días se dibujan hasta el límite del contenido, protegiendo
+  el pie. Un marco HTML identifica los días excedidos y los avisos enlazan al editor.
+  El marco no está en el Canvas ni se exporta. La descarga sigue bloqueada.
+
+Se comprueban semana cargada que cabe, exceso al mínimo de 24 px y horario de cinco
+líneas. Evidencias fuera del repositorio: `%TEMP%/estudio-redes-audit/evidence/pulido/`,
+con descargas reales en Chrome y hojas antes/después a 1080 y 390 px por pieza.
+La referencia de 38 PNG de `aaf57ef` no se regenera. Cambian portada y semana, además
+de sus variantes libres; M02/1 y las piezas no citadas deben conservar sus bytes.
+No se certifican Instagram, móvil físico ni lector de pantalla real.
+
+Verificación final: horario de cinco renglones a 23 px/25 px, dentro del ancho
+reservado y con tinta inferior hasta y=1271,52. Semana cargada que cabe descargada;
+semana excesiva visible a 24 px, con los días excedidos señalados y descarga bloqueada.
+`build`, `typecheck` y `lint`: código 0. `regresion`: código 1 por 18 cambios
+intencionados; las otras 20 piezas son idénticas byte a byte. Hojas por pieza a
+1080 y 390 px en `evidence/pulido/antes-despues-1080/` y `antes-despues-390/`,
+dentro del directorio temporal de auditoría; índice `evidence/pulido/indice.html`.
+
+**Historial: secciones tipificadas (2/12/2026).** Sustituye la edición por
 cuadros de actos descrita en las fases históricas de este documento. Consulta el apartado
 «Secciones por día» al final; las medidas y la revisión obligatoria siguen vigentes.
 
