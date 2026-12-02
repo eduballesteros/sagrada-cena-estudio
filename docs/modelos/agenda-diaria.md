@@ -139,3 +139,25 @@ Controles finales: `npm run build`, `npm run typecheck` y `npm run lint`, todos 
 código de salida 0. Manifiesto SHA-256 de los 31 pares en
 `evidence/agenda-diaria-v2/regresion-sha256.json`. Sin dependencias nuevas,
 commit, push ni despliegue.
+
+
+## Serie derivada de una agenda semanal
+
+La acción «Sacar agendas diarias» de la semanal reutiliza este modelo siete veces,
+con los mismos datos, composición, ajuste y mínimo de 32 px. La diaria suelta sigue
+estando disponible y conserva su comportamiento y nombre de descarga.
+
+Cada historia tiene ocho campos editables independientes. Restaurar usa la fecha de
+la historia, la temporada y los actos actuales de la semanal; no modifica la semanal
+ni las demás historias. Un cambio de semana no cambia por sí solo las fechas de la
+serie existente. La regeneración confirmada crea las siete fechas nuevas.
+
+La apertura por temporada, la atención revisable y el filtrado de líneas de apertura
+y atención siguen las reglas anteriores. Las cabeceras semanales editadas no alteran
+la asignación de los actos a cada día. Fondo y velo se comparten con la semanal.
+
+La serie ofrece descarga por día y conjunta con nombres
+`agenda-diaria-AAAA-MM-DD-dia.png`. Los avisos de ajuste identifican el día; un fallo
+bloquea el lote completo, pero permite exportar los otros días por separado.
+La confirmación de regeneración y el aviso de origen cambiado se describen en
+[agenda-semanal.md](agenda-semanal.md#siete-historias-diarias-desde-la-semanal).

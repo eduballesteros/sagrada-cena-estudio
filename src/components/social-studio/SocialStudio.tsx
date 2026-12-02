@@ -5,7 +5,7 @@ import { variantResources, type Problem, contentWarnings, downloadName, emptyTex
 import { readPalette, renderComposition, type Assets, type Composition, type Fonts } from './render';
 import { actualizarSemana, cabecerasSemana, filasSemana, lineasSemana, temporadas, temporadaInicial, type Temporada, fechaLocal, leerFecha, lunesDeSemana, modelos, nombreSerie, proximoLunes, textosLamina } from './modelos';
 import ModelThumbnail from './ModelThumbnail';
-import { etiquetasDiarias, textosAgendaDiaria, type SemanaEnSesion } from './modelos';
+import { diasDeSemana, modeloDiarias, nombreDiaria, etiquetasDiarias, textosAgendaDiaria, type SemanaEnSesion } from './modelos';
 import { fondos, fondoPredeterminado, miniaturaFondo, type Fondo } from './fondos';
 import { velos, parametrosVelo, type NivelVelo } from './velos';
 import styles from './SocialStudio.module.css';
@@ -54,19 +54,29 @@ export default function SocialStudio() {
   const [modelId, setModelId] = useState<string | null>(null);
   const [day, setDay] = useState(() => fechaLocal(new Date()));
   const [weeklySession, setWeeklySession] = useState<SemanaEnSesion | null>(null);
-  const daily = modelId === 'agenda-diaria';
+  const [seriesView, setSeriesView] = useState(false);
+  const [seriesTexts, setSeriesTexts] = useState<StudioText[]>([]);
+  const [seriesDates, setSeriesDates] = useState<string[]>([]);
+  const [seriesSource, setSeriesSource] = useState('');
+  const [confirmSeries, setConfirmSeries] = useState(false);
+  const [seriesSlide, setSeriesSlide] = useState(0);
+  const daily = modelId === 'agenda-diaria' || seriesView;
   const [season, setSeason] = useState<Temporada>('Invierno');
   const [dayDrafts, setDayDrafts] = useState<string[]>(Array(7).fill(''));
   const [dayHeaders, setDayHeaders] = useState<string[]>([]);
   const [week, setWeek] = useState('');
-  const [slide, setSlide] = useState(0);
-  const [slideTexts, setSlideTexts] = useState<StudioText[]>([]);
+  const [weeklySlide, setWeeklySlide] = useState(0);
+  const slide = seriesView ? seriesSlide : weeklySlide;
+  const setSlide = seriesView ? setSeriesSlide : setWeeklySlide;
+  const [weeklyTexts, setWeeklyTexts] = useState<StudioText[]>([]);
+  const slideTexts = seriesView ? seriesTexts : weeklyTexts;
+  const setSlideTexts = seriesView ? setSeriesTexts : setWeeklyTexts;
   const [reviewed, setReviewed] = useState(false);
   const [pendingModel, setPendingModel] = useState<string | null>(null);
   const [downloadedKeys, setDownloadedKeys] = useState<string[]>([]);
   const [downloadedDrafts, setDownloadedDrafts] = useState<Partial<Record<TemplateId, string>>>({});
   const galleryTrigger = useRef<HTMLButtonElement | null>(null);
-  const model = modelos.find(item => item.id === modelId);
+  const model = seriesView ? modeloDiarias : modelos.find(item => item.id === modelId);
   const activeSlide = model?.laminas[slide];
   const [template, setTemplate] = useState<TemplateId>('M01');
   const [variant, setVariant] = useState(0);
@@ -103,11 +113,15 @@ export default function SocialStudio() {
 
   const composition: Composition = { template, variant, format, text, zoom, positionY, opacity, credit, nivelVelo };
   const renderKey = JSON.stringify([composition, assetVersion]);
-  const filename = model && activeSlide ? nombreSerie(model, activeSlide, daily ? day : week) : downloadName(template, format);
+  const sourceKey = JSON.stringify([week, season, dayDrafts, dayHeaders, weeklyTexts]);
+  const seriesStale = seriesTexts.length > 0 && seriesSource !== sourceKey;
+  const seriesOriginals = diasDeSemana(week || proximoLunes()).map(date => textosAgendaDiaria(date, season, { semana: week, actos: dayDrafts }));
+  const seriesWorkKeys = seriesTexts.map((item, index) => JSON.stringify([item, seriesDates[index], assetVersion, nivelVelo]));
+  const filename = seriesView ? nombreDiaria(seriesDates[slide]) : model && activeSlide ? nombreSerie(model, activeSlide, daily ? day : week) : downloadName(template, format);
   const workKeys = model ? model.laminas.map((lamina, index) => JSON.stringify([{ ...composition, template: lamina.plantilla, variant: lamina.variante, format: lamina.formato, text: slideTexts[index] }, assetVersion, week])) : [renderKey];
   const pendingDrafts = !model && Object.entries(drafts).some(([id, draft]) => id !== template && draft && Object.values(draft).some(Boolean) && downloadedDrafts[id as TemplateId] !== JSON.stringify(draft));
   const hasWork = Boolean(model || photo || customTexture || credit || loadingPhoto || loadingTexture || Object.values(text).some(Boolean));
-  const undownloaded = pendingDrafts || hasWork && workKeys.some(key => !downloadedKeys.includes(key));
+  const undownloaded = seriesWorkKeys.some(key => !downloadedKeys.includes(key)) || pendingDrafts || hasWork && workKeys.some(key => !downloadedKeys.includes(key));
   const selected = templates.find(item => item.id === template)!;
   const resources = variantResources[template][variant];
   const requiredPhoto = resources.photo;
@@ -188,11 +202,12 @@ export default function SocialStudio() {
     const next = modelos.find(item => item.id === id);
     const session = modelId === 'agenda-semanal' ? { semana: week, actos: [...dayDrafts] } : weeklySession;
     setWeeklySession(session);
+    setSeriesView(false); setSeriesTexts([]); setSeriesDates([]); setSeriesSource(''); setConfirmSeries(false);
     ++photoRequest.current;
     setPhoto(null); setLoadingPhoto(false);
     setPhotoName('Ninguna fotografía seleccionada');
     setCredit(''); setZoom(1); setPositionY(50); setIsTitular(false);
-    setDrafts({}); setDownloadedKeys([]); setDownloadedDrafts({}); setError(''); setPendingModel(null); setReviewed(false); setSlide(0);
+    setDrafts({}); setDownloadedKeys([]); setDownloadedDrafts({}); setError(''); setPendingModel(null); setReviewed(false); setWeeklySlide(0); setSeriesSlide(0);
     setModelId(next?.id ?? null);
     const monday = proximoLunes(); setWeek(monday);
     const hoy = fechaLocal(new Date()); setDay(hoy);
@@ -201,7 +216,7 @@ export default function SocialStudio() {
     const agenda = texts.find((_, index) => next?.laminas[index].textos.rows?.origen === 'precargado');
     setDayDrafts(lineasSemana(agenda?.rows ?? '').map(lineas => lineas.join('\n')));
     setDayHeaders(cabecerasSemana(monday));
-    setSlideTexts(texts); setText(texts[0] ?? { ...emptyText });
+    setWeeklyTexts(texts); setText(texts[0] ?? { ...emptyText });
     setTemplate(next?.laminas[0].plantilla ?? 'M01'); setVariant(next?.laminas[0].variante ?? 0); setFormat(next?.laminas[0].formato ?? '4-5');
     setAssetVersion(previous => previous + 1);
     setStatus(id === 'agenda-diaria' ? 'Agenda diaria creada. Revisa el horario, la atención y los actos antes de descargar. Solo se incorporan cultos de una semana coincidente disponible en esta sesión.' : next ? 'Agenda creada. Revisa los actos habituales de la semana antes de descargarla.' : 'Composición en blanco preparada.');
@@ -279,6 +294,58 @@ export default function SocialStudio() {
     const texts = slideTexts.map((item, index) => model?.laminas[index].variante === 2 ? { ...item, openingHours: temporadas[value] } : item);
     setSlideTexts(texts); setText(texts[slide]);
   }
+  function showWeekly() {
+    setSeriesView(false); setConfirmSeries(false);
+    const lamina = modelos[0].laminas[weeklySlide];
+    setText(weeklyTexts[weeklySlide]); setTemplate(lamina.plantilla); setVariant(lamina.variante); setFormat(lamina.formato);
+  }
+  function showSeries(index = seriesSlide) {
+    setSeriesView(true); setSeriesSlide(index); setText(seriesTexts[index]);
+    setTemplate('M07'); setVariant(0); setFormat('9-16');
+  }
+  function generateSeries() {
+    setSeriesDates(diasDeSemana(week)); setSeriesTexts(seriesOriginals.map(item => ({ ...item })));
+    setSeriesSource(sourceKey); setSeriesSlide(0); setSeriesView(true); setConfirmSeries(false);
+    setText({ ...seriesOriginals[0] }); setTemplate('M07'); setVariant(0); setFormat('9-16');
+    setStatus('Siete agendas diarias creadas. Revisa cada día antes de descargar.');
+  }
+  const [seriesProblems, setSeriesProblems] = useState<{ index: number; message: string }[]>([]);
+  const seriesRenderKey = JSON.stringify([seriesTexts, assetVersion, nivelVelo]);
+  useEffect(() => {
+    if (!base || !root.current || !seriesTexts.length) return;
+    const texts = (JSON.parse(seriesRenderKey) as [StudioText[]])[0];
+    const problems = texts.flatMap((item, index) => {
+      const target = document.createElement('canvas');
+      const warnings = renderComposition(target, { template: 'M07', variant: 0, format: '9-16', text: item, zoom: 1, positionY: 50, opacity: .88, credit: '', nivelVelo }, { ...base.assets, texture: customTexture ?? base.assets.texture }, readPalette(root.current!), base.fonts);
+      if (!item.title.trim()) warnings.push({ field: 'title', message: 'Escribe el titular aprobado.' });
+      return warnings.map(problem => ({ index, message: modeloDiarias.laminas[index].nombre + ': ' + problem.message }));
+    });
+    setSeriesProblems(problems);
+  }, [seriesRenderKey, base, customTexture, nivelVelo, seriesTexts.length]);
+
+  async function downloadSeries() {
+    if (!base || !root.current || !ready || exporting || seriesProblems.length) return;
+    setExporting(true); setError('');
+    try {
+      // Se comprueban y codifican los siete antes de iniciar la primera descarga.
+      const files: { blob: Blob; name: string }[] = [];
+      for (const [index, item] of seriesTexts.entries()) {
+        const target = document.createElement('canvas');
+        const warnings = renderComposition(target, { ...composition, template: 'M07', variant: 0, format: '9-16', text: item }, { ...base.assets, texture: customTexture ?? base.assets.texture }, readPalette(root.current), base.fonts);
+        if (warnings.length || !item.title.trim()) throw new Error(modeloDiarias.laminas[index].nombre + ': revisa el contenido antes de descargar.');
+        const blob = await new Promise<Blob>((resolve, reject) => target.toBlob(value => value ? resolve(value) : reject(new Error('PNG vacío')), 'image/png'));
+        files.push({ blob, name: nombreDiaria(seriesDates[index]) });
+      }
+      for (const file of files) {
+        const url = URL.createObjectURL(file.blob), link = document.createElement('a');
+        link.href = url; link.download = file.name; document.body.appendChild(link); link.click(); link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      }
+      setDownloadedKeys(previous => [...new Set([...previous, ...seriesWorkKeys, ...workKeys])]);
+      setStatus('Siete PNG preparados. El navegador puede pedir permiso para varias descargas; comprueba que se han guardado los siete archivos.');
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'No se han podido preparar las siete descargas.'); }
+    finally { setExporting(false); }
+  }
   async function chooseImage(file: File | undefined, texture = false) {
     if (!file) return;
     const request = texture ? ++textureRequest.current : ++photoRequest.current;
@@ -331,6 +398,7 @@ export default function SocialStudio() {
   async function download() {
     if (!canvas.current || !ready || validation.length || rendered.warnings.length || exporting) return;
     const exportKey = workKeys[model ? slide : 0];
+    const seriesExportKey = seriesView ? seriesWorkKeys[slide] : null;
     const exportFilename = filename;
     setExporting(true); setError('');
     try {
@@ -343,7 +411,7 @@ export default function SocialStudio() {
       const link = document.createElement('a'); link.href = url; link.download = exportFilename;
       document.body.appendChild(link); link.click(); link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      setDownloadedKeys(previous => previous.includes(exportKey) ? previous : [...previous, exportKey]);
+      setDownloadedKeys(previous => [...new Set([...previous, exportKey, ...(seriesExportKey ? [seriesExportKey] : [])])]);
       if (!model) setDownloadedDrafts(previous => ({ ...previous, [template]: JSON.stringify(text) }));
       setStatus(`PNG preparado: ${exportFilename} · 1080 × ${height} px. Las guías no forman parte del archivo.`);
     } catch { setError('No se ha podido descargar el PNG. Prueba de nuevo con una foto más pequeña y permite las descargas de este sitio.'); }
@@ -381,9 +449,26 @@ export default function SocialStudio() {
             </div>}
             {model && !daily && <label className={styles.field}>Semana que empieza el lunes…<input type="date" value={week} onChange={event => changeWeek(event.target.value)} /><span className={styles.help}>Las fechas se calculan automáticamente. Al cambiar de semana se conservan las descripciones y tendrás que revisarlas de nuevo.</span></label>}
           </fieldset>
+          {modelId === 'agenda-semanal' && <fieldset className={styles.fieldset}>
+            <legend>Agendas diarias de esta semana</legend>
+            <div className={styles.buttonRow}>
+              {!seriesTexts.length ? <button type="button" className={styles.secondary} disabled={!base} onClick={generateSeries}>Sacar agendas diarias</button> : <>
+                <button type="button" className={styles.secondary} aria-pressed={!seriesView} onClick={showWeekly}>Volver a la semanal</button>
+                <button type="button" className={styles.secondary} aria-pressed={seriesView} onClick={() => showSeries()}>Revisar las siete diarias</button>
+                <button type="button" className={styles.secondary} onClick={() => setConfirmSeries(true)}>Volver a sacar desde la semanal</button>
+              </>}
+            </div>
+            {seriesStale && <p className={styles.notice} role="status">La semanal ha cambiado. Las diarias ya sacadas no se han actualizado.</p>}
+            {confirmSeries && <div className={styles.notice} role="alertdialog" aria-labelledby="regenerar-titulo" aria-describedby="regenerar-ayuda">
+              <strong id="regenerar-titulo">Volver a sacar las siete agendas</strong>
+              <p id="regenerar-ayuda">Se perderán las ediciones de las diarias. Se usarán los datos actuales de la semanal.</p>
+              <div className={styles.buttonRow}><button type="button" className={styles.secondary} autoFocus onClick={() => setConfirmSeries(false)}>Conservar las diarias</button><button type="button" className={styles.secondary} onClick={generateSeries}>Confirmar y volver a sacar</button></div>
+            </div>}
+            {seriesView && <p className={styles.help}>Fecha de esta historia: {seriesDates[slide]}. El fondo y el velo se comparten con la semanal. La atención y las aperturas extraordinarias deben revisarse.</p>}
+          </fieldset>}
           <fieldset className={styles.fieldset}>
             <legend>Composición</legend>
-            {daily && <label className={styles.field}>Día de la agenda<input type="date" value={day} onChange={event => changeDay(event.target.value)} /><span className={styles.help}>La fecha, el horario y los cultos se actualizan si no se han editado a mano. Revisa la atención precargada para cada día.</span></label>}
+            {daily && !seriesView && <label className={styles.field}>Día de la agenda<input type="date" value={day} onChange={event => changeDay(event.target.value)} /><span className={styles.help}>La fecha, el horario y los cultos se actualizan si no se han editado a mano. Revisa la atención precargada para cada día.</span></label>}
             <label className={styles.field}>Plantilla oficial<select value={template} disabled={Boolean(model)} onChange={event => chooseTemplate(event.target.value as TemplateId)}>{templates.filter(item => item.id !== 'M07' || daily).map(item => <option key={item.id} value={item.id}>{item.id} · {item.name}</option>)}</select></label>
             <label className={styles.field}>Variante<select value={variant} disabled={Boolean(model)} onChange={event => setVariant(Number(event.target.value))}>{selected.variants.map((name, index) => <option value={index} key={name}>{name}</option>)}</select></label>
             <label className={styles.field}>Formato<select value={format} disabled={Boolean(model) || (template === 'M06' || template === 'M07')} onChange={event => setFormat(event.target.value as Format)}><option value="4-5">Post 4:5 · 1080 × 1350</option><option value="9-16">Story o Reel 9:16 · 1080 × 1920</option></select></label>
@@ -391,10 +476,10 @@ export default function SocialStudio() {
           </fieldset>
           <fieldset className={styles.fieldset}>
             <legend>Contenido</legend>
-            {model && (daily || activeSlide?.variante === 2) && <label className={styles.field}>Temporada<select value={season} onChange={event => changeSeason(event.target.value as Temporada)}>{Object.keys(temporadas).map(nombre => <option key={nombre}>{nombre}</option>)}</select><span className={styles.help}>Rellena el horario de apertura con el de la temporada elegida. No cambia solo con la fecha: en Semana Santa, en junio y en cualquier otro cambio, elige la temporada o edita el horario a mano.</span></label>}
+            {model && !seriesView && (daily || activeSlide?.variante === 2) && <label className={styles.field}>Temporada<select value={season} onChange={event => changeSeason(event.target.value as Temporada)}>{Object.keys(temporadas).map(nombre => <option key={nombre}>{nombre}</option>)}</select><span className={styles.help}>Rellena el horario de apertura con el de la temporada elegida. No cambia solo con la fecha: en Semana Santa, en junio y en cualquier otro cambio, elige la temporada o edita el horario a mano.</span></label>}
             {visibleFields(template, variant).map(id => {
               const source = activeSlide?.textos[id];
-              const original = daily ? textosAgendaDiaria(day, season, weeklySession)[id] : activeSlide ? textosLamina(activeSlide, week)[id] : '';
+              const original = seriesView ? textosAgendaDiaria(seriesDates[slide], season, { semana: week, actos: dayDrafts })[id] : daily ? textosAgendaDiaria(day, season, weeklySession)[id] : activeSlide ? textosLamina(activeSlide, week)[id] : '';
               const label = daily ? etiquetasDiarias[id] ?? fields[id].label : fields[id].label;
               const changed = (daily || source?.origen === 'fijo' || source?.origen === 'generado') && text[id] !== original;
               const maximum = id === 'rows' && template === 'M02' && variant === 2 ? 20000 : fields[id].max;
@@ -462,10 +547,15 @@ export default function SocialStudio() {
             <p id="ayuda-velo" className={styles.help}>Sutil deja ver menos la imagen; Marcado muestra más detalle. Medio conserva el aspecto original. Los tres protegen la lectura del texto.</p>
           </fieldset>}
           <div className={styles.export}>
-            <div id="resumen-problemas">{messages.length > 0 && <ul className={styles.validation}>{messages.map((problem, index) => <li key={index}><a href={'#' + controls(problem)[0]} onClick={event => { event.preventDefault(); document.getElementById(controls(problem)[0])?.focus(); }}>{problem.message}</a></li>)}</ul>}
+            <div id="resumen-problemas">{messages.length > 0 && <ul className={styles.validation}>{messages.map((problem, index) => <li key={index}><a href={'#' + controls(problem)[0]} onClick={event => { event.preventDefault(); document.getElementById(controls(problem)[0])?.focus(); }}>{seriesView ? modeloDiarias.laminas[slide].nombre + ': ' : ''}{problem.message}</a></li>)}</ul>}
               <p className={styles.srOnly} aria-live="polite" aria-atomic="true">{announcement}</p>
             </div>
             <button type="button" className={styles.primary} aria-describedby="resumen-problemas" onClick={() => void download()} disabled={!ready || exporting || validation.length > 0 || rendered.warnings.length > 0}>{exporting ? 'Preparando PNG…' : `Descargar PNG · 1080 × ${height}`}</button>
+            {seriesView && <>
+              {seriesProblems.length > 0 && <ul className={styles.validation}>{seriesProblems.map((problem, index) => <li key={index}><button type="button" className={styles.textButton} onClick={() => showSeries(problem.index)}>{problem.message}</button></li>)}</ul>}
+              <button type="button" className={styles.secondary} disabled={!ready || exporting || seriesProblems.length > 0} onClick={() => void downloadSeries()}>Descargar las siete</button>
+              <p className={styles.help}>Se descargan siete archivos PNG. El navegador puede pedir permiso para varias descargas.</p>
+            </>}
             <p className={styles.help}>Sin guías, sin compresión de calidad y con las fuentes oficiales.</p>
             {error && <p role="alert" className={styles.notice}>{error}</p>}
             <p role="status" className={styles.status}>{status}</p>

@@ -164,3 +164,21 @@ export function actualizarSemana(lamina: LaminaModelo, texto: StudioText, semana
 export function nombreSerie(modelo: Modelo, lamina: LaminaModelo, semana: string): string {
   return `${semana}_${modelo.nombreArchivo}_${lamina.sufijo}.png`;
 }
+
+/** La serie reutiliza los datos y la composición de la diaria suelta. */
+export function diasDeSemana(semana: string): string[] {
+  return dias.map((_, indice) => {
+    const fecha = leerFecha(semana); fecha.setDate(fecha.getDate() + indice);
+    return fechaLocal(fecha);
+  });
+}
+
+export const modeloDiarias: Modelo = {
+  id: 'diarias-de-semana', nombre: 'Agendas diarias', descripcion: '', nombreArchivo: 'agenda-diaria',
+  laminas: dias.map((nombre, indice) => ({ id: String(indice), nombre, plantilla: 'M07', variante: 0, formato: '9-16', sufijo: '', textos: {} })),
+};
+
+export function nombreDiaria(dia: string): string {
+  const nombre = dias[(leerFecha(dia).getDay() + 6) % 7].toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return `agenda-diaria-${dia}-${nombre}.png`;
+}

@@ -134,3 +134,42 @@ La casilla «He revisado los actos de esta semana» sigue siendo obligatoria par
 la lámina Semana y se desmarca al cambiar de semana. Editar o restaurar textos no la desmarca.
 Se mantienen las validaciones de contenido y desbordamiento, los horarios por temporada,
 las zonas seguras, los nombres de archivo y la composición de las fases 1 y 2.
+
+
+## Siete historias diarias desde la semanal
+
+«Sacar agendas diarias» crea siete borradores M07 (lunes a domingo), accesibles mediante
+el mismo selector de láminas que la semanal. «Volver a la semanal» y «Revisar las siete
+diarias» alternan entre ambas series sin perder ediciones. El fondo patrimonial y el
+velo son comunes; los textos de cada diaria son independientes entre sí y de la semanal.
+
+La generación llama a `textosAgendaDiaria` con cada fecha y los siete cuadros de actos
+actuales, incluso con cabeceras editadas. Conserva el orden, la escritura y los destacados
+con * de los cultos. Aplica las mismas reglas de la diaria suelta: la apertura procede de
+la temporada; las líneas de Templo, Atención al hermano y Secretaría y Mayordomía se
+separan de los cultos. La atención conserva su precarga revisable en todos los días.
+Las aperturas extraordinarias y la vigencia de la atención se revisan en cada historia.
+No se cambia el generador ni la composición de la diaria suelta.
+
+«Restaurar texto del modelo» usa los datos actuales de la semanal para la fecha de esa
+historia y devuelve el foco al campo. Si se ha cambiado a otra semana, no atribuye sus
+cultos a fechas antiguas: debe regenerarse la serie para obtener las nuevas fechas.
+
+Cambiar textos, cabeceras, semana o temporada de origen muestra «La semanal ha cambiado.
+Las diarias ya sacadas no se han actualizado». Los borradores no se sobrescriben solos.
+«Volver a sacar desde la semanal» pide confirmación dentro del editor y advierte de que
+se perderán las ediciones diarias. Cancelar las conserva; confirmar reemplaza las siete.
+Cambiar fondo o velo se aplica directamente y no requiere regenerar textos.
+
+La descarga individual mantiene únicamente las validaciones del día activo. «Descargar
+las siete» comprueba y codifica todos los PNG antes de iniciar las descargas, sin añadir
+dependencias. Si un día no cabe al mínimo de M07 (32 px en cuerpos), se señala por nombre,
+se puede abrir desde el aviso y se bloquea el lote. Los demás días siguen descargables.
+Se avisa de que el navegador puede pedir permiso para varias descargas; no se puede
+certificar desde la aplicación que el usuario haya aceptado ese permiso.
+
+Nombres: `agenda-diaria-AAAA-MM-DD-dia.png`, por ejemplo
+`agenda-diaria-2026-12-01-martes.png`; sin tildes en los nombres de archivo. Todos son
+1080 × 1920. La semanal conserva sus dos PNG y nombres originales. Todo permanece en
+memoria del navegador; recargar o empezar otro modelo descarta las series tras el aviso
+habitual de trabajo sin descargar cuando corresponde.

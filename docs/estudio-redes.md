@@ -293,7 +293,7 @@ modelo». Al cambiar de día se actualizan fecha, apertura y cultos que seguían
 edición; los cambios manuales se conservan con un aviso. Restaurar usa el día y la
 temporada actuales. Elegir otra temporada vuelve a rellenar el horario. Borra un
 cuerpo para ocultar su bloque completo. Escribe un culto por renglón y usa * al
-principio para destacarlo. Si el contenido no cabe a 28 px, se avisa y se bloquea
+principio para destacarlo. Si el contenido no cabe a 32 px, se avisa y se bloquea
 la descarga. Se conservan la galería patrimonial y los tres niveles de velo.
 
 Especificación: [agenda-diaria.md](modelos/agenda-diaria.md). La cabecera usa escudo
@@ -308,3 +308,38 @@ y dos láminas semanales: 31/31 idénticas byte a byte a la captura previa a est
 Evidencias en `C:/Users/balle/AppData/Local/Temp/estudio-redes-audit/evidence/agenda-diaria/`;
 comparación visual en `comparacion-referencia.png`. No se certifica el recorte real
 de Instagram ni el uso con móvil físico o lector de pantalla.
+
+
+## Sacar las siete agendas diarias
+
+En «Agenda semanal», prepara la semana y sus actos y pulsa «Sacar agendas diarias».
+El selector de láminas pasa a lunes–domingo. Revisa y edita cada historia; los cambios
+solo afectan a ese día. «Restaurar texto del modelo» recupera lo que corresponde desde
+la semanal actual. «Volver a la semanal» permite seguir editando la fuente;
+«Revisar las siete diarias» vuelve a los borradores conservados.
+
+La apertura se toma de la temporada y la atención es la precarga revisable de la diaria
+suelta. Los cultos conservan las ediciones y destacados de los cuadros semanales.
+Las aperturas excepcionales y la vigencia de la atención deben revisarse. La plantilla
+«Agenda diaria» independiente sigue disponible para días sueltos.
+
+Si modificas la semanal, aparece un aviso: las diarias ya creadas no se actualizan solas.
+«Volver a sacar desde la semanal» pide confirmar la pérdida de sus ediciones. El fondo
+y el velo sí se comparten directamente, también con un fondo local.
+
+Descarga el día activo o pulsa «Descargar las siete». El navegador puede solicitar
+permiso para varias descargas: comprueba que se han guardado los siete PNG. Los nombres
+son `agenda-diaria-2026-11-30-lunes.png` … `agenda-diaria-2026-12-06-domingo.png`.
+Un día que no cabe a 32 px se señala en el resumen y bloquea el lote; los días válidos
+pueden descargarse por separado. Sin subidas, almacenamiento persistente ni dependencias
+nuevas. No hay commit, push ni despliegue.
+
+Verificación de esta entrega: `scripts/verificar-diarias-semana.mjs` utiliza Chrome
+sobre `127.0.0.1:3103` y el Playwright ya disponible en el instrumental temporal de
+auditoría. Puede localizarse con `ESTUDIO_AUDITORIA`; no se instala en el proyecto.
+La matriz previa y posterior se genera con `fondos-matriz.mjs serie-antes` y
+`fondos-matriz.mjs serie-despues` del mismo instrumental. Las evidencias nuevas están
+en `evidence/diarias-semana/`: siete PNG, hoja de contactos, resultados y hashes.
+La diaria suelta se compara además con ocho PNG históricos de `agenda-diaria-v2`.
+No se verifica Instagram, móvil físico, lector de pantalla ni el diálogo de permisos
+de descargas múltiples de un perfil personal de Chrome.

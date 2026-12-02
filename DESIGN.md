@@ -426,3 +426,18 @@ El día y la temporada generan la fecha y apertura; los cultos proceden únicame
 de la semana coincidente disponible en la sesión. La atención es precargada y
 revisable. Todos los textos admiten edición y restauración con los datos actuales.
 Las aperturas extraordinarias de la semana requieren revisión manual del horario.
+
+
+## Serie diaria derivada de la semanal
+
+La acción «Sacar agendas diarias» reutiliza M07 sin cambios de dibujo, fuentes,
+colores, firma, ajuste ni zonas seguras. Siete historias de 1080 × 1920, con selector
+de lunes a domingo y textos independientes. Fondo y velo se comparten con la semanal.
+Se reutilizan los botones, avisos y controles existentes, sin colores o estilos nuevos.
+
+Un aviso identifica la desactualización respecto a los textos, fecha o temporada de
+origen; regenerar requiere confirmación por la pérdida de ediciones diarias. Los
+problemas de ajuste señalan el día y bloquean la descarga conjunta. La apertura y la
+atención siguen las reglas revisables de la diaria suelta. Especificación y pruebas en
+[agenda-semanal.md](docs/modelos/agenda-semanal.md) y
+[verificación de la serie](evidence/diarias-semana/resultados.json).
