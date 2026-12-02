@@ -15,7 +15,7 @@ referencia de estructura; manda DESIGN.md.
 | 4 | Convocatoria tipográfica | «Coro de Campanilleros · Viernes 4 de diciembre · 21:00 h · Casa Hermandad», Iniciación al Santo Rosario, Misa de réquiem | Varias al mes | Parcial: M02B en crema; falta versión burdeos con fecha y hora destacadas |
 | 5 | Formación y catequesis («Aprendamos Liturgia», «Desde la fe») | Corona de Adviento, Colores litúrgicos, Ciclos de lecturas, 44 dogmas, 10 mandamientos, San Andrés, Cristo Rey | **La más frecuente** (varias por semana) | **No**. Hoy se hacen fuera de la marca: muchos colores, iconos y fuentes ajenas |
 | 6 | Tiempo litúrgico y oración | Primer Domingo de Adviento: cita de Jeremías y oración | Semanal en tiempos fuertes | Parcial: M05 «Frase / Evangelio» |
-| 7 | Difuntos | Misa de réquiem; Titular de luto con «Dales, Señor, el descanso eterno…» | Mensual (noviembre) | Parcial: M05 o M02B; falta un tono sobrio definido |
+| 7 | Difuntos | Misa de réquiem; Titular de luto con «Dales, Señor, el descanso eterno…» | Mensual (noviembre) | No se hace (decisión de Comunicación, 2 de diciembre de 2026) |
 | 8 | Evento con inscripción | Convivencia en El Rocío: precios, autobús, pago, fecha límite; sello «CANCELADA» | Mensual | Parcial: M04; faltan tabla de precios y estado (aplazado, cancelado, completo) |
 | 9 | Crónica de un acto | Convivencia con banda «Domingo 15 de noviembre», fotos de grupo, visitas | Semanal | Parcial: M01 o M04; falta foto con banda inferior de título y fecha |
 | 10 | Campaña o venta | Lotería de Navidad: escudo, décimos y lema; bolsa de caridad | Estacional | No |
@@ -40,7 +40,7 @@ Orden aprobado por Comunicación el 2 de diciembre de 2026.
    Debería rellenarse sola a partir del día elegido de la agenda semanal y del horario de la temporada,
    dejando todo editable.
 2. **Convocatoria** (burdeos, tipográfica). Escudo, título del acto, fecha y hora grandes, lugar y texto breve.
-   Sirve para ensayos, cabildos, charlas, rosarios y misas. Variante «sobria» para difuntos.
+   Sirve para ensayos, cabildos, charlas, rosarios y misas.
 3. **Culto con Titular**. Foto del Titular, título en cursiva, Titular, fecha y hora, lugar e iglesia. Es lo
    que ya hace M01, pero con campos guiados y fecha generada.
 4. **Evento con inscripción**. Fecha, lugar, tabla de precios por grupo, horarios, forma de pago y fecha límite,

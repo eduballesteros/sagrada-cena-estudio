@@ -7,9 +7,9 @@ Decisiones aplazadas a propósito. Cada una indica su origen.
   punto de trabajo. No implica arrastrar ni mover elementos: la geometría y la firma siguen fijas.
   Origen: petición de Comunicación (2 de diciembre de 2026) y propuesta P04 de
   docs/auditorias/2026-12-02-mejora-codex.txt.
-- **Horarios de apertura por temporada.** Cambian en Semana Santa y en junio; por decisión de Comunicación se
-  ajustan a mano (selector Invierno/Verano o edición directa), sin cambio automático por fecha. Pendiente, si
-  algún día se quiere, registrar el horario de Semana Santa y la fecha de vuelta al de invierno.
+- **Horarios de apertura por temporada.** Se ajustan a mano (selector o edición directa), sin cambio automático
+  por fecha. Comunicación pide añadir las temporadas **Cuaresma** y **Semana Santa** (2 de diciembre de 2026):
+  falta que facilite sus horarios de apertura día a día para incorporarlas al selector.
   Origen: docs/modelos/agenda-semanal.md.
 - **Destino de cada plantilla: historia o publicación.** Cada modelo y cada plantilla M01–M06 debe indicar si
   es para historia (9:16), publicación (4:5) o ambas; la galería lo muestra y filtra por ello, y no ofrece

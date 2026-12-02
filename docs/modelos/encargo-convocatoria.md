@@ -24,26 +24,21 @@ estructura, no de estilo; manda DESIGN.md):
 - Firma de la casa abajo.
 
 VARIANTES
-1. «Convocatoria» (burdeos): la descrita.
-2. «Difuntos» (sobria): para misas de réquiem, funerales y aniversarios. Sin oro brillante ni adornos; tono
-   contenido (crema o burdeos muy oscuro, según lo que DESIGN.md permita), cruz o escudo discreto, título
-   «Misa de réquiem» o el que se escriba, nombre del difunto o intención opcional, fecha, hora, lugar y una
-   frase litúrgica opcional precargada y editable («Dales, Señor, el descanso eterno y brille para ellos la
-   luz perpetua.»).
+Una sola variante, «Convocatoria» (burdeos). Por decisión de Comunicación no hay variante de difuntos.
 
 FORMATOS
-4:5 (1080×1350) y 9:16 (1080×1920) para cada variante, con las zonas seguras de cada formato.
+4:5 (1080×1350) y 9:16 (1080×1920), cada uno con composición propia, con las zonas seguras de cada formato.
 
 DATOS Y EDICIÓN
 - Campos: título, fecha (selector; el texto se genera en castellano: «Viernes 4 de diciembre»), hora, lugar y
-  texto breve; en «Difuntos», además, nombre o intención y frase.
+  texto breve.
 - Lugares frecuentes como sugerencias editables (Casa Hermandad · Plaza Ponce de León; Iglesia de Nuestra
   Señora de Consolación; Capilla Sacramental de Los Terceros), sin impedir escribir otro.
 - Todo editable a mano, con «Restaurar texto del modelo». Los campos vacíos no se pintan y la composición se
   reequilibra verticalmente.
 - Título largo: reducir el tamaño dentro de un mínimo legible y avisar si aun así no cabe; nunca salirse de la
   zona segura ni partir palabras.
-- Miniaturas de las dos variantes en la galería «Empieza con un modelo», con el mismo motor.
+- Miniatura (publicación e historia) en la galería «Empieza con un modelo», con el mismo motor.
 - Si ya existen la galería de fondos y el velo de tres niveles, úsalos en la variante burdeos (fondo liso por
   defecto).
 
@@ -58,8 +53,8 @@ VERIFICACIÓN
 1. npm run build, npm run typecheck y npm run lint con código 0.
 2. En Chrome sobre 127.0.0.1:3103 con el botón real «Descargar PNG» (pruebas en
    C:\Users\balle\AppData\Local\Temp\estudio-redes-audit):
-   - Las dos variantes en 4:5 y 9:16 con el caso «Coro de Campanilleros · viernes 4 de diciembre de 2026 ·
-     21:00 h · Casa Hermandad» y con un caso de difuntos.
+   - La convocatoria en 4:5 y 9:16 con el caso «Coro de Campanilleros · viernes 4 de diciembre de 2026 ·
+     21:00 h · Casa Hermandad» y con un acto de una sola línea de título.
    - Título de 60 caracteres, texto breve vacío, lugar vacío y frase vacía.
    - Fecha generada correcta para varios días, incluido un cambio de mes y de año.
    - Contraste ≥ 4,5:1 de todos los textos con el método de la auditoría.
@@ -67,6 +62,5 @@ VERIFICACIÓN
    - Hoja de contactos con todos los casos.
 
 ENTREGA
-Responde en castellano: archivos creados y modificados, decisiones de diseño (sobre todo de la variante
-«Difuntos»), resultado de build/typecheck/lint, tabla de casos con resultado observado, ruta de la hoja de
+Responde en castellano: archivos creados y modificados, decisiones de diseño, resultado de build/typecheck/lint, tabla de casos con resultado observado, ruta de la hoja de
 contactos y lo que no hayas podido verificar.

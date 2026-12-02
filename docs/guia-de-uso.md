@@ -8,7 +8,7 @@ Guía breve para el equipo de Comunicación de la Hermandad de la Sagrada Cena d
 
 El **Estudio de Redes** es la herramienta interna de la Hermandad para preparar imágenes listas para publicar en Instagram —publicaciones, carruseles, historias y portadas de Reel— manteniendo siempre la tipografía, los colores, el escudo y la firma oficiales.
 
-- **Acceso:** se abre desde el navegador en `/estudio-redes` (la dirección fija o forma de acceso habitual en los ordenadores del equipo queda **(por confirmar)**).
+- **Acceso:** se abre desde el navegador en `/estudio-redes`.
 - **Qué hace:** genera imágenes estáticas en formato PNG con las medidas exactas de Instagram (`1080 × 1350` para publicaciones y `1080 × 1920` para historias o portadas de Reel).
 - **Qué no hace:** no publica automáticamente en Instagram, no crea vídeos ni se conecta al panel de la web para traer actos o convocatorias.
 
@@ -34,8 +34,8 @@ En la sección **Empieza con un modelo** tienes dos modelos guiados listos para 
 | Portada para un vídeo o Reel ya grabado | **Empezar en blanco** → `M06 · Portada de Reel` (`Portada centrada`) | Historia / Reel (`Story o Reel 9:16 · 1080 × 1920`, formato fijo) |
 
 **Casos sin modelo guiado propio todavía:**
-- **Difuntos o necrológicas:** criterio definitivo entre `M02B · Comunicado Oficial` y `M05 · Efeméride / Frase / Evangelio` **(por confirmar)**.
-- **Eventos con tabla de precios o sello de estado** (*Aplazado*, *Cancelado*, *Completo*), **campañas** (como Lotería de Navidad) y **eventos externos con logotipo de entidad colaboradora:** formato definitivo **(por confirmar)**; mientras tanto puede adaptarse `M04` o `M02B` sin deformar escudos ni logotipos.
+- **Difuntos o necrológicas:** no tienen modelo propio; el Estudio no prepara estas piezas.
+- **Eventos con tabla de precios o sello de estado** (*Aplazado*, *Cancelado*, *Completo*), **campañas** (como Lotería de Navidad) y **eventos externos con logotipo de entidad colaboradora:** tendrán modelo propio más adelante; mientras tanto puede adaptarse `M04` o `M02B` sin deformar escudos ni logotipos.
 
 ---
 
@@ -103,7 +103,7 @@ En las variantes con fotografía principal (`M01`, `M03 · Interior Foto + Texto
 
 ### 3.5. Cambiar la temporada del horario
 
-En **Agenda semanal** (lámina **2 · Semana**) y en **Agenda diaria**, abre el desplegable **Temporada** y elige **Invierno** o **Verano** *(nombres definitivos de temporada y posible incorporación de Cuaresma u otras temporadas: **(por confirmar)**)*.
+En **Agenda semanal** (lámina **2 · Semana**) y en **Agenda diaria**, abre el desplegable **Temporada** y elige **Invierno**, **Verano**, **Cuaresma** o **Semana Santa**.
 
 - Al seleccionar una temporada, se rellena automáticamente **Horario de apertura** (en semanal) o **Horario del día** (en diaria). Después puedes seguir editándolo a mano.
 - **Atención:** la temporada **no cambia sola con la fecha**; empieza siempre en `Invierno`. En Semana Santa, en junio o ante cualquier cambio extraordinario, selecciona la temporada correspondiente o ajusta el horario a mano.
@@ -157,7 +157,6 @@ En todos los casos, **la fotografía o el fondo anterior se conserva**; no pierd
   - Anota la autoría en **Crédito fotográfico (opcional)** cuando la conozcas y **comprueba siempre que existe autorización para publicar** antes de subir la imagen. Poner el nombre del autor no equivale a tener permiso, y nunca deben inventarse créditos.
   - Los cinco fondos patrimoniales del catálogo y el retrato oficial del archivo proceden del archivo de la Hermandad; los fondos patrimoniales no llevan crédito impreso en el PNG, mientras que la fotografía principal sí imprime `Foto: …`.
   - El emblema de la Parroquia de San Román y Santa Catalina que aparece en la agenda semanal y diaria cuenta con autorización parroquial (versión provisional registrada en `docs/creditos.md`).
-  - Dónde archivar el justificante o correo de autorización de cada fotografía externa: **(por confirmar)**.
 
 ---
 
@@ -179,4 +178,4 @@ No. Son guías visuales para ayudarte a comprobar qué pueden tapar los iconos d
 Porque hay algún aviso pendiente (falta el titular, falta la fotografía, no está marcada la casilla **He revisado los actos de esta semana** o algún texto no cabe). Revisa la lista justo encima del botón.
 
 **¿A quién acudo si cambia un horario oficial, necesitamos un fondo nuevo o surge una duda?**
-Responsable o canal interno de Comunicación para mantenimiento y peticiones: **(por confirmar)**.
+Pregunta a Claude, el asistente que mantiene el Estudio: actualiza horarios, añade fondos y modelos y resuelve dudas.
