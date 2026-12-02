@@ -103,3 +103,6 @@ Responde en castellano: archivos creados y modificados, decisiones de diseño (e
 décimo sin deformar, jerarquía de los datos prácticos y diferencias entre 4:5 y 9:16), resultado de
 build/typecheck/lint, tabla de casos con resultado observado, ruta de la hoja de contactos y lo que no hayas
 podido verificar.
+
+DECISIONES TOMADAS (2 de diciembre de 2026)
+- La imagen opcional ofrece dos modos: «Encuadre» (cover con zoom y posición) y «Sin recortar» (contain, para décimos o carteles que deben verse enteros).

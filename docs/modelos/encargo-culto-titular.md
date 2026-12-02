@@ -102,3 +102,6 @@ ENTREGA
 Responde en castellano: archivos creados y modificados, decisiones de diseño (en particular las diferencias de
 composición entre 4:5 y 9:16 y la tipografía del título del acto), resultado de build/typecheck/lint, tabla de
 casos con resultado observado, ruta de la hoja de contactos y lo que no hayas podido verificar.
+
+DECISIONES TOMADAS (2 de diciembre de 2026)
+- Cada formato (4:5 y 9:16) guarda su propio encuadre de la foto.

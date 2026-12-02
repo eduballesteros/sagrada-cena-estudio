@@ -123,3 +123,6 @@ Responde en castellano: archivos creados y modificados, decisiones de diseño (r
 logotipo colaborador en 4:5 y 9:16, tratamiento sobre variante oscura y relación visual con el escudo de la
 Hermandad), resultado de build/typecheck/lint, tabla de casos con resultado observado, ruta de la hoja de
 contactos y lo que no hayas podido verificar.
+
+DECISIONES TOMADAS (2 de diciembre de 2026)
+- Un solo logotipo colaborador por pieza, con una etiqueta editable encima («Colabora» por defecto; también «Organiza» o «En colaboración con»), que puede dejarse vacía.

@@ -114,3 +114,6 @@ Responde en castellano: archivos creados y modificados, decisiones de diseño (m
 precios, diseño y colocación del sello de estado y reparto entre las dos láminas del carrusel), resultado de
 build/typecheck/lint, tabla de casos con resultado observado, ruta de la hoja de contactos y lo que no hayas
 podido verificar.
+
+DECISIONES TOMADAS (2 de diciembre de 2026)
+- El sello de estado se imprime en las dos láminas del carrusel, por si alguien reenvía una suelta.

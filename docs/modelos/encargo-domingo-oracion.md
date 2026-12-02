@@ -113,3 +113,6 @@ Responde en castellano: archivos creados y modificados, decisiones de diseño (t
 litúrgicos dentro de variables.css, diferencias entre 4:5 y 9:16 y reparto del carrusel cita/oración), resultado
 de build/typecheck/lint, tabla de casos con resultado observado, ruta de la hoja de contactos y lo que no hayas
 podido verificar.
+
+DECISIONES TOMADAS (2 de diciembre de 2026)
+- En historia 9:16, si el texto es largo, se generan dos historias seguidas (cita y oración), igual que el carrusel de 4:5, con nombres de descarga ordenados.

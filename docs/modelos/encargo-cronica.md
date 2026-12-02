@@ -103,3 +103,6 @@ Responde en castellano: archivos creados y modificados, decisiones de diseño (a
 inferior burdeos, tratamiento del pie en las láminas 2 a 5 y gestión de múltiples fotografías en memoria),
 resultado de build/typecheck/lint, tabla de casos con resultado observado, ruta de la hoja de contactos y lo que
 no hayas podido verificar.
+
+DECISIONES TOMADAS (2 de diciembre de 2026)
+- En las fotos 2 a 5 del carrusel solo se pinta la paginación (y el crédito si existe); sin firma.
