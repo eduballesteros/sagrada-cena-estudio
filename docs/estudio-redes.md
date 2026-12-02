@@ -32,11 +32,12 @@ Los textos se mantienen al cambiar de plantilla dentro de la pestaña. Al cerrar
 se pierden los borradores. La herramienta genera imágenes estáticas; no publica en Instagram,
 no crea vídeo. El modelo de agenda prepara una serie de dos láminas en memoria.
 
-## Modelo de agenda semanal · fase 1
+## Modelo de agenda semanal · fases 1 y 2
 
 El modelo prepara una portada y una semana en Post 4:5. Por defecto utiliza el próximo lunes.
 El control de fecha ajusta cualquier otro día al lunes de su semana y anuncia el ajuste.
-El titular es fijo y el intervalo de portada se genera automáticamente, incluidos cambios de mes y año.
+El modelo aporta el titular y genera el intervalo de portada, incluidos cambios de mes y año.
+Ambos textos son editables.
 Los actos habituales proceden de [la especificación aprobada](modelos/agenda-semanal.md): son
 textos precargados revisables, no ejemplos. Las demás casillas comienzan vacías.
 
@@ -45,12 +46,12 @@ solo a la activa: `AAAA-MM-DD_Agenda_01-portada.png` y `AAAA-MM-DD_Agenda_02-sem
 con la fecha del lunes elegido. La numeración de M03 no interviene en esta serie de M02.
 La semana exige marcar «He revisado los actos de esta semana». Editar contenido o ajustar
 la fecha dentro de la misma semana conserva la revisión; cambiar de semana la desmarca.
-Las cabeceras se regeneran y las descripciones editadas se conservan para revisarlas de nuevo.
+Las cabeceras sin cambios manuales se regeneran; las editadas y las descripciones se conservan
+para revisarlas de nuevo.
 Un desbordamiento sigue bloqueando la descarga aunque la casilla esté marcada.
 
-La lámina semanal usa provisionalmente las siete filas de la variante existente.
-La composición con varios actos por día, horario de apertura y emblema parroquial corresponde
-a la fase 2. La portada heráldica centra el grupo de escudo, titular y referencia sobre el filete,
+La lámina semanal agrupa los actos de cada día e incluye el horario y el emblema parroquial.
+La portada heráldica centra el grupo de escudo, titular y referencia sobre el filete,
 con escudo de hasta 460 px de alto, proporción natural y firma en su posición original.
 
 Elegir otra tarjeta con trabajo sin descargar pide confirmación dentro de la página.
@@ -113,3 +114,66 @@ No necesita variables de entorno, base de datos ni migraciones.
 
 Validar visualmente al editar plantillas, especialmente textos extensos, créditos y ambas
 proporciones. Para la salida, comprobar dimensiones del PNG y ausencia de guías.
+
+
+### Agenda semanal · composición definitiva (fase 2 implementada)
+
+M02, variante 2, usa una columna de bloques de día; M02, variante 1, mantiene las filas
+«día | horario» y rechaza grupos consecutivos y el prefijo de destacado. M03 no cambia.
+En la cabecera de la agenda, escudo y emblema parroquial obligatorio conservan su proporción
+natural y tienen 78 px de alto. El titular Cinzel está centrado entre ambos signos.
+El emblema procede de `public/images/institucional/emblema-parroquia-san-roman.webp`.
+
+Las filas consecutivas con el mismo día se agrupan bajo una sola cabecera. Cada fila conserva
+el formato «día | línea»; un asterisco inicial en la descripción activa Lato 700 cursiva,
+sin dibujar el asterisco. Las demás líneas usan Lato 400 cursiva y las cabeceras Cormorant
+Garamond 700. Las siete cabeceras del modelo se generan desde el lunes y son editables; cada día tiene
+un cuadro multilínea con etiqueta accesible y ayuda asociada. Un día vacío se omite del PNG.
+
+El cuerpo parte de 32 px y baja de uno en uno, uniformemente para todos los días y actos,
+hasta 24 px; las cabeceras mantienen una proporción de 1,25 (40–30 px). Interlineados:
+1,12 en actos, 1,08 en cabeceras; separación de bloques 6 px. Las líneas usan 900 px dentro
+del ancho seguro de 920 px, con sangría de 20 px, también en las continuaciones. Los saltos
+se equilibran entre renglones y evitan una palabra final aislada cuando hay alternativa.
+Si la semana no cabe al mínimo, el cuerpo no se dibuja parcialmente: un aviso identifica
+el día de mayor extensión y los renglones excedentes, recomienda acortar o dividir y bloquea
+la descarga. Se miden y dibujan las mismas líneas y fuentes.
+
+La firma y el filete conservan exactamente sus coordenadas. El horario opcional ocupa
+el espacio derecho bajo el filete, alineado en x=1000: cabecera editorial 700 de 24 px,
+horario Lato 400 cursiva de 18 px, hasta cinco renglones (interlineado 19 px). Si se excede
+la zona de 460 × 124 px, se avisa y se bloquea la descarga; vacío no se dibuja.
+El modelo registra horarios Invierno y Verano con una línea por renglón. El selector rellena
+el horario, que sigue siendo editable. Empieza con Invierno y no cambia solo con la fecha:
+el horario cambia en Semana Santa y en junio, y se ajusta a mano o con el selector. Cambiar de semana
+conserva los actos y el horario, recalcula las cabeceras sin edición manual
+y desmarca la revisión. Las cabeceras editadas se conservan con un aviso para revisarlas.
+Cambiar de lámina conserva el horario editado. No se añade persistencia ni subida de imágenes.
+
+El modelo continúa en 1080 × 1350; la variante libre admite también 1080 × 1920 respetando
+x=80–1000, y=250–1580 en Stories. El horario no ocupa la zona de créditos.
+
+## Edición y restauración de los textos del modelo
+
+Todos los textos de todas las láminas son editables, incluidos los de origen fijo o generado.
+Estos orígenes describen su procedencia y no restringen la edición. Al cambiar un texto fijo,
+generado o una cabecera de día respecto al valor del modelo, aparece junto al campo el botón
+«Restaurar texto del modelo». Su nombre accesible identifica el campo y se puede activar
+con teclado; al restaurar, el foco vuelve al campo. Para fechas y cabeceras, la restauración
+utiliza siempre la semana actual, no la fecha de creación de la agenda.
+
+Cada día tiene un campo de cabecera y un cuadro de actos independientes; cambiar su nombre
+no mueve ni pierde los actos. La serialización conserva «cabecera | línea», incluidos los
+destacados con *. Los días sin actos siguen siendo editables aunque no se dibujen.
+
+Al cambiar de semana, solo se recalculan los campos generados y las cabeceras que aún
+coinciden con el valor del modelo de la semana anterior. Los modificados se conservan;
+el estado avisa «Has cambiado a mano las fechas de …; revísalas para la nueva semana»,
+identificando campos y días afectados en todas las láminas, también las inactivas.
+Este aviso no bloquea la descarga. Restaurar o escribir de nuevo el valor del modelo
+reactiva el cálculo automático para cambios de semana posteriores.
+
+La casilla «He revisado los actos de esta semana» sigue siendo obligatoria para descargar
+la lámina Semana y se desmarca al cambiar de semana. Editar o restaurar textos no la desmarca.
+Se mantienen las validaciones de contenido y desbordamiento, los horarios por temporada,
+las zonas seguras, los nombres de archivo y la composición de las fases 1 y 2.

@@ -81,31 +81,48 @@ export function intervaloSemana(valor: string): string {
   return `Del ${desde} al ${fin.getDate()} de ${meses[fin.getMonth()]}${distintoAno ? ` de ${fin.getFullYear()}` : ''}`;
 }
 
-export function filasSemana(valor: string, descripciones: readonly string[]): string {
+export const temporadas = {
+  Invierno: 'L: cerrado\nM: 11:30-13:30 y 18:00-21:00\nX-V: 10:30-13:30 y 18:00-21:00\nS: 10:30-13:30 y 19:00-21:00\nD: 11:00-14:00',
+  Verano: 'L: cerrado\nM: 11:30-13:30 y 18:00-21:00\nX-S: 10:30-13:30 y 18:00-21:00\nD: 11:30-13:30',
+};
+export type Temporada = keyof typeof temporadas;
+/** El horario no cambia solo con la fecha: cambia en Semana Santa y en junio y se ajusta a mano. */
+export const temporadaInicial: Temporada = 'Invierno';
+export function cabecerasSemana(valor: string): string[] {
   return dias.map((dia, indice) => {
-    const fecha = leerFecha(valor);
-    fecha.setDate(fecha.getDate() + indice);
-    return `${dia} ${fecha.getDate()} | ${descripciones[indice] ?? ''}`;
-  }).join('\n');
+    const fecha = leerFecha(valor); fecha.setDate(fecha.getDate() + indice);
+    return dia + ' ' + fecha.getDate();
+  });
+}
+export function filasSemana(valor: string, descripciones: readonly (readonly string[])[], cabeceras = cabecerasSemana(valor)): string {
+  return cabeceras.flatMap((dia, indice) => (descripciones[indice] ?? []).filter(linea => linea.trim()).map(linea => dia + ' | ' + linea.trim())).join('\n');
+}
+export function lineasSemana(valor: string): string[][] {
+  // El editor conserva espacios finales y renglones vacíos mientras se escribe.
+  const filas = valor.split('\n').map(fila => {
+    const separador = fila.indexOf('|');
+    return { dia: fila.slice(0, separador).trim().split(' ')[0], linea: fila.slice(separador + 1).replace(/^ /, '') };
+  });
+  return dias.map(dia => filas.filter(fila => fila.dia === dia).map(fila => fila.linea));
 }
 
 export function textosLamina(lamina: LaminaModelo, semana: string): StudioText {
   const texto = { ...emptyText };
   for (const [campo, fuente] of Object.entries(lamina.textos)) {
-    texto[campo as FieldId] = fuente.origen === 'fijo' ? fuente.valor : fuente.origen === 'generado' ? intervaloSemana(semana) : filasSemana(semana, fuente.dias.map(lineas => lineas.join(' · ')));
+    texto[campo as FieldId] = fuente.origen === 'fijo' ? fuente.valor : fuente.origen === 'generado' ? intervaloSemana(semana) : filasSemana(semana, fuente.dias);
   }
+  if (lamina.variante === 2) texto.openingHours = temporadas[temporadaInicial];
   return texto;
 }
 
-/** Al cambiar de semana se conservan las descripciones revisables y se regeneran las cabeceras. */
-export function actualizarSemana(lamina: LaminaModelo, texto: StudioText, semana: string): StudioText {
+/** Solo se recalculan los textos generados que conservan el valor de la semana anterior. */
+export function actualizarSemana(lamina: LaminaModelo, texto: StudioText, semana: string, semanaAnterior: string, cabeceras = cabecerasSemana(semana), actos = lineasSemana(texto.rows)): StudioText {
   const siguiente = { ...texto };
+  const original = textosLamina(lamina, semanaAnterior);
   for (const [campo, fuente] of Object.entries(lamina.textos)) {
-    if (fuente.origen === 'generado') siguiente[campo as FieldId] = intervaloSemana(semana);
+    if (fuente.origen === 'generado' && texto[campo as FieldId] === original[campo as FieldId]) siguiente[campo as FieldId] = intervaloSemana(semana);
     if (fuente.origen === 'precargado') {
-      const filas = texto[campo as FieldId].split('\n');
-      const descripciones = filas.slice(0, 7).map(fila => fila.includes('|') ? fila.slice(fila.indexOf('|') + 1).trim() : fila.trim());
-      siguiente[campo as FieldId] = [filasSemana(semana, descripciones), ...filas.slice(7)].join('\n');
+      siguiente[campo as FieldId] = filasSemana(semana, actos, cabeceras);
     }
   }
   return siguiente;

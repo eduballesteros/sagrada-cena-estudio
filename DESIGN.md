@@ -315,3 +315,41 @@ Espaciado `4, 8, 12, 16, 24, 32, 48, 72, 112px`; filetes 1–2px; esquinas recta
 
 Usar la skill local [sagrada-cena-design](.agents/skills/sagrada-cena-design/SKILL.md).
 Catálogos: [claro](design-system/preview.html) y [oscuro](design-system/preview-dark.html).
+
+
+### Agenda semanal · composición definitiva (fase 2 implementada)
+
+M02, variante 2, usa una columna de bloques de día; M02, variante 1, mantiene las filas
+«día | horario» y rechaza grupos consecutivos y el prefijo de destacado. M03 no cambia.
+En la cabecera de la agenda, escudo y emblema parroquial obligatorio conservan su proporción
+natural y tienen 78 px de alto. El titular Cinzel está centrado entre ambos signos.
+El emblema procede de `public/images/institucional/emblema-parroquia-san-roman.webp`.
+
+Las filas consecutivas con el mismo día se agrupan bajo una sola cabecera. Cada fila conserva
+el formato «día | línea»; un asterisco inicial en la descripción activa Lato 700 cursiva,
+sin dibujar el asterisco. Las demás líneas usan Lato 400 cursiva y las cabeceras Cormorant
+Garamond 700. Las siete cabeceras del modelo se generan desde el lunes y son editables; cada día tiene
+un cuadro multilínea con etiqueta accesible y ayuda asociada. Un día vacío se omite del PNG.
+
+El cuerpo parte de 32 px y baja de uno en uno, uniformemente para todos los días y actos,
+hasta 24 px; las cabeceras mantienen una proporción de 1,25 (40–30 px). Interlineados:
+1,12 en actos, 1,08 en cabeceras; separación de bloques 6 px. Las líneas usan 900 px dentro
+del ancho seguro de 920 px, con sangría de 20 px, también en las continuaciones. Los saltos
+se equilibran entre renglones y evitan una palabra final aislada cuando hay alternativa.
+Si la semana no cabe al mínimo, el cuerpo no se dibuja parcialmente: un aviso identifica
+el día de mayor extensión y los renglones excedentes, recomienda acortar o dividir y bloquea
+la descarga. Se miden y dibujan las mismas líneas y fuentes.
+
+La firma y el filete conservan exactamente sus coordenadas. El horario opcional ocupa
+el espacio derecho bajo el filete, alineado en x=1000: cabecera editorial 700 de 24 px,
+horario Lato 400 cursiva de 18 px, hasta cinco renglones (interlineado 19 px). Si se excede
+la zona de 460 × 124 px, se avisa y se bloquea la descarga; vacío no se dibuja.
+El modelo registra horarios Invierno y Verano con una línea por renglón. El selector rellena
+el horario, que sigue siendo editable. Empieza con Invierno y no cambia solo con la fecha:
+el horario cambia en Semana Santa y en junio, y se ajusta a mano o con el selector. Cambiar de semana
+conserva los actos y el horario, recalcula las cabeceras sin edición manual
+y desmarca la revisión. Las cabeceras editadas se conservan con un aviso para revisarlas.
+Cambiar de lámina conserva el horario editado. No se añade persistencia ni subida de imágenes.
+
+El modelo continúa en 1080 × 1350; la variante libre admite también 1080 × 1920 respetando
+x=80–1000, y=250–1580 en Stories. El horario no ocupa la zona de créditos.

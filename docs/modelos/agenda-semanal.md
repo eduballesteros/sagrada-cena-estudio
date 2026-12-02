@@ -2,7 +2,7 @@
 
 Especificación del modelo recurrente de agenda, deducida de dos carruseles publicados en
 `@sagradacenadesevilla` (semana del 31 de agosto al 6 de septiembre y semana del 30 de noviembre
-al 6 de diciembre de 2026). Pendiente de implementar; sirve de base para el encargo.
+al 6 de diciembre de 2026). Fases 1 y 2 implementadas en el Estudio de Redes.
 
 ## Estructura: carrusel de 2 láminas, Post 4:5
 
@@ -10,7 +10,7 @@ al 6 de diciembre de 2026). Pendiente de implementar; sirve de base para el enca
    - Titular: «Agenda».
    - Subtítulo generado desde la fecha: «Del 30 de noviembre al 6 de diciembre».
    - Escudo central y «Sagrada Cena | Sevilla» (nunca «La Sagrada Cena»).
-2. **Agenda semanal** (variante nueva «día con varios actos»)
+2. **Agenda semanal** (M02 · variante 2 «día con varios actos»)
    - Titular: «Agenda semanal».
    - Escudo arriba a la izquierda y **emblema parroquial obligatorio arriba a la derecha**:
      `public/images/institucional/emblema-parroquia-san-roman.webp` (versión provisional; ver
@@ -62,3 +62,75 @@ Las horas del Jueves Eucarístico varían (19:30 h; 19:15-20:00 h): siempre revi
 - Nombres de descarga ordenados: `AAAA-MM-DD_Agenda_01-portada.png`, `AAAA-MM-DD_Agenda_02-semana.png`,
   con la fecha del lunes de la semana.
 - Formato uniforme de horas: «20:30 h», guion para intervalos.
+
+
+### Agenda semanal · composición definitiva (fase 2 implementada)
+
+M02, variante 2, usa una columna de bloques de día; M02, variante 1, mantiene las filas
+«día | horario» y rechaza grupos consecutivos y el prefijo de destacado. M03 no cambia.
+En la cabecera de la agenda, escudo y emblema parroquial obligatorio conservan su proporción
+natural y tienen 78 px de alto. El titular Cinzel está centrado entre ambos signos.
+El emblema procede de `public/images/institucional/emblema-parroquia-san-roman.webp`.
+
+Las filas consecutivas con el mismo día se agrupan bajo una sola cabecera. Cada fila conserva
+el formato «día | línea»; un asterisco inicial en la descripción activa Lato 700 cursiva,
+sin dibujar el asterisco. Las demás líneas usan Lato 400 cursiva y las cabeceras Cormorant
+Garamond 700. Las siete cabeceras del modelo se generan desde el lunes y son editables; cada día tiene
+un cuadro multilínea con etiqueta accesible y ayuda asociada. Un día vacío se omite del PNG.
+
+El cuerpo parte de 32 px y baja de uno en uno, uniformemente para todos los días y actos,
+hasta 24 px; las cabeceras mantienen una proporción de 1,25 (40–30 px). Interlineados:
+1,12 en actos, 1,08 en cabeceras; separación de bloques 6 px. Las líneas usan 900 px dentro
+del ancho seguro de 920 px, con sangría de 20 px, también en las continuaciones. Los saltos
+se equilibran entre renglones y evitan una palabra final aislada cuando hay alternativa.
+Si la semana no cabe al mínimo, el cuerpo no se dibuja parcialmente: un aviso identifica
+el día de mayor extensión y los renglones excedentes, recomienda acortar o dividir y bloquea
+la descarga. Se miden y dibujan las mismas líneas y fuentes.
+
+La firma y el filete conservan exactamente sus coordenadas. El horario opcional ocupa
+el espacio derecho bajo el filete, alineado en x=1000: cabecera editorial 700 de 24 px,
+horario Lato 400 cursiva de 18 px, hasta cinco renglones (interlineado 19 px). Si se excede
+la zona de 460 × 124 px, se avisa y se bloquea la descarga; vacío no se dibuja.
+El modelo registra horarios Invierno y Verano con una línea por renglón. El selector rellena
+el horario, que sigue siendo editable. Empieza con Invierno y no cambia solo con la fecha:
+el horario cambia en Semana Santa y en junio, y se ajusta a mano o con el selector. Cambiar de semana
+conserva los actos y el horario, recalcula las cabeceras sin edición manual
+y desmarca la revisión. Las cabeceras editadas se conservan con un aviso para revisarlas.
+Cambiar de lámina conserva el horario editado. No se añade persistencia ni subida de imágenes.
+
+El modelo continúa en 1080 × 1350; la variante libre admite también 1080 × 1920 respetando
+x=80–1000, y=250–1580 en Stories. El horario no ocupa la zona de créditos.
+
+## Estado de verificación de las referencias históricas
+
+La semana completa del 30/11/2026 se comprueba con los 21 actos del encargo de fase 2,
+incluidos los dos destacados del jueves. Cabe con cuerpo de 25 px y cabeceras de 31,25 px.
+La descripción histórica de agosto de este documento contiene horarios y actos habituales,
+pero no una transcripción completa por día del carrusel publicado; la comprobación del
+31/08/2026 utiliza esos actos habituales y el horario de verano. No certifica una reproducción
+literal de aquella publicación.
+
+## Edición y restauración de los textos del modelo
+
+Todos los textos de todas las láminas son editables, incluidos los de origen fijo o generado.
+Estos orígenes describen su procedencia y no restringen la edición. Al cambiar un texto fijo,
+generado o una cabecera de día respecto al valor del modelo, aparece junto al campo el botón
+«Restaurar texto del modelo». Su nombre accesible identifica el campo y se puede activar
+con teclado; al restaurar, el foco vuelve al campo. Para fechas y cabeceras, la restauración
+utiliza siempre la semana actual, no la fecha de creación de la agenda.
+
+Cada día tiene un campo de cabecera y un cuadro de actos independientes; cambiar su nombre
+no mueve ni pierde los actos. La serialización conserva «cabecera | línea», incluidos los
+destacados con *. Los días sin actos siguen siendo editables aunque no se dibujen.
+
+Al cambiar de semana, solo se recalculan los campos generados y las cabeceras que aún
+coinciden con el valor del modelo de la semana anterior. Los modificados se conservan;
+el estado avisa «Has cambiado a mano las fechas de …; revísalas para la nueva semana»,
+identificando campos y días afectados en todas las láminas, también las inactivas.
+Este aviso no bloquea la descarga. Restaurar o escribir de nuevo el valor del modelo
+reactiva el cálculo automático para cambios de semana posteriores.
+
+La casilla «He revisado los actos de esta semana» sigue siendo obligatoria para descargar
+la lámina Semana y se desmarca al cambiar de semana. Editar o restaurar textos no la desmarca.
+Se mantienen las validaciones de contenido y desbordamiento, los horarios por temporada,
+las zonas seguras, los nombres de archivo y la composición de las fases 1 y 2.

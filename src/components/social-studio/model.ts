@@ -1,6 +1,6 @@
 export type TemplateId = 'M01' | 'M02' | 'M02B' | 'M03' | 'M04' | 'M05' | 'M06';
 export type Format = '4-5' | '9-16';
-export type FieldId = 'eyebrow' | 'title' | 'details' | 'body' | 'reference' | 'rows' | 'cta' | 'number';
+export type FieldId = 'eyebrow' | 'title' | 'details' | 'body' | 'reference' | 'rows' | 'cta' | 'number' | 'openingHours';
 export type StudioText = Record<FieldId, string>;
 
 export const templates: { id: TemplateId; name: string; filename: string; variants: string[] }[] = [
@@ -20,6 +20,7 @@ export const fields: Record<FieldId, { label: string; placeholder: string; max: 
   body: { label: 'Texto', placeholder: 'Añade aquí el texto aprobado por la Hermandad.', max: 2400, multiline: true },
   reference: { label: 'Lugar, predicador o referencia', placeholder: 'Añade los datos confirmados o la fuente de la cita', max: 180 },
   rows: { label: 'Días, horarios o cronología', placeholder: 'Un renglón por acto: día o año | descripción', max: 1400, multiline: true },
+  openingHours: { label: 'Horario de apertura', placeholder: 'Una línea por renglón; opcional', max: 1200, multiline: true },
   cta: { label: 'Dirección web', placeholder: 'sagradacenadesevilla.org', max: 90 },
   number: { label: 'Número de lámina | total', placeholder: '01 | 05', max: 9 },
 };
@@ -27,7 +28,7 @@ export const fields: Record<FieldId, { label: string; placeholder: string; max: 
 export function visibleFields(id: TemplateId, variant: number): FieldId[] {
   switch (id) {
     case 'M01': return ['eyebrow', 'title', 'details', 'reference'];
-    case 'M02': return variant === 0 ? ['eyebrow', 'title', 'reference'] : ['eyebrow', 'title', 'rows', 'reference'];
+    case 'M02': return variant === 0 ? ['eyebrow', 'title', 'reference'] : variant === 2 ? ['title', 'rows', 'openingHours'] : ['eyebrow', 'title', 'rows', 'reference'];
     case 'M02B': return ['eyebrow', 'title', 'body', 'reference'];
     case 'M03': return variant === 2 ? ['eyebrow', 'title', 'rows', 'number'] : variant === 3 ? ['eyebrow', 'title', 'body', 'cta', 'number'] : ['eyebrow', 'title', 'body', 'number'];
     case 'M04': return ['eyebrow', 'title', 'body', 'details', 'reference'];
@@ -36,7 +37,7 @@ export function visibleFields(id: TemplateId, variant: number): FieldId[] {
   }
 }
 
-export const emptyText: StudioText = { eyebrow: '', title: '', details: '', body: '', reference: '', rows: '', cta: '', number: '' };
+export const emptyText: StudioText = { eyebrow: '', title: '', details: '', body: '', reference: '', rows: '', cta: '', number: '', openingHours: '' };
 
 export function agendaRows(value: string) {
   return value.split('\n').map((row, index) => {
@@ -56,13 +57,25 @@ export function contentWarnings(id: TemplateId, variant: number, text: StudioTex
   const warnings: string[] = [];
   if (id === 'M02' && variant > 0 || id === 'M03' && variant === 2) {
     const entries = agendaRows(text.rows);
+    if (id === 'M02' && variant === 1 && (entries.some((entry, index) => index > 0 && entry.day === entries[index - 1].day) || entries.some(entry => entry.description.startsWith('*')))) warnings.push('Horario de apertura admite una fila por día, sin grupos ni líneas destacadas con *.');
     if (!entries.length) warnings.push('Añade al menos una fila con día o año y descripción, separados por |.');
     entries.forEach(entry => {
-      if (!entry.day || !entry.description) warnings.push(`Fila ${entry.row}: escribe el día o año y la descripción separados por | (por ejemplo, Lunes | Acto confirmado).`);
+      if (!entry.day || !(id === 'M02' && variant === 2 ? entry.description.replace(/^\*/, '').trim() : entry.description)) warnings.push(`Fila ${entry.row}: escribe el día o año y la descripción separados por | (por ejemplo, Lunes | Acto confirmado).`);
     });
   }
   if (id === 'M03' && text.number.trim() && !validNumber(text.number)) warnings.push('La numeración debe tener el formato NN | TT, con 1 ≤ NN ≤ TT y dos cifras en cada parte (por ejemplo, 02 | 04). Déjala vacía para exportar sin paginación.');
   return warnings;
+}
+
+/** Agrupa únicamente filas consecutivas con la misma cabecera. */
+export function agendaGroups(value: string) {
+  const groups: { day: string; descriptions: string[] }[] = [];
+  for (const entry of agendaRows(value)) {
+    const last = groups.at(-1);
+    if (last?.day === entry.day) last.descriptions.push(entry.description);
+    else groups.push({ day: entry.day, descriptions: [entry.description] });
+  }
+  return groups;
 }
 
 export function safeArea(format: Format, reel = false) {

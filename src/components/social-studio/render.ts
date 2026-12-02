@@ -1,4 +1,4 @@
-import { agendaRows, contentWarnings, safeArea, validNumber, type Format, type StudioText, type TemplateId } from './model';
+import { agendaGroups, agendaRows, contentWarnings, safeArea, validNumber, type Format, type StudioText, type TemplateId } from './model';
 
 export type Palette = Record<'paper' | 'white' | 'wash' | 'burgundy' | 'burgundy-band' | 'burgundy-deep' | 'gold' | 'gold-light' | 'ink' | 'muted' | 'chapel', string>;
 export type Fonts = { display: string; text: string; editorial: string };
@@ -6,7 +6,7 @@ export type Composition = {
   template: TemplateId; variant: number; format: Format; text: StudioText;
   zoom: number; positionY: number; opacity: number; credit: string;
 };
-export type Assets = { crest: HTMLImageElement; texture: HTMLImageElement; photo: HTMLImageElement | null };
+export type Assets = { crest: HTMLImageElement; texture: HTMLImageElement; parish: HTMLImageElement; photo: HTMLImageElement | null };
 
 export function readPalette(element: Element): Palette {
   const css = getComputedStyle(element);
@@ -125,6 +125,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   const title = t.title.trim();
   const center = id === 'M02' && v === 0 || id === 'M05' || id === 'M06';
 
+  const semanal = id === 'M02' && v === 2;
   const heraldica = id === 'M02' && v === 0;
   if (heraldica) {
     // La medición y el dibujo comparten reglas; el pie conserva su posición.
@@ -155,7 +156,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     y = Math.max(safe.top, height * .42);
   }
 
-  if (t.eyebrow && !heraldica) {
+  if (t.eyebrow && !heraldica && !semanal) {
     if (id === 'M04') {
       ctx.fillStyle = palette['burgundy-band']; ctx.fillRect(80, y, 920, 52);
       text(t.eyebrow, 100, y + 11, 880, 34, 24, { color: palette.white, weight: '700', caps: true, min: 20, tracking: 3 }); y += 84;
@@ -163,9 +164,84 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   }
   if (id === 'M05' && v === 1) { diamond(y + 8); y += 52; }
   const titleHeight = Math.min(id === 'M05' ? 140 : 250, (contentEnd - y) * .42);
-  if (!heraldica) y += text(title, 80, y, 920, titleHeight, id === 'M06' ? 92 : 78, { family: fonts.display, color: heading, center, leading: 1.12, label: 'El titular', caps: true, min: 36 }) + 30;
+  if (!heraldica && !semanal) y += text(title, 80, y, 920, titleHeight, id === 'M06' ? 92 : 78, { family: fonts.display, color: heading, center, leading: 1.12, label: 'El titular', caps: true, min: 36 }) + 30;
 
-  if ((id === 'M02' && v > 0) || (id === 'M03' && v === 2)) {
+  if (semanal) {
+    // Ambos signos conservan su proporción natural y el mismo alto visible.
+    const altoSigno = 78;
+    const anchoEscudo = altoSigno * assets.crest.naturalWidth / assets.crest.naturalHeight;
+    crest(80 + anchoEscudo / 2, safe.top, altoSigno);
+    const anchoEmblema = altoSigno * assets.parish.naturalWidth / assets.parish.naturalHeight;
+    ctx.drawImage(assets.parish, 1000 - anchoEmblema, safe.top, anchoEmblema, altoSigno);
+    const margenTitulo = Math.max(anchoEscudo, anchoEmblema) + 22;
+    text(title, 80 + margenTitulo, safe.top + 16, 920 - 2 * margenTitulo, 62, 46, { family: fonts.display, center: true, caps: true, min: 32, leading: 1.12, label: 'El titular' });
+    const inicio = safe.top + 106;
+    const limite = footerLineY - 12;
+    const grupos = agendaGroups(t.rows);
+    // Redistribuye las palabras entre renglones, sin dejar una palabra huérfana si hay alternativa.
+    function equilibradas(valor: string, ancho: number): string[] {
+      const filas = lines(valor, ancho);
+      for (let i = filas.length - 1; i > 0; i--) {
+        let anteriores = filas[i - 1].split(' ');
+        while (anteriores.length > 2) {
+          const candidata = anteriores.at(-1)! + ' ' + filas[i];
+          if (ctx!.measureText(candidata).width > ancho) break;
+          const previo = anteriores.slice(0, -1).join(' ');
+          const mejora = Math.abs(ctx!.measureText(previo).width - ctx!.measureText(candidata).width) < Math.abs(ctx!.measureText(filas[i - 1]).width - ctx!.measureText(filas[i]).width);
+          if (!mejora && filas[i].split(' ').length > 1) break;
+          filas[i] = candidata; filas[i - 1] = previo; anteriores = previo.split(' ');
+        }
+      }
+      return filas;
+    }
+    function medir(cuerpo: number) {
+      const cabecera = cuerpo * 1.25;
+      return grupos.map(grupo => {
+        font(cabecera, fonts.editorial, '700');
+        const dias = equilibradas(grupo.day, 920);
+        const actos = grupo.descriptions.map(descripcion => {
+          const destacada = descripcion.startsWith('*');
+          font(cuerpo, fonts.text, destacada ? '700' : '400', true);
+          return { destacada, filas: equilibradas(descripcion.replace(/^\*/, '').trim(), 900) };
+        });
+        return { ...grupo, dias, actos, alto: dias.length * cabecera * 1.08 + actos.reduce((total, acto) => total + acto.filas.length * cuerpo * 1.12, 0) + 6 };
+      });
+    }
+    let cuerpo = 32, bloques = medir(cuerpo);
+    while (cuerpo > 24 && bloques.reduce((alto, bloque) => alto + bloque.alto, 0) > limite - inicio) bloques = medir(--cuerpo);
+    const alto = bloques.reduce((total, bloque) => total + bloque.alto, 0);
+    if (alto > limite - inicio) {
+      const mayor = bloques.reduce((a, b) => a.alto >= b.alto ? a : b);
+      const sobran = Math.ceil((alto - (limite - inicio)) / (cuerpo * 1.12));
+      warnings.push('La semana no cabe. Acorta las líneas de ' + mayor.day + ' o divide la agenda en dos láminas. Sobran ' + sobran + ' renglones al tamaño mínimo.');
+    } else {
+      y = inicio;
+      ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = ink;
+      for (const bloque of bloques) {
+        font(cuerpo * 1.25, fonts.editorial, '700');
+        for (const dia of bloque.dias) { ctx.fillText(dia, 80 + Math.max(0, ctx.measureText(dia).actualBoundingBoxLeft), y); y += cuerpo * 1.25 * 1.08; }
+        for (const acto of bloque.actos) {
+          font(cuerpo, fonts.text, acto.destacada ? '700' : '400', true);
+          for (const fila of acto.filas) { ctx.fillText(fila, 100, y); y += cuerpo * 1.12; }
+        }
+        y += 6;
+      }
+    }
+    if (t.openingHours.trim()) {
+      font(18, fonts.text, '400', true);
+      const horario = t.openingHours.trim().split('\n').flatMap(fila => equilibradas(fila, 460));
+      const altoHorario = 28 + horario.length * 19;
+      if (altoHorario > 124) warnings.push('El horario de apertura no cabe junto a la firma. Acorta el horario a cinco renglones.');
+      else {
+        ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillStyle = ink;
+        font(24, fonts.editorial, '700'); ctx.fillText('Horario de apertura', 1000, footerY);
+        font(18, fonts.text, '400', true);
+        horario.forEach((fila, i) => ctx!.fillText(fila, 1000, footerY + 28 + i * 19));
+      }
+    }
+  }
+
+  if ((id === 'M02' && v === 1) || (id === 'M03' && v === 2)) {
     const entries = agendaRows(t.rows);
     const available = contentEnd - y - (t.reference ? 70 : 0);
     const rowHeight = available / Math.max(1, entries.length);
@@ -191,7 +267,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
       text(t.details, 108, y + 20, 864, 80, 36, { italic: true, label: 'Los datos prácticos', color: palette.ink }); y += 132;
     } else y += text(t.details, 80, y, 920, 100, 40, { italic: true, weight: '300', label: 'La fecha y hora' }) + 22;
   }
-  if (t.reference && !heraldica) text(t.reference, 80, y, 920, Math.max(0, contentEnd - y), 32, { family: fonts.editorial, italic: true, color: light ? palette.muted : palette.white, center, label: 'La referencia', min: 28 });
+  if (t.reference && !heraldica && !semanal) text(t.reference, 80, y, 920, Math.max(0, contentEnd - y), 32, { family: fonts.editorial, italic: true, color: light ? palette.muted : palette.white, center, label: 'La referencia', min: 28 });
   if (id === 'M03' && v === 3 && t.cta.trim()) {
     const buttonY = contentEnd - 80;
     ctx.strokeStyle = light ? palette.burgundy : palette['gold-light']; ctx.lineWidth = 1; ctx.strokeRect(80, buttonY, 920, 72);
