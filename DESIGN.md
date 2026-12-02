@@ -1,0 +1,311 @@
+# Hermandad de la Sagrada Cena de Sevilla · Sistema de diseño
+
+**Proyecto independiente de comunicación.** Los valores y las observaciones sobre la web describen la auditoría histórica del repositorio original. Las fuentes del estudio se alojan aquí; este proyecto no consulta ni modifica la aplicación principal.
+
+Especificación para web, panel, correo y comunicación de `@sagradacenadesevilla`.
+Auditoría del repositorio: 2 de diciembre de 2026. Estructura de nueve secciones del formato
+[awesome-design-md](https://github.com/VoltAgent/awesome-design-md).
+
+**Cómo interpretar este documento.** «Implementado» describe el CSS existente; «norma» fija la dirección
+solicitada para trabajo nuevo. Una diferencia documentada no autoriza a cambiar producción.
+Los valores CSS proceden de [variables.css](src/styles/variables.css) y
+[globals.css](references/auditoria/globals.css). La adaptación social parte de
+[la guía editorial existente](docs/guia-marca-redes-canva.md) y de las capturas locales
+`references/auditoria/03_fijada1_slide2.png` y `05_fijada2_slide2.png`, inspeccionadas para esta auditoría.
+Las capturas muestran decisiones de composición, no permiten identificar con certeza una familia tipográfica
+ni extraer colores originales. No se han muestreado sus píxeles para inventar tokens.
+Instagram no ha sido accesible en la consulta web de esta revisión; no se certifica su estado en directo.
+
+## 1. Visual Theme & Atmosphere
+
+Editorial patrimonial, solemne, sobrio y legible. La arquitectura barroca de Los Terceros aporta contexto;
+el espacio libre, los filetes y la tipografía ordenan la información. No convertir la comunicación en una
+interfaz comercial ni en una sucesión de cajas. El signo vertical `|` conecta horarios, firma e identidad.
+
+La web combina papel crema, superficies blancas y bandas burdeos. Las publicaciones fijadas documentadas
+añaden una fotografía barroca velada, texto blanco sin cajas pesadas y la firma `Escudo | Sagrada / Cena / Sevilla`.
+Unificar ambos lenguajes con la paleta real, Cinzel y Lato; Cormorant Garamond es una **extensión editorial
+solicitada**, todavía ausente del código de producción.
+
+El nombre institucional se toma de [site.ts](references/auditoria/site.ts.txt), sin abreviaturas inventadas. Los retratos y sus
+nombres corresponden a [titulares.ts](references/auditoria/titulares.ts.txt): Señor de la Sagrada Cena, Santísimo Cristo de la
+Humildad y Paciencia, Nuestra Señora del Subterráneo y Nuestra Señora de la Encarnación. Mantener sus advocaciones.
+Los datos de agenda deben venir del panel o de una fuente aprobada; una maqueta nunca equivale a una convocatoria.
+
+## 2. Color Palette & Roles
+
+Los HEX se muestran en mayúsculas; el CSS usa minúsculas equivalentes. Los alias no son colores nuevos.
+
+| Rol | Token real | HEX | Aplicación |
+|---|---|---|---|
+| Papel / Crema | `--color-paper` | `#FAF8F5` | Fondo editorial principal |
+| Blanco | `--color-white` | `#FFFFFF` | Cabecera y superficies luminosas; texto social sobre burdeos |
+| Arena | `--color-wash` | `#F3EEE6` | Alternancia de bandas claras |
+| Burdeos banda | `--color-burgundy-band` | `#800020` | Pie, Vida de hermandad, bandas sociales |
+| Burdeos profundo | `--color-burgundy-deep` | `#5A0A1F` | Fondos oscuros y profundidad fotográfica |
+| Burdeos nocturno | `--color-burgundy-darker` | `#4A0819` | Base oscura del carrusel |
+| Penumbra | `--color-chapel` | `#1C1311` | Fondo de capilla y hornacinas |
+| Burdeos vino | `--color-burgundy` | `#8B0000` | Acción, enlaces y títulos sobre claro |
+| Oro corporativo | `--color-gold` | `#C5A059` | Filetes, rombo y ornamento; no texto sobre claro |
+| Oro claro | `--color-gold-light` | `#DCC28C` | Texto acentuado y foco sobre burdeos |
+| Oro texto | `--color-gold-text` | `#85652A` | Acento legible sobre papel; verificar cada superficie |
+| Tinta | `--color-ink` | `#2B2B2B` | Texto principal sobre claro |
+| Piedra | `--color-muted` | `#665E57` | Metadatos, descripciones y créditos |
+| Divisor claro | `--color-line` | `#E2DACD` | Bordes y separación de contenido |
+| Divisor reforzado | `--color-line-strong` | `#CFC3B0` | Controles y jerarquía de bordes |
+| Divisor oscuro | `--color-line-on-dark` | `#7D3045` | Filetes sobre burdeos |
+| Oscuro auxiliar | `--color-dark-2` | `#6A1329` | Superficie oscura auxiliar existente |
+| Texto sobre oscuro | `--color-on-dark` | `#FBF6EE` | Lectura principal sobre burdeos |
+| Texto secundario oscuro | `--color-on-dark-muted` | `#E0CFC4` | Notas sobre oscuro |
+| Selección existente | `::selection` en `globals.css` | `#EADCC0` | Selección de texto; valor literal, no token corporativo |
+
+| Alias semántico real | Resuelve a |
+|---|---|
+| `--color-accent`, `--color-accent-on-dark` | `--color-gold` |
+| `--color-accent-strong`, `--color-focus` | `--color-burgundy` |
+| `--color-dark` | `--color-burgundy-deep` |
+| `--color-focus-on-dark` | `--color-gold-light` |
+
+Contraste calculado por luminancia relativa sRGB, colores opacos (no garantiza una fotografía con velo):
+
+| Texto / fondo | Relación | Decisión |
+|---|---|---|
+| `#C5A059` / `#FAF8F5` | 2,32:1 | No utilizar para texto |
+| `#85652A` / `#FAF8F5` | 5,09:1 | Apto para cuerpo normal a 4,5:1 |
+| `#85652A` / `#E2DACD` | 3,89:1 | No apto para texto normal; contradice el comentario actual del CSS |
+| `#DCC28C` / `#800020` | 6,26:1 | Acento legible sobre banda |
+| `#FFFFFF` / `#800020` | 10,83:1 | Texto social preferente |
+| `#8B0000` / `#FAF8F5` | 9,44:1 | Acción y títulos sobre papel |
+| `#665E57` / `#FAF8F5` | 6,00:1 | Metadatos sobre papel |
+
+Norma: comprobar 4,5:1 para texto normal, 3:1 para texto grande y controles esenciales. Las opacidades cambian
+el resultado: medir el color compuesto. Los catálogos incluyen un comprobador para estas superficies planas.
+
+## 3. Typography Rules
+
+| Familia y procedencia | Regla |
+|---|---|
+| Cinzel · `--font-display` | Titulares de identidad en capitales romanas. Producción carga la variable 400–900 mediante `next/font/local`. Los títulos de contenido no llevan todos `text-transform: uppercase`; no describirlo como un comportamiento global existente. |
+| Lato · `--font-text` | Cuerpo 400, etiquetas y botones 700. Producción carga únicamente 400/700 normales: las cursivas actuales pueden sintetizarse. |
+| Cormorant Garamond | Extensión para subtítulos en minúsculas y firma institucional; 400 cursiva y 700 para días/apartados. No existe un token CSS de esta familia en producción. No sustituir Cinzel silenciosamente. |
+
+Los catálogos cargan copias locales de Google Fonts con Cinzel, Lato —incluidas cursivas 300/400/700— y Cormorant Garamond.
+Esto demuestra la extensión autorizada; no cambia las fuentes locales de la web. En correos, prever la caída a
+Georgia/Arial cuando el cliente no admita fuentes web. No convertir las imágenes de texto en sustituto de texto accesible.
+
+Escala real (`1rem = 16px` con la configuración del navegador por defecto):
+
+| Token / componente | Tamaño CSS exacto | Peso | Interlineado | Tracking |
+|---|---|---|---|---|
+| `--fs-display` | `clamp(2.6rem, 1.5rem + 4.2vw, 4.75rem)` | Según componente | Sin regla global asociada | Según componente |
+| `--fs-section` | `clamp(2.2rem, 1rem + 2.4vw, 3.8rem)` | 400 en portada | 0.95 en Vida de hermandad | -0.01em allí |
+| `--fs-h1` | `clamp(2.3rem, 1.6rem + 2.6vw, 3.6rem)` | 400 | 1.12 | -0.005em |
+| `--fs-h2` | `clamp(2rem, 1.5rem + 1.7vw, 2.9rem)` | 400 | 1.2 | -0.005em |
+| `--fs-h3` | `clamp(1.4rem, 1.25rem + 0.55vw, 1.75rem)` | 400 | 1.2 | -0.005em |
+| `--fs-h4` | `1.25rem` | 400 | 1.2 | -0.005em |
+| `--fs-lead` | `clamp(1.15rem, 1.05rem + 0.35vw, 1.35rem)` | Según componente | Según componente | Según componente |
+| `--fs-body` | `1.0625rem` (17px) | 400 | `--lh-body: 1.7` | normal |
+| `--fs-small` | `0.9rem` | Según componente | Según componente | Según componente |
+| `--fs-eyebrow` | `0.75rem` (12px) | 700 | Según componente | `--tracking-eyebrow: 0.18em` |
+| Navegación | `0.75rem`, móvil `0.8rem` | 700 | Altura de barra | `--tracking-nav: 0.12em` |
+| Hero `.titleName` | `min(18.5cqi, 19vh, 10rem)` | 500 heredado | 0.95 | 0.02em |
+| Hero móvil `.titleName` | `clamp(3.1rem, 14.5vw, 5.75rem)` | 500 | 0.95 | 0.02em |
+| Titular `.name` | `clamp(2.4rem, 1.4rem + 4vw, 5rem)` | 400 | 1.02 | -0.005em heredado |
+| Titular `.para` | `1.06rem` | 400 | 1.8 | normal |
+| Cita `.quote p` | `clamp(1.15rem, 1rem + 0.7vw, 1.55rem)` | 400 cursiva | 1.6 | normal |
+
+Para redes, conservar jerarquía titular → fecha → datos → firma; las medidas de la guía social son reglas de
+composición, no tokens extraídos de la web. La firma de tres líneas usa Cormorant Garamond Italic, interlineado
+1.05 según la guía editorial. Las fechas ligeras son una adaptación social, no una fuente 300 instalada en la web.
+
+## 4. Component Stylings
+
+### Componentes y estados implementados
+
+No existe una clase global de botón. Reutilizar la variante adecuada sin mezclar valores de componentes distintos.
+El foco global de `globals.css` es `2px solid var(--focus-ring, var(--color-focus))`, desplazado 3px.
+Sobre oscuro, fijar `--focus-ring: var(--color-focus-on-dark)`.
+
+| Componente / fuente | Reposo | `hover` | `focus-visible` | Activo / desactivado |
+|---|---|---|---|---|
+| `.primary` · `forms/RequestForm.module.css` | Burdeos vino, texto blanco; borde 1px; `padding: 1rem 1.8rem`; Lato 700, 0.75rem/1, 0.18em | Fondo profundo | Burdeos 2px, offset 2px | `:disabled`: opacidad 0.6, cursor `progress` |
+| `.calendar` · `ui/AgendaList.module.css` | Transparente, texto/borde vino; mínimo `2.75rem`; `0.85rem 1.4rem`; 700 0.75rem/1.2 | Banda y borde `#800020`, texto blanco | Burdeos 2px, offset 3px | Sin `:active` ni `:disabled` específico |
+| `.dark.calendar` · misma fuente | Texto `on-dark`, borde oro claro | Fondo/borde `on-dark`, texto vino | Hereda la regla burdeos del calendario: revisar contraste sobre oscuro | Sin estado específico |
+| `.link` · `ui/TextLink.module.css` | Tinta, filete oro 1px; 700 0.78rem/1.5; tracking 0.12em | Texto y filete vino | Global | Sin estado presionado propio; zona táctil comentada de 24px |
+| `.dark` · TextLink | Texto `on-dark`, filete oro | Texto y filete oro | Global contextual | Sin estado específico |
+| `.portal` · `layout/Footer.module.css` | Contorno oro 1px; texto `on-dark`; `0.75rem 1.4rem` | Fondo/borde oro claro; texto banda | Global oro claro | `button.portal:disabled`: 0.6, `progress` |
+| Noticias · `news/NewsHighlight.module.css` | Tarjeta sin caja; imagen `contain`; composición editorial | Imagen principal `scale(1.02)`, título vino | El enlace extendido oculta su propio outline; `:has()` lo traslada a toda la tarjeta, 2px vino y offset 6px | Sin estado presionado específico |
+| Vida de hermandad · `home/BrotherhoodLife.module.css` | Fila con divisor; título y flecha | Título/flecha `translateX(0.5rem)`, título oro claro; fondo negro translúcido existente | Mismo desplazamiento y filete 2px contextual, offset 4px | No confundir hover con selección |
+| Retratos · `interior/TitularFeature.module.css` | Hornacina 4:5 | Imagen `scale(1.04)` en 900ms ease | Foco global | Sin estado específico |
+| Navegación · `layout/MainNavigation.module.css` | Vino sobre blanco; 700, tracking 0.12em | Profundo | Global | `data-active=true`: filete vino 2px; `aria-current=page`: vino y 700; `aria-expanded=true`: profundo y giro del chevrón |
+
+**No se ha encontrado ninguna regla `:active` en las hojas CSS auditadas de `src`.** Los estados activos existentes
+se expresan mediante atributos. No inventar una pulsación animada y atribuirla al código. Si hace falta un estado
+presionado nuevo, definirlo explícitamente como una ampliación y validarlo. Los controles desactivados son nativos;
+no simularlos solo bajando la opacidad. Las variantes de newsletter y aviso push usan opacidad 0.7 con `progress`;
+las flechas de cronología usan 0.35 y cursor `default`.
+
+### Geometría y signos
+
+- **Norma nueva:** esquinas rectas (`border-radius: 0`) en superficies, botones, tarjetas y composiciones sociales.
+- **Hornacina exclusiva para retratos de los Sagrados Titulares:** `aspect-ratio: 4 / 5`;
+  `border-radius: 999px 999px 0 0 / 42% 42% 0 0`; `outline: 1px solid var(--color-gold)`;
+  `outline-offset: 5px`; fondo penumbra; imagen `object-fit: cover`. No aplicarla al escudo, carteles o retratos de personas.
+- **Cita:** rombo sólido `.quote blockquote::before`, `0.7rem × 0.7rem`, oro y `rotate(45deg)`;
+  ancho máximo de cita `50rem`, texto cursiva, referencia Lato 700/0.75rem/0.18em en burdeos.
+  El ornamento genérico de `ui/Ornament.module.css` usa un rombo hueco diferente: `0.4rem` y borde 1px.
+- **Separador `|`:** carácter en horarios y firma; filete de 1–2px en el lockup. Debe acompañar la lectura,
+  nunca sustituir una etiqueta accesible; marcar el ornamento como decorativo cuando proceda.
+- **Pie:** banda `#800020`, texto `on-dark`, enlaces hacia oro claro, firma institucional y créditos.
+  El lockup social de Cormorant es una extensión editorial; el pie actual de la web no lo implementa.
+
+## 5. Layout Principles
+
+| Token real | Valor |
+|---|---|
+| `--space-1 … --space-9` | `0.25rem`, `0.5rem`, `0.75rem`, `1rem`, `1.5rem`, `2rem`, `3rem`, `4.5rem`, `7rem` |
+| `--section-space` | `clamp(4rem, 2.5rem + 6vw, 7.5rem)` |
+| `--container` / `--container-narrow` | `1240px` / `760px` |
+| `--gutter` | `clamp(1rem, 0.5rem + 2.5vw, 2.5rem)` |
+| `--article-text` / `--article-wide` | `42rem` / `60rem` |
+| `--page-header-height` | `clamp(15rem, 10rem + 25vw, 25rem)` |
+| `--titular-header-height` | `clamp(20rem, 14rem + 25vw, 36rem)` |
+| `--brand-h` | `clamp(6.5rem, 5.5rem + 2.8vw, 9rem)` |
+| `--header-nav-height` | `3.5rem`; `3.25rem` hasta 959.98px |
+| `--header-total` | `calc(var(--brand-h) + var(--header-nav-height) + 2px)` |
+
+Alternar papel, arena y burdeos según la narrativa, no en cada párrafo. La retícula general está centrada y
+con margen fluido. Vida de hermandad y Footer usan un ancho local de `1720px + 2 × gutter`, distinto del
+contenedor general; no homogeneizarlo sin una decisión explícita. Medida de lectura de titulares: `68ch`.
+
+Hero: columnas `minmax(24rem, 45fr) minmax(0, 55fr)`; altura `100svh - header-total`, mínimo 28rem.
+NewsHighlight: principal/secundario `1.75fr / 1fr`; dentro de la noticia principal, `0.8fr / 1.2fr`.
+AgendaList: fecha de `4.5rem` y cuerpo flexible; no tiene un breakpoint propio.
+
+Formatos sociales de la guía editorial existente, **no media queries ni especificaciones verificadas de Instagram**:
+
+| Lienzo | Margen lateral | Zona de contenido segura | Aplicación |
+|---|---|---|---|
+| 4:5 · `1080 × 1350px` | 80px | `x: 80–1000`, `y: 72–1278` | Post, comunicado y carrusel |
+| 9:16 · `1080 × 1920px` | 80px | `x: 80–1000`, `y: 250–1580` | Story y composición vertical |
+
+La interfaz de la plataforma cambia: comprobar el recorte real antes de publicar. Mantener escudo, titulares,
+fechas y créditos dentro de la zona segura; la fotografía puede ir a sangre. Las guías del catálogo son una ayuda
+de composición, no se exportan como parte de la pieza. No colocar fechas de ejemplo como si fueran actos reales.
+
+## 6. Depth & Elevation
+
+Jerarquía por tipografía, espacio y filetes de 1–2px. Norma: superficies planas y `border-radius: 0`.
+No aplicar sombras de tarjeta a todas las bandas. El código contiene excepciones localizadas que deben conocerse:
+
+- Menú: `0 18px 30px -24px rgb(90 10 31 / 0.3)`.
+- Imagen de NewsHighlight: `drop-shadow(0 14px 22px rgb(60 30 20 / 0.2))`.
+- Velo legible de TitularFeature: `radial-gradient(ellipse 40% 36% at 50% 54%, rgb(128 0 32 / 0.6) 70%, rgb(128 0 32 / 0) 100%)`;
+  hasta 640px pasa a `ellipse 70% 42%`. No es un degradado vertical implementado.
+
+Para la extensión social autorizada, combinar fotografía de Los Terceros, duotono banda/profundo, viñeteado y
+velo vertical en `#5A0A1F`. No fijar una opacidad universal: ajustar con la imagen concreta y comprobar contraste
+en el punto más claro detrás de cada texto. Mantener detalle en retablos y tejidos; no reconstruir la fotografía.
+Los efectos del catálogo son muestras editoriales de esa extensión y están identificados como tales.
+
+Movimiento real: `--transition: 180ms ease`; Hero opacidad 1.1s ease; noticias 600ms
+`cubic-bezier(0.22, 1, 0.36, 1)`; Vida de hermandad 320ms `cubic-bezier(0.2, 0.7, 0.2, 1)`;
+retratos 900ms ease. Respetar `prefers-reduced-motion`; no incorporar movimiento imprescindible para leer.
+
+## 7. Do's and Don'ts
+
+- **Sí:** usar tokens semánticos del repositorio, advocación exacta, castellano y tono editorial sobrio.
+- **Sí:** conservar la autoría de cada fotografía y comprobar autorización antes de publicar; no inventar créditos.
+- **Sí:** preservar el escudo sin deformarlo ni recolorearlo arbitrariamente. La guía editorial propone un espacio
+  libre del 25% de su ancho alrededor; es una regla gráfica social, no un token web.
+- **Nunca:** texto `#C5A059` sobre claro. Usar vino, tinta o `#85652A` después de comprobar el contraste.
+- **Nunca:** negro puro `#000000` como color de interfaz en trabajo nuevo; usar tinta o penumbra según el rol.
+- **Nunca:** `border-radius` distinto de cero fuera de la hornacina de Titulares en las piezas nuevas.
+- **Nunca:** encerrar textos sociales en pastillas, cajas pesadas o contornos decorativos repetidos.
+- **Nunca:** borrar el foco de teclado sin trasladarlo de forma visible al componente completo.
+- **Nunca:** convertir un desacuerdo entre esta norma y el código en un cambio de producción no solicitado.
+
+**Inconsistencias detectadas, sin corregir en esta entrega:**
+
+| Evidencia | Diferencia respecto de la norma / documentación |
+|---|---|
+| `src/data/site.ts`, `site.social` | Instagram enlaza a `https://www.instagram.com/lacenadesevilla/`; el usuario oficial indicado para el sistema es `@sagradacenadesevilla`. No modificar automáticamente ni deducir que otras redes cambian de usuario. |
+| `src/app/(frontend)/layout.tsx` | No carga Cormorant Garamond, Lato Light ni archivos cursivos. |
+| `Hero.module.css`, `.slideFramed` | Fondo literal `#000`; las máscaras también usan negro como canal alfa, que no equivale a un fondo visible. |
+| `NewsArchive.module.css`, `ShareLinks.module.css`, `Rules.module.css` | Pastillas con `border-radius: 999px`. Chronology, Tour y Blocks añaden círculos; VelarioStage incluye formas figurativas redondeadas. Son estilos existentes, no excepciones nuevas aprobadas. |
+| `ui/Plate.module.css` | Arco `999px 999px 0 0`, sin la elipse 42% de la hornacina auditada. |
+| `variables.css`, comentario de `--color-gold-text` | La afirmación «AA 4,6:1 sobre beige» no coincide con 3,89:1 sobre `--color-line`. |
+| `AgendaList.module.css`, `.calendar:focus-visible` | Outline burdeos también en variante oscura; no utiliza el anillo contextual claro. |
+| `TextLink.module.css` | Zona táctil comentada de 24px; no todos los enlaces alcanzan el objetivo nuevo de 44px. |
+| `variables.css`, comentario de breakpoints | Cita 1200px; no aparece una media query de 1200px en las hojas auditadas. Hay umbrales locales adicionales. |
+
+## 8. Responsive Behavior
+
+Inventario de todas las anchuras encontradas en `@media` de `src` (no solo el comentario de tokens).
+Las condiciones son inclusivas. No redondear `959.98px` a 960px; el intervalo 900–901 corresponde al código actual.
+
+| Condición exacta | Fuente / comportamiento |
+|---|---|
+| `max-width: 400px` | PhotoGallery: controles de galería compactos |
+| `max-width: 420px` | BrotherhoodHistory: ajuste de historia de portada |
+| `max-width: 480px` | SacredImages y Tour: ajustes locales de imágenes y visita |
+| `max-width: 520px` | InteriorPage: cabeceras interiores |
+| `max-width: 560px` | Home, Galleries, Blocks, Chronology, TitularFeature; en TitularFeature, fichas de datos y cultos a una columna |
+| `max-width: 600px` | Hero, Footer, VelarioStage, PhotoGallery, Blocks, ArticleBody y Plate; Hero cambia `--intro-h` de 27rem a 18rem; Footer pasa datos a una columna |
+| `max-width: 640px` | RequestForm: botón al 100%; NewsHighlight: principal y lista a una columna; TitularFeature: galería a una columna y velo más amplio; Blocks |
+| `max-width: 700px` | TitularFeature: persona a una columna |
+| `min-width: 700px` | PushPrompt: adaptación del aviso de instalación/notificaciones |
+| `max-width: 760px` | BrotherhoodLife: una columna; Blocks |
+| `max-width: 800px` | Home: ajuste local de portada |
+| `max-width: 900px` | Hero: foto arriba y nombre debajo; TitularFeature: historia, secciones y cultos apilados, retratos sin sticky; también galerías, historia, velario, agenda de portada, reglas y visita |
+| `min-width: 901px` | Hero: tratamientos de fotografía de escritorio; InteriorPage |
+| `max-width: 959.98px` | Navegación móvil; barra 3.25rem; lista plegable y scroll con altura máxima `100dvh - 3.5rem` |
+| `min-width: 960px` | Navegación de escritorio; lista horizontal y paneles desplegables absolutos |
+| `max-width: 960px` | InteriorPage: umbral local distinto del de navegación |
+| `max-width: 1000px` | Footer: main y newsletter a una columna; NewsHighlight: columna principal y lista secundaria de tres columnas; SacredImages y Blocks |
+| `max-width: 1024px` | Home: ajuste local de portada |
+| `max-width: 1280px` | BrotherhoodLife: tres columnas a dos, introducción a todo el ancho; Footer: datos a dos columnas |
+
+Otras consultas reales: `prefers-reduced-motion: reduce`, `prefers-reduced-motion: no-preference`,
+`hover: none` en Blocks y `pointer: coarse` en componentes del panel de solicitudes.
+
+El menú usa `aria-expanded`, `aria-controls`, `aria-current` y atributos de estado; Escape cierra y devuelve el
+foco al botón correspondiente (`MainNavigation.tsx`). En móvil los submenús son desplegables de la lista vertical.
+No implementar navegación que solo pueda abrirse al pasar el ratón.
+
+Norma para controles nuevos: objetivo táctil mínimo 44×44px; evidencia real de 44px en calendario y barras
+de navegación de 52/56px. Los enlaces en texto se evalúan por contexto y separación; no afirmar que toda la web
+ya cumple ese tamaño. Mantener títulos fluidos, `overflow-wrap`, `hyphens` y lectura sin desplazamiento horizontal.
+
+## 9. Agent Prompt Guide
+
+Referencia inmediata: papel `#FAF8F5`, blanco `#FFFFFF`, arena `#F3EEE6`; vino `#8B0000`, banda `#800020`,
+profundo `#5A0A1F`, nocturno `#4A0819`, penumbra `#1C1311`; oro ornamental `#C5A059`, oro texto `#85652A`,
+oro claro `#DCC28C`; tinta `#2B2B2B`, piedra `#665E57`. Cinzel / Lato; Cormorant solo en la extensión editorial.
+Espaciado `4, 8, 12, 16, 24, 32, 48, 72, 112px`; filetes 1–2px; esquinas rectas; hornacina solo para Titulares.
+
+**Nueva página o sección web**
+
+> Lee DESIGN.md y los módulos del componente vecino. Crea [sección] para la Hermandad usando los tokens
+> existentes, Cinzel/Lato, jerarquía editorial y contenedor fluido. Reutiliza sus estados de teclado y hover;
+> documenta cualquier estado nuevo. Adapta la retícula a los breakpoints del componente, respeta movimiento
+> reducido y acredita las imágenes autorizadas. No añadas Cormorant a producción ni cambies enlaces sociales
+> sin autorización explícita. Comprueba tipos, lint y la interfaz.
+
+**Pieza de comunicación HTML/SVG para redes**
+
+> Lee DESIGN.md. Prepara [pieza] en 1080×1350 o 1080×1920, con contenido aprobado y créditos. Usa el fondo
+> barroco autorizado de Los Terceros velado en burdeos, tipografía blanca sin cajas pesadas, Cinzel para el
+> titular, Lato para datos y Cormorant para subtítulo/firma. Aplica la zona segura de la sección 5 y el lockup
+> Escudo | Sagrada / Cena / Sevilla. Usa exclusivamente la paleta, mantén esquinas rectas y diferencia las guías
+> de composición de la pieza final. No publiques ni inventes actos, horarios, fotografías o autores.
+
+**Revisión de coherencia visual**
+
+> Compara [archivo o interfaz] con DESIGN.md y el CSS fuente. Revisa contraste compuesto, foco y estados,
+> geometría, fuentes realmente cargadas, jerarquía, retícula, breakpoints, tono y créditos. Para redes añade
+> zonas seguras. Devuelve cada diferencia con archivo/selector, evidencia, impacto y corrección concreta;
+> distingue comportamiento actual de norma propuesta. No modifiques producción si solo se solicita revisión.
+
+Usar la skill local [sagrada-cena-design](.agents/skills/sagrada-cena-design/SKILL.md).
+Catálogos: [claro](design-system/preview.html) y [oscuro](design-system/preview-dark.html).
