@@ -17,7 +17,7 @@ No guarda contenidos ni permite consultar datos del panel.
    Si se escribe, debe usar dos cifras por parte, `NN | TT`, con `1 ≤ NN ≤ TT` (por ejemplo,
    `02 | 04`). Cualquier otro valor bloquea la descarga. Los ejemplos solo aparecen en los
    placeholders de los campos, nunca se añaden al lienzo ni al PNG.
-3. Abrir una fotografía local JPG, PNG o WebP de hasta 20 MB y 48 megapíxeles,
+3. Abrir una fotografía local JPG, PNG o WebP de hasta 20 MiB y 48 megapíxeles,
    o utilizar el retrato de Nuestra Señora de la Encarnación del archivo del proyecto.
    Ajustar zoom y posición vertical. La hornacina solo admite retratos de los Sagrados Titulares.
 4. Añadir autoría y comprobar que existe autorización para publicar. El fondo predeterminado
@@ -177,3 +177,50 @@ La casilla «He revisado los actos de esta semana» sigue siendo obligatoria par
 la lámina Semana y se desmarca al cambiar de semana. Editar o restaurar textos no la desmarca.
 Se mantienen las validaciones de contenido y desbordamiento, los horarios por temporada,
 las zonas seguras, los nombres de archivo y la composición de las fases 1 y 2.
+
+
+## Fiabilidad del editor · F04–F07 resueltos
+
+Los recursos de cada variante se declaran una sola vez en `variantResources`, en
+`src/components/social-studio/model.ts`. El lienzo y el editor consultan esa declaración:
+solo aparecen los controles de fotografía principal, fondo patrimonial y velo que afectan
+al PNG. El velo ajustable corresponde únicamente a las fotos a sangre. Las composiciones
+sin foto muestran «Esta composición no usa fotografía» y, si existe una foto cargada,
+explican que se conserva para volver a usarla. Cambiar de variante conserva foto y encuadre.
+
+La apertura local clasifica los errores de lectura, formato no admitido, imagen dañada y
+tamaño excesivo. Los mensajes propios están en castellano e indican elegir otra imagen,
+volver a guardarla como JPG o PNG o reducir su tamaño. Se rechazan archivos mayores de
+20 MiB, imágenes mayores de 48 megapíxeles y SVG, también cuando se declara como PNG.
+Si la apertura falla, se conserva la imagen anterior y el aviso lo explica; esto se aplica
+también al fondo. La comprobación de megapíxeles sigue realizándose después de descodificar:
+esta corrección no resuelve el riesgo de memoria previo a ese límite señalado en R01.
+
+La validación de contenido y las mediciones del lienzo devuelven problemas con su campo
+asociado, sin deducirlo a partir de la redacción del aviso. Cada control afectado lleva
+`aria-invalid` y `aria-describedby`, con el mensaje junto al campo. En la agenda se distingue
+la cabecera de los actos y se conserva la asociación por fila incluso con cabeceras vacías
+o repetidas. La falta de revisión semanal se asocia a su casilla.
+
+El resumen sobre la descarga enlaza al control que permite corregir cada problema y mueve
+el foco al activarlo. El botón referencia ese resumen incluso estando desactivado. La región
+`aria-live="polite"` anuncia el conjunto de problemas tras 400 ms de pausa; los recuentos
+variables de renglones quedan en la lista visual para evitar anuncios por cada pulsación.
+No se vacían los avisos de medición mientras se prepara el siguiente fotograma de la misma
+variante. El resumen contiene la lista visual y una región viva independiente: solo el texto de
+anuncio se comunica automáticamente, sin anunciar las mutaciones de la lista al escribir.
+
+Las cargas de foto local, foto oficial y fondo comprueban su petición vigente antes de
+aplicar éxitos, errores o cambios de estado de carga. Retirar una foto, restaurar el fondo
+o empezar otro modelo invalida las peticiones pendientes. Retirar/restaurar también está
+disponible durante una carga aunque todavía no exista una imagen personalizada.
+
+Verificación del 2 de diciembre de 2026: Chrome en `127.0.0.1:3103`, con Playwright del
+directorio temporal de auditoría. Se guardó la referencia inmediatamente antes de la
+corrección: las 29 combinaciones libres y las dos láminas de agenda, descargadas de nuevo,
+coinciden byte a byte. Se reutilizaron la inyección de `deep.mjs` y el generador de imágenes de
+`stress.mjs`. Las pruebas, PNG y registros están en
+`C:/Users/balle/AppData/Local/Temp/estudio-redes-audit/`: scripts `f04-f07-matriz.mjs` y
+`f04-f07-casos.mjs`, y carpetas `evidence/f04-f07-antes`, `f04-f07-despues` y
+`f04-f07-casos`. La accesibilidad se verifica por DOM, mutaciones del anuncio y foco real;
+no se certifica una sesión con lector de pantalla ni dispositivos móviles físicos.

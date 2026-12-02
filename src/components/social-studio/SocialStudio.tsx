@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
-import { contentWarnings, downloadName, emptyText, fields, safeArea, templates, visibleFields, type FieldId, type Format, type StudioText, type TemplateId } from './model';
+import { variantResources, type Problem, contentWarnings, downloadName, emptyText, fields, safeArea, templates, visibleFields, type FieldId, type Format, type StudioText, type TemplateId } from './model';
 import { readPalette, renderComposition, type Assets, type Composition, type Fonts } from './render';
 import { actualizarSemana, cabecerasSemana, filasSemana, lineasSemana, temporadas, temporadaInicial, type Temporada, fechaLocal, leerFecha, lunesDeSemana, modelos, nombreSerie, proximoLunes, textosLamina } from './modelos';
 import ModelThumbnail from './ModelThumbnail';
@@ -17,13 +17,32 @@ async function loadImage(src: string) {
   return image;
 }
 
+type ImageFailure = 'lectura' | 'formato' | 'tamano' | 'danada';
+class ImageOpenError extends Error {
+  constructor(readonly kind: ImageFailure) { super(kind); }
+}
+const imageMessages: Record<ImageFailure, string> = {
+  lectura: 'No se puede leer el archivo. Vuelve a elegirlo desde este dispositivo o elige otra imagen.',
+  formato: 'El formato no está admitido. Guarda la imagen como JPG o PNG y vuelve a elegirla. También se admite WebP.',
+  tamano: 'La imagen supera los 20 MiB o los 48 megapíxeles. Reduce el tamaño o las dimensiones y vuelve a elegirla.',
+  danada: 'La imagen está dañada o no se puede descodificar. Vuelve a guardarla como JPG o PNG o elige otra imagen.',
+};
+function imageError(reason: unknown) {
+  return imageMessages[reason instanceof ImageOpenError ? reason.kind : 'lectura'];
+}
 async function localImage(file: File) {
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('Elige una fotografía JPG, PNG o WebP. Convierte antes los archivos HEIC o SVG.');
-  if (file.size > 20 * 1024 * 1024) throw new Error('La foto supera los 20 MB. Guarda una copia más ligera y vuelve a elegirla.');
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new ImageOpenError('formato');
+  if (file.size > 20 * 1024 * 1024) throw new ImageOpenError('tamano');
+  let header: string;
+  try { header = await file.slice(0, 1024).text(); }
+  catch { throw new ImageOpenError('lectura'); }
+  if (/<svg[\s>]/i.test(header)) throw new ImageOpenError('formato');
   const url = URL.createObjectURL(file);
   try {
-    const image = await loadImage(url);
-    if (image.naturalWidth * image.naturalHeight > 48_000_000) throw new Error('La fotografía supera los 48 megapíxeles. Reduce sus dimensiones antes de abrirla.');
+    let image: HTMLImageElement;
+    try { image = await loadImage(url); }
+    catch (reason) { throw new ImageOpenError(reason instanceof DOMException && reason.name === 'NotReadableError' ? 'lectura' : 'danada'); }
+    if (image.naturalWidth * image.naturalHeight > 48_000_000) throw new ImageOpenError('tamano');
     return image;
   } finally { URL.revokeObjectURL(url); }
 }
@@ -60,7 +79,7 @@ export default function SocialStudio() {
   const [crop, setCrop] = useState(true);
   const [isTitular, setIsTitular] = useState(false);
   const [base, setBase] = useState<{ assets: Assets; fonts: Fonts } | null>(null);
-  const [rendered, setRendered] = useState<{ key: string; warnings: string[] }>({ key: '', warnings: [] });
+  const [rendered, setRendered] = useState<{ key: string; warnings: Problem[]; scope: string }>({ key: '', warnings: [], scope: '' });
   const [error, setError] = useState('');
   const [status, setStatus] = useState('Cargando las fuentes y el escudo…');
   const [exporting, setExporting] = useState(false);
@@ -80,17 +99,50 @@ export default function SocialStudio() {
   const hasWork = Boolean(model || photo || customTexture || credit || loadingPhoto || loadingTexture || Object.values(text).some(Boolean));
   const undownloaded = pendingDrafts || hasWork && workKeys.some(key => !downloadedKeys.includes(key));
   const selected = templates.find(item => item.id === template)!;
-  const requiredPhoto = template === 'M01' || template === 'M04' || template === 'M03' && variant === 1 || template === 'M05' && variant === 2;
+  const resources = variantResources[template][variant];
+  const requiredPhoto = resources.photo;
   const niche = template === 'M01' && variant === 1;
   const height = format === '4-5' ? 1350 : 1920;
   const safe = safeArea(format, template === 'M06');
   const ready = base !== null && rendered.key === renderKey && !loadingPhoto && !loadingTexture;
   const validation = contentWarnings(template, variant, text);
-  if (activeSlide?.textos.rows?.origen === 'precargado' && !reviewed) validation.push('Revisa los actos de esta semana y marca la casilla antes de descargar.');
-  if (!text.title.trim()) validation.push('Escribe el titular aprobado para poder descargar.');
-  if (requiredPhoto && !photo) validation.push('Esta variante necesita una fotografía. Puedes elegir una local o la del archivo de la Hermandad.');
-  if (niche && !isTitular) validation.push('La hornacina está reservada a los Sagrados Titulares. Confirma el contenido del retrato.');
-  const messages = [...new Set([...validation, ...(ready ? rendered.warnings : [])])];
+  if (activeSlide?.textos.rows?.origen === 'precargado' && !reviewed) validation.push({ field: 'review', message: 'Revisa los actos de esta semana y marca la casilla antes de descargar.' });
+  if (!text.title.trim()) validation.push({ field: 'title', message: 'Escribe el titular aprobado para poder descargar.' });
+  if (requiredPhoto && !photo) validation.push({ field: 'photo', message: 'Esta variante necesita una fotografía. Puedes elegir una local o la del archivo de la Hermandad.' });
+  if (niche && !isTitular) validation.push({ field: 'titular', message: 'La hornacina está reservada a los Sagrados Titulares. Confirma el contenido del retrato.' });
+  // Conservamos la última medición de esta variante mientras se dibuja la siguiente.
+  const problems = [...validation, ...(rendered.scope === template + ':' + variant ? rendered.warnings : [])];
+  const messages = problems.filter((item, index) => problems.findIndex(other => other.field === item.field && other.message === item.message && other.day === item.day) === index);
+  function controls(problem: Problem): string[] {
+    if (problem.field === 'rows' && model && activeSlide?.variante === 2) {
+      // La fila serializada identifica su día incluso con cabeceras vacías o repetidas.
+      let row = 0;
+      const indices = dayHeaders.flatMap((header, index) => {
+        const first = row + 1;
+        row += dayDrafts[index].split('\n').filter(line => line.trim()).length;
+        return (problem.row !== undefined ? problem.row >= first && problem.row <= row : problem.day === undefined || header === problem.day) ? [index] : [];
+      });
+      return (indices.length ? indices : dayHeaders.map((_, index) => index)).flatMap(index => problem.part === 'header' ? ['cabecera-' + index] : problem.part === 'acts' ? ['actos-' + index] : ['actos-' + index, 'cabecera-' + index]);
+    }
+    return [(['photo', 'credit', 'titular', 'review'].includes(problem.field) ? '' : 'texto-') + problem.field];
+  }
+  function problemProps(control: string, help?: string) {
+    const ids = messages.flatMap((problem, index) => controls(problem).includes(control) ? ['problema-' + index + '-' + control] : []);
+    return { 'aria-invalid': ids.length ? true as const : undefined, 'aria-describedby': [help, ...ids].filter(Boolean).join(' ') || undefined };
+  }
+  function fieldProblems(control: string) {
+    return messages.map((problem, index) => controls(problem).includes(control) ? <span className={styles.help} id={'problema-' + index + '-' + control} key={index}>{problem.message}</span> : null);
+  }
+  // El anuncio espera una pausa y solo depende del conjunto de problemas, no de cada pulsación.
+  const announcementKey = JSON.stringify([...new Set(messages.map(problem => controls(problem).join(',') + ':' + problem.message.replace(/ Sobran \d+ renglones al tamaño mínimo\./, '')))].sort());
+  const [announcement, setAnnouncement] = useState('');
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const entries: string[] = JSON.parse(announcementKey);
+      setAnnouncement(entries.length ? 'Revisa los problemas antes de descargar: ' + entries.map(entry => entry.slice(entry.indexOf(':') + 1)).join(' ') : 'No hay problemas de validación.');
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [announcementKey]);
   const longStatement = template === 'M02B' && text.body.length > (format === '4-5' ? 800 : 1100);
 
   useEffect(() => {
@@ -114,8 +166,9 @@ export default function SocialStudio() {
     if (!base || !canvas.current || !root.current) return;
     const frame = requestAnimationFrame(() => {
       try {
-        const warnings = renderComposition(canvas.current!, JSON.parse(renderKey)[0] as Composition, { ...base.assets, photo, texture: customTexture ?? base.assets.texture }, readPalette(root.current!), base.fonts);
-        setRendered({ key: renderKey, warnings });
+        const snapshot = JSON.parse(renderKey)[0] as Composition;
+        const warnings = renderComposition(canvas.current!, snapshot, { ...base.assets, photo, texture: customTexture ?? base.assets.texture }, readPalette(root.current!), base.fonts);
+        setRendered({ key: renderKey, warnings, scope: snapshot.template + ':' + snapshot.variant });
       } catch { setError('No se ha podido dibujar la pieza. Prueba con una fotografía más pequeña o recarga la página.'); }
     });
     return () => cancelAnimationFrame(frame);
@@ -207,7 +260,10 @@ export default function SocialStudio() {
       else { setPhoto(image); setPhotoName(file.name); setCredit(''); setIsTitular(false); setZoom(1); setPositionY(50); }
       setAssetVersion(previous => previous + 1);
       setStatus('Fotografía abierta en este dispositivo. No se ha enviado al servidor.');
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'No se pudo abrir la foto. Elige otra imagen JPG, PNG o WebP.'); }
+    } catch (reason) {
+      if (request !== (texture ? textureRequest.current : photoRequest.current)) return;
+      setError(imageError(reason) + (texture ? ' El fondo anterior se conserva.' : photo ? ' La fotografía anterior se conserva.' : ' No se ha cargado ninguna fotografía nueva.'));
+    }
     finally {
       if (texture && request === textureRequest.current) setLoadingTexture(false);
       if (!texture && request === photoRequest.current) setLoadingPhoto(false);
@@ -219,7 +275,7 @@ export default function SocialStudio() {
       const image = await loadImage(defaultPhoto);
       if (request !== photoRequest.current) return;
       setPhoto(image); setPhotoName('Nuestra Señora de la Encarnación · octubre de 2026'); setCredit(officialCredit); setIsTitular(true); setZoom(1); setPositionY(15); setAssetVersion(previous => previous + 1);
-    } catch { setError('No se ha podido abrir la fotografía del archivo. Prueba de nuevo o elige una fotografía local.'); }
+    } catch { if (request === photoRequest.current) setError('No se ha podido abrir la fotografía del archivo. Prueba de nuevo o elige una fotografía local.' + (photo ? ' La fotografía anterior se conserva.' : '')); }
     finally { if (request === photoRequest.current) setLoadingPhoto(false); }
   }
   function fileInput(event: ChangeEvent<HTMLInputElement>, texture = false) { void chooseImage(event.target.files?.[0], texture); event.target.value = ''; }
@@ -296,46 +352,48 @@ export default function SocialStudio() {
               if (id === 'rows' && model && activeSlide?.variante === 2) return <div key={id}>
                 <p id="ayuda-dias" className={styles.help}>Un acto por renglón. Empieza por * para destacarlo en negrita. Las cabeceras se calculan desde el lunes y también se pueden editar.</p>
                 {cabecerasSemana(week).map((dia, indice) => <div key={indice}>
-                  <label className={styles.field}>Cabecera del {dia.split(' ')[0].toLocaleLowerCase('es')}<input id={`cabecera-${indice}`} value={dayHeaders[indice]} onChange={event => changeDayHeader(indice, event.target.value)} /></label>
+                  <label className={styles.field}>Cabecera del {dia.split(' ')[0].toLocaleLowerCase('es')}<input id={`cabecera-${indice}`} {...problemProps(`cabecera-${indice}`)} value={dayHeaders[indice]} onChange={event => changeDayHeader(indice, event.target.value)} />{fieldProblems(`cabecera-${indice}`)}</label>
                   {dayHeaders[indice] !== dia && <button type="button" className={styles.secondary} aria-label={`Restaurar texto del modelo: cabecera del ${dia.split(' ')[0].toLocaleLowerCase('es')}`} onClick={() => { changeDayHeader(indice, dia); document.getElementById(`cabecera-${indice}`)?.focus(); }}>Restaurar texto del modelo</button>}
-                  <label className={styles.field}>Actos de {dia}<textarea aria-describedby="ayuda-dias" rows={3} value={dayDrafts[indice]} onChange={event => {
+                  <label className={styles.field}>Actos de {dia}<textarea id={`actos-${indice}`} {...problemProps(`actos-${indice}`, "ayuda-dias")} rows={3} value={dayDrafts[indice]} onChange={event => {
                   // El borrador conserva espacios y saltos; las filas solo guardan actos completos.
                   const dias = dayDrafts.map((valor, i) => i === indice ? event.target.value : valor);
                   setDayDrafts(dias);
                   changeField('rows', filasSemana(week, dias.map(valor => valor.split('\n')), dayHeaders));
-                }} /></label></div>)}
-                <label className={styles.check}><input type="checkbox" checked={reviewed} onChange={event => setReviewed(event.target.checked)} />He revisado los actos de esta semana</label>
+                }} />{fieldProblems(`actos-${indice}`)}</label></div>)}
+                <label className={styles.check}><input id="review" {...problemProps("review")} type="checkbox" checked={reviewed} onChange={event => setReviewed(event.target.checked)} />He revisado los actos de esta semana{fieldProblems("review")}</label>
               </div>;
               return <div key={id}>
-                <label className={styles.field}>{fields[id].label}{fields[id].multiline ? <textarea id={`texto-${id}`} rows={id === 'rows' ? 8 : 5} value={text[id]} maxLength={maximum} placeholder={fields[id].placeholder} onChange={event => changeField(id, event.target.value)} /> : <input id={`texto-${id}`} value={text[id]} maxLength={maximum} placeholder={fields[id].placeholder} onChange={event => changeField(id, event.target.value)} />}
-                  <span className={styles.help}>{source?.origen === 'fijo' ? 'Texto aprobado del modelo; puedes editarlo y restaurarlo.' : source?.origen === 'generado' ? 'Fecha calculada desde el lunes; si la editas, se conserva al cambiar de semana.' : source?.origen === 'precargado' ? 'Actos habituales precargados y editables. Revisa cada día.' : id === 'rows' ? template === 'M02' && variant === 2 ? 'Un acto por línea: día | línea. Repite el día en filas consecutivas para agrupar. Empieza la descripción por * para destacarla.' : 'Un acto por línea. Separa el día o año de la descripción con |.' : text[id].length + ' / ' + maximum + ' caracteres'}</span>
+                <label className={styles.field}>{fields[id].label}{fields[id].multiline ? <textarea id={`texto-${id}`} {...problemProps(`texto-${id}`)} rows={id === 'rows' ? 8 : 5} value={text[id]} maxLength={maximum} placeholder={fields[id].placeholder} onChange={event => changeField(id, event.target.value)} /> : <input id={`texto-${id}`} {...problemProps(`texto-${id}`)} value={text[id]} maxLength={maximum} placeholder={fields[id].placeholder} onChange={event => changeField(id, event.target.value)} />}
+                  {fieldProblems(`texto-${id}`)}<span className={styles.help}>{source?.origen === 'fijo' ? 'Texto aprobado del modelo; puedes editarlo y restaurarlo.' : source?.origen === 'generado' ? 'Fecha calculada desde el lunes; si la editas, se conserva al cambiar de semana.' : source?.origen === 'precargado' ? 'Actos habituales precargados y editables. Revisa cada día.' : id === 'rows' ? template === 'M02' && variant === 2 ? 'Un acto por línea: día | línea. Repite el día en filas consecutivas para agrupar. Empieza la descripción por * para destacarla.' : 'Un acto por línea. Separa el día o año de la descripción con |.' : text[id].length + ' / ' + maximum + ' caracteres'}</span>
                 </label>
                 {changed && <button type="button" className={styles.secondary} aria-label={`Restaurar texto del modelo: ${fields[id].label}`} onClick={() => { changeField(id, original); document.getElementById(`texto-${id}`)?.focus(); }}>Restaurar texto del modelo</button>}
-                {source?.origen === 'precargado' && <label className={styles.check}><input type="checkbox" checked={reviewed} onChange={event => setReviewed(event.target.checked)} />He revisado los actos de esta semana</label>}
+                {source?.origen === 'precargado' && <label className={styles.check}><input id="review" {...problemProps("review")} type="checkbox" checked={reviewed} onChange={event => setReviewed(event.target.checked)} />He revisado los actos de esta semana{fieldProblems("review")}</label>}
               </div>;
             })}
             {longStatement && <p className={styles.notice} role="status">Este comunicado es extenso. Conviene dividirlo en dos láminas para facilitar su lectura.</p>}
           </fieldset>
-          <fieldset className={styles.fieldset}>
+          {resources.photo ? <fieldset className={styles.fieldset}>
             <legend>Fotografía y encuadre</legend>
             <div className={styles.dropzone} onDragOver={event => event.preventDefault()} onDrop={dropPhoto}>
               <span className={styles.uploadMark} aria-hidden="true">↑</span><strong>Arrastra aquí tu fotografía</strong><span>o elige un archivo de este dispositivo</span>
-              <label className={styles.fileButton}>Elegir fotografía<input type="file" accept="image/jpeg,image/png,image/webp" onChange={fileInput} /></label>
+              <label className={styles.fileButton}>Elegir fotografía<input id="photo" {...problemProps("photo")} type="file" accept="image/jpeg,image/png,image/webp" onChange={fileInput} /></label>
               <small>JPG, PNG o WebP · hasta 20 MB · sin subir al servidor</small>
             </div>
-            <p className={styles.help}>{photoName}</p>
-            <div className={styles.buttonRow}><button type="button" className={styles.secondary} onClick={() => void chooseOfficialPhoto()}>Usar Encarnación · archivo</button>{photo && <button type="button" className={styles.textButton} onClick={() => { ++photoRequest.current; setPhoto(null); setLoadingPhoto(false); setPhotoName('Ninguna fotografía seleccionada'); setCredit(''); setIsTitular(false); setAssetVersion(previous => previous + 1); }}>Retirar foto</button>}</div>
+            {fieldProblems("photo")}<p className={styles.help}>{photoName}</p>
+            <div className={styles.buttonRow}><button type="button" className={styles.secondary} onClick={() => void chooseOfficialPhoto()}>Usar Encarnación · archivo</button>{(photo || loadingPhoto) && <button type="button" className={styles.textButton} onClick={() => { ++photoRequest.current; setPhoto(null); setLoadingPhoto(false); setError(''); setPhotoName('Ninguna fotografía seleccionada'); setCredit(''); setIsTitular(false); setAssetVersion(previous => previous + 1); }}>Retirar foto</button>}</div>
             <label className={styles.field}>Zoom <output>{zoom.toFixed(2)}×</output><input type="range" min="1" max="3" step="0.01" value={zoom} disabled={!photo} onChange={event => setZoom(Number(event.target.value))} /></label>
             <label className={styles.field}>Posición vertical <output>{positionY}%</output><input type="range" min="0" max="100" value={positionY} disabled={!photo} onChange={event => setPositionY(Number(event.target.value))} /></label>
-            <label className={styles.field}>Velo burdeos <output>{Math.round(opacity * 100)}%</output><input type="range" min="0.8" max="1" step="0.01" value={opacity} onChange={event => setOpacity(Number(event.target.value))} /><span className={styles.help}>Actúa sobre las variantes de foto a sangre. Mantiene un mínimo del 80% bajo el texto para proteger su lectura.</span></label>
-            <label className={styles.field}>Crédito fotográfico (opcional)<input maxLength={100} value={credit} placeholder="Nombre del fotógrafo o titular de los derechos" onChange={event => setCredit(event.target.value)} /></label>
+            {resources.veil && <label className={styles.field}>Velo burdeos <output>{Math.round(opacity * 100)}%</output><input type="range" min="0.8" max="1" step="0.01" value={opacity} onChange={event => setOpacity(Number(event.target.value))} /><span className={styles.help}>Actúa sobre las variantes de foto a sangre. Mantiene un mínimo del 80% bajo el texto para proteger su lectura.</span></label>}
+            <label className={styles.field}>Crédito fotográfico (opcional)<input id="credit" {...problemProps("credit")} maxLength={100} value={credit} placeholder="Nombre del fotógrafo o titular de los derechos" onChange={event => setCredit(event.target.value)} />{fieldProblems("credit")}</label>
             {photo && !credit.trim() && <p className={styles.notice}>Añade la autoría cuando la conozcas y comprueba la autorización antes de publicar.</p>}
-            {niche && <label className={styles.check}><input type="checkbox" checked={isTitular} onChange={event => setIsTitular(event.target.checked)} />La fotografía muestra a uno de los Sagrados Titulares.</label>}
-          </fieldset>
-          <details className={styles.texture}><summary>Fondo patrimonial de Los Terceros</summary><p className={styles.help}>El fondo se vela automáticamente en duotono burdeos. Se usa en las variantes patrimoniales.</p><label className={styles.field}>Cambiar la fotografía del templo<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => fileInput(event, true)} /></label><p className={styles.help}>{textureName}</p>{customTexture && <button type="button" className={styles.secondary} onClick={() => { ++textureRequest.current; setLoadingTexture(false); setCustomTexture(null); setTextureName('Capilla Sacramental · archivo de la Hermandad'); setAssetVersion(previous => previous + 1); }}>Restaurar fondo oficial</button>}</details>
+            {niche && <label className={styles.check}><input id="titular" {...problemProps("titular")} type="checkbox" checked={isTitular} onChange={event => setIsTitular(event.target.checked)} />La fotografía muestra a uno de los Sagrados Titulares.{fieldProblems("titular")}</label>}
+          </fieldset> : <p className={styles.notice}>Esta composición no usa fotografía.{photo ? ' La fotografía cargada se conserva para cuando vuelvas a una variante que la use.' : ''}</p>}
+          {resources.texture && <details className={styles.texture}><summary>Fondo patrimonial de Los Terceros</summary><p className={styles.help}>El fondo se vela automáticamente en duotono burdeos. Se usa en las variantes patrimoniales.</p><label className={styles.field}>Cambiar la fotografía del templo<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => fileInput(event, true)} /></label><p className={styles.help}>{textureName}</p>{(customTexture || loadingTexture) && <button type="button" className={styles.secondary} onClick={() => { ++textureRequest.current; setLoadingTexture(false); setError(''); setCustomTexture(null); setTextureName('Capilla Sacramental · archivo de la Hermandad'); setAssetVersion(previous => previous + 1); }}>Restaurar fondo oficial</button>}</details>}
           <div className={styles.export}>
-            {messages.length > 0 && <ul className={styles.validation}>{messages.map(message => <li key={message}>{message}</li>)}</ul>}
-            <button type="button" className={styles.primary} onClick={() => void download()} disabled={!ready || exporting || validation.length > 0 || rendered.warnings.length > 0}>{exporting ? 'Preparando PNG…' : `Descargar PNG · 1080 × ${height}`}</button>
+            <div id="resumen-problemas">{messages.length > 0 && <ul className={styles.validation}>{messages.map((problem, index) => <li key={index}><a href={'#' + controls(problem)[0]} onClick={event => { event.preventDefault(); document.getElementById(controls(problem)[0])?.focus(); }}>{problem.message}</a></li>)}</ul>}
+              <p className={styles.srOnly} aria-live="polite" aria-atomic="true">{announcement}</p>
+            </div>
+            <button type="button" className={styles.primary} aria-describedby="resumen-problemas" onClick={() => void download()} disabled={!ready || exporting || validation.length > 0 || rendered.warnings.length > 0}>{exporting ? 'Preparando PNG…' : `Descargar PNG · 1080 × ${height}`}</button>
             <p className={styles.help}>Sin guías, sin compresión de calidad y con las fuentes oficiales.</p>
             {error && <p role="alert" className={styles.notice}>{error}</p>}
             <p role="status" className={styles.status}>{status}</p>

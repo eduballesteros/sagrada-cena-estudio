@@ -11,7 +11,8 @@ Decisiones aplazadas a propósito. Cada una indica su origen.
   ajustan a mano (selector Invierno/Verano o edición directa), sin cambio automático por fecha. Pendiente, si
   algún día se quiere, registrar el horario de Semana Santa y la fecha de vuelta al de invierno.
   Origen: docs/modelos/agenda-semanal.md.
-- **Emblema parroquial definitivo.** Sustituir la versión provisional por el original en PNG o vector y
-  acreditar la autorización. Origen: docs/creditos.md.
-- **Fallos F04–F07** de docs/auditorias/2026-12-02-fallos-codex.txt (F01 y F02 resueltos; F03 se resuelve en la
-  fase 2 de la agenda).
+- **Emblema parroquial definitivo (opcional).** La autorización de uso ya consta; queda sustituir la versión
+  obtenida de la web por el original en PNG o vector. Origen: docs/creditos.md.
+- **Fallos F04–F07 resueltos (2 de diciembre de 2026).** Recursos compartidos por variante, errores de
+  apertura en castellano, validación accesible y descarte de cargas sustituidas. Véanse
+  docs/estudio-redes.md y las evidencias temporales f04-f07. F01–F03 también resueltos.

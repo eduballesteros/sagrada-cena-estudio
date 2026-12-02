@@ -13,6 +13,19 @@ export const templates: { id: TemplateId; name: string; filename: string; varian
   { id: 'M06', name: 'Portada de Reel', filename: 'Reel', variants: ['Portada centrada'] },
 ];
 
+/** Recursos dibujados por cada variante; compartidos por el lienzo y el editor. */
+export const variantResources: Record<TemplateId, readonly { photo: boolean; texture: boolean; veil: boolean }[]> = {
+  M01: [{ photo: true, texture: false, veil: true }, { photo: true, texture: true, veil: false }],
+  M02: Array(3).fill({ photo: false, texture: true, veil: false }),
+  M02B: [{ photo: false, texture: false, veil: false }],
+  M03: [{ photo: false, texture: true, veil: false }, { photo: true, texture: false, veil: false }, { photo: false, texture: false, veil: false }, { photo: false, texture: true, veil: false }],
+  M04: [{ photo: true, texture: false, veil: false }],
+  M05: [{ photo: false, texture: true, veil: false }, { photo: false, texture: false, veil: false }, { photo: true, texture: false, veil: true }],
+  M06: [{ photo: false, texture: true, veil: false }],
+};
+
+export type Problem = { field: FieldId | 'photo' | 'credit' | 'titular' | 'review'; message: string; day?: string; row?: number; part?: 'header' | 'acts' };
+
 export const fields: Record<FieldId, { label: string; placeholder: string; max: number; multiline?: boolean }> = {
   eyebrow: { label: 'Antetítulo o etiqueta', placeholder: 'Escribe el contexto de la publicación', max: 65 },
   title: { label: 'Titular', placeholder: 'Escribe un titular aprobado', max: 160 },
@@ -53,17 +66,17 @@ export function validNumber(value: string) {
   return current >= 1 && current <= total;
 }
 
-export function contentWarnings(id: TemplateId, variant: number, text: StudioText): string[] {
-  const warnings: string[] = [];
+export function contentWarnings(id: TemplateId, variant: number, text: StudioText): Problem[] {
+  const warnings: Problem[] = [];
   if (id === 'M02' && variant > 0 || id === 'M03' && variant === 2) {
     const entries = agendaRows(text.rows);
-    if (id === 'M02' && variant === 1 && (entries.some((entry, index) => index > 0 && entry.day === entries[index - 1].day) || entries.some(entry => entry.description.startsWith('*')))) warnings.push('Horario de apertura admite una fila por día, sin grupos ni líneas destacadas con *.');
-    if (!entries.length) warnings.push('Añade al menos una fila con día o año y descripción, separados por |.');
+    if (id === 'M02' && variant === 1 && (entries.some((entry, index) => index > 0 && entry.day === entries[index - 1].day) || entries.some(entry => entry.description.startsWith('*')))) warnings.push({ field: 'rows', message: 'Horario de apertura admite una fila por día, sin grupos ni líneas destacadas con *.' });
+    if (!entries.length) warnings.push({ field: 'rows', message: 'Añade al menos una fila con día o año y descripción, separados por |.' });
     entries.forEach(entry => {
-      if (!entry.day || !(id === 'M02' && variant === 2 ? entry.description.replace(/^\*/, '').trim() : entry.description)) warnings.push(`Fila ${entry.row}: escribe el día o año y la descripción separados por | (por ejemplo, Lunes | Acto confirmado).`);
+      if (!entry.day || !(id === 'M02' && variant === 2 ? entry.description.replace(/^\*/, '').trim() : entry.description)) warnings.push({ field: 'rows', day: entry.day, row: entry.row, part: !entry.day ? 'header' : 'acts', message: `Fila ${entry.row}: escribe el día o año y la descripción separados por | (por ejemplo, Lunes | Acto confirmado).` });
     });
   }
-  if (id === 'M03' && text.number.trim() && !validNumber(text.number)) warnings.push('La numeración debe tener el formato NN | TT, con 1 ≤ NN ≤ TT y dos cifras en cada parte (por ejemplo, 02 | 04). Déjala vacía para exportar sin paginación.');
+  if (id === 'M03' && text.number.trim() && !validNumber(text.number)) warnings.push({ field: 'number', message: 'La numeración debe tener el formato NN | TT, con 1 ≤ NN ≤ TT y dos cifras en cada parte (por ejemplo, 02 | 04). Déjala vacía para exportar sin paginación.' });
   return warnings;
 }
 
