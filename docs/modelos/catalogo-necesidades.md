@@ -49,6 +49,31 @@ Orden aprobado por Comunicación el 2 de diciembre de 2026.
 6. **Domingo y oración**. Tiempo litúrgico, cita bíblica con referencia y oración.
 7. **Campaña** (lotería, caridad) y **evento externo con logotipo colaborador**: menor frecuencia.
 
+## Destino de cada modelo: historia o publicación
+
+Cada modelo declara para qué se hace, porque cambian la composición, la densidad de texto y las zonas seguras:
+
+| Modelo | Destino | Formato |
+|---|---|---|
+| Agenda semanal | Publicación (carrusel) | 4:5 |
+| Agenda diaria | Historia | 9:16 |
+| Convocatoria | Publicación e historia | 4:5 y 9:16 |
+| Culto con Titular | Publicación e historia | 4:5 y 9:16 |
+| Evento con inscripción | Publicación (y carrusel si hay mucha información) | 4:5 |
+| Crónica | Publicación | 4:5 |
+| Domingo y oración | Publicación e historia | 4:5 y 9:16 |
+| Campaña / evento externo | Publicación e historia | 4:5 y 9:16 |
+
+Reglas:
+- La galería muestra el destino de cada modelo (etiqueta «Historia», «Publicación» o ambas) y permite filtrar
+  por él.
+- Un modelo solo de historia no ofrece 4:5, y uno solo de publicación no ofrece 9:16. Si sirve para ambos, cada
+  formato tiene su propia composición, no un estiramiento de la otra: en historia, menos texto, letra mayor y
+  respeto de las zonas que tapan la cabecera y la barra de respuesta de Instagram.
+- Cuando un modelo sirve para ambos, la descarga ofrece la pareja publicación + historia con nombres claros
+  (enlaza con P08 y P10 de docs/auditorias/2026-12-02-mejora-codex.txt).
+- Las plantillas M01–M06 que ya existen también deben indicar su destino recomendado.
+
 Fuera por ahora (selección de Comunicación del 2 de diciembre de 2026): **Formación «Aprendamos Liturgia»**,
 carrusel en crema con portada y de 3 a 6 puntos con título y texto breve.
 
