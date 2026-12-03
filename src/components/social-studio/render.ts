@@ -1,3 +1,4 @@
+import { dibujarExterno } from './evento-externo';
 import { iniciarCajas, resultadoDibujo, textoConCaja, type ResultadoDibujo } from './cajas';
 import { dibujarCampana } from './campana';
 import { dibujarDomingo } from './domingo-oracion';
@@ -19,6 +20,7 @@ export type Composition = {
   tema?: Tema;
   nivelVelo?: NivelVelo;
   fondoLiso?: boolean;
+  externo?: { blanco: boolean };
   campana?: { modo: 'encuadre' | 'entera' };
   cultoTitular?: boolean;
   evento?: Evento;
@@ -26,7 +28,7 @@ export type Composition = {
   domingo?: { pagina: number; doble: boolean };
   cronica?: { pagina: number; total: number };
 };
-export type Assets = { crest: HTMLImageElement; texture: HTMLImageElement; parish: HTMLImageElement; photo: HTMLImageElement | null };
+export type Assets = { colaborador?: HTMLImageElement | null; crest: HTMLImageElement; texture: HTMLImageElement; parish: HTMLImageElement; photo: HTMLImageElement | null };
 
 export function readPalette(element: Element): Palette {
   const css = getComputedStyle(element);
@@ -68,7 +70,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     ctx!.restore();
   }
   const resources = variantResources[id][v];
-  const usesTexture = composition.campana ? composition.fondoLiso === false : composition.domingo ? composition.fondoLiso === false : composition.cultoTitular ? composition.fondoLiso === false : resources.texture && !(id === 'M08' && composition.fondoLiso !== false);
+  const usesTexture = composition.externo ? composition.fondoLiso === false : composition.campana ? composition.fondoLiso === false : composition.domingo ? composition.fondoLiso === false : composition.cultoTitular ? composition.fondoLiso === false : resources.texture && !(id === 'M08' && composition.fondoLiso !== false);
   if (usesTexture && tema === 'oscuro') {
     ctx.fillStyle = palette['burgundy-band']; ctx.fillRect(0, 0, 1080, height);
     const parametros = parametrosVelo(composition.nivelVelo);
@@ -201,7 +203,9 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     }
     return alto + 20;
   }
-  if (composition.campana) {
+  if (composition.externo) {
+    warnings.push(...dibujarExterno(ctx, composition, assets, palette, fonts));
+  } else if (composition.campana) {
     warnings.push(...dibujarCampana(ctx, composition, assets, palette, fonts));
   } else if (composition.domingo) {
     warnings.push(...dibujarDomingo(ctx, composition, palette, fonts));

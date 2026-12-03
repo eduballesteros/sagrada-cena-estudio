@@ -1,5 +1,13 @@
 # Hermandad de la Sagrada Cena de Sevilla · Sistema de diseño
 
+## Evento externo
+
+Modelo editorial claro inicial, con conmutador Claro/Oscuro, identidad integrada y
+logotipo colaborador local. Publicación 1080 × 1350; firma y zonas seguras comunes
+intactas. Fotografía rectangular sin textos; patrimonio con velos continuos.
+Especificación en [evento-externo.md](docs/modelos/evento-externo.md).
+
+
 ## Campaña
 
 Modelo editorial 4:5 y 9:16, con encuadres propios y descarga de pareja, con identidad integrada, oscuro inicial y Claro/Oscuro. Imagen opcional rectangular, sin hornacina, y fondos patrimoniales con velos continuos, sin cajas sobre la textura. Firma común intacta. Especificación en [campana.md](docs/modelos/campana.md).
