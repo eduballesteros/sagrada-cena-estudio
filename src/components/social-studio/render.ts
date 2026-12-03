@@ -1,3 +1,4 @@
+import { dibujarDomingo } from './domingo-oracion';
 import { resolverTema, remateSuperior, microcabecera, divisorIdentidad, temaPlantilla, trazadoHornacina, remateInferior } from './identidad';
 import { dibujarEvento, type Evento } from './evento-inscripcion';
 import { dibujarCulto } from './culto-titular';
@@ -19,6 +20,7 @@ export type Composition = {
   cultoTitular?: boolean;
   evento?: Evento;
   paginaEvento?: number;
+  domingo?: { pagina: number; doble: boolean };
   cronica?: { pagina: number; total: number };
 };
 export type Assets = { crest: HTMLImageElement; texture: HTMLImageElement; parish: HTMLImageElement; photo: HTMLImageElement | null };
@@ -39,7 +41,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   const safe = safeArea(format, id === 'M06');
   const footerY = safe.bottom - 152;
   const footerLineY = footerY - 24;
-  const number = composition.cronica ? composition.cronica.total > 1 ? `${String(composition.cronica.pagina + 1).padStart(2, '0')} | ${String(composition.cronica.total).padStart(2, '0')}` : '' : composition.evento?.carrusel ? `${String((composition.paginaEvento ?? 0) + 1).padStart(2, '0')} | 02` : id === 'M03' && validNumber(t.number) ? t.number.trim() : '';
+  const number = composition.domingo?.doble ? `${String(composition.domingo.pagina + 1).padStart(2, '0')} | 02` : composition.cronica ? composition.cronica.total > 1 ? `${String(composition.cronica.pagina + 1).padStart(2, '0')} | ${String(composition.cronica.total).padStart(2, '0')}` : '' : composition.evento?.carrusel ? `${String((composition.paginaEvento ?? 0) + 1).padStart(2, '0')} | 02` : id === 'M03' && validNumber(t.number) ? t.number.trim() : '';
   const contentEnd = safe.bottom - 200;
   const tema = composition.tema ?? (composition.evento ? 'claro' : temaPlantilla(id, v));
   const roles = resolverTema(palette, tema);
@@ -62,11 +64,11 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     ctx!.restore();
   }
   const resources = variantResources[id][v];
-  const usesTexture = composition.cultoTitular ? composition.fondoLiso === false : resources.texture && !(id === 'M08' && composition.fondoLiso !== false);
+  const usesTexture = composition.domingo ? composition.fondoLiso === false : composition.cultoTitular ? composition.fondoLiso === false : resources.texture && !(id === 'M08' && composition.fondoLiso !== false);
   if (usesTexture && tema === 'oscuro') {
     ctx.fillStyle = palette['burgundy-band']; ctx.fillRect(0, 0, 1080, height);
     const parametros = parametrosVelo(composition.nivelVelo);
-    ctx.save(); ctx.globalAlpha = parametros.imagenPatrimonial; ctx.filter = 'grayscale(1)'; cover(assets.texture, 0, 0, 1080, height); ctx.restore();
+    ctx.save(); ctx.globalAlpha = parametros.imagenPatrimonial; ctx.filter = 'grayscale(1)'; cover(assets.texture, 0, 0, 1080, height, !!composition.domingo); ctx.restore();
     const veil = ctx.createLinearGradient(0, 0, 0, height);
     veil.addColorStop(0, palette['burgundy-band']); veil.addColorStop(1, palette['burgundy-deep']);
     ctx.save(); ctx.globalAlpha = parametros.veloPatrimonial; ctx.fillStyle = veil; ctx.fillRect(0, 0, 1080, height); ctx.restore();
@@ -195,7 +197,9 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     }
     return alto + 20;
   }
-  if (composition.cronica) {
+  if (composition.domingo) {
+    warnings.push(...dibujarDomingo(ctx, composition, palette, fonts));
+  } else if (composition.cronica) {
     photograph(0, 0, 1080, height);
     warnings.push(...dibujarCronica(ctx, composition, palette, fonts));
   } else if (composition.evento) {

@@ -1,5 +1,15 @@
 # Estudio de Redes
 
+## Modelo Domingo y oración
+
+En la galería, elige Domingo y oración, introduce fecha y cita aprobada, revisa el
+domingo y la referencia y añade opcionalmente oración y cierre. Claro/Crema editorial
+y Oscuro/Burdeos patrimonial comparten los textos. Una lámina o dos (cita y oración),
+con descarga individual o conjunta. Exceso bloqueado con sugerencia de dividir.
+Fondos del catálogo o propios en el navegador; nunca se suben. Restauración por campo
+con retorno del foco. [Especificación](modelos/domingo-oracion.md).
+
+
 ## Modelo Crónica
 
 En «Empieza con un modelo», Crónica resume un acto celebrado con una portada y hasta

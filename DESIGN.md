@@ -1,5 +1,13 @@
 # Hermandad de la Sagrada Cena de Sevilla · Sistema de diseño
 
+## Domingo y oración
+
+Modelo editorial M05 independiente de la variante libre: oscuro inicial, Claro/Oscuro,
+remates, microcabecera y divisor de identidad. Fondos patrimoniales con velos continuos,
+sin superficies opacas sobre imagen. Firma y zonas seguras comunes intactas.
+Especificación en [domingo-oracion.md](docs/modelos/domingo-oracion.md).
+
+
 ## Crónica · 3 de diciembre de 2026
 
 Modelo fotográfico 4:5 y 9:16 con identidad integrada desde su creación: oscuro inicial,
