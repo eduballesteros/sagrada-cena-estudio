@@ -3,15 +3,15 @@
 Lo mantiene Claude (director). Protocolo en docs/orquestacion.md. Máximo 30 líneas.
 
 - HEAD: ver `git log --oneline -1` (último modelo cerrado: Evento con inscripción, 2bf88f8 + 9586284).
-- Referencia de regresión: 0b8eb22 (38 piezas; válida tras Evento con inscripción: 38/38).
+- Referencia de regresión: regenerada sobre e083ce7 (identidad fase 2 + corrección; 38/38).
 
 ## Cola
 1. ~~Culto con Titular~~ hecho (revisado por agy: 11/11).
 2. ~~Evento con inscripción~~ hecho (revisado por agy: 14/14).
 2b. ~~Corrección tras carteles reales~~ hecho: Culto con retrato sin velo y actos por día (6cad8f6); Evento con variante concierto/entrada (3c27a39). Regresión 38/38.
 2c. ~~Identidad fase 1~~ hecho: tema claro/oscuro opcional, cabecera «SAGRADA CENA · SEVILLA», hornacina en Culto y concierto en tres módulos (da3ac88, 12e5874, 2e27942). 38/38; contraste mínimo 4,9:1.
-2d. Identidad fase 2: extender al resto de modelos y regenerar la referencia con revisión.
-3. Crónica ← (encargo-cronica.md)
+2d. ~~Identidad fase 2 y corrección~~ hecho: claro/oscuro en todos los modelos, fondos y velos restaurados, hornacina al 42 % (c15578b..e083ce7). Referencia regenerada tras visto bueno.
+3. Crónica ← en marcha (encargo-cronica.md; nace con la identidad claro/oscuro)
 4. Domingo y oración (encargo-domingo-oracion.md)
 5. Campaña (encargo-campana.md)
 6. Evento externo (encargo-evento-externo.md)
