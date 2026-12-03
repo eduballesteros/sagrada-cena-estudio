@@ -17,6 +17,8 @@ Lo mantiene Claude (director). Protocolo en docs/orquestacion.md. Máximo 30 lí
 6. Evento externo ← (encargo-evento-externo.md)
 7. ~~P04 edición desde el lienzo~~ hecho: clic o toque en un bloque salta a su campo (y al revés), Editar/Revisar en móvil, todos los modelos (6552071..e89df70). 38/38. Pendiente: móvil, teclado virtual y lector de pantalla reales.
 8. Propuestas P01, P22 y R01; orden lo decide Claude.
+9. Culto con Titular (acto por defecto «Reposición al culto»): rediseño completo; Comunicación dice que «no dice nada» (3 de diciembre de 2026).
+10. Cambio de plantilla con trabajo en curso: parece que se queda pillado; hay que pulsar un botón de borrar trabajo que no se encuentra. Aviso claro junto al selector con «Conservar» / «Descartar y cambiar» (3 de diciembre de 2026).
 
 ## Reparto
 - Codex: código, build, typecheck, lint y regresión (`npm run regresion`).
