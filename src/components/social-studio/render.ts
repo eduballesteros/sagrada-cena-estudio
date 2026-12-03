@@ -326,7 +326,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     // La medición y el dibujo comparten reglas; el pie conserva su posición.
     const opcionesTitulo = { family: fonts.display, color: heading, center: true, leading: 1.12, field: 'title' as const, label: 'El titular', caps: true, min: 36 };
     const opcionesReferencia = { family: fonts.editorial, italic: true, center: true, field: 'reference' as const, label: 'La referencia', min: 28 };
-    const opcionesEtiqueta = { weight: '700', color: palette['gold-light'], center: true, caps: true, tracking: 4, min: 22 };
+    const opcionesEtiqueta = { weight: '700', color: roles.acento, center: true, caps: true, tracking: 4, min: 22 };
     const altoTitulo = title ? text(title, 80, 0, 920, 250, 78, { ...opcionesTitulo, medir: true }) : 0;
     const altoReferencia = t.reference ? text(t.reference, 80, 0, 920, 180, 46, { ...opcionesReferencia, medir: true }) : 0;
     const altoEtiqueta = t.eyebrow ? text(t.eyebrow, 80, 0, 920, 70, 26, { ...opcionesEtiqueta, medir: true }) + 26 : 0;
@@ -335,6 +335,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     const altoGrupo = altoEscudo + altoTitulo + altoReferencia + altoEtiqueta + separacion;
     y = safe.top + (footerLineY - safe.top - altoGrupo) / 2;
     crest(540, y, altoEscudo); y += altoEscudo + 48;
+    divisorIdentidad(ctx, palette, y - 24);
     if (t.eyebrow) { text(t.eyebrow, 80, y, 920, 70, 26, opcionesEtiqueta); y += altoEtiqueta; }
     if (title) text(title, 80, y, 920, 250, 78, opcionesTitulo);
     y += altoTitulo + (altoReferencia ? 30 : 0);
@@ -396,6 +397,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     ctx.drawImage(assets.parish, 1000 - anchoEmblema, safe.top, anchoEmblema, altoSigno);
     const margenTitulo = Math.max(anchoEscudo, anchoEmblema) + 22;
     text(title, 80 + margenTitulo, safe.top + 16, 920 - 2 * margenTitulo, 62, 46, { family: fonts.display, center: true, caps: true, min: 32, leading: 1.12, field: 'title' as const, label: 'El titular' });
+    divisorIdentidad(ctx, palette, safe.top + 94);
     const inicio = safe.top + 106;
     const limite = footerLineY - 12;
     const grupos = agendaGroups(t.rows);
@@ -460,9 +462,9 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
             if (separador >= 0) {
               const nombre = fila.slice(0, separador);
               ctx.fillStyle = ink; ctx.fillText(nombre, 100, y);
-              ctx.fillStyle = palette['gold-light']; ctx.fillText(fila.slice(separador), 100 + ctx.measureText(nombre).width, y);
+              ctx.fillStyle = roles.acento; ctx.fillText(fila.slice(separador), 100 + ctx.measureText(nombre).width, y);
               horario = true;
-            } else { ctx.fillStyle = horario ? palette['gold-light'] : ink; ctx.fillText(fila, 100, y); }
+            } else { ctx.fillStyle = horario ? roles.acento : ink; ctx.fillText(fila, 100, y); }
             y += cuerpo * 1.12;
           }
         }

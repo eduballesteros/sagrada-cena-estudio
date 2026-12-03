@@ -39,7 +39,7 @@ export const modelos: readonly Modelo[] = [{
   id: 'evento-inscripcion', tema: 'claro', nombre: 'Evento con inscripción', descripcion: 'Precios por grupo, horarios e inscripción; una lámina o carrusel con sello opcional.', destino: perfilesDestino.ambos,
   laminas: [{ id: 'evento', nombre: 'Evento', plantilla: 'M04', variante: 0, formato: '4-5', sufijo: '', textos: {} }],
 }, {
-  id: 'agenda-semanal',
+  id: 'agenda-semanal', tema: 'oscuro',
   nombre: 'Agenda semanal',
   descripcion: 'Portada y semana de siete días, con fechas automáticas y actos habituales para revisar.',
   destino: perfilesDestino.publicacion,
