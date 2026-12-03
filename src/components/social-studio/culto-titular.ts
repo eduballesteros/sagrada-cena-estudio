@@ -4,14 +4,15 @@ import type { Composition, Fonts, Palette } from './render';
 /** Contenido guiado de M01; fotografía, velo y firma pertenecen al motor común. */
 export function dibujarCulto(ctx: CanvasRenderingContext2D, pieza: Composition, paleta: Palette, fuentes: Fonts, fin: number): Problem[] {
   const avisos: Problem[] = [];
-  const inicio = 1350 * .42;
+  const historia = pieza.format === '9-16';
+  const inicio = historia ? 820 : 1350 * .42;
   const ancho = 900;
   const especificaciones: { campo: FieldId; tamano: number; minimo: number; filas: number; familia: string; cursiva?: boolean; oro?: boolean }[] = [
-    { campo: 'eyebrow', tamano: 52, minimo: 36, filas: 2, familia: fuentes.editorial, cursiva: true },
-    { campo: 'title', tamano: 68, minimo: 40, filas: 3, familia: fuentes.display },
-    { campo: 'details', tamano: 40, minimo: 32, filas: 2, familia: fuentes.text, oro: true },
-    { campo: 'openingHours', tamano: 44, minimo: 34, filas: 1, familia: fuentes.text, oro: true },
-    { campo: 'reference', tamano: 38, minimo: 32, filas: 2, familia: fuentes.editorial, cursiva: true },
+    { campo: 'eyebrow', tamano: historia ? 58 : 52, minimo: 36, filas: 2, familia: fuentes.editorial, cursiva: true },
+    { campo: 'title', tamano: historia ? 74 : 68, minimo: 40, filas: 3, familia: fuentes.display },
+    { campo: 'details', tamano: historia ? 46 : 40, minimo: 32, filas: 2, familia: fuentes.text, oro: true },
+    { campo: 'openingHours', tamano: historia ? 50 : 44, minimo: 34, filas: 1, familia: fuentes.text, oro: true },
+    { campo: 'reference', tamano: historia ? 44 : 38, minimo: 32, filas: 2, familia: fuentes.editorial, cursiva: true },
   ];
   function medir(reduccion: number) {
     return especificaciones.filter(item => pieza.text[item.campo].trim()).map(item => {

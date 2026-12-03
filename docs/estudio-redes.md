@@ -516,4 +516,5 @@ Sin nuevas dependencias, commit, push ni despliegue.
 En «Empieza con un modelo», elige Culto con Titular. Revisa los datos orientativos,
 selecciona la fecha y una fotografía local o del archivo. Todos los textos admiten
 edición y restauración por campo; una fecha manual se conserva con aviso. Ajusta
-foto y velo y descarga el PNG 4:5. Véase [la ficha](modelos/culto-titular.md).
+foto y velo. Alterna «1 · Publicación 4:5» y «2 · Historia 9:16» para descargar
+ambas; cada lámina conserva su encuadre y comparte los textos del culto. Véase [la ficha](modelos/culto-titular.md).

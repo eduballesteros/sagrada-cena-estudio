@@ -26,3 +26,50 @@ Todos los textos de lectura empiezan después de la parada del 30 %.
 Descarga con el convenio común: culto-titular-publicacion-AAAA-MM-DD-01-publicacion-4-5.png.
 Miniatura Canvas con el mismo motor y fotografía del archivo, etiqueta de destino
 nativa y controles ya existentes. Sin dependencias ni persistencia nuevas.
+
+## Historia 9:16 y pareja
+
+Al abrir se ofrecen «1 · Publicación 4:5» y «2 · Historia 9:16». Los datos,
+la foto, el crédito y el velo son comunes; zoom y posición se guardan por lámina.
+Cambiar de lámina conserva todo. Cargar otra foto reinicia ambos encuadres.
+Cada botón Descargar PNG guarda la lámina activa; se descargan las dos alternando
+el selector. Historia: culto-titular-historia-AAAA-MM-DD-02-historia-9-16.png.
+
+1080 × 1920, x=80–1000, y=250–1580. Lectura desde y=820 hasta y=1380,
+con firma en y=1428 y crédito dentro del pie seguro. Acto 58, advocación 74,
+fecha 46, hora 50 y lugar 44 px, con los mismos mínimos. El degradado alcanza
+el nivel seleccionado en el 34 % y es opaco desde el 66 %: deja más espacio
+para la talla arriba y protege todo el texto, que empieza después del 42 %.
+Los límites de contraste conservadores se mantienen (se usa la parada del 34 %).
+
+## Verificación observada · 3 de diciembre de 2026
+
+Chrome headless, botón real «Descargar PNG»: 32 casos correctos y 27 descargas
+idénticas a sus lienzos. Se midieron las cajas de tinta en ambos formatos,
+incluidos firma y crédito: dentro de las zonas seguras. Las imágenes de prueba
+usan Encarnación del archivo para verificar composición y encuadre; no se dispone
+de un retrato del Cristo en el archivo fotográfico del estudio.
+
+| Casos | Resultado observado |
+|---|---|
+| Referencia de texto del 3/12/2026, 4:5 y 9:16 | Tamaños exactos, composiciones propias y descarga correcta |
+| Cuatro advocaciones y una forma libre, ambos formatos | Ajuste completo sin palabras partidas |
+| Acto de 60 caracteres, ambos formatos | Cabe y se descarga |
+| Una palabra de 60 letras que excede el ancho | Aviso y descarga bloqueada en ambos formatos |
+| Tres velos en ambos formatos | Contraste blanco/oro mínimo 8,17/4,72; todos ≥4,5 |
+| Sin hora, sin lugar y sin ambos | Se omiten y se centra de nuevo el grupo |
+| Fecha manual, cambio de mes/año, restauración | Conservación con aviso; restaura el día actual y reactiva el cálculo |
+| Restauración de cada texto y crédito con Enter/Espacio | Foco devuelto al campo correspondiente |
+| Cambio de lámina | Textos compartidos y zoom/posición independientes conservados |
+| Carga local y miniatura con etiqueta de ambos destinos | Correctas, sin subida |
+| Regresión de piezas anteriores | 38/38 idénticas byte a byte; cambiadas: ninguna |
+
+Evidencias fuera del repositorio en `%TEMP%/estudio-redes-audit/evidence/culto-titular/`:
+`resultados.json` (casos y cajas de tinta), `contraste.json` (cálculo desde tokens),
+`contactos.html` y `contactos.png` (hoja de contactos), `editor.png` y descargas PNG.
+No se han comprobado Instagram, un móvil físico ni un lector de pantalla real.
+La referencia guardada se conserva. Sin push ni despliegue.
+
+Comprobaciones finales: `npm run build`, `npm run typecheck` y `npm run lint`,
+código 0 en las tres. Servidor `npm run dev` de 3103 iniciado en segundo plano
+y detenido después de las pruebas, sin navegador abierto durante la compilación.

@@ -78,8 +78,8 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     const veil = ctx.createLinearGradient(0, 0, 0, height);
     // El texto empieza en el 42% de altura; desde el 30% el velo cubre al menos el 80%.
     veil.addColorStop(0, `${palette['burgundy-deep']}22`);
-    veil.addColorStop(.3, `${palette['burgundy-deep']}${Math.round(composition.opacity * 255).toString(16).padStart(2, '0')}`);
-    veil.addColorStop(.62, palette['burgundy-deep']); veil.addColorStop(1, palette['burgundy-deep']);
+    veil.addColorStop(composition.cultoTitular && format === '9-16' ? .34 : .3, `${palette['burgundy-deep']}${Math.round(composition.opacity * 255).toString(16).padStart(2, '0')}`);
+    veil.addColorStop(composition.cultoTitular && format === '9-16' ? .66 : .62, palette['burgundy-deep']); veil.addColorStop(1, palette['burgundy-deep']);
     ctx.fillStyle = veil; ctx.fillRect(0, 0, 1080, height);
   }
 

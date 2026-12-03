@@ -113,6 +113,7 @@ export default function SocialStudio() {
   const [galleryOpen, setGalleryOpen] = useState(false);
   const textureCache = useRef(new Map<string, HTMLImageElement>());
   const [credit, setCredit] = useState('');
+  const [encuadresCulto, setEncuadresCulto] = useState<Record<Format, { zoom: number; positionY: number }>>({ '4-5': { zoom: 1, positionY: 50 }, '9-16': { zoom: 1, positionY: 50 } });
   const [zoom, setZoom] = useState(1);
   const [positionY, setPositionY] = useState(50);
   const [posicionM04, setPosicionM04] = useState(35);
@@ -135,8 +136,9 @@ export default function SocialStudio() {
   const [assetVersion, setAssetVersion] = useState(0);
 
   const encuadreM04 = template === 'M04' && format === '4-5';
-  const posicionFoto = encuadreM04 ? posicionM04 : positionY;
-  const composition: Composition = { ...(culto ? { cultoTitular: true } : {}), template, variant, format, text, zoom, positionY: posicionFoto, opacity, credit, nivelVelo, ...(template === 'M08' ? { fondoLiso } : {}) };
+  const zoomFoto = culto ? encuadresCulto[format].zoom : zoom;
+  const posicionFoto = culto ? encuadresCulto[format].positionY : encuadreM04 ? posicionM04 : positionY;
+  const composition: Composition = { ...(culto ? { cultoTitular: true } : {}), template, variant, format, text, zoom: zoomFoto, positionY: posicionFoto, opacity, credit, nivelVelo, ...(template === 'M08' ? { fondoLiso } : {}) };
   const renderKey = JSON.stringify([composition, assetVersion]);
   const sourceKey = JSON.stringify([week, season, dayDrafts, dayHeaders, weeklyTexts]);
   const seriesStale = seriesTexts.length > 0 && seriesSource !== sourceKey;
@@ -144,7 +146,7 @@ export default function SocialStudio() {
   const seriesOriginals = diasDeSemana(week || proximoLunes()).map(date => textosAgendaDiaria(date, season, { semana: week, actos: dayDrafts, secciones: weeklySections }));
   const seriesWorkKeys = seriesTexts.map((item, index) => JSON.stringify([item, seriesDates[index], assetVersion, nivelVelo]));
   const filename = (convocatoria || culto) && model && activeSlide ? nombreSerie(model, { ...activeSlide, formato: format }, day) : seriesView ? nombreDiaria(seriesDates[slide]) : model && activeSlide ? nombreSerie(model, activeSlide, daily || culto ? day : week) : downloadName(template, format, variant, text.number);
-  const workKeys = convocatoria ? [JSON.stringify([renderKey, day])] : model ? model.laminas.map((lamina, index) => JSON.stringify([{ ...composition, template: lamina.plantilla, variant: lamina.variante, format: lamina.formato, text: slideTexts[index] }, assetVersion, week])) : [renderKey];
+  const workKeys = culto && model ? model.laminas.map((lamina, index) => JSON.stringify([{ ...composition, format: lamina.formato, text: slideTexts[index], ...encuadresCulto[lamina.formato] }, assetVersion, day])) : convocatoria ? [JSON.stringify([renderKey, day])] : model ? model.laminas.map((lamina, index) => JSON.stringify([{ ...composition, template: lamina.plantilla, variant: lamina.variante, format: lamina.formato, text: slideTexts[index] }, assetVersion, week])) : [renderKey];
   const pendingDrafts = !model && Object.entries(drafts).some(([id, draft]) => id !== template && draft && Object.values(draft).some(Boolean) && downloadedDrafts[id as TemplateId] !== JSON.stringify(draft));
   const hasWork = Boolean(model || photo || customTexture || credit || loadingPhoto || loadingTexture || Object.values(text).some(Boolean));
   const undownloaded = seriesWorkKeys.some(key => !downloadedKeys.includes(key)) || pendingDrafts || hasWork && workKeys.some(key => !downloadedKeys.includes(key));
@@ -235,6 +237,7 @@ export default function SocialStudio() {
     ++photoRequest.current;
     setPhoto(null); setLoadingPhoto(false);
     setPhotoName('Ninguna fotografía seleccionada');
+    setEncuadresCulto({ '4-5': { zoom: 1, positionY: 50 }, '9-16': { zoom: 1, positionY: 50 } });
     setCredit(''); setZoom(1); setPositionY(50); setPosicionM04(35); setIsTitular(false);
     setDrafts({}); setDownloadedKeys([]); setDownloadedDrafts({}); setError(''); setPendingModel(null); setReviewed(false); setWeeklySlide(0); setSeriesSlide(0);
     setModelId(next?.id ?? null);
@@ -430,7 +433,7 @@ export default function SocialStudio() {
       const image = await localImage(file);
       if (request !== (texture ? textureRequest.current : photoRequest.current)) return;
       if (texture) { setCustomTexture(image); setTextureName(file.name); setFondoId('propio'); if (template === 'M08') setFondoLiso(false); }
-      else { setPhoto(image); setPhotoName(file.name); setCredit(''); setIsTitular(false); setZoom(1); setPositionY(50); setPosicionM04(35); }
+      else { setPhoto(image); setPhotoName(file.name); setEncuadresCulto({ '4-5': { zoom: 1, positionY: 50 }, '9-16': { zoom: 1, positionY: 50 } }); setCredit(''); setIsTitular(false); setZoom(1); setPositionY(50); setPosicionM04(35); }
       setAssetVersion(previous => previous + 1);
       setStatus('Fotografía abierta en este dispositivo. No se ha enviado al servidor.');
     } catch (reason) {
@@ -464,6 +467,7 @@ export default function SocialStudio() {
     try {
       const image = await loadImage(defaultPhoto);
       if (request !== photoRequest.current) return;
+      setEncuadresCulto({ '4-5': { zoom: 1, positionY: 15 }, '9-16': { zoom: 1, positionY: 15 } });
       setPhoto(image); setPhotoName('Nuestra Señora de la Encarnación · octubre de 2026'); setCredit(officialCredit); setIsTitular(true); setZoom(1); setPositionY(15); setPosicionM04(35); setAssetVersion(previous => previous + 1);
     } catch { if (request === photoRequest.current) setError('No se ha podido abrir la fotografía del archivo. Prueba de nuevo o elige una fotografía local.' + (photo ? ' La fotografía anterior se conserva.' : '')); }
     finally { if (request === photoRequest.current) setLoadingPhoto(false); }
@@ -526,7 +530,7 @@ export default function SocialStudio() {
               <p id="replace-description">Empezar de nuevo sustituirá los textos, fotografías y láminas de esta pestaña. Descarga lo que quieras conservar antes de continuar.</p>
               <div className={styles.buttonRow}><button type="button" className={styles.secondary} autoFocus onClick={() => { setPendingModel(null); galleryTrigger.current?.focus(); }}>Conservar mi trabajo</button><button type="button" className={styles.secondary} onClick={() => startModel(pendingModel)}>Sustituir y empezar</button></div>
             </div>}
-            {model && !daily && !convocatoria && <label className={styles.field}>Semana que empieza el lunes…<input type="date" value={week} onChange={event => changeWeek(event.target.value)} /><span className={styles.help}>Las fechas se calculan automáticamente. Al cambiar de semana se conservan las descripciones y tendrás que revisarlas de nuevo.</span></label>}
+            {model && !daily && !convocatoria && !culto && <label className={styles.field}>Semana que empieza el lunes…<input type="date" value={week} onChange={event => changeWeek(event.target.value)} /><span className={styles.help}>Las fechas se calculan automáticamente. Al cambiar de semana se conservan las descripciones y tendrás que revisarlas de nuevo.</span></label>}
           </fieldset>
           {modelId === 'agenda-semanal' && <fieldset className={styles.fieldset}>
             <legend>Agendas diarias de esta semana</legend>
@@ -593,6 +597,7 @@ export default function SocialStudio() {
           </fieldset>
           {resources.photo ? <fieldset className={styles.fieldset}>
             <legend>Fotografía y encuadre</legend>
+            {culto && <p className={styles.help}>Los datos, la fotografía, el crédito y el velo se comparten. Cada lámina conserva su propio zoom y posición vertical.</p>}
             <div className={styles.dropzone} onDragOver={event => event.preventDefault()} onDrop={dropPhoto}>
               <span className={styles.uploadMark} aria-hidden="true">↑</span><strong>Arrastra aquí tu fotografía</strong><span>o elige un archivo de este dispositivo</span>
               <label className={styles.fileButton}>Elegir fotografía<input id="photo" {...problemProps("photo")} type="file" accept="image/jpeg,image/png,image/webp" onChange={fileInput} /></label>
@@ -600,8 +605,8 @@ export default function SocialStudio() {
             </div>
             {fieldProblems("photo")}<p className={styles.help}>{photoName}</p>
             <div className={styles.buttonRow}><button type="button" className={styles.secondary} onClick={() => void chooseOfficialPhoto()}>Usar Encarnación · archivo</button>{(photo || loadingPhoto) && <button type="button" className={styles.textButton} onClick={() => { ++photoRequest.current; setPhoto(null); setLoadingPhoto(false); setError(''); setPhotoName('Ninguna fotografía seleccionada'); setCredit(''); setIsTitular(false); setAssetVersion(previous => previous + 1); }}>Retirar foto</button>}</div>
-            <label className={styles.field}>Zoom <output>{zoom.toFixed(2)}×</output><input type="range" min="1" max="3" step="0.01" value={zoom} disabled={!photo} onChange={event => setZoom(Number(event.target.value))} /></label>
-            <label className={styles.field}>Posición vertical <output>{posicionFoto}%</output><input type="range" min="0" max="100" value={posicionFoto} disabled={!photo} onChange={event => (encuadreM04 ? setPosicionM04 : setPositionY)(Number(event.target.value))} /></label>
+            <label className={styles.field} htmlFor={culto ? "zoom-culto" : undefined}>Zoom <output>{zoomFoto.toFixed(2)}×</output><input id={culto ? "zoom-culto" : undefined} type="range" min="1" max="3" step="0.01" value={zoomFoto} disabled={!photo} onChange={event => culto ? setEncuadresCulto(previous => ({ ...previous, [format]: { ...previous[format], zoom: Number(event.target.value) } })) : setZoom(Number(event.target.value))} /></label>
+            <label className={styles.field} htmlFor={culto ? "posicion-culto" : undefined}>Posición vertical <output>{posicionFoto}%</output><input id={culto ? "posicion-culto" : undefined} type="range" min="0" max="100" value={posicionFoto} disabled={!photo} onChange={event => culto ? setEncuadresCulto(previous => ({ ...previous, [format]: { ...previous[format], positionY: Number(event.target.value) } })) : (encuadreM04 ? setPosicionM04 : setPositionY)(Number(event.target.value))} /></label>
             <label className={styles.field}>Crédito fotográfico (opcional)<input id="credit" {...problemProps("credit")} maxLength={100} value={credit} placeholder="Nombre del fotógrafo o titular de los derechos" onChange={event => setCredit(event.target.value)} />{fieldProblems("credit")}</label>
             {culto && credit !== '' && <button type="button" className={styles.secondary} aria-label="Restaurar texto del modelo: crédito fotográfico" onClick={() => { setCredit(''); document.getElementById('credit')?.focus(); }}>Restaurar texto del modelo</button>}
             {photo && !credit.trim() && <p className={styles.notice}>Añade la autoría cuando la conozcas y comprueba la autorización antes de publicar.</p>}
