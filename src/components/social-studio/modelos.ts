@@ -62,7 +62,7 @@ export const modelos: readonly Modelo[] = [{
     } },
   ],
 }, {
-  id: 'agenda-diaria', nombre: 'Agenda diaria',
+  id: 'agenda-diaria', tema: 'oscuro', nombre: 'Agenda diaria',
   descripcion: 'Historia del día con horario por temporada y actos de la semana disponible en esta sesión.',
   destino: perfilesDestino.historia,
   laminas: [{ id: 'dia', nombre: 'Día', plantilla: 'M07', variante: 0, formato: '9-16', sufijo: 'dia', textos: {} }],
@@ -229,7 +229,7 @@ export function diasDeSemana(semana: string): string[] {
 }
 
 export const modeloDiarias: Modelo = {
-  id: 'diarias-de-semana', nombre: 'Agendas diarias', descripcion: '', destino: perfilesDestino.historia,
+  id: 'diarias-de-semana', tema: 'oscuro', nombre: 'Agendas diarias', descripcion: '', destino: perfilesDestino.historia,
   laminas: dias.map((nombre, indice) => ({ id: String(indice), nombre, plantilla: 'M07', variante: 0, formato: '9-16', sufijo: '', textos: {} })),
 };
 

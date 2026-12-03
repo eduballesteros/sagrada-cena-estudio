@@ -262,7 +262,8 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     const inicioTitulo = 80 + anchoEscudo + 36;
     const anchoHueco = 1000 - anchoParroquia - 36 - inicioTitulo;
     text(t.title.trim(), inicioTitulo, 276, anchoHueco, 102, reducirCabecera ? 72 : 80, { family: fonts.display, center: true, caps: true, leading: 1.12, min: 32, field: 'title', label: 'El titular' });
-    text(t.details.trim(), 80, 402, 920, 144, 62, { family: fonts.display, weight: '600', center: true, caps: true, color: palette['gold-light'], leading: 1.12, min: 32, field: 'details', label: 'La fecha' });
+    text(t.details.trim(), 80, 402, 920, 144, 62, { family: fonts.display, weight: '600', center: true, caps: true, color: roles.acento, leading: 1.12, min: 32, field: 'details', label: 'La fecha' });
+    divisorIdentidad(ctx, palette, 548);
     const fuentes = (t.secciones ? bloquesDiarios(t.secciones) : [
       { titulo: t.eyebrow, valor: t.openingHours, campo: 'openingHours' as const },
       { titulo: t.reference, valor: t.body, campo: 'body' as const },
@@ -295,10 +296,10 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
       ctx.textAlign = 'center'; ctx.textBaseline = 'top';
       for (const bloque of bloques) {
         if (posicion + bloque.alto > inicio + disponible) warnings.push({ field: bloque.campo, day: t.details, message: `${t.details}: no cabe «${bloque.titulo || 'Sección sin título'}». Acorta el texto o divide las secciones en otra historia.`, marca: { inicio: Math.min(posicion, inicio + disponible - 48), fin: Math.min(posicion + bloque.alto, inicio + disponible), etiqueta: `No cabe: ${bloque.titulo || 'Sección sin título'}` } });
-        font(bloque.tamanoTitulo, fonts.display, '600'); ctx.fillStyle = palette['gold-light'];
+        font(bloque.tamanoTitulo, fonts.display, '600'); ctx.fillStyle = roles.acento;
         for (const fila of bloque.cabecera) { ctx.fillText(fila, 540, posicion); posicion += bloque.tamanoTitulo * 1.2; }
         if (bloque.cabecera.length) posicion += 12;
-        ctx.fillStyle = palette.white;
+        ctx.fillStyle = roles.texto;
         for (const acto of bloque.actos) {
           font(tamano, fonts.text, acto.destacado ? '700' : '400');
           for (const fila of acto.filas) { ctx.fillText(fila, 540, posicion); posicion += tamano * 1.3; }
@@ -309,7 +310,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     }
     crest(540, 1240, 200);
     line(80, 1490, 920);
-    text('SAGRADA CENA | SEVILLA', 80, 1510, 920, 52, 32, { weight: '700', tracking: 3.84, center: true, color: palette.white, min: 32 });
+    text('SAGRADA CENA | SEVILLA', 80, 1510, 920, 52, 32, { weight: '700', tracking: 3.84, center: true, color: roles.texto, min: 32 });
     return warnings;
   }
   if (composition.cultoTitular) {
