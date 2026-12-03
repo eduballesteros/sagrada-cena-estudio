@@ -1,3 +1,5 @@
+import { EspacioEdicion, SeleccionLienzo } from './EdicionLienzo';
+import type { CajaBloque } from './cajas';
 import { useEffect, useRef, useState } from 'react';
 import { medidasFormato, emptyText, type Format, type Problem } from './model';
 import { fechaConvocatoria, fechaLocal, modelos } from './modelos';
@@ -18,7 +20,7 @@ export default function EventEditor({ base, onBack, abrirFoto }: { base: Base | 
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
   const [estado, setEstado] = useState('Revisa todos los datos antes de descargar. Los campos iniciales son orientativos.');
-  const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[] }>({ clave: '', avisos: [] });
+  const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
   const canvas = useRef<HTMLCanvasElement>(null);
   const solicitud = useRef(0);
   const grupo = useRef(1);
@@ -30,7 +32,7 @@ export default function EventEditor({ base, onBack, abrirFoto }: { base: Base | 
     const frame = requestAnimationFrame(() => {
       try {
         const avisos = renderComposition(canvas.current!, JSON.parse(clave), { ...base.assets, photo: foto }, readPalette(canvas.current!), base.fonts);
-        setResultado({ clave, avisos });
+        setResultado({ clave, avisos, cajas: avisos.cajas });
       } catch { setError('No se ha podido dibujar el evento. Revisa la fotografía.'); }
     });
     return () => cancelAnimationFrame(frame);
@@ -64,7 +66,7 @@ export default function EventEditor({ base, onBack, abrirFoto }: { base: Base | 
     if (!base || !canvas.current || bloqueado) return;
     try {
       const avisos = renderComposition(canvas.current, pieza, { ...base.assets, photo: foto }, readPalette(canvas.current), base.fonts);
-      if (avisos.length) { setResultado({ clave, avisos }); return; }
+      if (avisos.length) { setResultado({ clave, avisos, cajas: avisos.cajas }); return; }
       const blob = await new Promise<Blob>((resolve, reject) => canvas.current!.toBlob(valor => valor ? resolve(valor) : reject(), 'image/png'));
       const url = URL.createObjectURL(blob), enlace = document.createElement('a');
       enlace.href = url; enlace.download = nombreEvento(evento, formato, pagina); enlace.click();
@@ -73,7 +75,7 @@ export default function EventEditor({ base, onBack, abrirFoto }: { base: Base | 
     } catch { setError('No se ha podido descargar el PNG. Inténtalo de nuevo.'); }
   }
   const bloqueado = !base || cargando || !!error || resultado.clave !== clave || resultado.avisos.length > 0;
-  return <main className={styles.workspace}>
+  return <EspacioEdicion tipo="evento">
     <section className={styles.editor} aria-label="Editor de evento con inscripción">
       <h1>Evento con inscripción</h1>
       <p className={styles.help}>{formato === '4-5' ? 'Publicación · 1080 × 1350' : 'Historia · 1080 × 1920'}. Todos los datos permanecen en esta pestaña.</p>
@@ -131,7 +133,7 @@ export default function EventEditor({ base, onBack, abrirFoto }: { base: Base | 
     </section>
     <section className={styles.preview} id="lienzo" aria-label="Vista previa del evento" aria-busy={resultado.clave !== clave || cargando}>
       <h2>Vista previa</h2><p className={styles.dimensions}>1080 × {medidasFormato(formato).alto}</p><p className={styles.help}>Firma y datos dentro de la zona segura. El sello aparece en ambas láminas.</p>
-      <div className={styles.artboard}><canvas ref={canvas} className={styles.canvas} aria-label="Evento con inscripción" /></div>
+      <div className={styles.artboard}><canvas ref={canvas} className={styles.canvas} aria-label="Evento con inscripción" /><SeleccionLienzo cajas={resultado.clave === clave ? resultado.cajas : undefined} alto={medidasFormato(formato).alto} /></div>
     </section>
-  </main>;
+  </EspacioEdicion>;
 }

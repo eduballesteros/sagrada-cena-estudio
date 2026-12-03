@@ -1,5 +1,7 @@
 /* Las miniaturas locales del catálogo se muestran sin transformación ni subida. */
 /* eslint-disable @next/next/no-img-element */
+import { EspacioEdicion, SeleccionLienzo } from './EdicionLienzo';
+import type { CajaBloque } from './cajas';
 import { useEffect, useRef, useState } from 'react';
 import { camposDomingo, nombreDomingo, textoDomingo, tiemposLiturgicos } from './domingo-oracion';
 import { fondos, miniaturaFondo } from './fondos';
@@ -23,7 +25,7 @@ export default function DomingoEditor({ base, onBack, abrirFoto }: { base: { ass
   const [cargando, setCargando] = useState(false), [exportando, setExportando] = useState(false);
   const [error, setError] = useState(''), [estado, setEstado] = useState('La ficha no transcribe la cita ni la oración. Introduce los textos aprobados y la fecha.');
   const [guias, setGuias] = useState(true);
-  const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[] }>({ clave: '', avisos: [] });
+  const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
   const solicitud = useRef(0), canvas = useRef<HTMLCanvasElement>(null);
   const pieza: Composition = { template: 'M05', variant: tema === 'claro' ? 1 : 0, format: formato, text: texto, tema, fondoLiso: liso, nivelVelo: nivel, opacity: parametrosVelo(nivel).foto, credit: '', ...encuadres[formato], domingo: { pagina, doble } };
   const clave = JSON.stringify([pieza, nombreFondo]);
@@ -36,7 +38,7 @@ export default function DomingoEditor({ base, onBack, abrirFoto }: { base: { ass
       const avisos = renderComposition(canvas.current!, actual, recursos, paleta, base.fonts);
       if (actual.domingo!.doble) avisos.push(...renderComposition(document.createElement('canvas'), { ...actual, domingo: { doble: true, pagina: 1 - actual.domingo!.pagina } }, recursos, paleta, base.fonts));
       if (actual.format === '9-16' && !actual.domingo!.doble && avisos.length && actual.text.rows.trim()) { setDoble(true); setPagina(0); setEstado('El texto largo se ha repartido en dos historias consecutivas: cita y oración. Revisa ambas antes de descargar.'); }
-      setResultado({ clave, avisos });
+      setResultado({ clave, avisos, cajas: avisos.cajas });
     });
     return () => cancelAnimationFrame(frame);
   }, [clave, base, imagen]);
@@ -78,7 +80,7 @@ export default function DomingoEditor({ base, onBack, abrirFoto }: { base: { ass
     finally { setExportando(false); }
   }
   const alto = medidasFormato(formato).alto, segura = safeArea(formato);
-  return <main className={styles.workspace}>
+  return <EspacioEdicion tipo="domingo">
     <section className={styles.editor} aria-label="Editor de Domingo y oración">
       <h1>Domingo y oración</h1><p className={styles.help}>Sagrada Cena · Textos y fotografías conservados solo en esta pestaña.</p>
       <button className={styles.secondary} onClick={() => { if (window.confirm('Volver a la galería descarta esta pieza. ¿Continuar?')) onBack(); }}>Volver a la galería</button>
@@ -114,9 +116,9 @@ export default function DomingoEditor({ base, onBack, abrirFoto }: { base: { ass
     </section>
     <section id="lienzo" className={styles.preview} aria-label="Vista previa de Domingo y oración" aria-busy={resultado.clave !== clave || cargando}>
       <h2>Vista previa</h2><p className={styles.dimensions}>1080 × {alto}</p><button className={styles.secondary} aria-pressed={guias} onClick={() => setGuias(!guias)}>{guias ? 'Ocultar zonas seguras' : 'Mostrar zonas seguras'}</button>
-      <div className={styles.artboard}><canvas ref={canvas} className={styles.canvas} role="img" aria-label={`${texto.eyebrow}. ${texto.title}. ${doble && pagina ? texto.rows : texto.body + '. ' + texto.reference + (doble ? '' : '. ' + texto.rows)}. Sagrada Cena.`} />
+      <div className={styles.artboard}><canvas ref={canvas} className={styles.canvas} role="img" aria-label={`${texto.eyebrow}. ${texto.title}. ${doble && pagina ? texto.rows : texto.body + '. ' + texto.reference + (doble ? '' : '. ' + texto.rows)}. Sagrada Cena.`} /><SeleccionLienzo cajas={resultado.clave === clave ? resultado.cajas : undefined} alto={medidasFormato(formato).alto} />
         {guias && <div aria-hidden="true" className={styles.safeGuide} style={{ left: `${80 / 1080 * 100}%`, right: `${80 / 1080 * 100}%`, top: `${segura.top / alto * 100}%`, bottom: `${(alto - segura.bottom) / alto * 100}%` }}><span>ZONA SEGURA</span></div>}
       </div><p className={styles.previewNote}>Las guías no se exportan. Revisa el texto aprobado antes de publicar.</p>
     </section>
-  </main>;
+  </EspacioEdicion>;
 }

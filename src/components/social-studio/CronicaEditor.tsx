@@ -1,3 +1,5 @@
+import { EspacioEdicion, SeleccionLienzo } from './EdicionLienzo';
+import type { CajaBloque } from './cajas';
 import { useEffect, useRef, useState } from 'react';
 import { emptyText, medidasFormato, safeArea, type Format, type Problem } from './model';
 import { fechaConvocatoria, fechaLocal } from './modelos';
@@ -24,7 +26,7 @@ export default function CronicaEditor({ base, onBack, abrirFoto }: { base: Base 
   const [exportando, setExportando] = useState(false);
   const [error, setError] = useState('');
   const [estado, setEstado] = useState('Añade las fotografías del acto celebrado. Los datos iniciales son orientativos.');
-  const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[] }>({ clave: '', avisos: [] });
+  const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
   const [guias, setGuias] = useState(true);
   const secuencia = useRef(1), solicitudes = useRef(new Map<number, number>());
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -43,7 +45,7 @@ export default function CronicaEditor({ base, onBack, abrirFoto }: { base: Base 
           const portada = document.createElement('canvas');
           avisos.push(...renderComposition(portada, { ...composicion, cronica: { ...composicion.cronica!, pagina: 0 }, credit: '' }, { ...base.assets, photo: null }, readPalette(canvas.current!), base.fonts));
         }
-        setResultado({ clave, avisos });
+        setResultado({ clave, avisos, cajas: avisos.cajas });
       } catch { setError('No se ha podido dibujar la crónica. Revisa la fotografía.'); }
     });
     return () => cancelAnimationFrame(frame);
@@ -101,7 +103,7 @@ export default function CronicaEditor({ base, onBack, abrirFoto }: { base: Base 
     finally { setExportando(false); }
   }
   const alto = medidasFormato(formato).alto, segura = safeArea(formato);
-  return <main className={styles.workspace}>
+  return <EspacioEdicion tipo="cronica">
     <section className={styles.editor} aria-label="Editor de Crónica">
       <h1>Crónica</h1><p className={styles.help}>Fotografías de un acto celebrado, conservadas solo en esta pestaña.</p>
       <button className={styles.secondary} onClick={() => { if (window.confirm('Volver a la galería descarta esta crónica y sus fotografías. ¿Continuar?')) onBack(); }}>Volver a la galería</button>
@@ -141,10 +143,10 @@ export default function CronicaEditor({ base, onBack, abrirFoto }: { base: Base 
       <h2>Vista previa</h2><p className={styles.dimensions}>1080 × {alto}</p>
       <div className={styles.previewControls}><button className={styles.secondary} aria-pressed={guias} onClick={() => setGuias(!guias)}>{guias ? 'Ocultar zonas seguras' : 'Mostrar zonas seguras'}</button></div>
       <div className={styles.artboard}>
-        <canvas ref={canvas} className={styles.canvas} role="img" aria-label={`Crónica, lámina ${pagina + 1} de ${fotos.length}. ${pagina === 0 ? titulo + '. ' + fechaTexto + '. Sagrada Cena. ' : ''}${foto.credito ? 'Foto: ' + foto.credito : ''}`} />
+        <canvas ref={canvas} className={styles.canvas} role="img" aria-label={`Crónica, lámina ${pagina + 1} de ${fotos.length}. ${pagina === 0 ? titulo + '. ' + fechaTexto + '. Sagrada Cena. ' : ''}${foto.credito ? 'Foto: ' + foto.credito : ''}`} /><SeleccionLienzo cajas={resultado.clave === clave ? resultado.cajas : undefined} alto={medidasFormato(formato).alto} />
         {guias && <div aria-hidden="true" className={styles.safeGuide} style={{ left: `${80 / 1080 * 100}%`, right: `${80 / 1080 * 100}%`, top: `${segura.top / alto * 100}%`, bottom: `${(alto - segura.bottom) / alto * 100}%` }}><span>ZONA SEGURA</span></div>}
       </div>
       <p className={styles.previewNote}>La portada lleva título, fecha y firma. Las fotos siguientes solo llevan paginación y crédito. Las guías no se exportan.</p>
     </section>
-  </main>;
+  </EspacioEdicion>;
 }

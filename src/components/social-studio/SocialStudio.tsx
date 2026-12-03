@@ -1,5 +1,7 @@
 'use client';
 
+import { EspacioEdicion, SeleccionLienzo } from './EdicionLienzo';
+import type { CajaBloque } from './cajas';
 import CampanaEditor from './CampanaEditor';
 import DomingoEditor from './DomingoEditor';
 
@@ -135,7 +137,7 @@ export default function SocialStudio() {
   const [crop, setCrop] = useState(true);
   const [isTitular, setIsTitular] = useState(false);
   const [base, setBase] = useState<{ assets: Assets; fonts: Fonts } | null>(null);
-  const [rendered, setRendered] = useState<{ key: string; warnings: Problem[]; scope: string }>({ key: '', warnings: [], scope: '' });
+  const [rendered, setRendered] = useState<{ key: string; warnings: Problem[]; cajas?: CajaBloque[]; scope: string }>({ key: '', warnings: [], scope: '' });
   const [error, setError] = useState('');
   const [status, setStatus] = useState('Cargando las fuentes y el escudo…');
   const [exporting, setExporting] = useState(false);
@@ -236,7 +238,7 @@ export default function SocialStudio() {
       try {
         const snapshot = JSON.parse(renderKey)[0] as Composition;
         const warnings = renderComposition(canvas.current!, snapshot, { ...base.assets, photo, texture: customTexture ?? base.assets.texture }, readPalette(root.current!), base.fonts);
-        setRendered({ key: renderKey, warnings, scope: snapshot.template + ':' + snapshot.variant });
+        setRendered({ key: renderKey, warnings, cajas: warnings.cajas, scope: snapshot.template + ':' + snapshot.variant });
       } catch { setError('No se ha podido dibujar la pieza. Prueba con una fotografía más pequeña o recarga la página.'); }
     });
     return () => cancelAnimationFrame(frame);
@@ -528,11 +530,11 @@ export default function SocialStudio() {
         <div className={styles.brand}><span aria-hidden="true">SC <span className={styles.gold}>|</span></span><div><h1>Estudio de Redes</h1><p>@sagradacenadesevilla</p></div></div>
         <div className={styles.headerNote}><span>COMUNICACIÓN · HERRAMIENTA INTERNA</span><p>Una identidad. Cada publicación.</p></div>
       </header>
-      <main className={styles.workspace}>
+      <EspacioEdicion tipo="texto">
         <section className={styles.editor} aria-labelledby="editor-title">
           <div className={styles.sectionHeading}><span>01</span><h2 id="editor-title">Prepara tu publicación</h2></div>
           <p className={styles.intro}>Elige una composición y añade el contenido aprobado. Tus fotos y textos permanecen en esta pestaña.</p>
-          <a className={styles.mobilePreviewLink} href="#lienzo">Ver la publicación ↓</a>
+
           <fieldset className={styles.fieldset}>
             <legend>Empieza con un modelo</legend>
             <label className={styles.field}>Destino de modelos y plantillas<select value={filtroDestino} onChange={event => cambiarFiltro(event.target.value as Destino | 'todas')}><option value="todas">Todas</option><option value="publicacion">Publicación</option><option value="historia">Historia</option></select></label>
@@ -684,6 +686,7 @@ export default function SocialStudio() {
           <div className={styles.previewControls}><button type="button" aria-pressed={guides} onClick={() => setGuides(!guides)} className={styles.secondary}>{guides ? 'Ocultar zonas seguras' : 'Mostrar zonas seguras'}</button>{format === '9-16' && <button type="button" aria-pressed={crop} onClick={() => setCrop(!crop)} className={styles.secondary}>{crop ? 'Ocultar recorte 3:4' : 'Mostrar recorte 3:4'}</button>}</div>
           <div className={styles.artboard} style={{ aspectRatio: `1080 / ${height}`, maxWidth: `min(520px, max(240px, calc((100dvh - 360px) * ${1080 / height})))` }} aria-busy={!ready}>
             <canvas ref={canvas} className={styles.canvas} width="1080" height={height} role="img" aria-label={`${selected.name}. ${text.title || 'Titular pendiente'}. ${daily ? (text.secciones ?? []).map(item => item.titulo + '. ' + item.texto).join('. ') : visibleFields(template, variant).filter(id => id !== 'title').map(id => text[id]).filter(Boolean).join('. ')}. Firma de la Hermandad de la Sagrada Cena de Sevilla.`} />
+            <SeleccionLienzo cajas={ready ? rendered.cajas : undefined} alto={height} />
             {guides && <div aria-hidden="true" className={styles.safeGuide} style={{ left: `${80 / 1080 * 100}%`, right: `${80 / 1080 * 100}%`, top: `${safe.top / height * 100}%`, bottom: `${(height - safe.bottom) / height * 100}%` }}><span>ZONA SEGURA · 80 PX</span></div>}
             {crop && format === '9-16' && <div aria-hidden="true" className={styles.cropGuide}><span>PERFIL · 3:4 · 1080 × 1440</span></div>}
             {marcas.length > 0 && <div className={styles.overflowGuide} style={{ top: `${Math.min(...marcas.map(marca => marca.inicio)) / height * 100}%`, height: `${(Math.max(...marcas.map(marca => marca.fin)) - Math.min(...marcas.map(marca => marca.inicio))) / height * 100}%` }}><span>{[...new Set(marcas.map(marca => marca.etiqueta))].join(' · ')} · no se puede descargar</span></div>}
@@ -693,7 +696,7 @@ export default function SocialStudio() {
           <p className={styles.previewNote}>Las líneas son ayudas de composición y no se descargan.{format === '9-16' ? ' Stories: 250 px arriba y 340 px abajo. Recorte de perfil centrado: 240 px arriba y abajo.' : 'Post: 80 px a los lados y 72 px arriba y abajo.'} Comprueba el recorte en Instagram antes de publicar.</p>
           <div className={styles.principle}><span aria-hidden="true">◆</span><p>El espacio también comunica.<br /><em>Patrimonio, sobriedad y claridad.</em></p></div>
         </section>
-      </main>
+      </EspacioEdicion>
       <footer className={styles.footer}><span>Hermandad de la Sagrada Cena de Sevilla</span><span>Uso interno · los borradores no se conservan al cerrar o recargar</span></footer>
     </div>
   );

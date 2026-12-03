@@ -1,5 +1,7 @@
 /* Las imágenes locales permanecen en la memoria del navegador. */
 /* eslint-disable @next/next/no-img-element */
+import { EspacioEdicion, SeleccionLienzo } from './EdicionLienzo';
+import type { CajaBloque } from './cajas';
 import { useEffect, useRef, useState } from 'react';
 import { camposCampana, lugaresCampana, nombreCampana, textoCampana, tiposCampana } from './campana';
 import { fondos, miniaturaFondo } from './fondos';
@@ -19,7 +21,7 @@ export default function CampanaEditor({ base, onBack, abrirFoto }: { base: { ass
   const [exportando, setExportando] = useState(false);
   const [cargando, setCargando] = useState(false), [error, setError] = useState(''), [estado, setEstado] = useState('Los datos de la ficha son orientativos. Introduce el lema aprobado y la fecha de la pieza.');
   const [guias, setGuias] = useState(true), [version, setVersion] = useState(0);
-  const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[] }>({ clave: '', avisos: [] });
+  const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
   const canvas = useRef<HTMLCanvasElement>(null), solicitud = useRef(0);
   const pieza: Composition = { template: 'M04', variant: 0, format: formato, text: texto, tema, fondoLiso: liso, nivelVelo: nivel, opacity: .88, credit: credito, ...encuadres[formato], campana: { modo } };
   const clave = JSON.stringify([pieza, version]);
@@ -29,7 +31,7 @@ export default function CampanaEditor({ base, onBack, abrirFoto }: { base: { ass
       try {
         const actual = JSON.parse(clave)[0] as Composition;
         const avisos = renderComposition(canvas.current!, actual, { ...base.assets, photo: foto, texture: textura ?? base.assets.texture }, readPalette(canvas.current!), base.fonts);
-        setResultado({ clave, avisos });
+        setResultado({ clave, avisos, cajas: avisos.cajas });
       } catch { setError('No se puede dibujar la campaña. Revisa la imagen y vuelve a intentarlo.'); }
     });
     return () => cancelAnimationFrame(frame);
@@ -66,7 +68,7 @@ export default function CampanaEditor({ base, onBack, abrirFoto }: { base: { ass
     finally { setExportando(false); }
   }
   const alto = medidasFormato(formato).alto, segura = safeArea(formato);
-  return <main className={styles.workspace}>
+  return <EspacioEdicion tipo="campana">
     <section className={styles.editor} aria-label="Editor de Campaña">
       <h1>Campaña</h1><p className={styles.help}>Sagrada Cena · Datos y fotografías solo en esta pestaña.</p>
       <button className={styles.secondary} onClick={() => { if (window.confirm('Volver a la galería descarta esta campaña. ¿Continuar?')) onBack(); }}>Volver a la galería</button>
@@ -102,7 +104,7 @@ export default function CampanaEditor({ base, onBack, abrirFoto }: { base: { ass
     </section>
     <section id="lienzo" className={styles.preview} aria-label="Vista previa de Campaña" aria-busy={resultado.clave !== clave || cargando}>
       <h2>Vista previa</h2><p className={styles.dimensions}>1080 × {alto}</p><button className={styles.secondary} aria-pressed={guias} onClick={() => setGuias(!guias)}>{guias ? 'Ocultar zonas seguras' : 'Mostrar zonas seguras'}</button>
-      <div className={styles.artboard}><canvas ref={canvas} className={styles.canvas} role="img" aria-label={`${Object.keys(camposCampana).map(campo => texto[campo as keyof typeof camposCampana]).filter(Boolean).join('. ')}. Sagrada Cena.`} />{guias && <div aria-hidden="true" className={styles.safeGuide} style={{ left: `${80 / 1080 * 100}%`, right: `${80 / 1080 * 100}%`, top: `${segura.top / alto * 100}%`, bottom: `${(alto - segura.bottom) / alto * 100}%` }}><span>ZONA SEGURA</span></div>}</div><p className={styles.previewNote}>Las guías no se exportan. Revisa los datos orientativos antes de publicar.</p>
+      <div className={styles.artboard}><canvas ref={canvas} className={styles.canvas} role="img" aria-label={`${Object.keys(camposCampana).map(campo => texto[campo as keyof typeof camposCampana]).filter(Boolean).join('. ')}. Sagrada Cena.`} /><SeleccionLienzo cajas={resultado.clave === clave ? resultado.cajas : undefined} alto={medidasFormato(formato).alto} />{guias && <div aria-hidden="true" className={styles.safeGuide} style={{ left: `${80 / 1080 * 100}%`, right: `${80 / 1080 * 100}%`, top: `${segura.top / alto * 100}%`, bottom: `${(alto - segura.bottom) / alto * 100}%` }}><span>ZONA SEGURA</span></div>}</div><p className={styles.previewNote}>Las guías no se exportan. Revisa los datos orientativos antes de publicar.</p>
     </section>
-  </main>;
+  </EspacioEdicion>;
 }
