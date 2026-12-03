@@ -48,7 +48,7 @@ export function EspacioEdicion({ children, acciones, tipo = 'texto' }: { childre
         <button type="button" className={styles.secondary} aria-pressed={vista === 'editar'} onClick={() => cambiar('editar')}>Editar</button>
         <button type="button" className={styles.secondary} aria-pressed={vista === 'revisar'} onClick={() => cambiar('revisar')}>Revisar</button>
       </nav>
-      {acciones && <div className={styles.restartBar}>{acciones}</div>}
+      <div className={styles.restartBar}>{acciones}<a className={styles.quickGuide} href="/guia-comunicacion.html" target="_blank" rel="noreferrer" aria-label="Guía rápida (se abre en otra pestaña)">Guía rápida</a></div>
       {children}
     </main>
   </ContextoLienzo.Provider>;

@@ -8,3 +8,4 @@ for (const file of await readdir('design-system')) {
 await copyFile('DESIGN.md', 'public/DESIGN.md');
 await copyFile('.agents/skills/sagrada-cena-design/SKILL.md', 'public/skill.md');
 await copyFile('src/styles/variables.css', 'public/tokens.css');
+await import('./guia-comunicacion.mjs');

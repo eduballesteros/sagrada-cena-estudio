@@ -1,7 +1,7 @@
 # Estudio de Redes · @sagradacenadesevilla
 
 Creador de publicaciones y sistema de diseño independientes de la aplicación de la Hermandad.
-Incluye las plantillas M01–M06 y M02B, la skill de Codex y los catálogos claro/oscuro.
+Incluye las plantillas M01–M08 y M02B, los modelos guiados, la skill de Codex y los catálogos claro/oscuro.
 
 ## Arrancar
 
@@ -31,4 +31,5 @@ El editor funciona íntegramente en cliente. Las fotografías y los borradores n
 al cerrar la pestaña. Exporta PNG a 1080×1350 o 1080×1920 sin las guías.
 
 Consulta docs/estudio-redes.md para el uso y docs/creditos.md para la procedencia de los recursos.
+Para Comunicación: [Guía rápida](docs/guia-comunicacion.md), también accesible desde todos los editores. Su copia web se genera desde ese mismo documento al arrancar o compilar.
 La aplicación tiene noindex/nofollow y no incorpora autenticación. No se ha publicado ni desplegado.

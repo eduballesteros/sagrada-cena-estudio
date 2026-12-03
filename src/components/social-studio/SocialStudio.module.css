@@ -2,6 +2,7 @@
 .studio *, .studio *::before, .studio *::after { box-sizing: border-box; border-radius: 0; }
 .studio button, .studio input, .studio textarea, .studio select { font: inherit; color: inherit; }
 .studio button { cursor: pointer; }
+.quickGuide { margin-left: auto; min-height: 44px; display: inline-flex; align-items: center; padding: var(--space-2); color: var(--color-burgundy); font-size: var(--fs-small); text-underline-offset: 3px; }
 .studio :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 .studio button:disabled { opacity: .6; cursor: default; }
 .studio h1, .studio h2, .studio p { margin: 0; }
