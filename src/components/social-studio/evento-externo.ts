@@ -1,3 +1,4 @@
+import { iniciarCajas, resultadoDibujo, type ResultadoDibujo } from './cajas';
 import { emptyText, safeArea, type FieldId, type Format, type Problem } from './model';
 import { divisorIdentidad, medirIdentidad, pintarIdentidad, resolverTema, type TextoIdentidad } from './identidad';
 import type { Assets, Composition, Fonts, Palette } from './render';
@@ -18,13 +19,14 @@ export function geometriaLogotipo(ancho: number, alto: number, pie: number, blan
 }
 
 /** Foto rectangular sin textos; patrimonio con el velo continuo del motor común. */
-export function dibujarExterno(ctx: CanvasRenderingContext2D, c: Composition, assets: Assets, p: Palette, fuentes: Fonts): Problem[] {
+function componerExterno(ctx: CanvasRenderingContext2D, c: Composition, assets: Assets, p: Palette, fuentes: Fonts): Problem[] {
   const segura = safeArea(c.format), roles = resolverTema(p, c.tema ?? 'claro');
-  const inicio = segura.top + 84, fin = segura.bottom - 200;
-  const altoFoto = assets.photo ? 240 : 0;
+  const historia = c.format === '9-16';
+  const inicio = segura.top + (historia ? 110 : 84), fin = segura.bottom - 200;
+  const altoFoto = assets.photo ? (historia ? 300 : 240) : 0;
   const definir = (campo: FieldId, tamano: number, minimo: number, color = roles.texto, familia = fuentes.text, peso = '400'): TextoIdentidad => ({ campo, valor: campo === 'eyebrow' ? c.text[campo].toLocaleUpperCase('es') : c.text[campo], tamano, minimo, color, familia, peso, ...(campo === 'eyebrow' ? { tracking: 3 } : {}) });
-  const cabecera = [definir('eyebrow', 28, 24, roles.acento, fuentes.text, '700'), definir('title', 68, 42, roles.titulo, fuentes.display, '600')].filter(item => item.valor.trim());
-  const datos = [definir('details', 40, 32, roles.acento, fuentes.display, '600'), definir('openingHours', 38, 30, roles.acento, fuentes.text, '700'), definir('reference', 34, 28), definir('body', 32, 28)].filter(item => item.valor.trim());
+  const cabecera = [definir('eyebrow', historia ? 32 : 28, historia ? 28 : 24, roles.acento, fuentes.text, '700'), definir('title', historia ? 80 : 68, historia ? 48 : 42, roles.titulo, fuentes.display, '600')].filter(item => item.valor.trim());
+  const datos = [definir('details', historia ? 46 : 40, historia ? 36 : 32, roles.acento, fuentes.display, '600'), definir('openingHours', historia ? 44 : 38, historia ? 34 : 30, roles.acento, fuentes.text, '700'), definir('reference', historia ? 38 : 34, historia ? 32 : 28), definir('body', historia ? 36 : 32, historia ? 32 : 28)].filter(item => item.valor.trim());
   const textos = [...cabecera, ...datos];
   let reduccion = 0;
   const medir = () => textos.map(item => medirIdentidad(ctx, item, 920, reduccion));
@@ -63,4 +65,10 @@ export function dibujarExterno(ctx: CanvasRenderingContext2D, c: Composition, as
     ctx.drawImage(logo, caja.x + caja.relleno, caja.y + caja.relleno, caja.imagenAncho, caja.imagenAlto);
   }
   return avisos;
+}
+
+/** Entrega las cajas de tinta del mismo paso de dibujo, como los demás modelos. */
+export function dibujarExterno(...argumentos: Parameters<typeof componerExterno>): ResultadoDibujo {
+  iniciarCajas(argumentos[0]);
+  return resultadoDibujo(argumentos[0], componerExterno(...argumentos));
 }

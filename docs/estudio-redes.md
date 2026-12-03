@@ -3,7 +3,8 @@
 ## Evento externo
 
 Modelo editorial claro inicial, con conmutador Claro/Oscuro, identidad integrada y
-logotipo colaborador local. Publicación 1080 × 1350; firma y zonas seguras comunes
+logotipo colaborador local. Publicación 1080 × 1350 e Historia 1080 × 1920, con
+textos compartidos y encuadres propios. Firma y zonas seguras comunes
 intactas. Fotografía rectangular sin textos; patrimonio con velos continuos.
 Especificación en [evento-externo.md](modelos/evento-externo.md).
 

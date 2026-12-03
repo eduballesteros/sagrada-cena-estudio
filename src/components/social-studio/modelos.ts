@@ -40,7 +40,8 @@ const textosCulto: LaminaModelo['textos'] = {
 
 export const modelos: readonly Modelo[] = [{
   id: 'evento-externo', tema: 'claro', nombre: 'Evento externo', descripcion: 'Actos de otras entidades con fotografía y logotipo colaborador locales.', destino: perfilesDestino.ambos,
-  laminas: [{ id: 'publicacion', nombre: 'Publicación 4:5', plantilla: 'M04', variante: 0, formato: '4-5', sufijo: '01-publicacion', textos: Object.fromEntries(Object.entries(textoExterno).map(([campo, valor]) => [campo, { origen: 'fijo' as const, valor }])) }],
+  laminas: [{ id: 'publicacion', nombre: 'Publicación 4:5', plantilla: 'M04', variante: 0, formato: '4-5', sufijo: '01-publicacion', textos: Object.fromEntries(Object.entries(textoExterno).map(([campo, valor]) => [campo, { origen: 'fijo' as const, valor }])) },
+    { id: 'historia', nombre: 'Historia 9:16', plantilla: 'M04', variante: 0, formato: '9-16', sufijo: '02-historia', textos: Object.fromEntries(Object.entries(textoExterno).map(([campo, valor]) => [campo, { origen: 'fijo' as const, valor }])) }],
 }, {
   id: 'campana', tema: 'oscuro', nombre: 'Campaña', descripcion: 'Lotería, caridad y recogidas con imagen opcional y datos compartidos.', destino: perfilesDestino.ambos,
   laminas: [{ id: 'publicacion', nombre: 'Publicación 4:5', plantilla: 'M04', variante: 0, formato: '4-5', sufijo: '01-publicacion', textos: Object.fromEntries(Object.entries(textoCampana).map(([campo, valor]) => [campo, { origen: 'fijo' as const, valor }])) },

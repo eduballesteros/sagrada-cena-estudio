@@ -126,7 +126,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     ctx.fillStyle = cabecera; ctx.fillRect(0, safe.top - 64, 1080, 164);
   }
 
-  remateInferior(ctx, palette, tema, height, format === '9-16' && !fullPhoto && (!composition.evento || composition.evento.modalidad === 'entrada' || !assets.photo) && (!!composition.campana || !!composition.evento || id !== 'M04' && !(id === 'M03' && v === 1)));
+  remateInferior(ctx, palette, tema, height, format === '9-16' && !fullPhoto && (!composition.evento || composition.evento.modalidad === 'entrada' || !assets.photo) && (!!composition.externo || !!composition.campana || !!composition.evento || id !== 'M04' && !(id === 'M03' && v === 1)));
 
   const heraldicaSuperior = id === 'M07' || id === 'M08' || id === 'M06' || (id === 'M02' && (v === 0 || v === 2));
   const micro = !composition.evento && !composition.cultoTitular && !heraldicaSuperior;
