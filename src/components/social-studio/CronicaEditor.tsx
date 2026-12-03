@@ -1,3 +1,5 @@
+import type { ImagenTrabajo } from './imagenes-locales';
+import { cancelarImagenesLocales, useImagenesLocales, liberarImagen, cargaCancelada, imageError } from './imagenes-locales';
 import Etiqueta from './Etiqueta';
 import { useCambioTrabajo } from './CambioTrabajo';
 import { LienzoFoto } from './LienzoFoto';
@@ -12,11 +14,11 @@ import { parametrosVelo, velos, type NivelVelo } from './velos';
 import styles from './SocialStudio.module.css';
 
 type Encuadre = { zoom: number; positionX: number; posicion: number };
-type Fotografia = { id: number; imagen: HTMLImageElement | null; nombre: string; credito: string; encuadres: Record<Format, Encuadre>; version: number };
+type Fotografia = { id: number; imagen: ImagenTrabajo | null; nombre: string; credito: string; encuadres: Record<Format, Encuadre>; version: number };
 const encuadresIniciales = (): Record<Format, Encuadre> => ({ '4-5': { zoom: 1, positionX: 50, posicion: 50 }, '9-16': { zoom: 1, positionX: 50, posicion: 50 } });
 const nuevaFoto = (id: number): Fotografia => ({ id, imagen: null, nombre: 'Sin fotografía', credito: '', encuadres: encuadresIniciales(), version: 0 });
 type Base = { assets: Assets; fonts: Fonts };
-export default function CronicaEditor({ base, onBack, onRestart, temaInicial, abrirFoto }: { base: Base | null; onBack: () => void; onRestart: (tema?: 'claro' | 'oscuro') => void; temaInicial?: 'claro' | 'oscuro'; abrirFoto: (archivo: File) => Promise<HTMLImageElement> }) {
+export default function CronicaEditor({ base, onBack, onRestart, temaInicial, abrirFoto }: { base: Base | null; onBack: () => void; onRestart: (tema?: 'claro' | 'oscuro') => void; temaInicial?: 'claro' | 'oscuro'; abrirFoto: (archivo: File) => Promise<ImagenTrabajo> }) {
   const [tema, setTema] = useState<Tema>(temaInicial ?? 'oscuro');
   const [formato, setFormato] = useState<Format>('4-5');
   const [nivelVelo, setNivelVelo] = useState<NivelVelo>('medio');
@@ -35,6 +37,7 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
   const canvas = useRef<HTMLCanvasElement>(null);
   const pagina = fotos.findIndex(foto => foto.id === activa), foto = fotos[pagina];
   const encuadre = foto.encuadres[formato];
+  useImagenesLocales([...fotos.map(f => f.imagen)]);
   const cambio = useCambioTrabajo(JSON.stringify([titulo, fecha, fechaTexto, fotos.map(f => [f.imagen?.src, f.credito, f.encuadres]), nivelVelo, tema, cargas]));
   const pieza: Composition = { template: 'M01', variant: 0, format: formato, tema, nivelVelo, text: { ...emptyText, title: titulo, details: fechaTexto }, cronica: { pagina, total: fotos.length }, zoom: encuadre.zoom, positionX: encuadre.positionX, positionY: encuadre.posicion, credit: foto.credito, opacity: parametrosVelo(nivelVelo).foto };
   const clave = JSON.stringify([pieza, foto.id, foto.version]);
@@ -67,10 +70,10 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
     solicitudes.current.set(id, solicitud); setCargas(anteriores => [...anteriores.filter(item => item !== id), id]); setError('');
     try {
       const imagen = await abrirFoto(archivo);
-      if (solicitudes.current.get(id) !== solicitud) return;
+      if (solicitudes.current.get(id) !== solicitud) { liberarImagen(imagen); return; }
       setFotos(anteriores => anteriores.map(item => item.id === id ? { ...item, imagen, nombre: archivo.name, encuadres: encuadresIniciales(), version: item.version + 1 } : item));
       setEstado('Fotografía abierta solo en este navegador. Revisa el encuadre y el crédito conservado.');
-    } catch { if (solicitudes.current.get(id) === solicitud) setError('No se puede abrir esta fotografía. Usa JPG, PNG o WebP de hasta 20 MiB y 48 megapíxeles. La anterior se conserva.'); }
+    } catch (error) { if (solicitudes.current.get(id) === solicitud && !cargaCancelada(error)) setError(imageError(error) + ' La imagen anterior se conserva.'); }
     finally { if (solicitudes.current.get(id) === solicitud) setCargas(anteriores => anteriores.filter(item => item !== id)); }
   }
   function cambiarFecha(valor: string) {
@@ -125,7 +128,7 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
       <fieldset className={styles.fieldset} disabled={exportando}><legend>Fotografías · {fotos.length} de 5</legend>
         <nav className={styles.slideSelector} aria-label="Láminas de la crónica">{fotos.map((item, i) => <button id={'cronica-lamina-' + item.id} key={item.id} className={styles.secondary} aria-current={activa === item.id ? 'step' : undefined} onClick={() => setActiva(item.id)}>{i + 1} · {i === 0 ? 'Portada' : 'Foto ' + (i + 1)}</button>)}</nav>
         <button id="cronica-anadir" className={styles.secondary} disabled={fotos.length >= 5} onClick={() => { const id = ++secuencia.current; setFotos(anteriores => [...anteriores, nuevaFoto(id)]); setActiva(id); requestAnimationFrame(() => document.getElementById('cronica-foto')?.focus()); }}>Añadir fotografía</button>
-        {pagina > 0 && <button className={styles.secondary} onClick={() => { solicitudes.current.delete(activa); setCargas(anteriores => anteriores.filter(id => id !== activa)); setFotos(anteriores => anteriores.filter(item => item.id !== activa)); const id = fotos[pagina - 1].id; setActiva(id); requestAnimationFrame(() => document.getElementById('cronica-lamina-' + id)?.focus()); }}>Retirar foto {pagina + 1}</button>}
+        {pagina > 0 && <button className={styles.secondary} onClick={() => { cancelarImagenesLocales(); solicitudes.current.delete(activa); setCargas(anteriores => anteriores.filter(id => id !== activa)); setFotos(anteriores => anteriores.filter(item => item.id !== activa)); const id = fotos[pagina - 1].id; setActiva(id); requestAnimationFrame(() => document.getElementById('cronica-lamina-' + id)?.focus()); }}>Retirar foto {pagina + 1}</button>}
         <Etiqueta obligatorio className={styles.field}>Elegir fotografía · lámina {pagina + 1}<input id="cronica-foto" type="file" accept="image/jpeg,image/png,image/webp" onChange={evento => { void cargar(evento.target.files?.[0]); evento.target.value = ''; }} /></Etiqueta>
         <p className={styles.help}>{foto.nombre}{cargas.includes(activa) ? ' · Abriendo fotografía…' : ''}</p>
         <Etiqueta className={styles.field}>Zoom<input type="range" min="1" max="3" step="0.01" value={encuadre.zoom} onChange={evento => ajustar({ zoom: Number(evento.target.value) })} /></Etiqueta>

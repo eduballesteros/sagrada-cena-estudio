@@ -1,3 +1,4 @@
+import type { ImagenTrabajo } from './imagenes-locales';
 import type { Composition } from './render';
 
 export type EncuadreFoto = { zoom: number; positionX: number; positionY: number };
@@ -11,7 +12,7 @@ export const limitar = (valor: number, minimo = 0, maximo = 100) => Math.min(max
 export function registrarFoto(ctx: CanvasRenderingContext2D, x: number, y: number, ancho: number, alto: number, anchoImagen: number, altoImagen: number, contorno?: Path2D) {
   zonas.set(ctx.canvas, { x, y, ancho, alto, anchoImagen, altoImagen, contorno });
 }
-export function dibujarFoto(ctx: CanvasRenderingContext2D, imagen: HTMLImageElement, pieza: Composition, x: number, y: number, ancho: number, alto: number) {
+export function dibujarFoto(ctx: CanvasRenderingContext2D, imagen: ImagenTrabajo, pieza: Composition, x: number, y: number, ancho: number, alto: number) {
   const escala = Math.max(ancho / imagen.naturalWidth, alto / imagen.naturalHeight) * limitar(pieza.zoom, 1, 3);
   const w = imagen.naturalWidth * escala, h = imagen.naturalHeight * escala;
   registrarFoto(ctx, x, y, ancho, alto, w, h);

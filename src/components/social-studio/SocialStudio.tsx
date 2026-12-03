@@ -1,5 +1,8 @@
 'use client';
 
+import type { ImagenTrabajo } from './imagenes-locales';
+
+import { localImage, imageError, cargaCancelada, liberarImagen, cancelarImagenesLocales, esperarImagenesLocales, useImagenesLocales } from './imagenes-locales';
 import { useCambioTrabajo } from './CambioTrabajo';
 import { LienzoFoto } from './LienzoFoto';
 import { EspacioEdicion, SeleccionLienzo } from './EdicionLienzo';
@@ -35,36 +38,6 @@ async function loadImage(src: string) {
   const image = new Image(); image.src = src;
   await image.decode();
   return image;
-}
-
-type ImageFailure = 'lectura' | 'formato' | 'tamano' | 'danada';
-class ImageOpenError extends Error {
-  constructor(readonly kind: ImageFailure) { super(kind); }
-}
-const imageMessages: Record<ImageFailure, string> = {
-  lectura: 'No se puede leer el archivo. Vuelve a elegirlo desde este dispositivo o elige otra imagen.',
-  formato: 'El formato no está admitido. Guarda la imagen como JPG o PNG y vuelve a elegirla. También se admite WebP.',
-  tamano: 'La imagen supera los 20 MiB o los 48 megapíxeles. Reduce el tamaño o las dimensiones y vuelve a elegirla.',
-  danada: 'La imagen está dañada o no se puede descodificar. Vuelve a guardarla como JPG o PNG o elige otra imagen.',
-};
-function imageError(reason: unknown) {
-  return imageMessages[reason instanceof ImageOpenError ? reason.kind : 'lectura'];
-}
-async function localImage(file: File) {
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new ImageOpenError('formato');
-  if (file.size > 20 * 1024 * 1024) throw new ImageOpenError('tamano');
-  let header: string;
-  try { header = await file.slice(0, 1024).text(); }
-  catch { throw new ImageOpenError('lectura'); }
-  if (/<svg[\s>]/i.test(header)) throw new ImageOpenError('formato');
-  const url = URL.createObjectURL(file);
-  try {
-    let image: HTMLImageElement;
-    try { image = await loadImage(url); }
-    catch (reason) { throw new ImageOpenError(reason instanceof DOMException && reason.name === 'NotReadableError' ? 'lectura' : 'danada'); }
-    if (image.naturalWidth * image.naturalHeight > 48_000_000) throw new ImageOpenError('tamano');
-    return image;
-  } finally { URL.revokeObjectURL(url); }
 }
 
 export default function SocialStudio() {
@@ -129,13 +102,14 @@ export default function SocialStudio() {
   const [variant, setVariant] = useState(0);
   const [format, setFormat] = useState<Format>('4-5');
   const [text, setText] = useState<StudioText>({ ...emptyText });
-  const [photo, setPhoto] = useState<HTMLImageElement | null>(null);
+  const [photo, setPhoto] = useState<ImagenTrabajo | null>(null);
   const [photoName, setPhotoName] = useState('Ninguna fotografía seleccionada');
-  const [customTexture, setCustomTexture] = useState<HTMLImageElement | null>(null);
+  const [customTexture, setCustomTexture] = useState<ImagenTrabajo | null>(null);
+  useImagenesLocales([photo, customTexture]);
   const [textureName, setTextureName] = useState<string>(fondoPredeterminado.nombre);
   const [fondoId, setFondoId] = useState<string>(fondoPredeterminado.id);
   const [galleryOpen, setGalleryOpen] = useState(false);
-  const textureCache = useRef(new Map<string, HTMLImageElement>());
+  const textureCache = useRef(new Map<string, ImagenTrabajo>());
   const [credit, setCredit] = useState('');
   const [encuadresCulto, setEncuadresCulto] = useState<Record<Format, { zoom: number; positionX: number; positionY: number }>>({ '4-5': { zoom: 1, positionX: 50, positionY: 18 }, '9-16': { zoom: 1, positionX: 50, positionY: 18 } });
   const [zoom, setZoom] = useState(1);
@@ -270,8 +244,8 @@ export default function SocialStudio() {
     const session = modelId === 'agenda-semanal' ? { horarioConfirmado, semana: week, actos: [...dayDrafts], secciones: weeklySections } : weeklySession;
     setWeeklySession(session);
     setSeriesView(false); setSeriesTexts([]); setSeriesDates([]); setSeriesSource(''); setConfirmSeries(false);
-    ++textureRequest.current; setCustomTexture(null); setLoadingTexture(false); setFondoId(fondoPredeterminado.id); setTextureName(fondoPredeterminado.nombre); setNivelVelo('medio');
-    ++photoRequest.current;
+    cancelarImagenesLocales(); ++textureRequest.current; setCustomTexture(null); setLoadingTexture(false); setFondoId(fondoPredeterminado.id); setTextureName(fondoPredeterminado.nombre); setNivelVelo('medio');
+    cancelarImagenesLocales(); ++photoRequest.current;
     setPhoto(null); setLoadingPhoto(false);
     setPhotoName('Ninguna fotografía seleccionada');
     setEncuadresCulto({ '4-5': { zoom: 1, positionX: 50, positionY: 18 }, '9-16': { zoom: 1, positionX: 50, positionY: 18 } });
@@ -468,13 +442,14 @@ export default function SocialStudio() {
     setError('');
     try {
       const image = await localImage(file);
-      if (request !== (texture ? textureRequest.current : photoRequest.current)) return;
+      if (request !== (texture ? textureRequest.current : photoRequest.current)) { liberarImagen(image); return; }
       if (texture) { setCustomTexture(image); setTextureName(file.name); setFondoId('propio'); if (template === 'M08' || culto) setFondoLiso(false); }
       else { setPhoto(image); setPhotoName(file.name); setEncuadresCulto({ '4-5': { zoom: 1, positionX: 50, positionY: 18 }, '9-16': { zoom: 1, positionX: 50, positionY: 18 } }); if (!culto) setCredit(''); setIsTitular(false); setZoom(1); setPositionX(50); setPosicionXM04(50); setPositionY(50); setPosicionM04(35); }
       setAssetVersion(previous => previous + 1);
       setStatus('Fotografía abierta en este dispositivo. No se ha enviado al servidor.');
     } catch (reason) {
       if (request !== (texture ? textureRequest.current : photoRequest.current)) return;
+      if (cargaCancelada(reason)) return;
       setError(imageError(reason) + (texture ? ' El fondo anterior se conserva.' : photo ? ' La fotografía anterior se conserva.' : ' No se ha cargado ninguna fotografía nueva.'));
     }
     finally {
@@ -483,9 +458,11 @@ export default function SocialStudio() {
     }
   }
   async function chooseBackground(fondo: Fondo) {
+    cancelarImagenesLocales();
     const request = ++textureRequest.current;
     setLoadingTexture(true); setError('');
     try {
+      await esperarImagenesLocales();
       const image = textureCache.current.get(fondo.id) ?? await loadImage(fondo.ruta);
       if (request !== textureRequest.current) return;
       textureCache.current.set(fondo.id, image);
@@ -500,8 +477,10 @@ export default function SocialStudio() {
     }
   }
   async function chooseOfficialPhoto() {
+    cancelarImagenesLocales();
     const request = ++photoRequest.current; setLoadingPhoto(true); setError('');
     try {
+      await esperarImagenesLocales();
       const image = await loadImage(defaultPhoto);
       if (request !== photoRequest.current) return;
       setEncuadresCulto({ '4-5': { zoom: 1, positionX: 50, positionY: 18 }, '9-16': { zoom: 1, positionX: 50, positionY: 18 } });
@@ -642,7 +621,7 @@ export default function SocialStudio() {
               <small>JPG, PNG o WebP · hasta 20 MB · sin subir al servidor</small>
             </div>
             {fieldProblems("photo")}<p className={styles.help}>{photoName}</p>
-            <div className={styles.buttonRow}><button type="button" className={styles.secondary} onClick={() => void chooseOfficialPhoto()}>Usar Encarnación · archivo</button>{(photo || loadingPhoto) && <button type="button" className={styles.textButton} onClick={() => { ++photoRequest.current; setPhoto(null); setLoadingPhoto(false); setError(''); setPhotoName('Ninguna fotografía seleccionada'); setCredit(''); setIsTitular(false); setAssetVersion(previous => previous + 1); }}>Retirar foto</button>}</div>
+            <div className={styles.buttonRow}><button type="button" className={styles.secondary} onClick={() => void chooseOfficialPhoto()}>Usar Encarnación · archivo</button>{(photo || loadingPhoto) && <button type="button" className={styles.textButton} onClick={() => { cancelarImagenesLocales(); ++photoRequest.current; setPhoto(null); setLoadingPhoto(false); setError(''); setPhotoName('Ninguna fotografía seleccionada'); setCredit(''); setIsTitular(false); setAssetVersion(previous => previous + 1); }}>Retirar foto</button>}</div>
             <label className={styles.field} htmlFor={culto ? "zoom-culto" : undefined}>Zoom <output>{zoomFoto.toFixed(2)}×</output><input id={culto ? "zoom-culto" : undefined} type="range" min="1" max="3" step="0.01" value={zoomFoto} disabled={!photo} onChange={event => culto ? setEncuadresCulto(previous => ({ ...previous, [format]: { ...previous[format], zoom: Number(event.target.value) } })) : setZoom(Number(event.target.value))} /></label>
             <label className={styles.field} htmlFor={culto ? "posicion-culto" : undefined}>Posición vertical <output>{posicionFoto}%</output><input id={culto ? "posicion-culto" : undefined} type="range" min="0" max="100" value={posicionFoto} disabled={!photo} onChange={event => culto ? setEncuadresCulto(previous => ({ ...previous, [format]: { ...previous[format], positionY: Number(event.target.value) } })) : (encuadreM04 ? setPosicionM04 : setPositionY)(Number(event.target.value))} /></label>
             {culto && <p className={styles.help}>Al sustituir la imagen se conserva el crédito. Revisa que corresponde a la nueva fotografía.</p>}

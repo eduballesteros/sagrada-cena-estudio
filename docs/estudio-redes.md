@@ -1,5 +1,65 @@
 # Estudio de Redes
 
+## Memoria de imágenes · R01 · 3 de diciembre de 2026
+
+Fotos, logotipos y fondos locales se abren en una cola común, sin subidas.
+La lectura del ArrayBuffer y las decodificaciones se ejecutan de una en una.
+Una petición nueva invalida las anteriores; las pendientes no empiezan. Una
+operación nativa ya iniciada termina antes del siguiente turno y se descarta.
+JPEG (SOF), PNG (IHDR) y WebP (VP8, VP8L, VP8X) se comprueban antes del decode:
+máximo 20 MiB y 48.000.000 píxeles. Una cabecera ilegible se rechaza. El mensaje
+pide reducir dimensiones o volver a guardar el archivo; un fallo conserva la
+foto anterior. Los errores de tareas sustituidas no se anuncian.
+
+El lado mayor de trabajo se limita a 6336 px: 1920 × zoom máximo 3 × margen
+1,10. Se mantiene la proporción, sin ampliar imágenes pequeñas. Las grandes
+usan createImageBitmap con reducción de alta calidad; el bitmap se dibuja
+directamente, sin PNG intermedio. Se lee también la orientación EXIF en JPEG,
+PNG y WebP para conservar la proporción tras el giro. El zoom y positionX/positionY siguen siendo
+coordenadas relativas por formato: arrastre, rueda y pellizco no cambian.
+Las dimensiones del PNG final se conservan. Una foto excepcionalmente panorámica
+debe revisarse con su encuadre final al zoom máximo. No se promete identidad de
+píxeles para fotos grandes remuestreadas; las menores y oficiales no se remuestrean.
+Si falta createImageBitmap, se reduce con canvas y PNG local y se vacía el canvas;
+ese camino puede necesitar más memoria transitoria para la primera decodificación.
+
+Las URL temporales se revocan siempre, también en error o sustitución. Los
+ImageBitmap descartados se cierran con close(); los vigentes se cierran al
+sustituirlos, retirarlos o desmontar su editor. Se libera el src de las imágenes
+locales HTML retiradas; los recursos oficiales compartidos no se destruyen.
+El navegador decide cuándo devolver sus reservas al sistema: no se promete
+recuperación inmediata de RAM ni borrado forense.
+
+Medición headless con Chrome, servidor previo 3103 reutilizado, un navegador
+por prueba y cerrado al terminar. Tres JPEG sintéticos de 8000 × 6000 (48 MP),
+con el mismo guion antes y después; métricas de CDP, performance.memory y suma
+de WorkingSet64 de los renderizadores identificados por CDP. Bytes exactos:
+
+| Medida | Antes | Después |
+|---|---:|---:|
+| Residente inicial | 490.684.416 | 286.547.968 |
+| Residente tras tres cargas | 731.897.856 | 497.119.232 |
+| Incremento residente | 241.213.440 | 210.571.264 |
+| JS usado final (performance.memory) | 20.261.469 | 28.350.776 |
+| Raster vigente RGBA estimado | 192.000.000 | 120.434.688 |
+
+La residente final baja de 698,0 a 474,1 MiB; el incremento baja un 12,7 %.
+Los estados iniciales difieren por compilación/cachés del servidor de desarrollo;
+no son una medida aislada de la memoria nativa de la foto ni un ensayo en móvil
+con poca RAM. El heap JS no incluye todos los bitmaps y sube en esta ejecución.
+Las muestras intermedias no constituyen un pico continuo. Evidencia y método:
+`%TEMP%/estudio-redes-audit/p22-r01/memoria-{antes,despues}.json` y
+`node scripts/memoria-r01.mjs antes|despues` (cada ejecución cierra el navegador).
+
+Prueba reproducible: `node scripts/pruebas-r01.mjs`, después de generar la foto
+con el guion de memoria. Comprueba tres cabeceras gigantes antes del decode,
+tres cargas separadas 20 ms, concurrencia máxima uno, solo último bitmap,
+cero URL de carga pendientes, encuadre por arrastre, PNG 1080 × 1350 y retirada.
+Prueba además JPEG girado por EXIF, los tres formatos pequeños sin reducción
+y la alternativa sin createImageBitmap con un panorama de solo 6400 × 64 px.
+La URL de descarga se revoca en su plazo propio de 60 s. Evidencias y hoja:
+`%TEMP%/estudio-redes-audit/p22-r01/`. Referencia conservada, sin regeneración.
+
 ## Culto con Titular · dirección A · 3 de diciembre de 2026
 
 Norma vigente; sustituye todas las composiciones históricas de Culto de este documento.

@@ -1,3 +1,5 @@
+import type { ImagenTrabajo } from './imagenes-locales';
+import { cancelarImagenesLocales, esperarImagenesLocales, useImagenesLocales, liberarImagen, cargaCancelada, imageError } from './imagenes-locales';
 import Etiqueta from './Etiqueta';
 import { useCambioTrabajo } from './CambioTrabajo';
 /* Las imágenes locales permanecen en la memoria del navegador. */
@@ -13,19 +15,20 @@ import { readPalette, renderComposition, type Assets, type Composition, type Fon
 import { velos, type NivelVelo } from './velos';
 import styles from './SocialStudio.module.css';
 
-export default function CampanaEditor({ base, onBack, onRestart, temaInicial, abrirFoto }: { base: { assets: Assets; fonts: Fonts } | null; onBack: () => void; onRestart: (tema?: 'claro' | 'oscuro') => void; temaInicial?: 'claro' | 'oscuro'; abrirFoto: (archivo: File) => Promise<HTMLImageElement> }) {
+export default function CampanaEditor({ base, onBack, onRestart, temaInicial, abrirFoto }: { base: { assets: Assets; fonts: Fonts } | null; onBack: () => void; onRestart: (tema?: 'claro' | 'oscuro') => void; temaInicial?: 'claro' | 'oscuro'; abrirFoto: (archivo: File) => Promise<ImagenTrabajo> }) {
   const [tema, setTema] = useState<Tema>(temaInicial ?? 'oscuro'), [formato, setFormato] = useState<Format>('4-5');
   const [texto, setTexto] = useState({ ...emptyText }), [fecha, setFecha] = useState('');
-  const [foto, setFoto] = useState<HTMLImageElement | null>(null), [credito, setCredito] = useState('');
+  const [foto, setFoto] = useState<ImagenTrabajo | null>(null), [credito, setCredito] = useState('');
   const [modo, setModo] = useState<'encuadre' | 'entera'>('entera');
   const [encuadres, setEncuadres] = useState<Record<Format, { zoom: number; positionX: number; positionY: number }>>({ '4-5': { zoom: 1, positionX: 50, positionY: 50 }, '9-16': { zoom: 1, positionX: 50, positionY: 50 } });
-  const [textura, setTextura] = useState<HTMLImageElement | null>(null), [liso, setLiso] = useState(true), [galeria, setGaleria] = useState(false);
+  const [textura, setTextura] = useState<ImagenTrabajo | null>(null), [liso, setLiso] = useState(true), [galeria, setGaleria] = useState(false);
   const [nivel, setNivel] = useState<NivelVelo>('medio');
   const [exportando, setExportando] = useState(false);
   const [cargando, setCargando] = useState(false), [error, setError] = useState(''), [estado, setEstado] = useState('Introduce el lema aprobado y la fecha de la pieza.');
   const [guias, setGuias] = useState(true), [version, setVersion] = useState(0);
   const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
   const canvas = useRef<HTMLCanvasElement>(null), solicitud = useRef(0);
+  useImagenesLocales([foto, textura]);
   const cambio = useCambioTrabajo(JSON.stringify([texto, fecha, foto?.src, credito, modo, encuadres, textura?.src, liso, nivel, tema, cargando]));
   const pieza: Composition = { template: 'M04', variant: 0, format: formato, text: texto, tema, fondoLiso: liso, nivelVelo: nivel, opacity: .88, credit: credito, ...encuadres[formato], campana: { modo } };
   const clave = JSON.stringify([pieza, version]);
@@ -43,13 +46,13 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
   async function cargar(fuente: File | string, fondo = false) {
     const id = ++solicitud.current; setCargando(true); setError('');
     try {
-      let imagen: HTMLImageElement;
-      if (typeof fuente === 'string') { imagen = new Image(); imagen.src = fuente; await imagen.decode(); }
+      let imagen: ImagenTrabajo;
+      if (typeof fuente === 'string') { cancelarImagenesLocales(); await esperarImagenesLocales(); imagen = new Image(); imagen.src = fuente; await imagen.decode(); }
       else imagen = await abrirFoto(fuente);
-      if (id !== solicitud.current) return;
+      if (id !== solicitud.current) { liberarImagen(imagen); return; }
       if (fondo) { setTextura(imagen); setLiso(false); } else { setFoto(imagen); setEncuadres({ '4-5': { zoom: 1, positionX: 50, positionY: 50 }, '9-16': { zoom: 1, positionX: 50, positionY: 50 } }); }
       setVersion(valor => valor + 1); setEstado('Imagen abierta solo en este navegador. Revisa el encuadre y el crédito.');
-    } catch { if (id === solicitud.current) setError('No se puede abrir la imagen. Usa JPG, PNG o WebP de hasta 20 MiB y 48 megapíxeles.'); }
+    } catch (error) { if (id === solicitud.current && !cargaCancelada(error)) setError(imageError(error) + ' La imagen anterior se conserva.'); }
     finally { if (id === solicitud.current) setCargando(false); }
   }
   const avisos = [...(!texto.title.trim() ? ['Introduce el lema aprobado.'] : []), ...(!fecha ? ['Elige la fecha de la pieza para nombrar la descarga.'] : []), ...(resultado.clave === clave ? resultado.avisos.map(item => item.message) : [])];
@@ -89,7 +92,7 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
       </fieldset>
       <fieldset className={styles.fieldset} disabled={cargando}><legend>Imagen opcional</legend>
         <Etiqueta className={styles.field}>Elegir imagen local<input type="file" accept="image/jpeg,image/png,image/webp" onChange={evento => { const archivo = evento.target.files?.[0]; if (archivo) void cargar(archivo); evento.target.value = ''; }} /></Etiqueta>
-        <button className={styles.secondary} disabled={!foto} onClick={() => { ++solicitud.current; setFoto(null); setVersion(valor => valor + 1); }}>Retirar imagen</button>
+        <button className={styles.secondary} disabled={!foto} onClick={() => { cancelarImagenesLocales(); ++solicitud.current; setCargando(false); setFoto(null); setVersion(valor => valor + 1); }}>Retirar imagen</button>
         <Etiqueta className={styles.field}>Modo de imagen<select value={modo} onChange={evento => setModo(evento.target.value as typeof modo)}><option value="entera">Sin recortar</option><option value="encuadre">Encuadre</option></select></Etiqueta>
         {(['zoom', 'positionY'] as const).map(campo => <label key={campo} className={styles.field}>{campo === 'zoom' ? 'Zoom de imagen' : 'Posición vertical de imagen'}<input aria-label={campo === 'zoom' ? 'Zoom de imagen' : 'Posición vertical de imagen'} type="range" min={campo === 'zoom' ? 1 : 0} max={campo === 'zoom' ? 3 : 100} step={campo === 'zoom' ? .01 : 1} value={encuadres[formato][campo]} disabled={!foto || modo === 'entera'} onChange={evento => setEncuadres({ ...encuadres, [formato]: { ...encuadres[formato], [campo]: Number(evento.target.value) } })} /></label>)}
         <Etiqueta className={styles.field}>Crédito fotográfico<input id="campana-credito" value={credito} onChange={evento => setCredito(evento.target.value)} /></Etiqueta>{credito && <button className={styles.secondary} aria-label="Restaurar texto del modelo: crédito fotográfico" onClick={() => { setCredito(''); document.getElementById('campana-credito')?.focus(); }}>Restaurar texto del modelo</button>}

@@ -1,3 +1,5 @@
+import type { ImagenTrabajo } from './imagenes-locales';
+import { cancelarImagenesLocales, esperarImagenesLocales, useImagenesLocales, liberarImagen, cargaCancelada, imageError } from './imagenes-locales';
 import Etiqueta from './Etiqueta';
 import { useCambioTrabajo } from './CambioTrabajo';
 /* Las miniaturas locales del catálogo se muestran sin transformación ni subida. */
@@ -14,14 +16,14 @@ import { readPalette, renderComposition, type Assets, type Composition, type Fon
 import { parametrosVelo, velos, type NivelVelo } from './velos';
 import styles from './SocialStudio.module.css';
 
-export default function DomingoEditor({ base, onBack, onRestart, temaInicial, abrirFoto }: { base: { assets: Assets; fonts: Fonts } | null; onBack: () => void; onRestart: (tema?: 'claro' | 'oscuro') => void; temaInicial?: 'claro' | 'oscuro'; abrirFoto: (archivo: File) => Promise<HTMLImageElement> }) {
+export default function DomingoEditor({ base, onBack, onRestart, temaInicial, abrirFoto }: { base: { assets: Assets; fonts: Fonts } | null; onBack: () => void; onRestart: (tema?: 'claro' | 'oscuro') => void; temaInicial?: 'claro' | 'oscuro'; abrirFoto: (archivo: File) => Promise<ImagenTrabajo> }) {
   const [tema, setTema] = useState<Tema>(temaInicial ?? 'oscuro');
   const [formato, setFormato] = useState<Format>('4-5');
   const [texto, setTexto] = useState({ ...emptyText });
   const [fecha, setFecha] = useState('');
   const [doble, setDoble] = useState(false), [pagina, setPagina] = useState(0);
   const [liso, setLiso] = useState(true), [galeria, setGaleria] = useState(false);
-  const [imagen, setImagen] = useState<HTMLImageElement | null>(null);
+  const [imagen, setImagen] = useState<ImagenTrabajo | null>(null);
   const [nombreFondo, setNombreFondo] = useState('Capilla Sacramental de Los Terceros');
   const [nivel, setNivel] = useState<NivelVelo>('medio');
   const [encuadres, setEncuadres] = useState<Record<Format, { zoom: number; positionX: number; positionY: number }>>({ '4-5': { zoom: 1, positionX: 50, positionY: 50 }, '9-16': { zoom: 1, positionX: 50, positionY: 50 } });
@@ -30,6 +32,7 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
   const [guias, setGuias] = useState(true);
   const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
   const solicitud = useRef(0), canvas = useRef<HTMLCanvasElement>(null);
+  useImagenesLocales([imagen]);
   const cambio = useCambioTrabajo(JSON.stringify([texto, fecha, doble, liso, imagen?.src, nombreFondo, nivel, encuadres, tema, cargando]));
   const pieza: Composition = { template: 'M05', variant: tema === 'claro' ? 1 : 0, format: formato, text: texto, tema, fondoLiso: liso, nivelVelo: nivel, opacity: parametrosVelo(nivel).foto, credit: '', ...encuadres[formato], domingo: { pagina, doble } };
   const clave = JSON.stringify([pieza, nombreFondo]);
@@ -49,12 +52,12 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
   async function cargar(fuente: File | string, nombre: string) {
     const id = ++solicitud.current; setCargando(true); setError('');
     try {
-      let nueva: HTMLImageElement;
-      if (typeof fuente === 'string') { nueva = new Image(); nueva.src = fuente; await nueva.decode(); }
+      let nueva: ImagenTrabajo;
+      if (typeof fuente === 'string') { cancelarImagenesLocales(); await esperarImagenesLocales(); nueva = new Image(); nueva.src = fuente; await nueva.decode(); }
       else nueva = await abrirFoto(fuente);
-      if (id !== solicitud.current) return;
+      if (id !== solicitud.current) { liberarImagen(nueva); return; }
       setImagen(nueva); setEncuadres({ '4-5': { zoom: 1, positionX: 50, positionY: 50 }, '9-16': { zoom: 1, positionX: 50, positionY: 50 } }); setNombreFondo(nombre); setLiso(false); setEstado('Fondo abierto en este navegador. Revisa el encuadre de cada formato.');
-    } catch { if (id === solicitud.current) setError('No se puede abrir el fondo. Usa JPG, PNG o WebP de hasta 20 MiB y 48 megapíxeles.'); }
+    } catch (error) { if (id === solicitud.current && !cargaCancelada(error)) setError(imageError(error) + ' La imagen anterior se conserva.'); }
     finally { if (id === solicitud.current) setCargando(false); }
   }
   const avisos = [

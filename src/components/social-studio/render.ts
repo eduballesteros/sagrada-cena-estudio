@@ -1,3 +1,4 @@
+import type { ImagenTrabajo } from './imagenes-locales';
 import { limpiarZonaFoto, registrarFoto, limitar } from './encuadre';
 import { dibujarExterno } from './evento-externo';
 import { iniciarCajas, resultadoDibujo, textoConCaja, type ResultadoDibujo } from './cajas';
@@ -29,7 +30,7 @@ export type Composition = {
   domingo?: { pagina: number; doble: boolean };
   cronica?: { pagina: number; total: number };
 };
-export type Assets = { colaborador?: HTMLImageElement | null; crest: HTMLImageElement; texture: HTMLImageElement; parish: HTMLImageElement; photo: HTMLImageElement | null };
+export type Assets = { colaborador?: ImagenTrabajo | null; crest: ImagenTrabajo; texture: ImagenTrabajo; parish: ImagenTrabajo; photo: ImagenTrabajo | null };
 
 export function readPalette(element: Element): Palette {
   const css = getComputedStyle(element);
@@ -64,7 +65,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   }
   ctx.fillRect(0, 0, 1080, height);
 
-  function cover(image: HTMLImageElement, x: number, y: number, width: number, h: number, framing = false) {
+  function cover(image: ImagenTrabajo, x: number, y: number, width: number, h: number, framing = false) {
     const scale = Math.max(width / image.naturalWidth, h / image.naturalHeight) * (framing ? limitar(composition.zoom, 1, 3) : 1);
     const dw = image.naturalWidth * scale, dh = image.naturalHeight * scale;
     ctx!.save(); ctx!.beginPath(); ctx!.rect(x, y, width, h); ctx!.clip();
