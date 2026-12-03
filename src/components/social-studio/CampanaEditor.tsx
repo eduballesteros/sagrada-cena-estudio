@@ -1,26 +1,27 @@
+import Etiqueta from './Etiqueta';
 import { useCambioTrabajo } from './CambioTrabajo';
 /* Las imágenes locales permanecen en la memoria del navegador. */
 /* eslint-disable @next/next/no-img-element */
 import { EspacioEdicion, SeleccionLienzo } from './EdicionLienzo';
 import type { CajaBloque } from './cajas';
 import { useEffect, useRef, useState } from 'react';
-import { camposCampana, lugaresCampana, nombreCampana, textoCampana, tiposCampana } from './campana';
+import { camposCampana, lugaresCampana, nombreCampana, tiposCampana } from './campana';
 import { fondos, miniaturaFondo } from './fondos';
-import { medidasFormato, safeArea, type Format, type Problem } from './model';
+import { emptyText, medidasFormato, safeArea, type Format, type Problem } from './model';
 import { readPalette, renderComposition, type Assets, type Composition, type Fonts, type Tema } from './render';
 import { velos, type NivelVelo } from './velos';
 import styles from './SocialStudio.module.css';
 
 export default function CampanaEditor({ base, onBack, onRestart, temaInicial, abrirFoto }: { base: { assets: Assets; fonts: Fonts } | null; onBack: () => void; onRestart: (tema?: 'claro' | 'oscuro') => void; temaInicial?: 'claro' | 'oscuro'; abrirFoto: (archivo: File) => Promise<HTMLImageElement> }) {
   const [tema, setTema] = useState<Tema>(temaInicial ?? 'oscuro'), [formato, setFormato] = useState<Format>('4-5');
-  const [texto, setTexto] = useState({ ...textoCampana }), [fecha, setFecha] = useState('');
+  const [texto, setTexto] = useState({ ...emptyText }), [fecha, setFecha] = useState('');
   const [foto, setFoto] = useState<HTMLImageElement | null>(null), [credito, setCredito] = useState('');
   const [modo, setModo] = useState<'encuadre' | 'entera'>('entera');
   const [encuadres, setEncuadres] = useState<Record<Format, { zoom: number; positionY: number }>>({ '4-5': { zoom: 1, positionY: 50 }, '9-16': { zoom: 1, positionY: 50 } });
   const [textura, setTextura] = useState<HTMLImageElement | null>(null), [liso, setLiso] = useState(true), [galeria, setGaleria] = useState(false);
   const [nivel, setNivel] = useState<NivelVelo>('medio');
   const [exportando, setExportando] = useState(false);
-  const [cargando, setCargando] = useState(false), [error, setError] = useState(''), [estado, setEstado] = useState('Los datos de la ficha son orientativos. Introduce el lema aprobado y la fecha de la pieza.');
+  const [cargando, setCargando] = useState(false), [error, setError] = useState(''), [estado, setEstado] = useState('Introduce el lema aprobado y la fecha de la pieza.');
   const [guias, setGuias] = useState(true), [version, setVersion] = useState(0);
   const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
   const canvas = useRef<HTMLCanvasElement>(null), solicitud = useRef(0);
@@ -76,28 +77,28 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
 
       <fieldset className={styles.fieldset}><legend>Composición</legend>
         <div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button key={valor} id={`campana-tema-${valor}`} className={styles.secondary} aria-pressed={tema === valor} onClick={evento => { if (valor !== tema) cambio.solicitar(valor === 'claro' ? 'Crema editorial' : 'Burdeos patrimonial', () => onRestart(valor), evento.currentTarget); }}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>
-        <label className={styles.field}>Variante visual<select id="campana-variante" value={tema} onChange={evento => { const valor = evento.target.value as Tema; if (valor !== tema) cambio.solicitar(valor === 'claro' ? 'Crema editorial' : 'Burdeos patrimonial', () => onRestart(valor), evento.currentTarget); }}><option value="oscuro">Burdeos institucional</option><option value="claro">Crema editorial</option></select></label>
+        <Etiqueta className={styles.field}>Variante visual<select id="campana-variante" value={tema} onChange={evento => { const valor = evento.target.value as Tema; if (valor !== tema) cambio.solicitar(valor === 'claro' ? 'Crema editorial' : 'Burdeos patrimonial', () => onRestart(valor), evento.currentTarget); }}><option value="oscuro">Burdeos institucional</option><option value="claro">Crema editorial</option></select></Etiqueta>
         <nav className={styles.slideSelector} aria-label="Láminas de Campaña"><button className={styles.secondary} aria-current={formato === '4-5' ? 'step' : undefined} onClick={() => setFormato('4-5')}>1 · Publicación 4:5</button><button className={styles.secondary} aria-current={formato === '9-16' ? 'step' : undefined} onClick={() => setFormato('9-16')}>2 · Historia 9:16</button></nav><p className={styles.help}>Las dos láminas comparten datos, imagen y tema. Cada formato conserva su zoom y posición. El navegador puede pedir permiso para descargar las dos.</p>
       </fieldset>
       <fieldset className={styles.fieldset}><legend>Textos compartidos</legend>
-        <label className={styles.field}>Fecha de la pieza<input type="date" max="9999-12-31" value={fecha} onChange={evento => setFecha(evento.target.value)} /></label>
-        {Object.entries(camposCampana).map(([claveCampo, etiqueta]) => { const campo = claveCampo as keyof typeof camposCampana, id = 'campana-' + campo; return <div key={campo}><label className={styles.field}>{etiqueta}<input id={id} list={campo === 'eyebrow' ? 'campana-tipos' : campo === 'reference' ? 'campana-lugares' : undefined} value={texto[campo]} onChange={evento => setTexto({ ...texto, [campo]: evento.target.value })} /></label>{texto[campo] !== textoCampana[campo] && <button className={styles.secondary} aria-label={'Restaurar texto del modelo: ' + etiqueta} onClick={() => { setTexto({ ...texto, [campo]: textoCampana[campo] }); document.getElementById(id)?.focus(); }}>Restaurar texto del modelo</button>}</div>; })}
+        <Etiqueta obligatorio className={styles.field}>Fecha de la pieza<input type="date" max="9999-12-31" value={fecha} onChange={evento => setFecha(evento.target.value)} /></Etiqueta>
+        {Object.entries(camposCampana).map(([claveCampo, etiqueta]) => { const campo = claveCampo as keyof typeof camposCampana, id = 'campana-' + campo; return <div key={campo}><Etiqueta obligatorio={campo === 'title'} className={styles.field}>{etiqueta}<input id={id} list={campo === 'eyebrow' ? 'campana-tipos' : campo === 'reference' ? 'campana-lugares' : undefined} value={texto[campo]} onChange={evento => setTexto({ ...texto, [campo]: evento.target.value })} /></Etiqueta>{texto[campo] !== '' && <button className={styles.secondary} aria-label={'Restaurar texto del modelo: ' + etiqueta} onClick={() => { setTexto({ ...texto, [campo]: '' }); document.getElementById(id)?.focus(); }}>Restaurar texto del modelo</button>}</div>; })}
         <datalist id="campana-tipos">{tiposCampana.map(valor => <option key={valor}>{valor}</option>)}</datalist><datalist id="campana-lugares">{lugaresCampana.map(valor => <option key={valor}>{valor}</option>)}</datalist>
         <p className={styles.help}>Los campos vacíos no se dibujan. Todos los textos admiten restauración.</p>
       </fieldset>
       <fieldset className={styles.fieldset} disabled={cargando}><legend>Imagen opcional</legend>
-        <label className={styles.field}>Elegir imagen local<input type="file" accept="image/jpeg,image/png,image/webp" onChange={evento => { const archivo = evento.target.files?.[0]; if (archivo) void cargar(archivo); evento.target.value = ''; }} /></label>
+        <Etiqueta className={styles.field}>Elegir imagen local<input type="file" accept="image/jpeg,image/png,image/webp" onChange={evento => { const archivo = evento.target.files?.[0]; if (archivo) void cargar(archivo); evento.target.value = ''; }} /></Etiqueta>
         <button className={styles.secondary} disabled={!foto} onClick={() => { ++solicitud.current; setFoto(null); setVersion(valor => valor + 1); }}>Retirar imagen</button>
-        <label className={styles.field}>Modo de imagen<select value={modo} onChange={evento => setModo(evento.target.value as typeof modo)}><option value="entera">Sin recortar</option><option value="encuadre">Encuadre</option></select></label>
+        <Etiqueta className={styles.field}>Modo de imagen<select value={modo} onChange={evento => setModo(evento.target.value as typeof modo)}><option value="entera">Sin recortar</option><option value="encuadre">Encuadre</option></select></Etiqueta>
         {(['zoom', 'positionY'] as const).map(campo => <label key={campo} className={styles.field}>{campo === 'zoom' ? 'Zoom de imagen' : 'Posición vertical de imagen'}<input aria-label={campo === 'zoom' ? 'Zoom de imagen' : 'Posición vertical de imagen'} type="range" min={campo === 'zoom' ? 1 : 0} max={campo === 'zoom' ? 3 : 100} step={campo === 'zoom' ? .01 : 1} value={encuadres[formato][campo]} disabled={!foto || modo === 'entera'} onChange={evento => setEncuadres({ ...encuadres, [formato]: { ...encuadres[formato], [campo]: Number(evento.target.value) } })} /></label>)}
-        <label className={styles.field}>Crédito fotográfico<input id="campana-credito" value={credito} onChange={evento => setCredito(evento.target.value)} /></label>{credito && <button className={styles.secondary} aria-label="Restaurar texto del modelo: crédito fotográfico" onClick={() => { setCredito(''); document.getElementById('campana-credito')?.focus(); }}>Restaurar texto del modelo</button>}
+        <Etiqueta className={styles.field}>Crédito fotográfico<input id="campana-credito" value={credito} onChange={evento => setCredito(evento.target.value)} /></Etiqueta>{credito && <button className={styles.secondary} aria-label="Restaurar texto del modelo: crédito fotográfico" onClick={() => { setCredito(''); document.getElementById('campana-credito')?.focus(); }}>Restaurar texto del modelo</button>}
         <p className={styles.help}>Sin recortar conserva la imagen completa sin deformarla. El crédito se conserva al sustituirla: revísalo.</p>
       </fieldset>
       {tema === 'oscuro' && <fieldset className={styles.fieldset} disabled={cargando}><legend>Fondo patrimonial</legend>
         <label className={styles.check}><input type="checkbox" checked={liso} onChange={evento => setLiso(evento.target.checked)} />Fondo liso</label>
         {!liso && <><button className={styles.secondary} aria-expanded={galeria} onClick={() => setGaleria(!galeria)}>Galería de fondos</button>{galeria && <div className={styles.gallery}>{fondos.map(fondo => <button key={fondo.id} className={styles.modelCard} onClick={() => void cargar(fondo.ruta, true)}><img src={miniaturaFondo(fondo)} alt="" width={120} height={150} /><span>{fondo.nombre}</span></button>)}</div>}
-          <label className={styles.field}>Fondo propio local<input type="file" accept="image/jpeg,image/png,image/webp" onChange={evento => { const archivo = evento.target.files?.[0]; if (archivo) void cargar(archivo, true); evento.target.value = ''; }} /></label>
-          <label className={styles.field}>Velo<select aria-label="Velo" value={nivel} onChange={evento => setNivel(evento.target.value as NivelVelo)}>{velos.map(item => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select></label></>}
+          <Etiqueta className={styles.field}>Fondo propio local<input type="file" accept="image/jpeg,image/png,image/webp" onChange={evento => { const archivo = evento.target.files?.[0]; if (archivo) void cargar(archivo, true); evento.target.value = ''; }} /></Etiqueta>
+          <Etiqueta className={styles.field}>Velo<select aria-label="Velo" value={nivel} onChange={evento => setNivel(evento.target.value as NivelVelo)}>{velos.map(item => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select></Etiqueta></>}
       </fieldset>}
       <div className={styles.export}><div id="campana-avisos" aria-live="polite">{avisos.length > 0 && <ul className={styles.validation}>{avisos.map(aviso => <li key={aviso}>{aviso}</li>)}</ul>}</div>
         {error && <p role="alert" className={styles.notice}>{error}</p>}<p className={styles.help}>{fecha ? nombreCampana(fecha, formato) : 'Fecha pendiente'}</p>

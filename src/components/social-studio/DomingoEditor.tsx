@@ -1,13 +1,14 @@
+import Etiqueta from './Etiqueta';
 import { useCambioTrabajo } from './CambioTrabajo';
 /* Las miniaturas locales del catálogo se muestran sin transformación ni subida. */
 /* eslint-disable @next/next/no-img-element */
 import { EspacioEdicion, SeleccionLienzo } from './EdicionLienzo';
 import type { CajaBloque } from './cajas';
 import { useEffect, useRef, useState } from 'react';
-import { camposDomingo, nombreDomingo, textoDomingo, tiemposLiturgicos } from './domingo-oracion';
+import { camposDomingo, nombreDomingo, tiemposLiturgicos } from './domingo-oracion';
 import { fondos, miniaturaFondo } from './fondos';
 import { fechaLocal } from './modelos';
-import { medidasFormato, safeArea, type Format, type Problem } from './model';
+import { emptyText, medidasFormato, safeArea, type Format, type Problem } from './model';
 import { readPalette, renderComposition, type Assets, type Composition, type Fonts, type Tema } from './render';
 import { parametrosVelo, velos, type NivelVelo } from './velos';
 import styles from './SocialStudio.module.css';
@@ -15,7 +16,7 @@ import styles from './SocialStudio.module.css';
 export default function DomingoEditor({ base, onBack, onRestart, temaInicial, abrirFoto }: { base: { assets: Assets; fonts: Fonts } | null; onBack: () => void; onRestart: (tema?: 'claro' | 'oscuro') => void; temaInicial?: 'claro' | 'oscuro'; abrirFoto: (archivo: File) => Promise<HTMLImageElement> }) {
   const [tema, setTema] = useState<Tema>(temaInicial ?? 'oscuro');
   const [formato, setFormato] = useState<Format>('4-5');
-  const [texto, setTexto] = useState({ ...textoDomingo });
+  const [texto, setTexto] = useState({ ...emptyText });
   const [fecha, setFecha] = useState('');
   const [doble, setDoble] = useState(false), [pagina, setPagina] = useState(0);
   const [liso, setLiso] = useState(true), [galeria, setGaleria] = useState(false);
@@ -88,26 +89,26 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
 
       <fieldset className={styles.fieldset} disabled={exportando}><legend>Composición</legend>
         <div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button key={valor} id={`domingo-tema-${valor}`} className={styles.secondary} aria-pressed={tema === valor} onClick={evento => { if (valor !== tema) cambio.solicitar(valor === 'claro' ? 'Crema editorial' : 'Burdeos patrimonial', () => onRestart(valor), evento.currentTarget); }}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>
-        <label className={styles.field}>Variante visual<select id="domingo-variante" value={tema} onChange={evento => { const valor = evento.target.value as Tema; if (valor !== tema) cambio.solicitar(valor === 'claro' ? 'Crema editorial' : 'Burdeos patrimonial', () => onRestart(valor), evento.currentTarget); }}><option value="claro">Crema editorial</option><option value="oscuro">Burdeos patrimonial</option></select></label>
-        <label className={styles.field}>Formato<select aria-label="Formato" value={formato} onChange={evento => setFormato(evento.target.value as Format)}><option value="4-5">Publicación 4:5 · 1080 × 1350</option><option value="9-16">Historia 9:16 · 1080 × 1920</option></select></label>
-        <label className={styles.field}>Reparto<select aria-label="Reparto" value={doble ? 'dos' : 'una'} onChange={evento => { setDoble(evento.target.value === 'dos'); setPagina(0); }}><option value="una">Una lámina</option><option value="dos">{formato === '9-16' ? 'Dos historias seguidas (cita y oración)' : 'Carrusel de dos láminas (cita y oración)'}</option></select></label>
+        <Etiqueta className={styles.field}>Variante visual<select id="domingo-variante" value={tema} onChange={evento => { const valor = evento.target.value as Tema; if (valor !== tema) cambio.solicitar(valor === 'claro' ? 'Crema editorial' : 'Burdeos patrimonial', () => onRestart(valor), evento.currentTarget); }}><option value="claro">Crema editorial</option><option value="oscuro">Burdeos patrimonial</option></select></Etiqueta>
+        <Etiqueta className={styles.field}>Formato<select aria-label="Formato" value={formato} onChange={evento => setFormato(evento.target.value as Format)}><option value="4-5">Publicación 4:5 · 1080 × 1350</option><option value="9-16">Historia 9:16 · 1080 × 1920</option></select></Etiqueta>
+        <Etiqueta className={styles.field}>Reparto<select aria-label="Reparto" value={doble ? 'dos' : 'una'} onChange={evento => { setDoble(evento.target.value === 'dos'); setPagina(0); }}><option value="una">Una lámina</option><option value="dos">{formato === '9-16' ? 'Dos historias seguidas (cita y oración)' : 'Carrusel de dos láminas (cita y oración)'}</option></select></Etiqueta>
         {doble && <nav className={styles.slideSelector} aria-label="Láminas">{['Cita', 'Oración'].map((nombre, i) => <button key={nombre} className={styles.secondary} aria-current={pagina === i ? 'step' : undefined} onClick={() => setPagina(i)}>{i + 1} · {nombre}</button>)}</nav>}
         <p className={styles.help}>Navidad y Pascua pueden usar papel en Claro. Los demás tiempos conservan la paleta corporativa y el filete oro; no se añaden colores litúrgicos.</p>
       </fieldset>
       <fieldset className={styles.fieldset} disabled={exportando}><legend>Textos</legend>
-        <label className={styles.field}>Fecha de la pieza<input type="date" max="9999-12-31" value={fecha} onChange={evento => setFecha(evento.target.value)} /></label>
+        <Etiqueta obligatorio className={styles.field}>Fecha de la pieza<input type="date" max="9999-12-31" value={fecha} onChange={evento => setFecha(evento.target.value)} /></Etiqueta>
         <button className={styles.secondary} onClick={() => setFecha(fechaLocal(new Date()))}>Usar la fecha de hoy</button>
-        <label className={styles.field}>Tiempo litúrgico sugerido<select value={tiemposLiturgicos.includes(texto.eyebrow) ? texto.eyebrow : ''} onChange={evento => setTexto({ ...texto, eyebrow: evento.target.value })}><option value="" disabled>Texto personalizado</option>{tiemposLiturgicos.map(valor => <option key={valor}>{valor}</option>)}</select></label>
-        {Object.entries(camposDomingo).map(([claveCampo, etiqueta]) => { const campo = claveCampo as keyof typeof camposDomingo, id = 'domingo-' + campo; return <div key={campo}><label className={styles.field}>{etiqueta}<textarea id={id} aria-label={etiqueta} value={texto[campo]} onChange={evento => setTexto({ ...texto, [campo]: evento.target.value })} /></label>{texto[campo] !== textoDomingo[campo] && <button className={styles.secondary} aria-label={'Restaurar texto del modelo: ' + etiqueta} onClick={() => { setTexto({ ...texto, [campo]: textoDomingo[campo] }); document.getElementById(id)?.focus(); }}>Restaurar texto del modelo</button>}</div>; })}
+        <Etiqueta className={styles.field}>Tiempo litúrgico sugerido<select value={tiemposLiturgicos.includes(texto.eyebrow) ? texto.eyebrow : ''} onChange={evento => setTexto({ ...texto, eyebrow: evento.target.value })}><option value="" disabled>Texto personalizado</option>{tiemposLiturgicos.map(valor => <option key={valor}>{valor}</option>)}</select></Etiqueta>
+        {Object.entries(camposDomingo).map(([claveCampo, etiqueta]) => { const campo = claveCampo as keyof typeof camposDomingo, id = 'domingo-' + campo; return <div key={campo}><Etiqueta obligatorio={campo === 'title' || campo === 'body' || campo === 'rows' && doble} className={styles.field}>{etiqueta}<textarea id={id} aria-label={etiqueta} value={texto[campo]} onChange={evento => setTexto({ ...texto, [campo]: evento.target.value })} /></Etiqueta>{texto[campo] !== '' && <button className={styles.secondary} aria-label={'Restaurar texto del modelo: ' + etiqueta} onClick={() => { setTexto({ ...texto, [campo]: '' }); document.getElementById(id)?.focus(); }}>Restaurar texto del modelo</button>}</div>; })}
       </fieldset>
       {tema === 'oscuro' && <fieldset className={styles.fieldset} disabled={exportando || cargando}><legend>Fondo patrimonial</legend>
         <label className={styles.check}><input type="checkbox" checked={liso} onChange={evento => setLiso(evento.target.checked)} />Fondo liso</label>
         {!liso && <><button className={styles.secondary} aria-expanded={galeria} onClick={() => setGaleria(!galeria)}>Galería de fondos</button>
           {galeria && <div className={styles.gallery}>{fondos.map(fondo => <button key={fondo.id} className={styles.modelCard} onClick={() => void cargar(fondo.ruta, fondo.nombre)}><img src={miniaturaFondo(fondo)} alt="" width={120} height={150} /><span>{fondo.nombre}</span></button>)}</div>}
-          <label className={styles.field}>Fondo propio local<input type="file" accept="image/jpeg,image/png,image/webp" onChange={evento => { const archivo = evento.target.files?.[0]; if (archivo) void cargar(archivo, archivo.name); evento.target.value = ''; }} /></label>
+          <Etiqueta className={styles.field}>Fondo propio local<input type="file" accept="image/jpeg,image/png,image/webp" onChange={evento => { const archivo = evento.target.files?.[0]; if (archivo) void cargar(archivo, archivo.name); evento.target.value = ''; }} /></Etiqueta>
           <p className={styles.help}>{nombreFondo}. Cada formato conserva su encuadre.</p>
           {(['zoom', 'positionY'] as const).map(campo => <label key={campo} className={styles.field}>{campo === 'zoom' ? 'Zoom del fondo' : 'Posición vertical del fondo'}<input type="range" min={campo === 'zoom' ? 1 : 0} max={campo === 'zoom' ? 3 : 100} step={campo === 'zoom' ? .01 : 1} value={encuadres[formato][campo]} onChange={evento => setEncuadres({ ...encuadres, [formato]: { ...encuadres[formato], [campo]: Number(evento.target.value) } })} /></label>)}
-          <label className={styles.field}>Velo<select aria-label="Velo" value={nivel} onChange={evento => setNivel(evento.target.value as NivelVelo)}>{velos.map(item => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select></label></>}
+          <Etiqueta className={styles.field}>Velo<select aria-label="Velo" value={nivel} onChange={evento => setNivel(evento.target.value as NivelVelo)}>{velos.map(item => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select></Etiqueta></>}
       </fieldset>}
       <div className={styles.export}><div id="domingo-avisos" aria-live="polite">{avisos.length > 0 && <ul className={styles.validation}>{[...new Set(avisos)].map(aviso => <li key={aviso}>{aviso}</li>)}</ul>}</div>
         {error && <p role="alert" className={styles.notice}>{error}</p>}<p className={styles.help}>{fecha ? nombreDomingo(fecha, formato, pagina, doble) : 'Fecha pendiente'}</p>

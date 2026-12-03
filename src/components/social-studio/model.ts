@@ -97,9 +97,9 @@ export function contentWarnings(id: TemplateId, variant: number, text: StudioTex
   if (id === 'M02' && variant > 0 || id === 'M03' && variant === 2) {
     const entries = agendaRows(text.rows);
     if (id === 'M02' && variant === 1 && (entries.some((entry, index) => index > 0 && entry.day === entries[index - 1].day) || entries.some(entry => entry.description.startsWith('*')))) warnings.push({ field: 'rows', message: 'Horario de apertura admite una fila por día, sin grupos ni líneas destacadas con *.' });
-    if (!entries.length) warnings.push({ field: 'rows', message: 'Añade al menos una fila con día o año y descripción, separados por |.' });
+    if (!entries.length) warnings.push({ field: 'rows', message: 'Añade al menos una fila y completa su día o año y su descripción.' });
     entries.forEach(entry => {
-      if (!entry.day || !(id === 'M02' && variant === 2 ? entry.description.replace(/^\*/, '').trim() : entry.description)) warnings.push({ field: 'rows', day: entry.day, row: entry.row, part: !entry.day ? 'header' : 'acts', message: `Fila ${entry.row}: escribe el día o año y la descripción separados por | (por ejemplo, Lunes | Acto confirmado).` });
+      if (!entry.day || !(id === 'M02' && variant === 2 ? entry.description.replace(/^\*/, '').trim() : entry.description)) warnings.push({ field: 'rows', day: entry.day, row: entry.row, part: !entry.day ? 'header' : 'acts', message: `Fila ${entry.row}: completa el día o año y la descripción del acto.` });
     });
   }
   if (id === 'M03' && text.number.trim() && !validNumber(text.number)) warnings.push({ field: 'number', message: 'La numeración debe tener el formato NN | TT, con 1 ≤ NN ≤ TT y dos cifras en cada parte (por ejemplo, 02 | 04). Déjala vacía para exportar sin paginación.' });

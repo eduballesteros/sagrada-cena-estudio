@@ -1,10 +1,11 @@
+import Etiqueta from './Etiqueta';
 import { useCambioTrabajo } from './CambioTrabajo';
 import { EspacioEdicion, SeleccionLienzo } from './EdicionLienzo';
 import type { CajaBloque } from './cajas';
 import { useEffect, useRef, useState } from 'react';
 import { emptyText, medidasFormato, safeArea, type Format, type Problem } from './model';
-import { fechaConvocatoria, fechaLocal } from './modelos';
-import { nombreCronica, tituloCronica } from './cronica';
+import { fechaConvocatoria } from './modelos';
+import { nombreCronica } from './cronica';
 import { readPalette, renderComposition, type Assets, type Composition, type Fonts, type Tema } from './render';
 import { parametrosVelo, velos, type NivelVelo } from './velos';
 import styles from './SocialStudio.module.css';
@@ -18,15 +19,15 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
   const [tema, setTema] = useState<Tema>(temaInicial ?? 'oscuro');
   const [formato, setFormato] = useState<Format>('4-5');
   const [nivelVelo, setNivelVelo] = useState<NivelVelo>('medio');
-  const [fecha, setFecha] = useState(() => fechaLocal(new Date()));
+  const [fecha, setFecha] = useState('');
   const [fechaTexto, setFechaTexto] = useState(() => fechaConvocatoria(fecha));
-  const [titulo, setTitulo] = useState(tituloCronica);
+  const [titulo, setTitulo] = useState('');
   const [fotos, setFotos] = useState<Fotografia[]>([nuevaFoto(1)]);
   const [activa, setActiva] = useState(1);
   const [cargas, setCargas] = useState<number[]>([]);
   const [exportando, setExportando] = useState(false);
   const [error, setError] = useState('');
-  const [estado, setEstado] = useState('Añade las fotografías del acto celebrado. Los datos iniciales son orientativos.');
+  const [estado, setEstado] = useState('Añade las fotografías del acto celebrado. Completa el título y la fecha confirmados.');
   const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
   const [guias, setGuias] = useState(true);
   const secuencia = useRef(1), solicitudes = useRef(new Map<number, number>());
@@ -77,7 +78,7 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
     setEstado(manual ? 'Se conserva la fecha editada a mano. Revísala o restaura el texto del modelo para la fecha actual.' : 'Fecha actualizada. Revisa los datos.');
   }
   function campo(etiqueta: string, id: string, valor: string, original: string, cambiar: (valor: string) => void) {
-    return <div><label className={styles.field}>{etiqueta}<textarea aria-label={etiqueta} id={id} value={valor} onChange={evento => cambiar(evento.target.value)} /></label>{valor !== original && <button type="button" className={styles.secondary} aria-label={'Restaurar texto del modelo: ' + etiqueta} onClick={() => { cambiar(original); document.getElementById(id)?.focus(); }}>Restaurar texto del modelo</button>}</div>;
+    return <div><Etiqueta obligatorio={id === 'cronica-titulo' || id === 'cronica-fecha'} className={styles.field}>{etiqueta}<textarea aria-label={etiqueta} id={id} value={valor} onChange={evento => cambiar(evento.target.value)} /></Etiqueta>{valor !== original && <button type="button" className={styles.secondary} aria-label={'Restaurar texto del modelo: ' + etiqueta} onClick={() => { cambiar(original); document.getElementById(id)?.focus(); }}>Restaurar texto del modelo</button>}</div>;
   }
   const faltan = fotos.flatMap((item, i) => item.imagen ? [] : [`Lámina ${i + 1}: falta la fotografía.`]);
   const avisos = [...faltan, ...(!titulo.trim() ? ['Escribe el título de la crónica.'] : []), ...(!fecha ? ['Elige la fecha del acto.'] : []), ...(!fechaTexto.trim() ? ['Escribe la fecha visible del acto.'] : []), ...(resultado.clave === clave ? resultado.avisos.map(item => item.message) : [])];
@@ -111,23 +112,23 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
 
       <fieldset className={styles.fieldset} disabled={exportando}><legend>Composición</legend>
         <div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button type="button" className={styles.secondary} key={valor} aria-pressed={tema === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>
-        <label className={styles.field}>Formato<select aria-label="Formato" value={formato} onChange={evento => setFormato(evento.target.value as Format)}><option value="4-5">Publicación 4:5 · 1080 × 1350</option><option value="9-16">Historia 9:16 · 1080 × 1920</option></select></label>
-        <label className={styles.field}>Velo<select value={nivelVelo} onChange={evento => setNivelVelo(evento.target.value as NivelVelo)}>{velos.map(item => <option value={item.id} key={item.id}>{item.nombre}</option>)}</select></label>
+        <Etiqueta className={styles.field}>Formato<select aria-label="Formato" value={formato} onChange={evento => setFormato(evento.target.value as Format)}><option value="4-5">Publicación 4:5 · 1080 × 1350</option><option value="9-16">Historia 9:16 · 1080 × 1920</option></select></Etiqueta>
+        <Etiqueta className={styles.field}>Velo<select value={nivelVelo} onChange={evento => setNivelVelo(evento.target.value as NivelVelo)}>{velos.map(item => <option value={item.id} key={item.id}>{item.nombre}</option>)}</select></Etiqueta>
         <p className={styles.help}>Velo local del pie y la microcabecera. Sutil oculta más la foto; Marcado deja ver más detalle.</p>
       </fieldset>
       <fieldset className={styles.fieldset} disabled={exportando}><legend>Portada</legend>
-        {campo('Título de la crónica', 'cronica-titulo', titulo, tituloCronica, setTitulo)}
-        <label className={styles.field}>Fecha del acto<input type="date" value={fecha} onChange={evento => cambiarFecha(evento.target.value)} /></label>
+        {campo('Título de la crónica', 'cronica-titulo', titulo, '', setTitulo)}
+        <Etiqueta obligatorio className={styles.field}>Fecha del acto<input type="date" value={fecha} onChange={evento => cambiarFecha(evento.target.value)} /></Etiqueta>
         {campo('Fecha del acto (texto)', 'cronica-fecha', fechaTexto, fechaConvocatoria(fecha), setFechaTexto)}
       </fieldset>
       <fieldset className={styles.fieldset} disabled={exportando}><legend>Fotografías · {fotos.length} de 5</legend>
         <nav className={styles.slideSelector} aria-label="Láminas de la crónica">{fotos.map((item, i) => <button id={'cronica-lamina-' + item.id} key={item.id} className={styles.secondary} aria-current={activa === item.id ? 'step' : undefined} onClick={() => setActiva(item.id)}>{i + 1} · {i === 0 ? 'Portada' : 'Foto ' + (i + 1)}</button>)}</nav>
         <button id="cronica-anadir" className={styles.secondary} disabled={fotos.length >= 5} onClick={() => { const id = ++secuencia.current; setFotos(anteriores => [...anteriores, nuevaFoto(id)]); setActiva(id); requestAnimationFrame(() => document.getElementById('cronica-foto')?.focus()); }}>Añadir fotografía</button>
         {pagina > 0 && <button className={styles.secondary} onClick={() => { solicitudes.current.delete(activa); setCargas(anteriores => anteriores.filter(id => id !== activa)); setFotos(anteriores => anteriores.filter(item => item.id !== activa)); const id = fotos[pagina - 1].id; setActiva(id); requestAnimationFrame(() => document.getElementById('cronica-lamina-' + id)?.focus()); }}>Retirar foto {pagina + 1}</button>}
-        <label className={styles.field}>Elegir fotografía · lámina {pagina + 1}<input id="cronica-foto" type="file" accept="image/jpeg,image/png,image/webp" onChange={evento => { void cargar(evento.target.files?.[0]); evento.target.value = ''; }} /></label>
+        <Etiqueta obligatorio className={styles.field}>Elegir fotografía · lámina {pagina + 1}<input id="cronica-foto" type="file" accept="image/jpeg,image/png,image/webp" onChange={evento => { void cargar(evento.target.files?.[0]); evento.target.value = ''; }} /></Etiqueta>
         <p className={styles.help}>{foto.nombre}{cargas.includes(activa) ? ' · Abriendo fotografía…' : ''}</p>
-        <label className={styles.field}>Zoom<input type="range" min="1" max="3" step="0.01" value={encuadre.zoom} onChange={evento => ajustar({ zoom: Number(evento.target.value) })} /></label>
-        <label className={styles.field}>Posición vertical<input type="range" min="0" max="100" value={encuadre.posicion} onChange={evento => ajustar({ posicion: Number(evento.target.value) })} /></label>
+        <Etiqueta className={styles.field}>Zoom<input type="range" min="1" max="3" step="0.01" value={encuadre.zoom} onChange={evento => ajustar({ zoom: Number(evento.target.value) })} /></Etiqueta>
+        <Etiqueta className={styles.field}>Posición vertical<input type="range" min="0" max="100" value={encuadre.posicion} onChange={evento => ajustar({ posicion: Number(evento.target.value) })} /></Etiqueta>
         <p className={styles.help}>Cada fotografía conserva un encuadre propio para publicación e historia.</p>
         {campo('Crédito fotográfico · lámina ' + (pagina + 1), 'cronica-credito', foto.credito, '', valor => actualizar(activa, { credito: valor }))}
         <button className={styles.secondary} onClick={() => { setFotos(anteriores => anteriores.map(item => ({ ...item, credito: foto.credito }))); setEstado('Crédito aplicado a todas las fotografías; puedes editar cada uno por separado.'); }}>Aplicar este crédito a todas</button>

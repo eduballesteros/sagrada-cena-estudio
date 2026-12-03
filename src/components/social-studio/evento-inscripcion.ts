@@ -14,7 +14,7 @@ export type Evento = {
 };
 export const limiteEvento = (fecha: string) => fecha ? 'Hasta el ' + fechaConvocatoria(fecha).toLocaleLowerCase('es') : '';
 export function eventoInicial(fecha = ''): Evento {
-  return { modalidad: 'inscripcion', lema: '', hora: '', precio: '', venta: '', antetitulo: '', titulo: 'Evento con inscripción', fecha, fechaTexto: fechaConvocatoria(fecha), lugar: '',
+  return { modalidad: 'inscripcion', lema: '', hora: '', precio: '', venta: '', antetitulo: '', titulo: '', fecha, fechaTexto: fechaConvocatoria(fecha), lugar: '',
     precios: [{ id: 'grupo-1', grupo: 'Hermanos', con: '', sin: '' }], salida: '', vuelta: '', pago: '',
     limite: '', limiteTexto: '', nota: '', estado: '', sello: '', carrusel: false };
 }

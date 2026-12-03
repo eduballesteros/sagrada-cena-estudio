@@ -110,7 +110,7 @@ const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', '
 export const lugaresConvocatoria = ['Casa Hermandad · Plaza Ponce de León', 'Iglesia de Nuestra Señora de Consolación', 'Capilla Sacramental de Los Terceros'];
 export const etiquetasConvocatoria: Partial<Record<FieldId, string>> = {
   eyebrow: 'Frase institucional', title: 'Título del acto', details: 'Fecha del acto (texto)',
-  openingHours: 'Hora', reference: 'Lugar', body: 'Texto breve',
+  openingHours: 'Hora', reference: 'Lugar', body: 'Descripción breve del acto',
 };
 export function fechaConvocatoria(valor: string): string {
   if (!valor) return '';
@@ -140,6 +140,7 @@ export function proximoLunes(hoy = new Date()): string {
 }
 
 export function intervaloSemana(valor: string): string {
+  if (!valor) return '';
   const inicio = leerFecha(valor), fin = leerFecha(valor);
   fin.setDate(fin.getDate() + 6);
   const distintoAno = inicio.getFullYear() !== fin.getFullYear();
@@ -166,13 +167,14 @@ export function horarioDia(valor: string, temporada: Temporada): string {
   return '';
 }
 
-export type SemanaEnSesion = { semana: string; actos: string[]; secciones?: Seccion[][] };
+export type SemanaEnSesion = { horarioConfirmado?: boolean; semana: string; actos: string[]; secciones?: Seccion[][] };
 export const etiquetasDiarias: Partial<Record<FieldId, string>> = {
   details: 'Fecha del día', eyebrow: 'Título de apertura', openingHours: 'Horario del día',
   reference: 'Título de atención', body: 'Atención al hermano', cta: 'Título de cultos y actos', rows: 'Cultos y actos del día',
 };
 
 export function textosAgendaDiaria(dia: string, temporada: Temporada, sesion?: SemanaEnSesion | null): StudioText {
+  if (!dia) return { ...emptyText, title: 'Agenda diaria', secciones: [] };
   const fecha = leerFecha(dia), indice = (fecha.getDay() + 6) % 7;
   const coincide = sesion?.semana === fechaLocal(lunesDeSemana(fecha));
   // Apertura y atención tienen bloques propios; el resto conserva el orden y los destacados.
@@ -181,18 +183,19 @@ export function textosAgendaDiaria(dia: string, temporada: Temporada, sesion?: S
   const atencion = lineas.filter(esAtencion);
   const actos = lineas.filter(linea => !esAtencion(linea) && !/^\s*\*?\s*Templo\b/i.test(linea));
   const secciones = coincide ? (sesion.secciones?.[indice] ?? seccionesDeLineas(lineas, `dia-${indice}`)) : [];
-  const apertura = { ...nuevaSeccion('templo', 'apertura'), texto: horarioDia(dia, temporada) };
+  const apertura = { ...nuevaSeccion('templo', 'apertura'), texto: sesion?.horarioConfirmado ? horarioDia(dia, temporada) : '' };
   // La apertura siempre procede de la temporada; nunca se inventa una atención.
   const primerTemplo = secciones.findIndex(item => item.tipo === 'templo');
   const diarias = secciones.some(item => item.tipo === 'templo')
     ? secciones.map((item, posicion) => item.tipo === 'templo' && (!item.historica || posicion === primerTemplo) ? { ...apertura, id: item.id } : { ...item }) : [apertura, ...secciones];
   return { ...emptyText, title: 'Agenda diaria', details: `${dias[indice]} ${fecha.getDate()} de ${meses[fecha.getMonth()]}`,
-    eyebrow: 'Templo abierto', openingHours: horarioDia(dia, temporada), reference: 'Atención al hermano',
+    eyebrow: 'Templo abierto', openingHours: sesion?.horarioConfirmado ? horarioDia(dia, temporada) : '', reference: 'Atención al hermano',
     body: atencion.join('\n'), cta: 'Cultos y actos', rows: actos.join('\n'), secciones: diarias };
 }
 /** El horario no cambia solo con la fecha: cambia en Semana Santa y en junio y se ajusta a mano. */
 export const temporadaInicial: Temporada = 'Invierno';
 export function cabecerasSemana(valor: string): string[] {
+  if (!valor) return [...dias];
   return dias.map((dia, indice) => {
     const fecha = leerFecha(valor); fecha.setDate(fecha.getDate() + indice);
     return dia + ' ' + fecha.getDate();
@@ -210,7 +213,8 @@ export function lineasSemana(valor: string): string[][] {
   return dias.map(dia => filas.filter(fila => fila.dia === dia).map(fila => fila.linea));
 }
 
-export function textosLamina(lamina: LaminaModelo, semana: string): StudioText {
+/** Solo datos de galería y comprobación histórica; nunca inicializan un editor. */
+export function textosMuestra(lamina: LaminaModelo, semana: string): StudioText {
   const texto = { ...emptyText };
   for (const [campo, fuente] of Object.entries(lamina.textos)) {
     texto[campo as FieldId] = fuente.origen === 'fijo' ? fuente.valor : fuente.origen === 'generado' ? fuente.generador === 'fecha-dia' ? fechaConvocatoria(semana) : intervaloSemana(semana) : filasSemana(semana, fuente.dias);
@@ -219,6 +223,17 @@ export function textosLamina(lamina: LaminaModelo, semana: string): StudioText {
     texto.openingHours = temporadas[temporadaInicial];
     texto.seccionesDias = lineasSemana(texto.rows).map((lineas, indice) => seccionesDeLineas(lineas, `dia-${indice}`));
   }
+  return texto;
+}
+
+/** Estructura inicial sin datos editoriales de muestra. */
+export function textosLamina(lamina: LaminaModelo, fecha: string): StudioText {
+  const texto = { ...emptyText };
+  if (lamina.plantilla === 'M02') {
+    texto.title = lamina.variante === 0 ? 'Agenda' : 'Agenda semanal';
+    if (lamina.variante === 0 && fecha) texto.reference = intervaloSemana(fecha);
+    if (lamina.variante === 2) texto.seccionesDias = Array.from({ length: 7 }, () => []);
+  } else if (fecha) texto.details = fechaConvocatoria(fecha);
   return texto;
 }
 
