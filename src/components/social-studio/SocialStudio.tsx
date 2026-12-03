@@ -82,6 +82,7 @@ export default function SocialStudio() {
   const [seriesSource, setSeriesSource] = useState('');
   const [confirmSeries, setConfirmSeries] = useState(false);
   const [seriesSlide, setSeriesSlide] = useState(0);
+  const [tema, setTema] = useState<'claro' | 'oscuro'>('oscuro');
   const culto = modelId === 'culto-titular';
   const convocatoria = modelId === 'convocatoria';
   const [fondoLiso, setFondoLiso] = useState(true);
@@ -141,7 +142,7 @@ export default function SocialStudio() {
   const encuadreM04 = template === 'M04' && format === '4-5';
   const zoomFoto = culto ? encuadresCulto[format].zoom : zoom;
   const posicionFoto = culto ? encuadresCulto[format].positionY : encuadreM04 ? posicionM04 : positionY;
-  const composition: Composition = { ...(culto ? { cultoTitular: true } : {}), template, variant, format, text, zoom: zoomFoto, positionY: posicionFoto, opacity, credit, nivelVelo, ...(template === 'M08' ? { fondoLiso } : {}) };
+  const composition: Composition = { ...(culto ? { cultoTitular: true, tema } : {}), template, variant, format, text, zoom: zoomFoto, positionY: posicionFoto, opacity, credit, nivelVelo, ...(template === 'M08' ? { fondoLiso } : {}) };
   const renderKey = JSON.stringify([composition, assetVersion]);
   const sourceKey = JSON.stringify([week, season, dayDrafts, dayHeaders, weeklyTexts]);
   const seriesStale = seriesTexts.length > 0 && seriesSource !== sourceKey;
@@ -245,6 +246,7 @@ export default function SocialStudio() {
     setCredit(''); setZoom(1); setPositionY(50); setPosicionM04(35); setIsTitular(false);
     setDrafts({}); setDownloadedKeys([]); setDownloadedDrafts({}); setError(''); setPendingModel(null); setReviewed(false); setWeeklySlide(0); setSeriesSlide(0);
     setModelId(next?.id ?? null);
+    setTema(next?.tema ?? 'oscuro');
     const monday = proximoLunes(); setWeek(monday);
     const hoy = fechaLocal(new Date()); setDay(hoy);
     if (id === 'convocatoria') setFondoLiso(true);
@@ -521,7 +523,7 @@ export default function SocialStudio() {
             <label className={styles.field}>Destino de modelos y plantillas<select value={filtroDestino} onChange={event => cambiarFiltro(event.target.value as Destino | 'todas')}><option value="todas">Todas</option><option value="publicacion">Publicación</option><option value="historia">Historia</option></select></label>
             <div className={styles.gallery}>
               {modelos.filter(item => coincideDestino(item.destino)).map(item => <button id={"modelo-" + item.id} key={item.id} type="button" className={styles.modelCard + (item.id === 'convocatoria' ? ' ' + styles.convocatoriaCard : '')} aria-pressed={modelId === item.id} onClick={event => requestModel(item.id, event.currentTarget)}>
-                <ModelThumbnail base={base} composition={{ ...(item.id === 'evento-inscripcion' ? { evento: eventoInicial('2026-12-03') } : {}), cultoTitular: item.id === 'culto-titular', template: item.laminas[0].plantilla, variant: item.laminas[0].variante, format: (item.id === 'convocatoria' || item.id === 'evento-inscripcion') && filtroDestino === 'historia' ? '9-16' : item.laminas[0].formato, text: item.id === 'agenda-diaria' ? textosAgendaDiaria(day, season, weeklySession) : week ? textosLamina(item.laminas[0], item.id === 'convocatoria' || item.id === 'culto-titular' ? day : week) : { ...emptyText }, zoom: 1, positionY: 50, opacity: .88, credit: '' }} />
+                <ModelThumbnail base={base} composition={{ ...(item.id === 'evento-inscripcion' ? { evento: eventoInicial('2026-12-03') } : {}), tema: item.id === 'culto-titular' ? item.tema : undefined, cultoTitular: item.id === 'culto-titular', template: item.laminas[0].plantilla, variant: item.laminas[0].variante, format: (item.id === 'convocatoria' || item.id === 'evento-inscripcion') && filtroDestino === 'historia' ? '9-16' : item.laminas[0].formato, text: item.id === 'agenda-diaria' ? textosAgendaDiaria(day, season, weeklySession) : week ? textosLamina(item.laminas[0], item.id === 'convocatoria' || item.id === 'culto-titular' ? day : week) : { ...emptyText }, zoom: 1, positionY: 50, opacity: .88, credit: '' }} />
                 {item.id === 'convocatoria' && filtroDestino === 'todas' && <ModelThumbnail base={base} composition={{ template: 'M08', variant: 0, format: '9-16', text: textosLamina(item.laminas[0], day), zoom: 1, positionY: 50, opacity: .88, credit: '' }} />}
                 <strong>{item.nombre}</strong><span>{etiquetaDestino(item.destino)}</span><span>{item.descripcion}</span>
               </button>)}
@@ -556,6 +558,7 @@ export default function SocialStudio() {
           </fieldset>}
           <fieldset className={styles.fieldset}>
             <legend>Composición</legend>
+            {culto && <div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button type="button" className={styles.secondary} key={valor} aria-pressed={tema === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>}
             {(convocatoria || culto) && <label className={styles.field}>Fecha del acto<input type="date" value={day} onChange={event => changeConvocatoriaDate(event.target.value)} /><span className={styles.help}>Genera la fecha en castellano. Si editas el texto a mano, se conserva hasta que lo restaures.</span></label>}
             {daily && !seriesView && <label className={styles.field}>Día de la agenda<input type="date" value={day} onChange={event => changeDay(event.target.value)} /><span className={styles.help}>La fecha, el horario, la atención y los cultos se actualizan si no se han editado a mano. La atención solo se rellena desde una semana coincidente disponible en esta sesión.</span></label>}
             <div className={styles.gallery} role="group" aria-label="Plantillas por destino">

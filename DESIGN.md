@@ -1,5 +1,35 @@
 # Hermandad de la Sagrada Cena de Sevilla · Sistema de diseño
 
+## Identidad fase 1 · claro y oscuro · 3 de diciembre de 2026
+
+Norma vigente para Culto con Titular y Evento, variante Concierto / entrada.
+El nombre de la microcabecera es «SAGRADA CENA · SEVILLA». Los modelos optan
+por oscuro y claro respectivamente en `modelos.ts`; selector por pieza con
+estado en memoria. Agendas, Convocatoria y plantillas libres quedan en su fase
+anterior. `Composition.tema` es opcional: omitirlo conserva el render histórico.
+
+El motor lee los 25 tokens de color, incluidos sus alias, de variables.css.
+`identidad.ts` resuelve fondo, tinta, título, acento, banda, borde, separador,
+sello y firma. Fondos opacos papel/profundo para texto; fotos sin subida ni velo.
+No se añaden colores, fuentes, licencias, marcos perimetrales ni nuevas firmas.
+Remate superior 8 px burdeos + línea oro en claro, 4 px oro en oscuro;
+microcabecera Lato 700 de 22 px, tracking 0,18 em y filete oro; divisor de 120 px
+con rombo 10 × 10 en Culto. En Evento, foto y banda dan la separación de módulos.
+Especificaciones vigentes al inicio de las fichas de cada modelo; lo posterior
+se conserva como historial. Geometría idéntica entre ambos temas.
+
+Contrastes de texto WCAG por luminancia sRGB: 16 combinaciones opacas, todas
+≥4,918:1. Oro ornamental nunca sobre claro como texto; el separador claro de la
+banda usa burdeos. Templo/venta/crédito se atenúan con tokens, sin opacidad.
+La ornamentación oro no comunica información esencial y no se evalúa como texto.
+Evidencias fuera del repositorio en `%TEMP%/estudio-redes-audit/pruebas-reales/identidad/`:
+contrastes.json, resultados.json, ocho PNG y contactos.html/png con originales,
+antes y nuevas piezas. Verificación: build, typecheck y lint correctos;
+regresión antes y después 38/38 idénticas. Referencia conservada, sin regenerar.
+Servidor previo de 3103 reutilizado; un solo navegador headless, cerrado durante
+build. Sin comprobación en Instagram, móvil físico ni lector de pantalla real.
+
+
 ## Convocatoria · modelo tipográfico
 
 Modelo `convocatoria`, composición M08 y variante única «Convocatoria» burdeos,

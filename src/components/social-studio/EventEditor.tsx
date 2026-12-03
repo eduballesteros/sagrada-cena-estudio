@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { medidasFormato, emptyText, type Format, type Problem } from './model';
-import { fechaConvocatoria, fechaLocal } from './modelos';
+import { fechaConvocatoria, fechaLocal, modelos } from './modelos';
 import { eventoInicial, limiteEvento, nombreEvento, type Evento } from './evento-inscripcion';
 import { readPalette, renderComposition, type Assets, type Composition, type Fonts } from './render';
 import styles from './SocialStudio.module.css';
@@ -8,6 +8,7 @@ import styles from './SocialStudio.module.css';
 type Base = { assets: Assets; fonts: Fonts };
 export default function EventEditor({ base, onBack, abrirFoto }: { base: Base | null; onBack: () => void; abrirFoto: (archivo: File) => Promise<HTMLImageElement> }) {
   const [evento, setEvento] = useState(() => eventoInicial(fechaLocal(new Date())));
+  const [tema, setTema] = useState<'claro' | 'oscuro'>(() => modelos.find(modelo => modelo.id === 'evento-inscripcion')?.tema ?? 'claro');
   const [formato, setFormato] = useState<Format>('4-5');
   const [pagina, setPagina] = useState(0);
   const [foto, setFoto] = useState<HTMLImageElement | null>(null);
@@ -22,7 +23,7 @@ export default function EventEditor({ base, onBack, abrirFoto }: { base: Base | 
   const solicitud = useRef(0);
   const grupo = useRef(1);
   const sellos = useRef<Record<string, string>>({});
-  const pieza: Composition = { template: 'M04', variant: 0, format: formato, text: { ...emptyText }, evento, paginaEvento: evento.carrusel ? pagina : 0, zoom, positionY: posicion, opacity: .88, credit: foto && (!evento.carrusel || pagina === 0) ? credito : '' };
+  const pieza: Composition = { tema: evento.modalidad === 'entrada' ? tema : undefined, template: 'M04', variant: 0, format: formato, text: { ...emptyText }, evento, paginaEvento: evento.carrusel ? pagina : 0, zoom, positionY: posicion, opacity: .88, credit: foto && (!evento.carrusel || pagina === 0) ? credito : '' };
   const clave = JSON.stringify(pieza);
   useEffect(() => {
     if (!base || !canvas.current) return;
@@ -78,6 +79,7 @@ export default function EventEditor({ base, onBack, abrirFoto }: { base: Base | 
       <p className={styles.help}>{formato === '4-5' ? 'Publicación · 1080 × 1350' : 'Historia · 1080 × 1920'}. Todos los datos permanecen en esta pestaña.</p>
       <button className={styles.secondary} onClick={() => { if (window.confirm('Volver a la galería descarta este evento. ¿Continuar?')) onBack(); }}>Volver a la galería</button>
       <fieldset className={styles.fieldset}><legend>Composición</legend>
+        {entrada && <div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button type="button" className={styles.secondary} key={valor} aria-pressed={tema === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>}
         <label className={styles.field}>Variante del evento<select aria-label="Variante del evento" value={evento.modalidad} onChange={event => cambiar('modalidad', event.target.value as Evento['modalidad'])}><option value="inscripcion">Inscripción por grupos</option><option value="entrada">Concierto / entrada</option></select></label>
         <label className={styles.field}>Formato<select aria-label="Formato" value={formato} onChange={event => setFormato(event.target.value as Format)}><option value="4-5">Publicación 4:5 · 1080 × 1350</option><option value="9-16">Historia 9:16 · 1080 × 1920</option></select></label>
         <label className={styles.field}>Modo de composición<select aria-label="Modo de composición" value={evento.carrusel ? 'dos' : 'una'} onChange={event => { cambiar('carrusel', event.target.value === 'dos'); setPagina(0); }}><option value="una">Una lámina</option><option value="dos">Carrusel de dos láminas</option></select></label>

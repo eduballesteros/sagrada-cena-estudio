@@ -1,14 +1,18 @@
+import { resolverTema } from './identidad';
 import { dibujarEvento, type Evento } from './evento-inscripcion';
 import { dibujarCulto } from './culto-titular';
 import { medidasFormato, variantResources, type Problem, type FieldId, agendaGroups, agendaRows, contentWarnings, safeArea, validNumber, type Format, type StudioText, type TemplateId } from './model';
 import { parametrosVelo, type NivelVelo } from './velos';
 import { bloquesDiarios } from './secciones';
 
-export type Palette = Record<'paper' | 'white' | 'wash' | 'burgundy' | 'burgundy-band' | 'burgundy-deep' | 'gold' | 'gold-light' | 'ink' | 'muted' | 'chapel', string>;
+const colores = ["paper","white","wash","burgundy","burgundy-band","burgundy-deep","burgundy-darker","gold","gold-light","gold-text","ink","muted","chapel","line","line-strong","line-on-dark","dark-2","on-dark","on-dark-muted","accent","accent-strong","dark","accent-on-dark","focus","focus-on-dark"] as const;
+export type Palette = Record<(typeof colores)[number], string>;
+export type Tema = 'claro' | 'oscuro';
 export type Fonts = { display: string; text: string; editorial: string };
 export type Composition = {
   template: TemplateId; variant: number; format: Format; text: StudioText;
   zoom: number; positionY: number; opacity: number; credit: string;
+  tema?: Tema;
   nivelVelo?: NivelVelo;
   fondoLiso?: boolean;
   cultoTitular?: boolean;
@@ -19,7 +23,7 @@ export type Assets = { crest: HTMLImageElement; texture: HTMLImageElement; paris
 
 export function readPalette(element: Element): Palette {
   const css = getComputedStyle(element);
-  return Object.fromEntries(['paper', 'white', 'wash', 'burgundy', 'burgundy-band', 'burgundy-deep', 'gold', 'gold-light', 'ink', 'muted', 'chapel'].map(key => [key, css.getPropertyValue(`--color-${key}`).trim()])) as Palette;
+  return Object.fromEntries(colores.map(key => [key, css.getPropertyValue(`--color-${key}`).trim()])) as Palette;
 }
 
 /** Un único renderizado a resolución de entrega: la interfaz solo escala el bitmap. */
@@ -35,10 +39,12 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   const footerLineY = footerY - 24;
   const number = composition.evento?.carrusel ? `${String((composition.paginaEvento ?? 0) + 1).padStart(2, '0')} | 02` : id === 'M03' && validNumber(t.number) ? t.number.trim() : '';
   const contentEnd = safe.bottom - 200;
-  const light = !!composition.cultoTitular || id === 'M02B' || id === 'M04' || (id === 'M03' && (v === 1 || v === 2)) || (id === 'M05' && v === 1);
-  const ink = light ? palette.ink : palette.white;
-  const heading = light ? palette.burgundy : palette.white;
-  ctx.fillStyle = light ? palette.paper : palette['burgundy-band'];
+  const tema = composition.evento?.modalidad === 'inscripcion' ? undefined : composition.tema;
+  const roles = tema ? resolverTema(palette, tema) : undefined;
+  const light = tema ? tema === 'claro' : !!composition.cultoTitular || id === 'M02B' || id === 'M04' || (id === 'M03' && (v === 1 || v === 2)) || (id === 'M05' && v === 1);
+  const ink = roles?.texto ?? (light ? palette.ink : palette.white);
+  const heading = roles?.firma ?? (light ? palette.burgundy : palette.white);
+  ctx.fillStyle = roles?.fondo ?? (light ? palette.paper : palette['burgundy-band']);
   ctx.fillRect(0, 0, 1080, height);
 
   function cover(image: HTMLImageElement, x: number, y: number, width: number, h: number, framing = false) {
@@ -50,7 +56,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   }
   const resources = variantResources[id][v];
   const usesTexture = resources.texture && !(id === 'M08' && composition.fondoLiso !== false);
-  if (usesTexture) {
+  if (usesTexture && !tema) {
     const parametros = parametrosVelo(composition.nivelVelo);
     ctx.save(); ctx.globalAlpha = parametros.imagenPatrimonial; ctx.filter = 'grayscale(1)'; cover(assets.texture, 0, 0, 1080, height); ctx.restore();
     const veil = ctx.createLinearGradient(0, 0, 0, height);
@@ -504,6 +510,6 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     ctx.fillText(number, safe.right - metrics.actualBoundingBoxRight, baseline);
   }
   const credits = usesPhoto && assets.photo && composition.credit ? `Foto: ${composition.credit}` : '';
-  if (credits) text(credits, 80, safe.bottom - 28, 920, 28, 20, { color: light ? palette.muted : palette.white, min: 16, field: 'credit' as const, label: 'El crédito fotográfico' });
+  if (credits) text(credits, 80, safe.bottom - 28, 920, 28, 20, { color: roles?.secundario ?? (light ? palette.muted : palette.white), min: 16, field: 'credit' as const, label: 'El crédito fotográfico' });
   return warnings.filter((item, index) => warnings.findIndex(other => other.field === item.field && other.message === item.message && other.day === item.day) === index);
 }

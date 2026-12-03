@@ -1,0 +1,94 @@
+import type { Fonts, Palette, Tema } from './render';
+
+/** Roles opacos: el texto nunca depende de la luminosidad de una fotografía. */
+export function resolverTema(p: Palette, tema: Tema) {
+  const claro = tema === 'claro';
+  return {
+    fondo: claro ? p.paper : p['burgundy-deep'], titulo: claro ? p.burgundy : p.white,
+    texto: claro ? p.ink : p['on-dark'], acento: claro ? p.burgundy : p['gold-light'],
+    secundario: claro ? p.muted : p['on-dark-muted'], banda: claro ? p.wash : p['dark-2'],
+    borde: claro ? p.line : p['line-on-dark'], separador: claro ? p['gold-text'] : p.gold,
+    sello: claro ? p['burgundy-band'] : p['burgundy-darker'], textoSello: claro ? p.white : p['gold-light'],
+    firma: claro ? p.burgundy : p.white,
+  };
+}
+
+export function remateSuperior(ctx: CanvasRenderingContext2D, p: Palette, tema: Tema) {
+  ctx.save();
+  ctx.fillStyle = tema === 'claro' ? p['burgundy-band'] : p.gold;
+  ctx.fillRect(0, 0, 1080, tema === 'claro' ? 8 : 4);
+  if (tema === 'claro') { ctx.fillStyle = p.gold; ctx.fillRect(0, 8, 1080, 1); }
+  ctx.restore();
+}
+
+/** El filete puede coincidir con el borde de la foto, evitando duplicar adornos. */
+export function microcabecera(ctx: CanvasRenderingContext2D, p: Palette, fuentes: Fonts, tema: Tema, y: number, fileteY = y + 36) {
+  ctx.save(); ctx.font = `700 22px ${fuentes.text}`; ctx.letterSpacing = '3.96px';
+  ctx.fillStyle = resolverTema(p, tema).acento; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText('SAGRADA CENA · SEVILLA', 80, y + ctx.measureText('SAGRADA CENA · SEVILLA').actualBoundingBoxAscent);
+  ctx.fillStyle = p.gold; ctx.fillRect(80, fileteY, 920, 1); ctx.restore();
+}
+
+export function divisorIdentidad(ctx: CanvasRenderingContext2D, p: Palette, y: number, centro = 540) {
+  ctx.save(); ctx.fillStyle = p.gold; ctx.fillRect(centro - 60, y, 120, 1);
+  ctx.translate(centro, y); ctx.rotate(Math.PI / 4); ctx.fillRect(-5, -5, 10, 10); ctx.restore();
+}
+
+type Tramo = { texto: string; peso?: string; color?: string };
+export type TextoIdentidad = {
+  valor: string; familia: string; tamano: number; minimo: number; color: string;
+  peso?: string; cursiva?: boolean; tracking?: number; dia?: boolean; separador?: string;
+};
+
+/** Mide y pinta los mismos tramos, incluidos días en negrita y separadores. */
+export function medirIdentidad(ctx: CanvasRenderingContext2D, texto: TextoIdentidad, ancho: number, reduccion = 0) {
+  const tamano = Math.max(texto.minimo, texto.tamano - reduccion);
+  const fuente = (peso = texto.peso ?? '400') => `${texto.cursiva ? 'italic ' : ''}${peso} ${tamano}px ${texto.familia}`;
+  ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.letterSpacing = `${texto.tracking ?? 0}px`;
+  let excede = false;
+  const filas: { tramos: Tramo[]; ancho: number; ascenso: number; descenso: number }[] = [];
+  for (const parrafo of texto.valor.trim().split('\n').filter(Boolean)) {
+    const limiteDia = texto.dia ? parrafo.indexOf(':') : -1;
+    let posicion = 0;
+    let tramos: Tramo[] = [];
+    let anchura = 0;
+    const guardar = () => {
+      let ascenso = 0, descenso = 0;
+      for (const tramo of tramos) {
+        ctx.font = fuente(tramo.peso); const m = ctx.measureText(tramo.texto);
+        ascenso = Math.max(ascenso, m.actualBoundingBoxAscent); descenso = Math.max(descenso, m.actualBoundingBoxDescent);
+      }
+      if (tramos.length) filas.push({ tramos, ancho: anchura, ascenso, descenso });
+    };
+    for (const palabra of parrafo.trim().split(/\s+/)) {
+      const peso = limiteDia >= 0 && posicion <= limiteDia ? '700' : texto.peso;
+      const color = palabra === '|' ? texto.separador : undefined;
+      ctx.font = fuente(peso);
+      const prefijo = tramos.length ? ' ' : '';
+      const medida = ctx.measureText(prefijo + palabra);
+      if (anchura + medida.width > ancho - 12 && tramos.length) { guardar(); tramos = []; anchura = 0; }
+      const valor = (tramos.length ? ' ' : '') + palabra;
+      const m = ctx.measureText(valor);
+      if (Math.max(m.width, m.actualBoundingBoxLeft + m.actualBoundingBoxRight) > ancho - 12) excede = true;
+      tramos.push({ texto: valor, peso, color }); anchura += m.width;
+      posicion += palabra.length + 1;
+    }
+    guardar();
+  }
+  const alto = filas.reduce((suma, fila, i) => suma + (i ? tamano * 1.22 : fila.ascenso) + (i === filas.length - 1 ? fila.descenso : 0), 0);
+  ctx.restore();
+  return { texto, tamano, fuente, filas, alto, excede };
+}
+
+export function pintarIdentidad(ctx: CanvasRenderingContext2D, bloque: ReturnType<typeof medirIdentidad>, x: number, y: number, ancho: number, centrado = false) {
+  ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.letterSpacing = `${bloque.texto.tracking ?? 0}px`;
+  bloque.filas.forEach((fila, i) => {
+    let cursor = centrado ? x + (ancho - fila.ancho) / 2 : x + 6;
+    const base = y + (bloque.filas[0]?.ascenso ?? 0) + i * bloque.tamano * 1.22;
+    for (const tramo of fila.tramos) {
+      ctx.font = bloque.fuente(tramo.peso); ctx.fillStyle = tramo.color ?? bloque.texto.color;
+      ctx.fillText(tramo.texto, cursor, base); cursor += ctx.measureText(tramo.texto).width;
+    }
+  });
+  ctx.restore();
+}
