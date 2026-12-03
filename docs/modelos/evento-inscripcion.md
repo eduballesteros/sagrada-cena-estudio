@@ -1,3 +1,31 @@
+# Identidad fase 1 · 3 de diciembre de 2026
+
+Concierto / entrada opta por tema claro y ofrece Claro/Oscuro. La inscripción
+por grupos conserva su dibujo y datos, sin conmutador de tema en esta fase.
+Las composiciones sin tema mantienen el motor anterior, incluidas las libres.
+Microcabecera «SAGRADA CENA · SEVILLA», Lato 700 de 22 px y tracking 0,18 em;
+remate burdeos de 8 px más oro en claro y oro de 4 px en oscuro.
+
+Foto recta dentro de x=80–1000: y=124, alto 380 en 4:5; y=300, alto 460 en 9:16.
+Filete oro inferior de 2 px; el superior comparte el filete de la microcabecera.
+Sin marco perimetral ni divisor adicional: remate, cabecera/foto y banda forman
+los tres grupos de líneas, además de la firma conservada.
+
+Tres módulos medidos: etiqueta Lato 700 con tracking, título Cinzel 600 y lema
+Cormorant cursiva; banda wash/dark-2 con filete izquierdo oro de 3 px, fecha | hora
+Lato 700 y lugar; entrada destacada y venta atenuada con token opaco.
+Datos desde y=530/792 hasta y=986/1288. Reserva del sello fija, y=1006/1308,
+64 px de alto. Los campos vacíos desaparecen; una palabra o grupo que no cabe
+al mínimo bloquea la exportación. Carrusel y controles de foto siguen disponibles.
+
+Prueba real de zambomba: cuatro descargas reales en ambos temas y formatos,
+bytes iguales al lienzo, dimensiones exactas y tinta segura. Conservación de
+campos al alternar variante y bloqueo de palabras imposibles comprobados.
+Hoja de originales, antes y nuevas piezas en
+`%TEMP%/estudio-redes-audit/pruebas-reales/identidad/contactos.png`.
+
+---
+
 # Variante Concierto / entrada · corrección del 3 de diciembre de 2026
 
 El selector de variante conserva la inscripción por grupos como opción inicial,

@@ -1,3 +1,4 @@
+import { medirIdentidad, pintarIdentidad, resolverTema, remateSuperior, microcabecera, type TextoIdentidad } from './identidad';
 import { safeArea, type Format, type Problem } from './model';
 import { fechaConvocatoria } from './modelos';
 import type { Assets, Composition, Fonts, Palette } from './render';
@@ -22,6 +23,7 @@ export function nombreEvento(evento: Evento, formato: Format, pagina: number) {
 
 /** Composición guiada clara; el motor común conserva la firma y la paginación. */
 export function dibujarEvento(ctx: CanvasRenderingContext2D, pieza: Composition, recursos: Assets, paleta: Palette, fuentes: Fonts, fin: number): Problem[] {
+  if (pieza.tema && pieza.evento?.modalidad === 'entrada') return conciertoConIdentidad(ctx, pieza, recursos, paleta, fuentes, fin);
   const e = pieza.evento!;
   const historia = pieza.format === '9-16';
   const entrada = e.modalidad === 'entrada';
@@ -127,6 +129,76 @@ export function dibujarEvento(ctx: CanvasRenderingContext2D, pieza: Composition,
       ctx.fillStyle = paleta['burgundy-band']; ctx.fillRect(80, fin - 72, 920, 64);
       ctx.strokeStyle = paleta.gold; ctx.lineWidth = 1; ctx.strokeRect(80.5, fin - 71.5, 919, 63);
       ctx.fillStyle = paleta.white; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(valor, 540, fin - 40);
+    }
+  }
+  return avisos;
+}
+
+/** Cartel, banda de fecha/lugar y cierre de entrada; reserva del sello permanente. */
+function conciertoConIdentidad(ctx: CanvasRenderingContext2D, pieza: Composition, recursos: Assets, paleta: Palette, fuentes: Fonts, fin: number): Problem[] {
+  const e = pieza.evento!, tema = pieza.tema!, roles = resolverTema(paleta, tema);
+  const historia = pieza.format === '9-16', segura = safeArea(pieza.format);
+  const portada = !e.carrusel || !pieza.paginaEvento, venta = !e.carrusel || !!pieza.paginaEvento;
+  const foto = portada && recursos.photo;
+  const yFoto = historia ? 300 : 124, altoFoto = historia ? 460 : 380;
+  remateSuperior(ctx, paleta, tema);
+  microcabecera(ctx, paleta, fuentes, tema, segura.top, foto ? yFoto - 2 : segura.top + 36);
+  if (foto) {
+    const escala = Math.max(920 / foto.naturalWidth, altoFoto / foto.naturalHeight) * pieza.zoom;
+    const ancho = foto.naturalWidth * escala, alto = foto.naturalHeight * escala;
+    ctx.save(); ctx.beginPath(); ctx.rect(80, yFoto, 920, altoFoto); ctx.clip();
+    ctx.drawImage(foto, 80 + (920 - ancho) / 2, yFoto + (altoFoto - alto) * pieza.positionY / 100, ancho, alto); ctx.restore();
+    ctx.fillStyle = paleta.gold; ctx.fillRect(80, yFoto - 2, 920, 2); ctx.fillRect(80, yFoto + altoFoto, 920, 2);
+  }
+  const inicio = foto ? historia ? 792 : 530 : segura.top + 60, finDatos = fin - 92;
+  const cartel: TextoIdentidad[] = [
+    { valor: portada ? e.antetitulo.toLocaleUpperCase('es') : '', familia: fuentes.text, tamano: 22, minimo: 22, peso: '700', tracking: 3.96, color: roles.acento },
+    { valor: e.titulo.toLocaleUpperCase('es'), familia: fuentes.display, tamano: historia ? 68 : 58, minimo: 40, peso: '600', color: roles.titulo },
+    { valor: portada ? e.lema : '', familia: fuentes.editorial, tamano: historia ? 40 : 34, minimo: 30, cursiva: true, color: roles.texto },
+  ];
+  const banda: TextoIdentidad[] = [
+    { valor: portada ? [e.fechaTexto.trim(), e.hora.trim()].filter(Boolean).join(' | ') : '', familia: fuentes.text, tamano: historia ? 38 : 34, minimo: 32, peso: '700', color: roles.acento, separador: tema === 'claro' ? roles.acento : paleta.gold },
+    { valor: portada ? e.lugar : '', familia: fuentes.text, tamano: historia ? 32 : 30, minimo: 28, color: roles.texto },
+  ];
+  const cierre: TextoIdentidad[] = [
+    { valor: portada && e.precio.trim() ? 'Entrada · ' + e.precio : '', familia: fuentes.text, tamano: historia ? 34 : 32, minimo: 28, peso: '700', color: roles.acento },
+    { valor: venta && e.venta.trim() ? 'Venta de entradas · ' + e.venta : '', familia: fuentes.text, tamano: 30, minimo: 26, color: roles.secundario },
+    { valor: venta ? e.limiteTexto : '', familia: fuentes.text, tamano: 30, minimo: 26, peso: '700', color: roles.acento },
+    { valor: venta ? e.nota : '', familia: fuentes.text, tamano: 28, minimo: 26, color: roles.secundario },
+  ];
+  function medir(reduccion: number) {
+    const grupos = [cartel, banda, cierre].map((grupo, indice) => {
+      const bloques = grupo.filter(b => b.valor.trim()).map(b => medirIdentidad(ctx, b, indice === 1 ? 864 : 908, reduccion));
+      const alto = bloques.reduce((total, b) => total + b.alto, 0) + Math.max(0, bloques.length - 1) * 12 + (indice === 1 && bloques.length ? 44 : 0);
+      return { bloques, alto, banda: indice === 1 };
+    }).filter(g => g.bloques.length);
+    return { grupos, alto: grupos.reduce((total, g) => total + g.alto, 0) + Math.max(0, grupos.length - 1) * 20 };
+  }
+  let reduccion = 0, plano = medir(0);
+  const excede = () => plano.alto > finDatos - inicio || plano.grupos.some(g => g.bloques.some(b => b.excede));
+  while (reduccion < 40 && excede()) plano = medir(++reduccion);
+  const avisos: Problem[] = [];
+  if (excede()) avisos.push({ field: 'body', message: 'El concierto no cabe al tamaño mínimo. Acorta los textos o activa el carrusel antes de descargar.' });
+  else {
+    let y = inicio + (finDatos - inicio - plano.alto) / 2;
+    for (const grupo of plano.grupos) {
+      if (grupo.banda) {
+        ctx.fillStyle = roles.banda; ctx.fillRect(80, y, 920, grupo.alto);
+        ctx.fillStyle = paleta.gold; ctx.fillRect(80, y, 3, grupo.alto); y += 22;
+      }
+      for (const bloque of grupo.bloques) { pintarIdentidad(ctx, bloque, grupo.banda ? 102 : 80, y, grupo.banda ? 864 : 908); y += bloque.alto + 12; }
+      y += (grupo.banda ? 22 : 0) + 8;
+    }
+  }
+  if (e.estado && e.sello.trim()) {
+    const sello: TextoIdentidad = { valor: e.sello.toLocaleUpperCase('es'), familia: fuentes.text, tamano: 36, minimo: 28, peso: '700', color: roles.textoSello };
+    let reduccionSello = 0, bloque = medirIdentidad(ctx, sello, 860);
+    while (reduccionSello < 8 && (bloque.excede || bloque.filas.length > 1)) bloque = medirIdentidad(ctx, sello, 860, ++reduccionSello);
+    if (bloque.excede || bloque.filas.length > 1 || /\n/.test(e.sello)) avisos.push({ field: 'body', message: 'El sello no cabe. Acorta su texto antes de descargar.' });
+    else {
+      ctx.fillStyle = roles.sello; ctx.fillRect(80, fin - 72, 920, 64);
+      ctx.strokeStyle = paleta.gold; ctx.lineWidth = 1; ctx.strokeRect(80.5, fin - 71.5, 919, 63);
+      pintarIdentidad(ctx, bloque, 110, fin - 72 + (64 - bloque.alto) / 2, 860, true);
     }
   }
   return avisos;
