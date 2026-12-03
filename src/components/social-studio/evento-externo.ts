@@ -1,6 +1,6 @@
 import { dibujarFoto } from './encuadre';
 import { iniciarCajas, resultadoDibujo, type ResultadoDibujo } from './cajas';
-import { emptyText, safeArea, type FieldId, type Format, type Problem } from './model';
+import { emptyText, geometriaPie, safeArea, type FieldId, type Format, type Problem } from './model';
 import { divisorIdentidad, medirIdentidad, pintarIdentidad, resolverTema, type TextoIdentidad } from './identidad';
 import type { Assets, Composition, Fonts, Palette } from './render';
 
@@ -23,7 +23,7 @@ export function geometriaLogotipo(ancho: number, alto: number, pie: number, blan
 function componerExterno(ctx: CanvasRenderingContext2D, c: Composition, assets: Assets, p: Palette, fuentes: Fonts): Problem[] {
   const segura = safeArea(c.format), roles = resolverTema(p, c.tema ?? 'claro');
   const historia = c.format === '9-16';
-  const inicio = segura.top + (historia ? 110 : 84), fin = segura.bottom - 200;
+  const inicio = segura.top + (historia ? 110 : 84), fin = geometriaPie(c.format).contentEnd;
   const altoFoto = assets.photo ? (historia ? 300 : 240) : 0;
   const definir = (campo: FieldId, tamano: number, minimo: number, color = roles.texto, familia = fuentes.text, peso = '400'): TextoIdentidad => ({ campo, valor: campo === 'eyebrow' ? c.text[campo].toLocaleUpperCase('es') : c.text[campo], tamano, minimo, color, familia, peso, ...(campo === 'eyebrow' ? { tracking: 3 } : {}) });
   const cabecera = [definir('eyebrow', historia ? 32 : 28, historia ? 28 : 24, roles.acento, fuentes.text, '700'), definir('title', historia ? 80 : 68, historia ? 48 : 42, roles.titulo, fuentes.display, '600')].filter(item => item.valor.trim());
@@ -52,7 +52,7 @@ function componerExterno(ctx: CanvasRenderingContext2D, c: Composition, assets: 
   const logo = assets.colaborador;
   if (logo) {
     const etiqueta = c.text.cta.trim(), blanco = c.tema === 'oscuro' && !!c.externo?.blanco;
-    const pie = segura.bottom - 152;
+    const pie = geometriaPie(c.format).footerY;
     const caja = geometriaLogotipo(logo.naturalWidth, logo.naturalHeight, pie, blanco, !!etiqueta);
     if (etiqueta) {
       const texto = definir('cta', 18, 16, roles.secundario);

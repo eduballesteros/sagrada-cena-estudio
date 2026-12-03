@@ -1,6 +1,6 @@
 import { dibujarFoto, registrarFoto } from './encuadre';
 import { iniciarCajas, resultadoDibujo, type ResultadoDibujo } from './cajas';
-import { emptyText, safeArea, type FieldId, type Format, type Problem } from './model';
+import { emptyText, geometriaPie, safeArea, type FieldId, type Format, type Problem } from './model';
 import { divisorIdentidad, medirIdentidad, pintarIdentidad, resolverTema, type TextoIdentidad } from './identidad';
 import type { Assets, Composition, Fonts, Palette } from './render';
 
@@ -16,7 +16,7 @@ export function nombreCampana(fecha: string, formato: Format) {
 function componerCampana(ctx: CanvasRenderingContext2D, c: Composition, assets: Assets, p: Palette, fuentes: Fonts): Problem[] {
   const segura = safeArea(c.format), roles = resolverTema(p, c.tema ?? 'oscuro');
   const historia = c.format === '9-16';
-  const inicio = segura.top + (historia ? 80 : 64), fin = segura.bottom - 200;
+  const inicio = segura.top + (historia ? 80 : 64), fin = geometriaPie(c.format).contentEnd;
   const altoEscudo = assets.photo ? (historia ? 110 : 92) : (historia ? 144 : 120);
   const anchoEscudo = altoEscudo * assets.crest.naturalWidth / assets.crest.naturalHeight;
   const aireEscudo = Math.ceil(anchoEscudo * .25);

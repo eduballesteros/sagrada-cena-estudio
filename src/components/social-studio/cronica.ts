@@ -1,6 +1,6 @@
 import { iniciarCajas, resultadoDibujo, type ResultadoDibujo } from './cajas';
 import { divisorIdentidad, medirIdentidad, microcabecera, pintarIdentidad, remateInferior, remateSuperior, resolverTema } from './identidad';
-import { safeArea, type Format, type Problem } from './model';
+import { geometriaPie, safeArea, type Format, type Problem } from './model';
 import type { Composition, Fonts, Palette } from './render';
 import { parametrosVelo } from './velos';
 
@@ -15,7 +15,7 @@ function componerCronica(ctx: CanvasRenderingContext2D, pieza: Composition, p: P
   const segura = safeArea(pieza.format), alto = ctx.canvas.height;
   const portada = pieza.cronica!.pagina === 0;
   const historia = pieza.format === '9-16';
-  const inicio = segura.bottom - (historia ? 500 : 450);
+  const inicio = geometriaPie(pieza.format).bottom - (historia ? 500 : 450);
   const color = tema === 'claro' ? p.paper : p['burgundy-deep'];
   const alfa = Math.round(parametrosVelo(pieza.nivelVelo).foto * 255).toString(16).padStart(2, '0');
   function velo(desde: number, hasta: number, cabecera = false) {
@@ -28,7 +28,7 @@ function componerCronica(ctx: CanvasRenderingContext2D, pieza: Composition, p: P
     ctx.fillStyle = degradado; ctx.fillRect(0, desde, 1080, cabecera ? hasta - desde : alto - desde);
   }
   // El mínimo alfa se alcanza antes de toda tinta, incluso en fotos blancas o negras.
-  velo(portada ? inicio - 170 : segura.bottom - 260, portada ? inicio - 24 : segura.bottom - 190);
+  velo(portada ? inicio - 170 : geometriaPie(pieza.format).bottom - 260, portada ? inicio - 24 : geometriaPie(pieza.format).bottom - 190);
   const avisos: Problem[] = [];
   if (portada) {
     velo(segura.top - 64, segura.top + 100, true);

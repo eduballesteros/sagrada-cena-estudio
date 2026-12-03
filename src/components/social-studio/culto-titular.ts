@@ -74,7 +74,7 @@ function componerCulto(ctx: CanvasRenderingContext2D, pieza: Composition, p: Pal
   // El separador oro también es texto: alcanza AA sobre la foto adversa.
   const yDatos = yTexto + plano.altoSuperior + (plano.divisor ? plano.aireDivisor : 0);
   if (!excede && plano.inferior.length) velo.addColorStop((yDatos - 24 - y0) / (alto - y0), conAlfa(color, Math.max(alfa, claro ? .96 : .92)));
-  velo.addColorStop((segura.bottom - 200 - y0) / (alto - y0), conAlfa(pie, Math.max(alfa, .96)));
+  velo.addColorStop((fin - y0) / (alto - y0), conAlfa(pie, Math.max(alfa, .96)));
   velo.addColorStop(1, conAlfa(pie, Math.max(alfa, .96)));
   ctx.fillStyle = velo; ctx.fillRect(0, y0, 1080, alto - y0);
   // El velo nace en el borde y se disuelve sin una banda sobre las potencias.

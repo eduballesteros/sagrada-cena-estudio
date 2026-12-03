@@ -1,6 +1,6 @@
 import { iniciarCajas, resultadoDibujo, type ResultadoDibujo } from './cajas';
 import { divisorIdentidad, medirIdentidad, pintarIdentidad, resolverTema, type TextoIdentidad } from './identidad';
-import { emptyText, safeArea, type Format, type Problem } from './model';
+import { emptyText, geometriaPie, safeArea, type Format, type Problem } from './model';
 import type { Composition, Fonts, Palette } from './render';
 
 export const tiemposLiturgicos = ['Adviento', 'Navidad', 'Cuaresma', 'Pascua', 'Tiempo Ordinario'];
@@ -15,7 +15,7 @@ export function nombreDomingo(fecha: string, formato: Format, pagina: number, do
 function componerDomingo(ctx: CanvasRenderingContext2D, pieza: Composition, p: Palette, fuentes: Fonts): Problem[] {
   const roles = resolverTema(p, pieza.tema ?? 'oscuro'), segura = safeArea(pieza.format);
   const historia = pieza.format === '9-16';
-  const inicio = segura.top + (historia ? 130 : 100), fin = segura.bottom - (historia ? 240 : 220);
+  const inicio = segura.top + (historia ? 130 : 100), fin = geometriaPie(pieza.format).bottom - (historia ? 240 : 220);
   const { pagina, doble } = pieza.domingo!;
   const t = pieza.text;
   const definiciones: (TextoIdentidad & { campo: keyof typeof camposDomingo })[] = [

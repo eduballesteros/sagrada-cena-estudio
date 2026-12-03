@@ -44,7 +44,7 @@ async function datos() {
 }
 function segura(d) {
   assert.equal(d.ancho, 1080);
-  for (const t of d.tintas) assert.ok(t.x0 >= 79.9 && t.x1 <= 1000.1 && t.y0 >= (d.alto === 1350 ? 71.9 : 249.9) && t.y1 <= (d.alto === 1350 ? 1278.1 : 1580.1), JSON.stringify(t));
+  for (const t of d.tintas) assert.ok(t.x0 >= 79.9 && t.x1 <= 1000.1 && t.y0 >= (d.alto === 1350 ? 71.9 : 249.9) && t.y1 <= (d.alto === 1350 ? 1278.1 : 1816.1), JSON.stringify(t));
   const historia = d.alto === 1920;
   const cabecera = d.velos.find(v => v.coordenadas[1] === 0 && v.coordenadas[3] === (historia ? 420 : 220));
   assert.ok(cabecera, 'Cabecera continua desde y=0');
@@ -54,13 +54,13 @@ function segura(d) {
   assert.ok(inferior);
   const rampa = inferior.paradas.slice(0, 5), final = rampa[4].posicion;
   for (const [i, factor] of [0, .30, .62, .85, 1].entries()) assert.ok(Math.abs(rampa[i].posicion - final * factor) < 1e-8);
-  const editoriales = d.tintas.filter(t => t.y0 > (historia ? 420 : 220) && t.y0 < (historia ? 1380 : 1078));
-  assert.ok(Math.max(...editoriales.map(t => t.y1)) <= (historia ? 1348 : 1046) + .1);
+  const editoriales = d.tintas.filter(t => t.y0 > (historia ? 420 : 220) && t.y0 < (historia ? 1616 : 1078));
+  assert.ok(Math.max(...editoriales.map(t => t.y1)) <= (historia ? 1584 : 1046) + .1);
   for (const t of editoriales.filter(t => t.fuente.includes('600'))) assert.equal(parseFloat(t.tracking), historia ? 2.5 : 2);
   const firma = d.tintas.filter(t => ['Sagrada', 'Cena', 'Sevilla'].includes(t.valor));
   assert.equal(firma.length, 3);
   assert.ok(firma.every(t => t.fuente.includes('35px') && Math.abs(t.x0 - 225) < 10));
-  assert.equal(Math.round(firma[0].y0), d.alto === 1350 ? 1127 : 1429);
+  assert.equal(Math.round(firma[0].y0), d.alto === 1350 ? 1127 : 1665);
 }
 async function guardar(nombre, f) {
   const d = await datos(); segura(d); assert.equal(d.alto, f === '4-5' ? 1350 : 1920);
