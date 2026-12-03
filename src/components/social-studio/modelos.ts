@@ -67,11 +67,11 @@ export const modelos: readonly Modelo[] = [{
   destino: perfilesDestino.historia,
   laminas: [{ id: 'dia', nombre: 'Día', plantilla: 'M07', variante: 0, formato: '9-16', sufijo: 'dia', textos: {} }],
 }, {
-  id: 'convocatoria', nombre: 'Convocatoria',
+  id: 'convocatoria', tema: 'oscuro', nombre: 'Convocatoria',
   descripcion: 'Acto sin fotografía, con fecha y hora destacadas. Publicación e historia.',
   destino: perfilesDestino.ambos,
   laminas: [{ id: 'convocatoria', nombre: 'Convocatoria', plantilla: 'M08', variante: 0, formato: '4-5', sufijo: '', textos: {
-    eyebrow: { origen: 'fijo', valor: 'Hermandad de la Sagrada Cena' },
+    eyebrow: { origen: 'fijo', valor: 'Sagrada Cena' },
     title: { origen: 'fijo', valor: 'Convocatoria' },
     details: { origen: 'generado', generador: 'fecha-dia' },
     openingHours: { origen: 'fijo', valor: '' },

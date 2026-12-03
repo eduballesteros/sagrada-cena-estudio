@@ -191,10 +191,10 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   if (id === 'M08') {
     const historia = format === '9-16';
     const pie = safe.bottom - 82;
-    const inicio = safe.top + (historia ? 270 : 230), fin = pie - 56;
+    const inicio = safe.top + 270, fin = pie - 56;
     crest(540, safe.top + 16, historia ? 112 : 96);
     // Esta pieza conserva palabras completas; mide y dibuja exactamente las mismas filas.
-    function bloque(campo: FieldId, size: number, min: number, maxFilas: number, family: string, weight = '400', italic = false, color = palette.white) {
+    function bloque(campo: FieldId, size: number, min: number, maxFilas: number, family: string, weight = '400', italic = false, color = roles.texto) {
       const valor = t[campo].trim();
       if (!valor) return null;
       function medir(tamano: number) {
@@ -229,10 +229,11 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     }
     const frase = bloque('eyebrow', 36, 30, 2, fonts.editorial, '400', true);
     if (frase) pintar(frase, safe.top + (historia ? 158 : 140));
+    divisorIdentidad(ctx, palette, inicio - 20);
     const bloques = [
       bloque('title', historia ? 84 : 76, 40, 2, fonts.display),
-      bloque('details', historia ? 68 : 60, 44, 2, fonts.display, '600', false, palette['gold-light']),
-      bloque('openingHours', historia ? 128 : 112, 64, 1, fonts.text, '700', false, palette['gold-light']),
+      bloque('details', historia ? 68 : 60, 44, 2, fonts.display, '600', false, roles.acento),
+      bloque('openingHours', historia ? 128 : 112, 64, 1, fonts.text, '700', false, roles.acento),
       bloque('reference', historia ? 46 : 42, 34, 2, fonts.editorial, '400', true),
       bloque('body', historia ? 38 : 34, 32, 3, fonts.text),
     ].filter((item): item is Bloque => item !== null);
@@ -245,7 +246,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
       for (const item of bloques) { pintar(item, y); y += item.alto + espacio; }
     }
     line(80, pie, 920);
-    text('SAGRADA CENA | SEVILLA', 80, pie + 24, 920, 48, 32, { center: true, color: palette.white, weight: '700', tracking: 3.84, min: 32 });
+    text('SAGRADA CENA | SEVILLA', 80, pie + 24, 920, 48, 32, { center: true, color: roles.firma, weight: '700', tracking: 3.84, min: 32 });
     return warnings;
   }
   if (id === 'M07') {
