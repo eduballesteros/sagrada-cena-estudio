@@ -19,10 +19,10 @@ Lo mantiene Claude (director). Protocolo en docs/orquestacion.md. Máximo 30 lí
 10. ~~Cambio de plantilla con trabajo en curso~~ resuelto: diálogo común visible, conservar/descartar, Escape y foco, cambio directo sin ediciones y reinicio persistente; escritorio y 390 px (3 de diciembre de 2026).
 11. ~~Encuadre manual~~ hecho: arrastre X/Y, rueda/pellizco, teclado y P04; actos de Culto sin viudas (24 casos). Hoja: %TEMP%/estudio-redes-audit/encuadre/hoja.html.
 
+12. ~~Firma inferior 9:16~~ hecho: filete 1640, escudo 1664–1776, crédito 1788; riesgo de «Enviar mensaje» aceptado (3/12). 4:5 idénticas. Referencia sin regenerar; Claude revisa %TEMP%/estudio-redes-audit/firma-916/contactos.png.
 ## Reparto
 - Codex: código, build, typecheck, lint y regresión (`npm run regresion`).
 - agy: solo lectura y revisión (sin terminal): contrasta diff y ficha.
-
 ## Bloqueos externos (Comunicación)
 - Horarios de Cuaresma y Semana Santa día a día.
 - Foto del Cristo en alta resolución.

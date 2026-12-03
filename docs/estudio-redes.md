@@ -1,5 +1,64 @@
 # Estudio de Redes
 
+## Firma inferior de historias · norma vigente · 4 de diciembre de 2026
+
+Aplica la decisión del usuario del **3 de diciembre de 2026** y sustituye las
+posiciones históricas del pie en 9:16 descritas más abajo. La zona segura de
+Instagram continúa en x=80–1000, y=250–1580 (inicio M06: y=320). Se acepta
+conscientemente que la barra «Enviar mensaje» de Instagram pueda rozar el escudo
+en algunos móviles: la firma ocupa parte de los 340 px inferiores antes vacíos.
+
+Geometría centralizada en geometriaPie de model.ts, aplicada por render.ts:
+filete x=80–1000, **y=1640**; lockup inferior izquierdo con escudo de **112 px**
+en **y=1664–1776**, separador vertical x=198, y=1672–1768 y texto Cormorant
+cursiva de 35 px en x=225, desde y=1664: «Sagrada / Cena / Sevilla». Se conservan
+los tamaños y la geometría del lockup existente. Crédito desde **y=1788**, caja
+de 28 px hasta **y=1816**; todo queda antes de y=1840 y del remate inferior.
+El nombre es siempre «Sagrada Cena». Paginación y colaborador acompañan al pie.
+
+El fin común de contenido pasa de **y=1380 a y=1616**: 24 px antes del filete.
+Culto termina su grupo en y=1584 y desplaza con él el velo adaptativo; Evento,
+Campaña y Evento externo usan el mismo límite. Domingo conserva su reserva de
+240 px sobre el nuevo final; Crónica desplaza título y velo inferior juntos.
+Las fotos adicionales de Crónica conservan su composición sin lockup, con
+paginación y crédito protegidos en la nueva posición. Las plantillas libres
+M01–M08/M02B usan el pie común en historias, incluidas las antiguas firmas
+centradas de M02/0, M06, M07 y M08. En M07 se mantiene el escudo editorial
+grande de 200 px, ahora en y=1390–1590, y los actos disponen de y=570–1360;
+el primer bloque sigue sin bajar de y=648. M08 termina sus datos en y=1584.
+No se introduce un hueco superior adicional para trasladar el contenido.
+
+La vista previa mantiene la guía de Instagram y añade «FIRMA · EXCEPCIÓN
+ACORDADA» en la franja y=1640–1816, solo como HTML; nunca se exporta al PNG.
+Todos los colores proceden de src/styles/variables.css; fuentes y licencias
+se conservan. Los velos continúan hasta abajo para proteger firma y crédito;
+la auditoría mide los tres niveles sobre foto blanca en oscuro y negra en claro.
+Las publicaciones **4:5 conservan exactamente sus píxeles**, firmas y zonas.
+
+Referencia sin regenerar: Claude revisará la hoja y regenerará después.
+Evidencia: %TEMP%/estudio-redes-audit/firma-916/contactos.png y su HTML;
+medidas, contrastes y capturas de la guía en resultados.json del mismo directorio.
+La hoja incluye todas las historias de regresión y los modelos guiados en ambos
+temas, con los mismos datos, fuentes y fotos antes y después sobre HEAD original.
+Reproducción: node scripts/verificar-firma-916.mjs (servidor 3103).
+
+Verificación del 4/12: regresión inicial 38/38; después 16/38 idénticas, las
+16 publicaciones 4:5. Cambian exclusivamente estas 22 historias:
+M01-0-9-16, M01-1-9-16, M02-0-9-16, M02-1-9-16, M02-2-9-16,
+M02B-0-9-16, M03-0-9-16, M03-1-9-16, M03-2-9-16, M03-3-9-16,
+M04-0-9-16, M05-0-9-16, M05-1-9-16, M05-2-9-16, M06-0-9-16,
+diaria-1-lunes, diaria-2-martes, diaria-3-miércoles, diaria-4-jueves,
+diaria-5-viernes, diaria-6-sábado y diaria-7-domingo.
+La auditoría adicional de modelos guiados verifica 62 composiciones, incluidas
+30 publicaciones 4:5 idénticas a HEAD; hoja de 54 parejas. Contraste mínimo
+del texto del pie: **5,023:1** en los tres niveles adversos, incluido el crédito.
+Build, typecheck y lint: código 0. Culto: 104 casos y 16 descargas; encuadre:
+35 comprobaciones. Contraste de toda la tinta de Culto en foto adversa:
+mínimo 4,573:1 (pie y crédito: mínimo 5,023:1 en la matriz guiada).
+Las 11 capturas de public/guia-comunicacion son 1080 × 1350: no requieren
+regeneración. El paso 5 y la copia HTML pública de la guía sí se actualizan.
+
+
 ## Memoria de imágenes · R01 · 3 de diciembre de 2026
 
 Fotos, logotipos y fondos locales se abren en una cola común, sin subidas.
