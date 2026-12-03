@@ -17,7 +17,7 @@ Lo mantiene Claude (director). Protocolo en docs/orquestacion.md. Máximo 30 lí
 6. ~~Evento externo~~ hecho: actos de otras entidades con logotipo local opcional, nota y foto, claro/oscuro, 4:5 (e44a12e) y 9:16 (96bddd4). 38/38. Pendiente: logotipos y fotos reales.
 7. ~~P04 edición desde el lienzo~~ hecho: clic o toque en un bloque salta a su campo (y al revés), Editar/Revisar en móvil, todos los modelos (6552071..e89df70). 38/38. Pendiente: móvil, teclado virtual y lector de pantalla reales.
 8. ~~P01 elección por necesidad y contenido contextual~~ hecho: casos de uso, miniaturas del motor, etiquetas y ayudas accesibles, agendas por filas y datos editoriales vacíos. 38/38. Pendientes P22 y R01; orden lo decide Claude.
-9. Culto con Titular ←: rediseño completo con la dirección A aprobada (foto a sangre con velo, acto protagonista); especificación en .orq/culto-propuesta-agy.md, orden .orq/codex-15.prompt (3 de diciembre de 2026).
+9. ~~Culto con Titular · dirección A~~ hecho: foto a sangre, velo adaptativo, acto Cinzel protagonista, claro/oscuro y pareja 4:5 + 9:16; firma común intacta. Evidencias y hoja en %TEMP%/estudio-redes-audit/culto-a/.
 10. ~~Cambio de plantilla con trabajo en curso~~ resuelto: diálogo común visible, conservar/descartar, Escape y foco, cambio directo sin ediciones y reinicio persistente; escritorio y 390 px (3 de diciembre de 2026).
 
 ## Reparto

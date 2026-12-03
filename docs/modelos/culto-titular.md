@@ -1,120 +1,99 @@
-# Identidad fase 1 · 3 de diciembre de 2026
+# Culto con Titular · dirección A
 
-Esta norma sustituye la composición clara descrita en los apartados históricos.
-El modelo opta por `tema: 'oscuro'` y ofrece Claro/Oscuro sin reiniciar foto,
-zoom, posición ni datos; M01 libre y las composiciones sin tema conservan sus píxeles.
-Fondo opaco papel/profundo; microcabecera «SAGRADA CENA · SEVILLA», Lato 700
-22 px con tracking 0,18 em. Remate de 8 px burdeos y línea oro en claro, 4 px oro
-en oscuro. Sin marco perimetral: remate, cabecera y divisor son los tres adornos lineales.
+Norma vigente del 3 de diciembre de 2026. Sustituye la hornacina y las bandas de
+fotografía anteriores exclusivamente en el modelo guiado. M01 libre no cambia.
+Fuente de verdad del encargo: `.orq/culto-propuesta-agy.md`.
 
-Retrato en hornacina 4:5, fondo chapel, contorno oro de 1 px a 5 px;
-sin velo y con zoom desde 0,85. Publicación: 352 × 440 en (364,128).
-Historia: 448 × 560 en (316,312). Los radios siguen la hornacina de DESIGN.md.
-Texto centrado desde y=598/908 hasta y=1078/1380: acto Cormorant cursiva,
-Titular Cinzel, advocación cursiva, divisor oro de 120 px con rombo de 10 × 10,
-fecha y hora unidas con | en Lato 700, actos con el día en 700 y templo cursivo
-atenuado mediante token opaco. Los vacíos se omiten; exceso al mínimo bloquea
-la descarga. Firma y crédito conservan coordenadas y dimensiones.
+## Composición
 
-Prueba real de besamanos en ambos temas y formatos: cuatro descargas reales
-idénticas al Canvas y tinta dentro de zonas seguras. Crédito conservado al
-sustituir la fotografía y exceso bloqueado. Evidencia en
-`%TEMP%/estudio-redes-audit/pruebas-reales/identidad/`, junto con hoja de contactos,
-resultados y contraste desde los tokens. Fotos solo en el navegador.
+Foto local a sangre en 1080 × 1350 o 1080 × 1920, cover, sin deformar, base
+`chapel` si falta foto. Zoom desde 1 y posición inicial 18 %, independientes
+por formato; cambiar de lámina conserva encuadre. Reemplazar foto reinicia ambos
+encuadres y conserva el crédito, con aviso de revisión. Sin envío a servidor.
 
----
+Bloque centrado en x=90, ancho 900, anclado abajo en y=1054/1356; crece hasta
+mínimo y=560/820. Firma, escudo, filetes y crédito pertenecen al motor común.
+Zonas seguras: x=80–1000; y=72–1278 / 250–1580.
 
-# Corrección tras la prueba real · 3 de diciembre de 2026
+| Campo | Fuente y peso | Publicación | Historia |
+|---|---|---|---|
+| Acto | Cinzel 600, mayúsculas | 64–40 px | 74–44 px |
+| Titular | Cormorant 400 cursiva, caja original | 46–32 px | 52–34 px |
+| Subtítulo | Cormorant 400 cursiva | 32–26 px | 36–28 px |
+| Fecha y hora | Lato 700, separador oro | 38–30 px | 42–32 px |
+| Actos por día | Lato 400, día antes de `:` en 700 | 32–26 px | 36–28 px |
+| Templo | Cormorant 400 cursiva | 32–26 px | 36–28 px |
 
-La composición vigente usa papel y fotografía completa arriba, sin velo: banda de
-540 px en publicación y 780 px en historia. El retrato se ajusta entero inicialmente;
-zoom y posición permiten encuadrarlo a mano. Los datos empiezan en y=570/810 y
-conservan firma, crédito y zonas seguras. M01 libre permanece intacta.
+Medición y dibujo comparten `medirIdentidad`, sin dividir palabras. Reducción
+uniforme de uno en uno hasta 40 pasos respetando los mínimos; acto siempre mayor
+que Titular. Huecos max(12, 18/22−reducción/2). Vacíos omitidos, divisor con rombo
+solo cuando hay devoción y datos. Descarga bloqueada si excede al mínimo.
 
-Subtítulo de advocación independiente y lista multilínea «Actos por día», con
-una línea por día y sus actos. Campos vacíos omitidos, ajuste de texto medido y
-bloqueo ante exceso. Sustituir la foto local conserva el crédito y pide revisarlo.
-Esta composición sustituye las reglas de velo y texto blanco históricas siguientes.
+## Velos e identidad
 
-Verificación de la corrección: build, typecheck y lint con código 0; regresión
-38/38 idénticas a la referencia conservada, sin cambios inesperados. Besamanos
-exportado por el botón real en ambos formatos, bytes iguales al lienzo y tinta
-segura; crédito conservado al sustituir la foto y exceso bloqueado.
-Hoja antes/después: `%TEMP%/estudio-redes-audit/pruebas-reales/despues/contactos-antes-despues.png`.
-Fotografías solo en el navegador; ninguna petición POST en la prueba.
+Oscuro: profundo hacia nocturno; claro: papel. Velo inferior desde
+max(420/660, primera tinta−180), alfa cero al inicio y nivel seleccionado
+0,96/0,88/0,80 en primera tinta−24. Para cumplir AA también en el carácter `|`
+con oro ornamental o de texto, se refuerza continuamente hasta al menos 0,96
+antes de los datos (24 px), en footerLineY−24 y al final. No hay panel opaco.
+Este refuerzo desarrolla el mínimo de contraste de la especificación aprobada.
 
-# Modelo «Culto con Titular»
+El templo claro usa `ink`. Velo local de microcabecera desde safe.top−64 hasta
+safe.top+100, meseta .38–.65 del recorrido; microcabecera sin filete. Remate
+superior propio de Culto y remate inferior sin perímetro. Solo tokens de
+`src/styles/variables.css`; fuentes y licencias conservadas.
 
-Modelo guiado sobre M01 Foto a sangre; su activación no cambia M01 libre.
-Datos iniciales orientativos: revisar antes de publicar. Cuatro advocaciones oficiales,
-actos y lugares como sugerencias editables. Fecha castellana sin año desde el selector;
-una fecha manual se conserva con aviso y se restaura con el día actual.
-Restauración por campo con nombre accesible y devolución de foco, incluido el crédito.
-Hora corta normalizada al salir del campo (18:00 h); hora y lugar vacíos se omiten.
+Selector Sutil/Medio/Marcado visible en ambos temas. Fondos patrimoniales ocultos;
+ninguna textura heredada cambia el PNG de Culto. Nombre institucional «Sagrada
+Cena». Firma de tres líneas a la izquierda sin cambios en el código común.
 
-## Publicación 4:5
+## Edición
 
-1080 × 1350, x=80–1000, y=72–1278. Lectura desde el 42 % de altura hasta
-el límite de contenido y=1078, centrada como grupo cuando faltan opcionales.
-Acto Cormorant Garamond cursiva real de 52–36 px; advocación Cinzel en capitales
-68–40 px; fecha Lato 40–32 px, hora 44–34 px en oro claro y lugar editorial
-cursivo 38–32 px. Ajuste por palabras completas y métricas de tinta; exceso al
-mínimo avisa y bloquea la descarga. Firma M01 intacta con escudo de 112 px,
-filete y Cormorant 35 px; crédito opcional en la zona segura.
+Se mantienen fecha generada y editable, seis actos, cuatro advocaciones, actos
+por día, restauración por campo y etiquetas P01. Los datos editoriales se abren
+vacíos según P01; la muestra orientativa se carga explícitamente en la auditoría.
+Foto, textos, tema, crédito y velo compartidos; encuadres por formato. Las cajas
+medidas llevan al campo con clic y teclado, también fecha/hora por separado.
+El diálogo común conserva o descarta trabajo al cambiar de plantilla.
 
-Foto local o Encarnación del archivo, sin envío a servidor. El motor y los tres
-velos existentes se reutilizan: límites conservadores blanco/oro claro de
-12,88/7,45 (Sutil), 10,37/5,99 (Medio), 8,17/4,72 (Marcado), calculados sobre
-blanco con composición sRGB y cuantización a byte descrita en DESIGN.md.
-Todos los textos de lectura empiezan después de la parada del 30 %.
+Nombres de descarga con el convenio existente de modelo, destino, fecha y formato.
+No se añaden persistencia, dependencias ni subidas.
 
-Descarga con el convenio común: culto-titular-publicacion-AAAA-MM-DD-01-publicacion-4-5.png.
-Miniatura Canvas con el mismo motor y fotografía del archivo, etiqueta de destino
-nativa y controles ya existentes. Sin dependencias ni persistencia nuevas.
+## Verificación reproducible
 
-## Historia 9:16 y pareja
+- `node scripts/verificar-culto-a.mjs`: 6 actos × 4 advocaciones × 2 temas × 2
+  formatos, fotos de Cristo y Virgen según tipo, opcionales, varios días,
+  exceso, cajas, diálogo, zonas seguras y PNG descargados iguales al Canvas.
+- `node scripts/contrastes-culto-a.mjs`: mide píxeles de los fondos renderizados
+  sin tinta sobre blanco bajo oscuro y negro bajo claro, todos los textos,
+  separador, microcabecera y crédito, tres velos y ambos formatos.
+- `node scripts/hoja-culto-a.mjs`: antes/después, muestras y contactos.
+- `npm run build`, `npm run typecheck`, `npm run lint`, `npm run regresion`.
 
-Al abrir se ofrecen «1 · Publicación 4:5» y «2 · Historia 9:16». Los datos,
-la foto, el crédito y el velo son comunes; zoom y posición se guardan por lámina.
-Cambiar de lámina conserva todo. Cargar otra foto reinicia ambos encuadres.
-Cada botón Descargar PNG guarda la lámina activa; se descargan las dos alternando
-el selector. Historia: culto-titular-historia-AAAA-MM-DD-02-historia-9-16.png.
+Evidencias en `%TEMP%/estudio-redes-audit/culto-a/`: PNG, `resultados.json`,
+`contrastes.json`, `firmas-antes.json` y `contactos.html/png`. Fotos de prueba:
+Señor de la Sagrada Cena a contraluz y Encarnación de archivo; son recursos locales
+existentes y no se atribuyen a otras tallas concretas en la matriz de ajuste.
+La hoja antes/después usa la advocación que corresponde a cada fotografía.
+No se certifican Instagram, móvil físico ni lector de pantalla reales.
 
-1080 × 1920, x=80–1000, y=250–1580. Lectura desde y=820 hasta y=1380,
-con firma en y=1428 y crédito dentro del pie seguro. Acto 58, advocación 74,
-fecha 46, hora 50 y lugar 44 px, con los mismos mínimos. El degradado alcanza
-el nivel seleccionado en el 34 % y es opaco desde el 66 %: deja más espacio
-para la talla arriba y protege todo el texto, que empieza después del 42 %.
-Los límites de contraste conservadores se mantienen (se usa la parada del 34 %).
+## Resultado observado
 
-## Verificación observada · 3 de diciembre de 2026
+104 casos correctos y 16 descargas reales idénticas a sus lienzos. Muestra
+orientativa: primera tinta y=794 en 4:5 y y=1060 en 9:16; acto 64/74 px,
+Titular 46/52 px. La parada densa inferior comienza en y=770/1036, después de
+la mitad superior; se conserva la protección local de microcabecera solicitada.
+La matriz completa cabe, incluidos varios días; vacíos sin divisor huérfano,
+y exceso extremo bloqueado en ambos formatos. Firma tipográfica idéntica en
+los ocho pares antes/después; código común del escudo y filetes sin cambios.
+Contraste mínimo adverso: claro 4,659:1; oscuro 4,719:1. Medición sobre los
+píxeles renderizados y todos los colores de tinta, incluido el separador.
+Cero errores de página y cero subidas en la auditoría. P01 conserva sus etiquetas,
+campos vacíos, diálogo y foco a 390 px. Móvil físico y lector real no comprobados.
 
-Chrome headless, botón real «Descargar PNG»: 32 casos correctos y 27 descargas
-idénticas a sus lienzos. Se midieron las cajas de tinta en ambos formatos,
-incluidos firma y crédito: dentro de las zonas seguras. Las imágenes de prueba
-usan Encarnación del archivo para verificar composición y encuadre; no se dispone
-de un retrato del Cristo en el archivo fotográfico del estudio.
-
-| Casos | Resultado observado |
-|---|---|
-| Referencia de texto del 3/12/2026, 4:5 y 9:16 | Tamaños exactos, composiciones propias y descarga correcta |
-| Cuatro advocaciones y una forma libre, ambos formatos | Ajuste completo sin palabras partidas |
-| Acto de 60 caracteres, ambos formatos | Cabe y se descarga |
-| Una palabra de 60 letras que excede el ancho | Aviso y descarga bloqueada en ambos formatos |
-| Tres velos en ambos formatos | Contraste blanco/oro mínimo 8,17/4,72; todos ≥4,5 |
-| Sin hora, sin lugar y sin ambos | Se omiten y se centra de nuevo el grupo |
-| Fecha manual, cambio de mes/año, restauración | Conservación con aviso; restaura el día actual y reactiva el cálculo |
-| Restauración de cada texto y crédito con Enter/Espacio | Foco devuelto al campo correspondiente |
-| Cambio de lámina | Textos compartidos y zoom/posición independientes conservados |
-| Carga local y miniatura con etiqueta de ambos destinos | Correctas, sin subida |
-| Regresión de piezas anteriores | 38/38 idénticas byte a byte; cambiadas: ninguna |
-
-Evidencias fuera del repositorio en `%TEMP%/estudio-redes-audit/evidence/culto-titular/`:
-`resultados.json` (casos y cajas de tinta), `contraste.json` (cálculo desde tokens),
-`contactos.html` y `contactos.png` (hoja de contactos), `editor.png` y descargas PNG.
-No se han comprobado Instagram, un móvil físico ni un lector de pantalla real.
-La referencia guardada se conserva. Sin push ni despliegue.
-
-Comprobaciones finales: `npm run build`, `npm run typecheck` y `npm run lint`,
-código 0 en las tres. Servidor `npm run dev` de 3103 iniciado en segundo plano
-y detenido después de las pruebas, sin navegador abierto durante la compilación.
+Comprobaciones finales: build, typecheck y lint correctos; regresión anterior y
+posterior 38/38 idénticas, ninguna pieza cambiada, referencia conservada.
+Diálogo de cambio verificado en escritorio y 390 px. Un solo navegador headless
+por ejecución, cerrado durante build. Se reutilizó el servidor previo de 3103.
+Por .git de solo lectura, los tres commits se entregan en
+`%TEMP%/estudio-redes-audit/culto-a.bundle`, sobre HEAD 0798aac.

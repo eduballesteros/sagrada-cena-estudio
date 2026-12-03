@@ -1,5 +1,32 @@
 # Estudio de Redes
 
+## Culto con Titular · dirección A · 3 de diciembre de 2026
+
+Norma vigente; sustituye todas las composiciones históricas de Culto de este documento.
+Fotografía del Titular a sangre, cover, sin hornacina ni panel opaco; base chapel
+cuando falta foto. Claro y oscuro comparten datos, foto, crédito y nivel de velo;
+zoom (desde 1) y posición inicial 18 % independientes por formato. M01 libre no cambia.
+
+Bloque centrado en x=90, ancho 900, anclado en y=1054/1356 y creciendo hasta
+el mínimo y=560/820. Acto Cinzel 600 en mayúsculas de 64–40/74–44 px;
+Titular Cormorant cursiva de 46–32/52–34 px. Subtítulo opcional, divisor con rombo,
+fecha | hora Lato 700, actos con día en negrita y templo cursivo. Se omiten vacíos;
+el divisor solo existe entre dos grupos con contenido. El exceso bloquea descarga.
+
+Velo continuo adaptativo desde max(420/660, primera tinta−180), transparente al
+inicio y con el alfa Sutil/Medio/Marcado antes de la primera tinta. Oscuro profundo
+hacia nocturno; claro papel, con tinta en el templo. Para proteger también el
+separador oro como texto, alcanza al menos 0,96 antes de los datos y en el pie;
+es un refuerzo de contraste sobre el trazado aprobado. Cabecera con velo local,
+sin filete, remates sin perímetro. Firma común, crédito y zonas seguras intactos.
+Selector de velo visible en ambos temas; fondos patrimoniales ocultos en Culto.
+
+Los datos editoriales siguen vacíos al abrir según P01. Las comprobaciones de
+«datos por defecto» cargan expresamente la muestra orientativa del modelo, sin
+precargarla en el editor. Edición desde el lienzo y diálogo de cambio conservados.
+Especificación: [culto-titular.md](modelos/culto-titular.md). Evidencia: `%TEMP%/estudio-redes-audit/culto-a/`.
+
+
 ## Elección y contenido contextual · P01 · 3 de diciembre de 2026
 
 La galería indica «Úsala para…» en cada tarjeta y conserva los códigos M01–M08
