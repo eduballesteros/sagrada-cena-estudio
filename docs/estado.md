@@ -9,6 +9,8 @@ Lo mantiene Claude (director). Protocolo en docs/orquestacion.md. Máximo 30 lí
 1. ~~Culto con Titular~~ hecho (revisado por agy: 11/11).
 2. ~~Evento con inscripción~~ hecho (revisado por agy: 14/14).
 2b. ~~Corrección tras carteles reales~~ hecho: Culto con retrato sin velo y actos por día (6cad8f6); Evento con variante concierto/entrada (3c27a39). Regresión 38/38.
+2c. ~~Identidad fase 1~~ hecho: tema claro/oscuro opcional, cabecera «SAGRADA CENA · SEVILLA», hornacina en Culto y concierto en tres módulos (da3ac88, 12e5874, 2e27942). 38/38; contraste mínimo 4,9:1.
+2d. Identidad fase 2: extender al resto de modelos y regenerar la referencia con revisión.
 3. Crónica ← (encargo-cronica.md)
 4. Domingo y oración (encargo-domingo-oracion.md)
 5. Campaña (encargo-campana.md)
