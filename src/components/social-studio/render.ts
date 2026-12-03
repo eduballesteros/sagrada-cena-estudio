@@ -346,7 +346,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     const h = Math.min(540, (contentEnd - y) * .55), w = h * .8;
     photograph(540 - w / 2, y, w, h, true); y += h + 40;
   } else if (id === 'M04' || id === 'M03' && v === 1) {
-    const photoHeight = id === 'M04' && format === '4-5' ? 440 - y : Math.min(480, (contentEnd - y) * (id === 'M04' ? .28 : .42));
+    const photoHeight = id === 'M04' ? format === '4-5' ? 380 : 480 : Math.min(480, (contentEnd - y) * .42);
     photograph(0, y, 1080, photoHeight); y += photoHeight + 40;
   } else if (fullPhoto) {
     y = Math.max(safe.top, height * .42);
@@ -379,7 +379,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
       font(24, fonts.text, '700'); ctx.textBaseline = 'top';
       const tinta = ctx.measureText(t.eyebrow.toLocaleUpperCase('es'));
       const altoBanda = tinta.actualBoundingBoxDescent + tinta.actualBoundingBoxAscent + 52;
-      ctx.fillStyle = palette['burgundy-band']; ctx.fillRect(80, y, 920, altoBanda);
+      ctx.fillStyle = roles.sello; ctx.fillRect(80, y, 920, altoBanda);
       text(t.eyebrow, 100, y + 26 + tinta.actualBoundingBoxAscent, 880, 34, 24, { color: palette.white, weight: '700', caps: true, min: 24, tracking: 3 }); y += altoBanda + 32;
     } else y += text(t.eyebrow, 80, y, 920, 70, 26, { weight: '700', color: roles.acento, center, caps: true, tracking: 4, min: 22 }) + 26;
   }
