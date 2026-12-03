@@ -6,27 +6,50 @@ type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 type Contexto = { activo: string; enfocar: (id: string) => void; resolver: (campo: string) => string };
 const ContextoLienzo = createContext<Contexto>({ activo: '', enfocar: () => {}, resolver: campo => campo });
 
-/** Relaciona los campos con los botones HTML del lienzo. */
+/** Conserva los nodos del formulario y del lienzo al alternar las dos vistas. */
 export function EspacioEdicion({ children, tipo = 'texto' }: { children: ReactNode; tipo?: string }) {
+  const [vista, setVista] = useState<'editar' | 'revisar'>('editar');
   const [activo, setActivo] = useState('');
+  const raiz = useRef<HTMLElement>(null);
+  const posiciones = useRef({ editar: 0, revisar: 0 });
+  const ultimo = useRef<Control | null>(null);
   const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (temporizador.current) clearTimeout(temporizador.current); }, []);
+  const resaltado = useRef<HTMLElement | null>(null);
+  useEffect(() => () => { if (temporizador.current) clearTimeout(temporizador.current); resaltado.current?.removeAttribute('data-salto-lienzo'); }, []);
   function resolver(campo: string) {
     if (campo.startsWith('secciones-') || campo.startsWith('cabecera-') || campo.startsWith('evento-')) return campo;
     if (tipo === 'cronica') return ({ title: 'cronica-titulo', details: 'cronica-fecha', credit: 'cronica-credito' } as Record<string, string>)[campo] ?? campo;
     if (campo === 'credit') return tipo === 'texto' ? 'credit' : tipo + '-credito';
     return tipo + '-' + campo;
   }
-
-  function enfocar(id: string) {
-    const campo = document.getElementById(id);
-    if (!campo) return;
-    campo.focus(); campo.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-    campo.setAttribute('data-salto-lienzo', 'true');
-    temporizador.current = setTimeout(() => campo.removeAttribute('data-salto-lienzo'), 1400);
+  function cambiar(destino: 'editar' | 'revisar', id?: string) {
+    const estrecho = matchMedia('(max-width: 900px)').matches;
+    if (estrecho && vista !== destino) { posiciones.current[vista] = window.scrollY; setVista(destino); }
+    requestAnimationFrame(() => {
+      if (estrecho && vista !== destino) window.scrollTo({ top: posiciones.current[destino], behavior: 'instant' });
+      const campo = id ? document.getElementById(id) as Control | null : destino === 'editar' ? ultimo.current : null;
+      if (!campo || !raiz.current?.contains(campo)) return;
+      campo.focus({ preventScroll: true });
+      if (id) {
+        campo.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+        resaltado.current?.removeAttribute('data-salto-lienzo');
+        if (temporizador.current) clearTimeout(temporizador.current);
+        resaltado.current = campo; campo.setAttribute('data-salto-lienzo', 'true');
+        temporizador.current = setTimeout(() => campo.removeAttribute('data-salto-lienzo'), 1400);
+      }
+    });
   }
-  return <ContextoLienzo.Provider value={{ activo, resolver, enfocar }}>
-    <main className={styles.workspace} onFocusCapture={evento => { if (evento.target instanceof HTMLInputElement || evento.target instanceof HTMLTextAreaElement || evento.target instanceof HTMLSelectElement) setActivo(evento.target.id); }}>{children}</main>
+  return <ContextoLienzo.Provider value={{ activo, resolver, enfocar: id => cambiar('editar', id) }}>
+    <main ref={raiz} className={styles.workspace} data-vista={vista} onFocusCapture={evento => {
+      const campo = evento.target;
+      if (campo instanceof HTMLInputElement || campo instanceof HTMLTextAreaElement || campo instanceof HTMLSelectElement) { ultimo.current = campo; setActivo(campo.id); }
+    }}>
+      <nav className={styles.vistasLienzo} aria-label="Vista de trabajo">
+        <button type="button" className={styles.secondary} aria-pressed={vista === 'editar'} onClick={() => cambiar('editar')}>Editar</button>
+        <button type="button" className={styles.secondary} aria-pressed={vista === 'revisar'} onClick={() => cambiar('revisar')}>Revisar</button>
+      </nav>
+      {children}
+    </main>
   </ContextoLienzo.Provider>;
 }
 
