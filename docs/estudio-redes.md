@@ -1,5 +1,49 @@
 # Estudio de Redes
 
+## Elección y contenido contextual · P01 · 3 de diciembre de 2026
+
+La galería indica «Úsala para…» en cada tarjeta y conserva los códigos M01–M08
+y M02B. Sus miniaturas se dibujan con el motor local y muestras separadas del
+estado editable. Abrir una tarjeta no copia las muestras al formulario.
+
+Las etiquetas explican el papel editorial de cada campo y variante: fecha y hora
+y lugar y predicador en M01; texto del comunicado y firma o referencia en M02B;
+frase o cita y fuente en M05. Los modelos guiados mantienen sus nombres específicos.
+Cada campo de contenido indica «obligatorio» u «opcional» mediante texto; los
+controles obligatorios también lo comunican programáticamente. Las ayudas de fecha
+y extensión se asocian mediante `aria-describedby` y nunca se incluyen en el valor.
+La longitud recomendada orienta la redacción; el ajuste real del motor sigue
+decidiendo si cabe la pieza. La selección desde el lienzo utiliza las etiquetas
+nuevas y conserva los identificadores y el retorno del foco de P04.
+
+M02 permite añadir actos con campos de día y descripción, quitarlos y ordenarlos
+con Subir/Bajar. El desplegable «Pegar sintaxis con |» conserva el formato anterior.
+La semanal guiada conserva siete días con secciones editables, «Añadir acto»,
+Subir/Bajar y Quitar; también admite pegar la semana completa. La diaria utiliza
+las mismas secciones. La serialización, el dibujo, las firmas, las zonas seguras
+y los tamaños de salida se conservan.
+
+Los datos editoriales empiezan vacíos: fechas, horarios, nombres, autores y datos
+del acto se introducen expresamente. Los títulos estructurales «Agenda» y «Agenda
+semanal» identifican el tipo de pieza. La fecha solo se genera después de elegirla;
+el horario estacional exige elegir o aplicar expresamente la temporada revisada.
+Las restauraciones vacían el dato editorial o recuperan la fecha elegida, sin
+introducir ejemplos. Las fotografías permanecen en el navegador. El diálogo común
+sigue ofreciendo conservar o descartar el trabajo al cambiar de plantilla.
+
+Verificación reproducible: `node scripts/pruebas-p01.mjs`, con un solo navegador
+headless y después de compilar. Comprueba escritura de varios días sin `|`, orden,
+borrado, accesibilidad, datos iniciales, P04, diálogo y anchura de 390 px. Compara
+el PNG antes/después de cambiar exclusivamente ayudas HTML y registra la tinta del
+Canvas para comprobar que no recibe ayudas ni muestras. Evidencias y hoja en
+`%TEMP%/estudio-redes-audit/p01/hoja.html`. No sustituye una prueba con lector de
+pantalla o móvil físicos. La regresión usa ahora identificadores de campo estables
+y carga explícitamente los mismos datos históricos; 38/38 PNG idénticos, sin
+regenerar la referencia posterior al cambio.
+
+Este apartado sustituye las instrucciones históricas de precarga y restauración
+de muestras que aparecen más adelante.
+
 ## Evento externo
 
 Modelo editorial claro inicial, con conmutador Claro/Oscuro, identidad integrada y
