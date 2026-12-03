@@ -70,7 +70,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     ctx!.restore();
   }
   const resources = variantResources[id][v];
-  const usesTexture = composition.externo ? composition.fondoLiso === false : composition.campana ? composition.fondoLiso === false : composition.domingo ? composition.fondoLiso === false : composition.cultoTitular ? composition.fondoLiso === false : resources.texture && !(id === 'M08' && composition.fondoLiso !== false);
+  const usesTexture = composition.externo ? composition.fondoLiso === false : composition.campana ? composition.fondoLiso === false : composition.domingo ? composition.fondoLiso === false : composition.cultoTitular ? false : resources.texture && !(id === 'M08' && composition.fondoLiso !== false);
   if (usesTexture && tema === 'oscuro') {
     ctx.fillStyle = palette['burgundy-band']; ctx.fillRect(0, 0, 1080, height);
     const parametros = parametrosVelo(composition.nivelVelo);
@@ -95,20 +95,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   }
   const fullPhoto = resources.veil && !composition.cultoTitular && !composition.cronica;
   const usesPhoto = resources.photo;
-  if (composition.cultoTitular && tema) {
-    remateSuperior(ctx, palette, tema, true); microcabecera(ctx, palette, fonts, tema, safe.top);
-    const alto = format === '9-16' ? 560 : 440;
-    photograph(540 - alto * .4, format === '9-16' ? 312 : 128, alto * .8, alto, true);
-  } else if (composition.cultoTitular && assets.photo) {
-    const alto = format === '9-16' ? 780 : 540;
-    const imagen = assets.photo;
-    // El retrato completo queda libre de velos; el ajuste manual permite acercarlo.
-    const escala = Math.min(1080 / imagen.naturalWidth, alto / imagen.naturalHeight) * composition.zoom;
-    const ancho = imagen.naturalWidth * escala, altura = imagen.naturalHeight * escala;
-    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 1080, alto); ctx.clip();
-    ctx.drawImage(imagen, (1080 - ancho) / 2, (alto - altura) * composition.positionY / 100, ancho, altura);
-    ctx.restore();
-  }
+  if (composition.cultoTitular) photograph(0, 0, 1080, height);
   if (fullPhoto) {
     photograph(0, 0, 1080, height);
     const colorVelo = light ? palette.paper : palette['burgundy-deep'];
@@ -126,7 +113,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     ctx.fillStyle = cabecera; ctx.fillRect(0, safe.top - 64, 1080, 164);
   }
 
-  remateInferior(ctx, palette, tema, height, format === '9-16' && !fullPhoto && (!composition.evento || composition.evento.modalidad === 'entrada' || !assets.photo) && (!!composition.externo || !!composition.campana || !!composition.evento || id !== 'M04' && !(id === 'M03' && v === 1)));
+  remateInferior(ctx, palette, tema, height, format === '9-16' && !composition.cultoTitular && !fullPhoto && (!composition.evento || composition.evento.modalidad === 'entrada' || !assets.photo) && (!!composition.externo || !!composition.campana || !!composition.evento || id !== 'M04' && !(id === 'M03' && v === 1)));
 
   const heraldicaSuperior = id === 'M07' || id === 'M08' || id === 'M06' || (id === 'M02' && (v === 0 || v === 2));
   const micro = !composition.evento && !composition.cultoTitular && !heraldicaSuperior;

@@ -136,7 +136,7 @@ export default function SocialStudio() {
   const [galleryOpen, setGalleryOpen] = useState(false);
   const textureCache = useRef(new Map<string, HTMLImageElement>());
   const [credit, setCredit] = useState('');
-  const [encuadresCulto, setEncuadresCulto] = useState<Record<Format, { zoom: number; positionY: number }>>({ '4-5': { zoom: 1, positionY: 15 }, '9-16': { zoom: 1, positionY: 15 } });
+  const [encuadresCulto, setEncuadresCulto] = useState<Record<Format, { zoom: number; positionY: number }>>({ '4-5': { zoom: 1, positionY: 18 }, '9-16': { zoom: 1, positionY: 18 } });
   const [zoom, setZoom] = useState(1);
   const [positionY, setPositionY] = useState(50);
   const [posicionM04, setPosicionM04] = useState(35);
@@ -266,7 +266,7 @@ export default function SocialStudio() {
     ++photoRequest.current;
     setPhoto(null); setLoadingPhoto(false);
     setPhotoName('Ninguna fotografía seleccionada');
-    setEncuadresCulto({ '4-5': { zoom: 1, positionY: 15 }, '9-16': { zoom: 1, positionY: 15 } });
+    setEncuadresCulto({ '4-5': { zoom: 1, positionY: 18 }, '9-16': { zoom: 1, positionY: 18 } });
     setCredit(''); setZoom(1); setPositionY(50); setPosicionM04(35); setIsTitular(false);
     setError(''); setReviewed(false); setHorarioConfirmado(false); setWeeklySlide(0); setSeriesSlide(0);
     setModelId(next?.id ?? null);
@@ -462,7 +462,7 @@ export default function SocialStudio() {
       const image = await localImage(file);
       if (request !== (texture ? textureRequest.current : photoRequest.current)) return;
       if (texture) { setCustomTexture(image); setTextureName(file.name); setFondoId('propio'); if (template === 'M08' || culto) setFondoLiso(false); }
-      else { setPhoto(image); setPhotoName(file.name); setEncuadresCulto({ '4-5': { zoom: 1, positionY: 15 }, '9-16': { zoom: 1, positionY: 15 } }); if (!culto) setCredit(''); setIsTitular(false); setZoom(1); setPositionY(50); setPosicionM04(35); }
+      else { setPhoto(image); setPhotoName(file.name); setEncuadresCulto({ '4-5': { zoom: 1, positionY: 18 }, '9-16': { zoom: 1, positionY: 18 } }); if (!culto) setCredit(''); setIsTitular(false); setZoom(1); setPositionY(50); setPosicionM04(35); }
       setAssetVersion(previous => previous + 1);
       setStatus('Fotografía abierta en este dispositivo. No se ha enviado al servidor.');
     } catch (reason) {
@@ -496,7 +496,7 @@ export default function SocialStudio() {
     try {
       const image = await loadImage(defaultPhoto);
       if (request !== photoRequest.current) return;
-      setEncuadresCulto({ '4-5': { zoom: 1, positionY: 15 }, '9-16': { zoom: 1, positionY: 15 } });
+      setEncuadresCulto({ '4-5': { zoom: 1, positionY: 18 }, '9-16': { zoom: 1, positionY: 18 } });
       setPhoto(image); setPhotoName('Nuestra Señora de la Encarnación · octubre de 2026'); setCredit(officialCredit); setIsTitular(true); setZoom(1); setPositionY(15); setPosicionM04(35); setAssetVersion(previous => previous + 1);
     } catch { if (request === photoRequest.current) setError('No se ha podido abrir la fotografía del archivo. Prueba de nuevo o elige una fotografía local.' + (photo ? ' La fotografía anterior se conserva.' : '')); }
     finally { if (request === photoRequest.current) setLoadingPhoto(false); }
@@ -635,7 +635,7 @@ export default function SocialStudio() {
             </div>
             {fieldProblems("photo")}<p className={styles.help}>{photoName}</p>
             <div className={styles.buttonRow}><button type="button" className={styles.secondary} onClick={() => void chooseOfficialPhoto()}>Usar Encarnación · archivo</button>{(photo || loadingPhoto) && <button type="button" className={styles.textButton} onClick={() => { ++photoRequest.current; setPhoto(null); setLoadingPhoto(false); setError(''); setPhotoName('Ninguna fotografía seleccionada'); setCredit(''); setIsTitular(false); setAssetVersion(previous => previous + 1); }}>Retirar foto</button>}</div>
-            <label className={styles.field} htmlFor={culto ? "zoom-culto" : undefined}>Zoom <output>{zoomFoto.toFixed(2)}×</output><input id={culto ? "zoom-culto" : undefined} type="range" min={culto ? "0.85" : "1"} max="3" step="0.01" value={zoomFoto} disabled={!photo} onChange={event => culto ? setEncuadresCulto(previous => ({ ...previous, [format]: { ...previous[format], zoom: Number(event.target.value) } })) : setZoom(Number(event.target.value))} /></label>
+            <label className={styles.field} htmlFor={culto ? "zoom-culto" : undefined}>Zoom <output>{zoomFoto.toFixed(2)}×</output><input id={culto ? "zoom-culto" : undefined} type="range" min="1" max="3" step="0.01" value={zoomFoto} disabled={!photo} onChange={event => culto ? setEncuadresCulto(previous => ({ ...previous, [format]: { ...previous[format], zoom: Number(event.target.value) } })) : setZoom(Number(event.target.value))} /></label>
             <label className={styles.field} htmlFor={culto ? "posicion-culto" : undefined}>Posición vertical <output>{posicionFoto}%</output><input id={culto ? "posicion-culto" : undefined} type="range" min="0" max="100" value={posicionFoto} disabled={!photo} onChange={event => culto ? setEncuadresCulto(previous => ({ ...previous, [format]: { ...previous[format], positionY: Number(event.target.value) } })) : (encuadreM04 ? setPosicionM04 : setPositionY)(Number(event.target.value))} /></label>
             {culto && <p className={styles.help}>Al sustituir la imagen se conserva el crédito. Revisa que corresponde a la nueva fotografía.</p>}
             <label className={styles.field}>Crédito fotográfico (opcional)<input id="credit" {...problemProps("credit")} maxLength={100} value={credit} placeholder="Nombre del fotógrafo o titular de los derechos" onChange={event => setCredit(event.target.value)} />{fieldProblems("credit")}</label>
@@ -643,7 +643,7 @@ export default function SocialStudio() {
             {photo && !credit.trim() && <p className={styles.notice}>Añade la autoría cuando la conozcas y comprueba la autorización antes de publicar.</p>}
             {niche && <label className={styles.check}><input id="titular" {...problemProps("titular")} type="checkbox" checked={isTitular} onChange={event => setIsTitular(event.target.checked)} />La fotografía muestra a uno de los Sagrados Titulares.{fieldProblems("titular")}</label>}
           </fieldset> : <p className={styles.notice}>Esta composición no usa fotografía.{photo ? ' La fotografía cargada se conserva para cuando vuelvas a una variante que la use.' : ''}</p>}
-          {(resources.texture || culto && temaActual === 'oscuro') && <details className={styles.texture} open={galleryOpen} onToggle={event => setGalleryOpen(event.currentTarget.open)}>
+          {(!culto && resources.texture) && <details className={styles.texture} open={galleryOpen} onToggle={event => setGalleryOpen(event.currentTarget.open)}>
             <summary>Fondos patrimoniales</summary>
             <p className={styles.help}>El fondo se encuadra centrado, sin deformarse, y se conserva entre plantillas y láminas. Solo se abre la imagen completa al elegirla.</p>
             {(template === 'M08' || culto) && <label className={styles.check}><input type="checkbox" checked={fondoLiso} onChange={event => setFondoLiso(event.target.checked)} />Fondo burdeos liso</label>}
@@ -660,9 +660,9 @@ export default function SocialStudio() {
             <p className={styles.help}>Fondo actual: {textureName}</p>
             <button type="button" className={styles.secondary} onClick={() => void chooseBackground(fondoPredeterminado)}>Restaurar</button>
           </details>}
-          {(culto ? temaActual === 'oscuro' && !fondoLiso : resources.texture || resources.veil) && <fieldset className={styles.fieldset}>
-            <legend>Velo burdeos</legend>
-            <div className={styles.veilLevels} role="radiogroup" aria-label="Velo burdeos" aria-describedby="ayuda-velo">
+          {(culto || resources.texture || resources.veil) && <fieldset className={styles.fieldset}>
+            <legend>{culto ? 'Velo de la fotografía' : 'Velo burdeos'}</legend>
+            <div className={styles.veilLevels} role="radiogroup" aria-label={culto ? 'Velo de la fotografía' : 'Velo burdeos'} aria-describedby="ayuda-velo">
               {velos.map(velo => <label key={velo.id} className={styles.veilOption}>
                 <input type="radio" name="velo-burdeos" value={velo.id} checked={nivelVelo === velo.id} onChange={() => setNivelVelo(velo.id)} />{velo.nombre}
               </label>)}
