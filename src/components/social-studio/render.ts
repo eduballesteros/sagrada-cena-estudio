@@ -1,4 +1,4 @@
-import { resolverTema, remateSuperior, microcabecera, divisorIdentidad, temaPlantilla } from './identidad';
+import { resolverTema, remateSuperior, microcabecera, divisorIdentidad, temaPlantilla, trazadoHornacina, remateInferior } from './identidad';
 import { dibujarEvento, type Evento } from './evento-inscripcion';
 import { dibujarCulto } from './culto-titular';
 import { medidasFormato, variantResources, type Problem, type FieldId, agendaGroups, agendaRows, contentWarnings, safeArea, validNumber, type Format, type StudioText, type TemplateId } from './model';
@@ -45,6 +45,11 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   const ink = roles?.texto ?? (light ? palette.ink : palette.white);
   const heading = roles?.firma ?? (light ? palette.burgundy : palette.white);
   ctx.fillStyle = roles?.fondo ?? (light ? palette.paper : palette['burgundy-band']);
+  if (tema === 'oscuro') {
+    const fondo = ctx.createLinearGradient(0, 0, 0, height);
+    fondo.addColorStop(0, palette['burgundy-deep']); fondo.addColorStop(1, palette['burgundy-darker']);
+    ctx.fillStyle = fondo;
+  }
   ctx.fillRect(0, 0, 1080, height);
 
   function cover(image: HTMLImageElement, x: number, y: number, width: number, h: number, framing = false) {
@@ -55,23 +60,19 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     ctx!.restore();
   }
   const resources = variantResources[id][v];
-  const usesTexture = resources.texture && !(id === 'M08' && composition.fondoLiso !== false);
+  const usesTexture = composition.cultoTitular ? composition.fondoLiso === false : resources.texture && !(id === 'M08' && composition.fondoLiso !== false);
   if (usesTexture && tema === 'oscuro') {
+    ctx.fillStyle = palette['burgundy-band']; ctx.fillRect(0, 0, 1080, height);
     const parametros = parametrosVelo(composition.nivelVelo);
     ctx.save(); ctx.globalAlpha = parametros.imagenPatrimonial; ctx.filter = 'grayscale(1)'; cover(assets.texture, 0, 0, 1080, height); ctx.restore();
     const veil = ctx.createLinearGradient(0, 0, 0, height);
     veil.addColorStop(0, palette['burgundy-band']); veil.addColorStop(1, palette['burgundy-deep']);
     ctx.save(); ctx.globalAlpha = parametros.veloPatrimonial; ctx.fillStyle = veil; ctx.fillRect(0, 0, 1080, height); ctx.restore();
-    // Lectura sobre superficie opaca: la textura permanece en los márgenes.
-    ctx.fillStyle = roles.fondo; ctx.fillRect(0, safe.top - 8, 1080, safe.bottom - safe.top + 16);
   }
   function photograph(x: number, y: number, w: number, h: number, niche = false) {
     ctx!.save();
     if (niche) {
-      ctx!.beginPath();
-      // Canvas normaliza los radios que exceden el ancho, igual que el CSS
-      // «999px 999px 0 0 / 42% 42% 0 0» del sistema de diseño.
-      ctx!.roundRect(x, y, w, h, [{ x: 999, y: h * .42 }, { x: 999, y: h * .42 }, 0, 0]);
+      trazadoHornacina(ctx!, x, y, w, h);
       ctx!.clip();
     }
     ctx!.fillStyle = palette.chapel; ctx!.fillRect(x, y, w, h);
@@ -79,13 +80,13 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     ctx!.restore();
     if (niche) {
       ctx!.strokeStyle = palette.gold; ctx!.lineWidth = 1; ctx!.beginPath();
-      ctx!.roundRect(x - 5, y - 5, w + 10, h + 10, [{ x: 999, y: (h + 10) * .42 }, { x: 999, y: (h + 10) * .42 }, 0, 0]); ctx!.stroke();
+      trazadoHornacina(ctx!, x - 5, y - 5, w + 10, h + 10); ctx!.stroke();
     }
   }
   const fullPhoto = resources.veil && !composition.cultoTitular;
   const usesPhoto = resources.photo;
   if (composition.cultoTitular && tema) {
-    remateSuperior(ctx, palette, tema); microcabecera(ctx, palette, fonts, tema, safe.top, NaN);
+    remateSuperior(ctx, palette, tema, true); microcabecera(ctx, palette, fonts, tema, safe.top);
     const alto = format === '9-16' ? 560 : 440;
     photograph(540 - alto * .4, format === '9-16' ? 312 : 128, alto * .8, alto, true);
   } else if (composition.cultoTitular && assets.photo) {
@@ -100,22 +101,29 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   }
   if (fullPhoto) {
     photograph(0, 0, 1080, height);
+    const colorVelo = light ? palette.paper : palette['burgundy-deep'];
     const veil = ctx.createLinearGradient(0, 0, 0, height);
     // El texto empieza en el 42% de altura; desde el 30% el velo cubre al menos el 80%.
-    veil.addColorStop(0, `${palette['burgundy-deep']}22`);
-    veil.addColorStop(.3, `${palette['burgundy-deep']}${Math.round(composition.opacity * 255).toString(16).padStart(2, '0')}`);
-    veil.addColorStop(.62, palette['burgundy-deep']); veil.addColorStop(1, palette['burgundy-deep']);
+    veil.addColorStop(0, `${colorVelo}22`);
+    veil.addColorStop(.3, `${colorVelo}${Math.round(composition.opacity * 255).toString(16).padStart(2, '0')}`);
+    veil.addColorStop(.62, colorVelo); veil.addColorStop(1, colorVelo);
     ctx.fillStyle = veil; ctx.fillRect(0, 0, 1080, height);
-    ctx.fillStyle = roles.fondo; ctx.fillRect(0, Math.max(safe.top, height * .42) - 8, 1080, height);
+    // Velo local suave para leer la microcabecera directamente sobre la fotografía.
+    const cabecera = ctx.createLinearGradient(0, safe.top - 64, 0, safe.top + 100);
+    const alfa = Math.round(parametrosVelo(composition.nivelVelo).foto * 255).toString(16).padStart(2, '0');
+    cabecera.addColorStop(0, `${colorVelo}00`); cabecera.addColorStop(.38, colorVelo + alfa);
+    cabecera.addColorStop(.55, colorVelo + alfa); cabecera.addColorStop(1, `${colorVelo}00`);
+    ctx.fillStyle = cabecera; ctx.fillRect(0, safe.top - 64, 1080, 164);
   }
+
+  remateInferior(ctx, palette, tema, height, format === '9-16' && !fullPhoto && (!composition.evento || composition.evento.modalidad === 'entrada' || !assets.photo) && (!!composition.evento || id !== 'M04' && !(id === 'M03' && v === 1)));
 
   const heraldicaSuperior = id === 'M07' || id === 'M08' || id === 'M06' || (id === 'M02' && (v === 0 || v === 2));
   const micro = !composition.evento && !composition.cultoTitular && !heraldicaSuperior;
   if (!composition.evento && !composition.cultoTitular) {
     remateSuperior(ctx, palette, tema);
     if (micro) {
-      ctx.fillStyle = roles.fondo; ctx.fillRect(72, safe.top - 8, 936, 50);
-      microcabecera(ctx, palette, fonts, tema, safe.top, id === 'M01' && v === 1 ? NaN : safe.top + 36);
+      microcabecera(ctx, palette, fonts, tema, safe.top);
     }
   }
 

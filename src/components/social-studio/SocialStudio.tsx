@@ -118,7 +118,7 @@ export default function SocialStudio() {
   const [galleryOpen, setGalleryOpen] = useState(false);
   const textureCache = useRef(new Map<string, HTMLImageElement>());
   const [credit, setCredit] = useState('');
-  const [encuadresCulto, setEncuadresCulto] = useState<Record<Format, { zoom: number; positionY: number }>>({ '4-5': { zoom: 1, positionY: 50 }, '9-16': { zoom: 1, positionY: 50 } });
+  const [encuadresCulto, setEncuadresCulto] = useState<Record<Format, { zoom: number; positionY: number }>>({ '4-5': { zoom: 1, positionY: 15 }, '9-16': { zoom: 1, positionY: 15 } });
   const [zoom, setZoom] = useState(1);
   const [positionY, setPositionY] = useState(50);
   const [posicionM04, setPosicionM04] = useState(35);
@@ -144,7 +144,7 @@ export default function SocialStudio() {
   const zoomFoto = culto ? encuadresCulto[format].zoom : zoom;
   const posicionFoto = culto ? encuadresCulto[format].positionY : encuadreM04 ? posicionM04 : positionY;
   const temaActual = tema ?? model?.tema ?? temaPlantilla(template, variant);
-  const composition: Composition = { tema: temaActual, ...(culto ? { cultoTitular: true } : {}), template, variant, format, text, zoom: zoomFoto, positionY: posicionFoto, opacity, credit, nivelVelo, ...(template === 'M08' ? { fondoLiso } : {}) };
+  const composition: Composition = { tema: temaActual, ...(culto ? { cultoTitular: true } : {}), template, variant, format, text, zoom: zoomFoto, positionY: posicionFoto, opacity, credit, nivelVelo, ...(template === 'M08' || culto ? { fondoLiso } : {}) };
   const renderKey = JSON.stringify([composition, assetVersion]);
   const sourceKey = JSON.stringify([week, season, dayDrafts, dayHeaders, weeklyTexts]);
   const seriesStale = seriesTexts.length > 0 && seriesSource !== sourceKey;
@@ -244,14 +244,14 @@ export default function SocialStudio() {
     ++photoRequest.current;
     setPhoto(null); setLoadingPhoto(false);
     setPhotoName('Ninguna fotografía seleccionada');
-    setEncuadresCulto({ '4-5': { zoom: 1, positionY: 50 }, '9-16': { zoom: 1, positionY: 50 } });
+    setEncuadresCulto({ '4-5': { zoom: 1, positionY: 15 }, '9-16': { zoom: 1, positionY: 15 } });
     setCredit(''); setZoom(1); setPositionY(50); setPosicionM04(35); setIsTitular(false);
     setDrafts({}); setDownloadedKeys([]); setDownloadedDrafts({}); setError(''); setPendingModel(null); setReviewed(false); setWeeklySlide(0); setSeriesSlide(0);
     setModelId(next?.id ?? null);
     setTema(next?.tema ?? 'oscuro');
     const monday = proximoLunes(); setWeek(monday);
     const hoy = fechaLocal(new Date()); setDay(hoy);
-    if (id === 'convocatoria') setFondoLiso(true);
+    if (id === 'convocatoria' || id === 'culto-titular') setFondoLiso(true);
     if (id !== 'agenda-diaria') setSeason(temporadaInicial);
     const texts = next?.laminas.map(lamina => id === 'agenda-diaria' ? textosAgendaDiaria(hoy, season, session) : textosLamina(lamina, id === 'convocatoria' || id === 'culto-titular' ? hoy : monday)) ?? [];
     const agenda = texts.find((_, index) => next?.laminas[index].textos.rows?.origen === 'precargado');
@@ -440,8 +440,8 @@ export default function SocialStudio() {
     try {
       const image = await localImage(file);
       if (request !== (texture ? textureRequest.current : photoRequest.current)) return;
-      if (texture) { setCustomTexture(image); setTextureName(file.name); setFondoId('propio'); if (template === 'M08') setFondoLiso(false); }
-      else { setPhoto(image); setPhotoName(file.name); setEncuadresCulto({ '4-5': { zoom: 1, positionY: 50 }, '9-16': { zoom: 1, positionY: 50 } }); if (!culto) setCredit(''); setIsTitular(false); setZoom(1); setPositionY(50); setPosicionM04(35); }
+      if (texture) { setCustomTexture(image); setTextureName(file.name); setFondoId('propio'); if (template === 'M08' || culto) setFondoLiso(false); }
+      else { setPhoto(image); setPhotoName(file.name); setEncuadresCulto({ '4-5': { zoom: 1, positionY: 15 }, '9-16': { zoom: 1, positionY: 15 } }); if (!culto) setCredit(''); setIsTitular(false); setZoom(1); setPositionY(50); setPosicionM04(35); }
       setAssetVersion(previous => previous + 1);
       setStatus('Fotografía abierta en este dispositivo. No se ha enviado al servidor.');
     } catch (reason) {
@@ -461,7 +461,7 @@ export default function SocialStudio() {
       if (request !== textureRequest.current) return;
       textureCache.current.set(fondo.id, image);
       setCustomTexture(image); setFondoId(fondo.id); setTextureName(fondo.nombre);
-      if (template === 'M08') setFondoLiso(false);
+      if (template === 'M08' || culto) setFondoLiso(false);
       setAssetVersion(previous => previous + 1);
       setStatus('Fondo seleccionado: ' + fondo.nombre + '. Se aplica a todas las láminas.');
     } catch {
@@ -623,10 +623,10 @@ export default function SocialStudio() {
             {photo && !credit.trim() && <p className={styles.notice}>Añade la autoría cuando la conozcas y comprueba la autorización antes de publicar.</p>}
             {niche && <label className={styles.check}><input id="titular" {...problemProps("titular")} type="checkbox" checked={isTitular} onChange={event => setIsTitular(event.target.checked)} />La fotografía muestra a uno de los Sagrados Titulares.{fieldProblems("titular")}</label>}
           </fieldset> : <p className={styles.notice}>Esta composición no usa fotografía.{photo ? ' La fotografía cargada se conserva para cuando vuelvas a una variante que la use.' : ''}</p>}
-          {resources.texture && <details className={styles.texture} open={galleryOpen} onToggle={event => setGalleryOpen(event.currentTarget.open)}>
+          {(resources.texture || culto && temaActual === 'oscuro') && <details className={styles.texture} open={galleryOpen} onToggle={event => setGalleryOpen(event.currentTarget.open)}>
             <summary>Fondos patrimoniales</summary>
             <p className={styles.help}>El fondo se encuadra centrado, sin deformarse, y se conserva entre plantillas y láminas. Solo se abre la imagen completa al elegirla.</p>
-            {template === 'M08' && <label className={styles.check}><input type="checkbox" checked={fondoLiso} onChange={event => setFondoLiso(event.target.checked)} />Fondo burdeos liso</label>}
+            {(template === 'M08' || culto) && <label className={styles.check}><input type="checkbox" checked={fondoLiso} onChange={event => setFondoLiso(event.target.checked)} />Fondo burdeos liso</label>}
             {galleryOpen && <div className={styles.backgroundGallery} role="group" aria-label="Fondos patrimoniales">
               {fondos.map(fondo => <button key={fondo.id} type="button" className={styles.backgroundCard} aria-pressed={fondoId === fondo.id} onClick={() => void chooseBackground(fondo)}>
                 {/* Las miniaturas son recursos ligeros; el original se carga solo al elegirlo. */}
@@ -640,7 +640,7 @@ export default function SocialStudio() {
             <p className={styles.help}>Fondo actual: {textureName}</p>
             <button type="button" className={styles.secondary} onClick={() => void chooseBackground(fondoPredeterminado)}>Restaurar</button>
           </details>}
-          {!culto && (resources.texture || resources.veil) && <fieldset className={styles.fieldset}>
+          {(culto ? temaActual === 'oscuro' && !fondoLiso : resources.texture || resources.veil) && <fieldset className={styles.fieldset}>
             <legend>Velo burdeos</legend>
             <div className={styles.veilLevels} role="radiogroup" aria-label="Velo burdeos" aria-describedby="ayuda-velo">
               {velos.map(velo => <label key={velo.id} className={styles.veilOption}>

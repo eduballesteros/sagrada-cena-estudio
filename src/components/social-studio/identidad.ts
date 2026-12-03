@@ -6,7 +6,7 @@ export function temaPlantilla(id: TemplateId, variante = 0): Tema {
   return id === 'M02B' || id === 'M04' || (id === 'M03' && (variante === 1 || variante === 2)) || (id === 'M05' && variante === 1) ? 'claro' : 'oscuro';
 }
 
-/** Roles opacos: el texto nunca depende de la luminosidad de una fotografía. */
+/** Roles de tinta y superficies; las fotografías conservan sus velos. */
 export function resolverTema(p: Palette, tema: Tema) {
   const claro = tema === 'claro';
   return {
@@ -19,11 +19,11 @@ export function resolverTema(p: Palette, tema: Tema) {
   };
 }
 
-export function remateSuperior(ctx: CanvasRenderingContext2D, p: Palette, tema: Tema) {
+export function remateSuperior(ctx: CanvasRenderingContext2D, p: Palette, tema: Tema, culto = false) {
   ctx.save();
   ctx.fillStyle = tema === 'claro' ? p['burgundy-band'] : p.gold;
-  ctx.fillRect(0, 0, 1080, tema === 'claro' ? 8 : 4);
-  if (tema === 'claro') { ctx.fillStyle = p.gold; ctx.fillRect(0, 8, 1080, 1); }
+  ctx.fillRect(0, 0, 1080, tema === 'claro' ? culto ? 12 : 8 : 4);
+  if (tema === 'claro') { ctx.fillStyle = p.gold; ctx.fillRect(0, culto ? 12 : 8, 1080, culto ? 2 : 1); }
   ctx.restore();
 }
 
@@ -32,6 +32,7 @@ export function microcabecera(ctx: CanvasRenderingContext2D, p: Palette, fuentes
   ctx.save(); ctx.font = `700 22px ${fuentes.text}`; ctx.letterSpacing = '3.96px';
   ctx.fillStyle = resolverTema(p, tema).acento; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   ctx.fillText('SAGRADA CENA · SEVILLA', 80, y + ctx.measureText('SAGRADA CENA · SEVILLA').actualBoundingBoxAscent);
+  ctx.save(); ctx.fillStyle = p.gold; ctx.translate(996, y + 10); ctx.rotate(Math.PI / 4); ctx.fillRect(-4, -4, 8, 8); ctx.restore();
   if (Number.isFinite(fileteY)) { ctx.fillStyle = p.gold; ctx.fillRect(80, fileteY, 920, 1); }
   ctx.restore();
 }
@@ -68,7 +69,7 @@ export function medirIdentidad(ctx: CanvasRenderingContext2D, texto: TextoIdenti
       if (tramos.length) filas.push({ tramos, ancho: anchura, ascenso, descenso });
     };
     for (const palabra of parrafo.trim().split(/\s+/)) {
-      const peso = limiteDia >= 0 && posicion <= limiteDia ? '700' : texto.peso;
+      const peso = palabra === '|' && texto.separador ? '400' : limiteDia >= 0 && posicion <= limiteDia ? '700' : texto.peso;
       const color = palabra === '|' ? texto.separador : undefined;
       ctx.font = fuente(peso);
       const prefijo = tramos.length ? ' ' : '';
@@ -97,5 +98,22 @@ export function pintarIdentidad(ctx: CanvasRenderingContext2D, bloque: ReturnTyp
       ctx.fillText(tramo.texto, cursor, base); cursor += ctx.measureText(tramo.texto).width;
     }
   });
+  ctx.restore();
+}
+
+/** Arco elíptico real, exclusivo de retratos de los Titulares. */
+export function trazadoHornacina(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+  const rx = w / 2, ry = h * .42;
+  ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x, y + ry);
+  ctx.ellipse(x + rx, y + ry, rx, ry, 0, Math.PI, 2 * Math.PI);
+  ctx.lineTo(x + w, y + h); ctx.closePath();
+}
+
+/** Cierre fuera de zona segura; perímetro exclusivo de historias sin foto a sangre. */
+export function remateInferior(ctx: CanvasRenderingContext2D, p: Palette, tema: Tema, alto: number, perimetro: boolean) {
+  ctx.save(); ctx.fillStyle = tema === 'claro' ? p['burgundy-band'] : p.gold;
+  ctx.fillRect(0, alto - (tema === 'claro' ? 8 : 4), 1080, tema === 'claro' ? 8 : 4);
+  if (tema === 'claro') { ctx.fillStyle = p.gold; ctx.fillRect(0, alto - 9, 1080, 1); }
+  if (perimetro) { ctx.strokeStyle = resolverTema(p, tema).borde; ctx.lineWidth = 1; ctx.strokeRect(40.5, 40.5, 999, alto - 81); }
   ctx.restore();
 }
