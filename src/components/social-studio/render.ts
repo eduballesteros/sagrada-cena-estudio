@@ -354,18 +354,19 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
 
   const citaPapel = id === 'M05' && v === 1;
   if (citaPapel) {
-    const etiqueta = { weight: '700', color: palette.burgundy, center: true, caps: true, tracking: 4, min: 22 };
+    const inicioEditorial = safe.top + 60;
+    const etiqueta = { weight: '700', color: roles.acento, center: true, caps: true, tracking: 4, min: 22 };
     const titular = { family: fonts.display, color: heading, center: true, leading: 1.12, field: 'title' as const, label: 'El titular', caps: true, min: 36 };
     const cuerpo = { family: fonts.editorial, italic: true, center: true, leading: 1.25, field: 'body' as const, label: 'El texto', min: 30 };
-    const referencia = { family: fonts.editorial, italic: true, color: palette.muted, center: true, field: 'reference' as const, label: 'La referencia', min: 28 };
+    const referencia = { family: fonts.editorial, italic: true, color: roles.secundario, center: true, field: 'reference' as const, label: 'La referencia', min: 28 };
     const altoEtiqueta = t.eyebrow ? text(t.eyebrow, 80, 0, 920, 70, 26, { ...etiqueta, medir: true }) + 26 : 0;
     const altoTitulo = text(title, 80, 0, 920, 140, 78, { ...titular, medir: true });
-    const espacioCuerpo = Math.max(0, contentEnd - safe.top - altoEtiqueta - 52 - altoTitulo - 30 - (t.reference ? 90 : 0));
+    const espacioCuerpo = Math.max(0, contentEnd - inicioEditorial - altoEtiqueta - 52 - altoTitulo - 30 - (t.reference ? 90 : 0));
     const altoCuerpo = t.body ? text(t.body, 80, 0, 920, espacioCuerpo, 54, { ...cuerpo, medir: true }) + 24 : 0;
-    const espacioReferencia = Math.max(0, contentEnd - safe.top - altoEtiqueta - 52 - altoTitulo - 30 - altoCuerpo);
+    const espacioReferencia = Math.max(0, contentEnd - inicioEditorial - altoEtiqueta - 52 - altoTitulo - 30 - altoCuerpo);
     const altoReferencia = t.reference ? text(t.reference, 80, 0, 920, espacioReferencia, 32, { ...referencia, medir: true }) : 0;
     const altoGrupo = altoEtiqueta + 52 + altoTitulo + 30 + altoCuerpo + altoReferencia;
-    y = safe.top + Math.max(0, (contentEnd - safe.top - altoGrupo) / 2);
+    y = inicioEditorial + Math.max(0, (contentEnd - inicioEditorial - altoGrupo) / 2);
     if (t.eyebrow) text(t.eyebrow, 80, y, 920, 70, 26, etiqueta);
     y += altoEtiqueta;
     diamond(y + 8); y += 52;
