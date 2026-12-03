@@ -621,3 +621,54 @@ Evento y retorno en tableta: cuatro casos y 20 bloques. Clic, foco inverso, tecl
 tacto, cursor y scroll comprobados en headless; vistas de 390 y 820 px. Ninguna
 petición de subida. Contraste del contorno sobre las superficies de ambos temas:
 mínimo 6,26:1. Capturas y hoja en `%TEMP%/estudio-redes-audit/lienzo/`.
+
+## Cambio de plantilla con trabajo en curso · 3 de diciembre de 2026
+
+Resuelto el punto 10 de Comunicación. El aviso anterior se insertaba después de toda la
+galería: en la reproducción móvil su borde superior quedó a 1.787 px de la ventana
+de 844 px. El modelo no cambiaba hasta confirmar allí, por lo que parecía bloqueado.
+Además, se confundían los datos orientativos de un modelo recién abierto con trabajo
+editado. Los cinco editores independientes usaban confirmaciones del navegador.
+
+`CambioTrabajo.tsx` comparte la comparación con el estado inicial y un diálogo nativo
+modal entre galería, tarjetas, selectores de plantilla y variante y los cinco editores.
+El diálogo se sitúa junto al disparador, limitado al área visible. Indica la pérdida
+de textos, fotografías y láminas y recuerda descargar antes. Ofrece «Conservar mi
+trabajo» y «Descartar y cambiar a <nombre>». Escape conserva; Tab y Mayús+Tab permanecen
+dentro; el foco vuelve al control que pidió el cambio. El nombre y la descripción
+están asociados para lectores de pantalla. No hay `window.confirm` en estos recorridos.
+
+Sin diferencias respecto al estado inicial se cambia directamente, también si se
+restaura exactamente un campo. Descargar no convierte una pieza editada en su estado
+inicial. Se comparan todas las láminas y encuadres, incluso los ocultos; cambiar de
+lámina o alternar Editar/Revisar no modifica el contenido. El descarte vacía el trabajo
+anterior y no recupera antiguos borradores al volver a otra plantilla. La semana en
+sesión sigue disponible como fuente para generar agendas diarias.
+
+«Empezar de nuevo» está en una barra persistente común, también en Revisar en móvil.
+Usa el mismo diálogo y restablece el editor actual. Las variantes visuales de Campaña,
+Domingo y Evento externo y la modalidad del Evento emplean la misma confirmación.
+Los controles Claro/Oscuro de esos tres modelos realizan la misma operación que su
+selector de variante visual. Las fotografías se mantienen locales; no se añade subida,
+persistencia ni cambios al motor de PNG, fuentes, firma o zonas seguras.
+
+Verificación reproducible: `node scripts/verificar-cambio-plantilla.mjs`, servidor en
+3103 y un solo Chrome headless, con movimiento reducido; capturas, resultados y hoja
+en `%TEMP%/estudio-redes-audit/cambio-plantilla/hoja.html`. Incluye los nueve modelos a
+1440 y 390 px, cambio directo, conservar, descartar, Escape, retorno del foco, reinicio,
+selectores, variantes y compatibilidad P04 con Editar/Revisar. La regresión repuebla
+los mismos datos fijos después de confirmar cada descarte; no regenera la referencia.
+La prueba headless no sustituye al lector de pantalla ni al dispositivo físico.
+
+Verificación final: build, typecheck y lint correctos; regresión 38/38 idénticas byte
+ a byte, sin regenerar la referencia. Se completaron 26 recorridos principales,
+ además de las modalidades del Evento, fotografías locales, ediciones en láminas
+ ocultas y las siete diarias. Ninguna petición de subida ni error de ejecución.
+ Contraste del diálogo: texto 13,36:1, título 9,44:1 y acción 10,01:1, iguales en
+ los dos temas de la pieza; la superficie modal permanece sobre papel. Se comprobó
+ el árbol accesible y la navegación con teclado en headless. La hoja HTML/PNG se
+ genera con `node scripts/hoja-cambio-plantilla.mjs`, después de los recorridos y
+ de `node scripts/casos-cambio-plantilla.mjs`. Servidor previo reutilizado; navegadores
+ cerrados durante build y al terminar. `.git` de solo lectura: commits en castellano
+ por implementación, pruebas y documentación dentro de
+ `%TEMP%/estudio-redes-audit/cambio-plantilla.bundle`, sobre HEAD 6ba06fe.

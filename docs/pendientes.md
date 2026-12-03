@@ -54,3 +54,5 @@ Decisiones aplazadas a propósito. Cada una indica su origen.
 - **Fallos F04–F07 resueltos (2 de diciembre de 2026).** Recursos compartidos por variante, errores de
   apertura en castellano, validación accesible y descarte de cargas sustituidas. Véanse
   docs/estudio-redes.md y las evidencias temporales f04-f07. F01–F03 también resueltos.
+
+- **Resuelto · Cambio de plantilla con trabajo en curso (3 de diciembre de 2026).** Diálogo común junto al disparador, cambio directo sin ediciones y «Empezar de nuevo» persistente. Incluye galería, plantillas, variantes y los cinco editores independientes; véase docs/estudio-redes.md. Pendiente solo la comprobación en dispositivo y lector de pantalla reales.
