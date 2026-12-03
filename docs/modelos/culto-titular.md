@@ -1,3 +1,29 @@
+# Identidad fase 1 · 3 de diciembre de 2026
+
+Esta norma sustituye la composición clara descrita en los apartados históricos.
+El modelo opta por `tema: 'oscuro'` y ofrece Claro/Oscuro sin reiniciar foto,
+zoom, posición ni datos; M01 libre y las composiciones sin tema conservan sus píxeles.
+Fondo opaco papel/profundo; microcabecera «SAGRADA CENA · SEVILLA», Lato 700
+22 px con tracking 0,18 em. Remate de 8 px burdeos y línea oro en claro, 4 px oro
+en oscuro. Sin marco perimetral: remate, cabecera y divisor son los tres adornos lineales.
+
+Retrato en hornacina 4:5, fondo chapel, contorno oro de 1 px a 5 px;
+sin velo y con zoom desde 0,85. Publicación: 352 × 440 en (364,128).
+Historia: 448 × 560 en (316,312). Los radios siguen la hornacina de DESIGN.md.
+Texto centrado desde y=598/908 hasta y=1078/1380: acto Cormorant cursiva,
+Titular Cinzel, advocación cursiva, divisor oro de 120 px con rombo de 10 × 10,
+fecha y hora unidas con | en Lato 700, actos con el día en 700 y templo cursivo
+atenuado mediante token opaco. Los vacíos se omiten; exceso al mínimo bloquea
+la descarga. Firma y crédito conservan coordenadas y dimensiones.
+
+Prueba real de besamanos en ambos temas y formatos: cuatro descargas reales
+idénticas al Canvas y tinta dentro de zonas seguras. Crédito conservado al
+sustituir la fotografía y exceso bloqueado. Evidencia en
+`%TEMP%/estudio-redes-audit/pruebas-reales/identidad/`, junto con hoja de contactos,
+resultados y contraste desde los tokens. Fotos solo en el navegador.
+
+---
+
 # Corrección tras la prueba real · 3 de diciembre de 2026
 
 La composición vigente usa papel y fotografía completa arriba, sin velo: banda de

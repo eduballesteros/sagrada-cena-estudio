@@ -1,4 +1,4 @@
-import { resolverTema } from './identidad';
+import { resolverTema, remateSuperior, microcabecera } from './identidad';
 import { dibujarEvento, type Evento } from './evento-inscripcion';
 import { dibujarCulto } from './culto-titular';
 import { medidasFormato, variantResources, type Problem, type FieldId, agendaGroups, agendaRows, contentWarnings, safeArea, validNumber, type Format, type StudioText, type TemplateId } from './model';
@@ -82,7 +82,11 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   }
   const fullPhoto = resources.veil && !composition.cultoTitular;
   const usesPhoto = resources.photo;
-  if (composition.cultoTitular && assets.photo) {
+  if (composition.cultoTitular && tema) {
+    remateSuperior(ctx, palette, tema); microcabecera(ctx, palette, fonts, tema, safe.top);
+    const alto = format === '9-16' ? 560 : 440;
+    photograph(540 - alto * .4, format === '9-16' ? 312 : 128, alto * .8, alto, true);
+  } else if (composition.cultoTitular && assets.photo) {
     const alto = format === '9-16' ? 780 : 540;
     const imagen = assets.photo;
     // El retrato completo queda libre de velos; el ajuste manual permite acercarlo.

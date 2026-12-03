@@ -1,8 +1,10 @@
+import { divisorIdentidad, medirIdentidad, pintarIdentidad, resolverTema, type TextoIdentidad } from './identidad';
 import type { FieldId, Problem } from './model';
 import type { Composition, Fonts, Palette } from './render';
 
 /** Contenido guiado de M01; fotografía y firma pertenecen al motor común. */
 export function dibujarCulto(ctx: CanvasRenderingContext2D, pieza: Composition, paleta: Palette, fuentes: Fonts, fin: number): Problem[] {
+  if (pieza.tema) return cultoConIdentidad(ctx, pieza, paleta, fuentes, fin);
   const avisos: Problem[] = [];
   const historia = pieza.format === '9-16';
   const inicio = historia ? 810 : 570;
@@ -59,4 +61,39 @@ export function dibujarCulto(ctx: CanvasRenderingContext2D, pieza: Composition, 
     y += item.alto + separacion;
   }
   return avisos;
+}
+
+/** Dos bloques centrados separados por el ornamento, sin alterar el render histórico. */
+function cultoConIdentidad(ctx: CanvasRenderingContext2D, pieza: Composition, paleta: Palette, fuentes: Fonts, fin: number): Problem[] {
+  const historia = pieza.format === '9-16', inicio = historia ? 908 : 598;
+  const roles = resolverTema(paleta, pieza.tema!);
+  const t = pieza.text;
+  const devocion: TextoIdentidad[] = [
+    { valor: t.eyebrow, familia: fuentes.editorial, tamano: historia ? 46 : 40, minimo: 32, color: roles.texto, cursiva: true },
+    { valor: t.title.toLocaleUpperCase('es'), familia: fuentes.display, tamano: historia ? 68 : 62, minimo: 40, color: roles.titulo },
+    { valor: t.body, familia: fuentes.editorial, tamano: historia ? 38 : 34, minimo: 30, color: roles.texto, cursiva: true },
+  ];
+  const datos: TextoIdentidad[] = [
+    { valor: [t.details.trim(), t.openingHours.trim()].filter(Boolean).join(' | '), familia: fuentes.text, tamano: historia ? 42 : 36, minimo: 32, peso: '700', color: roles.acento, separador: roles.separador },
+    { valor: t.rows, familia: fuentes.text, tamano: historia ? 34 : 32, minimo: 28, color: roles.texto, dia: true },
+    { valor: t.reference, familia: fuentes.editorial, tamano: historia ? 34 : 32, minimo: 28, color: roles.secundario, cursiva: true },
+  ];
+  function medir(reduccion: number) {
+    const superior = devocion.filter(b => b.valor.trim()).map(b => medirIdentidad(ctx, b, 900, reduccion));
+    const inferior = datos.filter(b => b.valor.trim()).map(b => medirIdentidad(ctx, b, 900, reduccion));
+    const bloques = [...superior, ...inferior];
+    const hueco = Math.max(12, 20 - reduccion / 2);
+    const divisor = superior.length > 0 && inferior.length > 0;
+    const alto = bloques.reduce((total, b) => total + b.alto, 0) + Math.max(0, bloques.length - 1) * hueco + (divisor ? 28 : 0);
+    return { superior, inferior, bloques, hueco, divisor, alto };
+  }
+  let plano = medir(0), reduccion = 0;
+  while (reduccion < 40 && (plano.alto > fin - inicio || plano.bloques.some(b => b.excede))) plano = medir(++reduccion);
+  if (plano.alto > fin - inicio || plano.bloques.some(b => b.excede)) return [{ field: 'rows', message: 'Los datos del culto no caben al tamaño mínimo en la zona segura. Acorta los textos antes de descargar.' }];
+  let y = inicio + (fin - inicio - plano.alto) / 2;
+  for (const [indice, grupo] of [plano.superior, plano.inferior].entries()) {
+    if (indice === 1 && plano.divisor) { divisorIdentidad(ctx, paleta, y + 7); y += 28; }
+    for (const bloque of grupo) { pintarIdentidad(ctx, bloque, 90, y, 900, true); y += bloque.alto + plano.hueco; }
+  }
+  return [];
 }
