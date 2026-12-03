@@ -33,24 +33,29 @@ function componerCulto(ctx: CanvasRenderingContext2D, pieza: Composition, p: Pal
   while (reduccion < 40 && (plano.alto > limite - inicio || plano.bloques.some(b => b.excede))) plano = medir(++reduccion);
   const excede = plano.alto > limite - inicio || plano.bloques.some(b => b.excede);
   const yTexto = Math.max(inicio, limite - plano.alto);
-  const color = claro ? p.paper : p['burgundy-deep'], pie = claro ? p.paper : p['burgundy-darker'];
+  const color = claro ? p.paper : p['burgundy-deep'], pie = claro ? p.wash : p['burgundy-darker'];
   const alfa = parametrosVelo(pieza.nivelVelo).foto;
   const conAlfa = (tinta: string, valor: number) => tinta + Math.round(valor * 255).toString(16).padStart(2, '0');
-  const alto = ctx.canvas.height, y0 = Math.max(historia ? 660 : 420, yTexto - 180);
+  const alto = ctx.canvas.height, y0 = Math.max(historia ? 660 : 420, yTexto - (historia ? 280 : 240));
+  const tramo = yTexto - 24 - y0, alfaTexto = claro ? Math.max(alfa, .90) : alfa;
   const velo = ctx.createLinearGradient(0, y0, 0, alto);
-  velo.addColorStop(0, conAlfa(color, 0));
-  velo.addColorStop((yTexto - 24 - y0) / (alto - y0), conAlfa(color, alfa));
+  for (const [posicion, factor] of [[0, 0], [.30, .12], [.62, .48], [.85, .84], [1, 1]]) {
+    velo.addColorStop(posicion * tramo / (alto - y0), conAlfa(color, alfaTexto * factor));
+  }
   // El separador oro también es texto: alcanza AA sobre la foto adversa.
   const yDatos = yTexto + plano.superior.reduce((suma, b) => suma + b.alto + plano.hueco, 0) + (plano.divisor ? 28 : 0);
-  if (!excede && plano.inferior.length) velo.addColorStop((yDatos - 24 - y0) / (alto - y0), conAlfa(color, Math.max(alfa, .96)));
+  if (!excede && plano.inferior.length) velo.addColorStop((yDatos - 24 - y0) / (alto - y0), conAlfa(color, Math.max(alfa, claro ? .96 : .92)));
   velo.addColorStop((segura.bottom - 200 - y0) / (alto - y0), conAlfa(pie, Math.max(alfa, .96)));
   velo.addColorStop(1, conAlfa(pie, Math.max(alfa, .96)));
   ctx.fillStyle = velo; ctx.fillRect(0, y0, 1080, alto - y0);
-  // Protección local de cabecera; el centro de la fotografía queda limpio.
-  const cabecera = ctx.createLinearGradient(0, segura.top - 64, 0, segura.top + 100);
-  cabecera.addColorStop(0, conAlfa(color, 0)); cabecera.addColorStop(.38, conAlfa(color, alfa));
-  cabecera.addColorStop(.65, conAlfa(color, alfa)); cabecera.addColorStop(1, conAlfa(color, 0));
-  ctx.fillStyle = cabecera; ctx.fillRect(0, segura.top - 64, 1080, 164);
+  // El velo nace en el borde y se disuelve sin una banda sobre las potencias.
+  const altoCabecera = historia ? 420 : 220;
+  const cabecera = ctx.createLinearGradient(0, 0, 0, altoCabecera);
+  const paradas = historia
+    ? [[0, .65], [.55, 1], [.67, 1], [.80, .38], [.91, .10], [1, 0]]
+    : [[0, 1], [.42, 1], [.68, .42], [.86, .12], [1, 0]];
+  for (const [posicion, factor] of paradas) cabecera.addColorStop(posicion, conAlfa(color, alfa * factor));
+  ctx.fillStyle = cabecera; ctx.fillRect(0, 0, 1080, altoCabecera);
   microcabecera(ctx, p, fuentes, tema, segura.top, Number.NaN);
   remateSuperior(ctx, p, tema, true); remateInferior(ctx, p, tema, alto, false);
   if (excede) return [{ field: 'rows', message: 'Los datos del culto no caben al tamaño mínimo en la zona segura. Acorta los textos antes de descargar.' }];
