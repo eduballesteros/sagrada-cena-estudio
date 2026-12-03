@@ -10,6 +10,12 @@ Fondos del catálogo o propios en el navegador; nunca se suben. Restauración po
 con retorno del foco. [Especificación](modelos/domingo-oracion.md).
 
 
+Domingo y oración también ofrece Historia 1080 × 1920, x=80–1000, y=250–1580,
+con cuerpos mayores, margen inicial de 130 px y más aire. El exceso con oración
+activa dos historias seguidas, conservando textos y encuadres por formato.
+Los nombres de las dos historias incluyen «historia» para distinguirlas del carrusel.
+
+
 ## Modelo Crónica
 
 En «Empieza con un modelo», Crónica resume un acto celebrado con una portada y hasta

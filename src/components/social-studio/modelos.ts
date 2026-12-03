@@ -37,7 +37,7 @@ const textosCulto: LaminaModelo['textos'] = {
 };
 
 export const modelos: readonly Modelo[] = [{
-  id: 'domingo-oracion', tema: 'oscuro', nombre: 'Domingo y oración', descripcion: 'Tiempo litúrgico, cita y oración; una lámina o dos láminas consecutivas.', destino: perfilesDestino.publicacion,
+  id: 'domingo-oracion', tema: 'oscuro', nombre: 'Domingo y oración', descripcion: 'Tiempo litúrgico, cita y oración; una lámina o dos láminas consecutivas.', destino: perfilesDestino.ambos,
   laminas: [{ id: 'cita', nombre: 'Cita', plantilla: 'M05', variante: 0, formato: '4-5', sufijo: '', textos: Object.fromEntries(Object.entries(textoDomingo).map(([campo, valor]) => [campo, { origen: 'fijo' as const, valor }])) }],
 }, {
   id: 'cronica', tema: 'oscuro', nombre: 'Crónica', descripcion: 'Resumen fotográfico de un acto celebrado, con portada y hasta cinco fotografías locales.', destino: perfilesDestino.ambos,

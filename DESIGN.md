@@ -7,6 +7,11 @@ remates, microcabecera y divisor de identidad. Fondos patrimoniales con velos co
 sin superficies opacas sobre imagen. Firma y zonas seguras comunes intactas.
 Especificación en [domingo-oracion.md](docs/modelos/domingo-oracion.md).
 
+Domingo y oración también ofrece Historia 1080 × 1920, x=80–1000, y=250–1580,
+con cuerpos mayores, margen inicial de 130 px y más aire. El exceso con oración
+activa dos historias seguidas, conservando textos y encuadres por formato.
+Los nombres de las dos historias incluyen «historia» para distinguirlas del carrusel.
+
 
 ## Crónica · 3 de diciembre de 2026
 
