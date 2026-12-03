@@ -1,0 +1,131 @@
+import { useEffect, useRef, useState } from 'react';
+import { emptyText, type Format, type Problem } from './model';
+import { fechaConvocatoria, fechaLocal } from './modelos';
+import { eventoInicial, limiteEvento, nombreEvento, type Evento } from './evento-inscripcion';
+import { readPalette, renderComposition, type Assets, type Composition, type Fonts } from './render';
+import styles from './SocialStudio.module.css';
+
+type Base = { assets: Assets; fonts: Fonts };
+export default function EventEditor({ base, onBack, abrirFoto }: { base: Base | null; onBack: () => void; abrirFoto: (archivo: File) => Promise<HTMLImageElement> }) {
+  const [evento, setEvento] = useState(() => eventoInicial(fechaLocal(new Date())));
+  const [formato] = useState<Format>('4-5');
+  const [pagina, setPagina] = useState(0);
+  const [foto, setFoto] = useState<HTMLImageElement | null>(null);
+  const [credito, setCredito] = useState('');
+  const [zoom, setZoom] = useState(1);
+  const [posicion, setPosicion] = useState(50);
+  const [cargando, setCargando] = useState(false);
+  const [error, setError] = useState('');
+  const [estado, setEstado] = useState('Revisa todos los datos antes de descargar. Los campos iniciales son orientativos.');
+  const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[] }>({ clave: '', avisos: [] });
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const solicitud = useRef(0);
+  const grupo = useRef(1);
+  const pieza: Composition = { template: 'M04', variant: 0, format: formato, text: { ...emptyText }, evento, paginaEvento: evento.carrusel ? pagina : 0, zoom, positionY: posicion, opacity: .88, credit: foto && (!evento.carrusel || pagina === 0) ? credito : '' };
+  const clave = JSON.stringify(pieza);
+  useEffect(() => {
+    if (!base || !canvas.current) return;
+    const frame = requestAnimationFrame(() => {
+      try {
+        const avisos = renderComposition(canvas.current!, JSON.parse(clave), { ...base.assets, photo: foto }, readPalette(canvas.current!), base.fonts);
+        setResultado({ clave, avisos });
+      } catch { setError('No se ha podido dibujar el evento. Revisa la fotografía.'); }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [clave, base, foto]);
+  const originales = eventoInicial(evento.fecha);
+  originales.limiteTexto = limiteEvento(evento.limite);
+  originales.sello = evento.estado.toLocaleUpperCase('es');
+  function cambiar<K extends keyof Evento>(campo: K, valor: Evento[K]) { setEvento(anterior => ({ ...anterior, [campo]: valor })); }
+  function texto(campo: 'antetitulo' | 'titulo' | 'fechaTexto' | 'lugar' | 'salida' | 'vuelta' | 'pago' | 'limiteTexto' | 'nota' | 'sello', etiqueta: string) {
+    const id = 'evento-' + campo;
+    return <div key={campo}><label className={styles.field}>{etiqueta}<textarea aria-label={etiqueta} id={id} rows={2} value={evento[campo]} onChange={event => cambiar(campo, event.target.value)} /></label>
+      {evento[campo] !== originales[campo] && <button className={styles.secondary} type="button" aria-label={'Restaurar texto del modelo: ' + etiqueta} onClick={() => { cambiar(campo, originales[campo]); document.getElementById(id)?.focus(); }}>Restaurar texto del modelo</button>}</div>;
+  }
+  function fecha(campo: 'fecha' | 'limite', valor: string) {
+    const textoCampo = campo === 'fecha' ? 'fechaTexto' : 'limiteTexto';
+    const generar = campo === 'fecha' ? fechaConvocatoria : limiteEvento;
+    const manual = evento[textoCampo] !== generar(evento[campo]);
+    setEvento(anterior => ({ ...anterior, [campo]: valor, [textoCampo]: manual ? anterior[textoCampo] : generar(valor) }));
+    setEstado(manual ? 'Se conserva la fecha editada a mano. Revísala o restaura el texto del modelo para la fecha actual.' : 'Fecha actualizada. Revisa los datos.');
+  }
+  async function cargar(archivo?: File) {
+    if (!archivo) return;
+    const numero = ++solicitud.current;
+    setCargando(true); setError('');
+    try { const imagen = await abrirFoto(archivo); if (numero === solicitud.current) { setFoto(imagen); setEstado('Fotografía cargada solo en este navegador.'); } }
+    catch { if (numero === solicitud.current) setError('No se puede abrir esta fotografía. Elige un JPG, PNG o WebP válido de hasta 20 MiB y 48 megapíxeles.'); }
+    finally { if (numero === solicitud.current) setCargando(false); }
+  }
+  async function descargar() {
+    if (!base || !canvas.current || bloqueado) return;
+    try {
+      const avisos = renderComposition(canvas.current, pieza, { ...base.assets, photo: foto }, readPalette(canvas.current), base.fonts);
+      if (avisos.length) { setResultado({ clave, avisos }); return; }
+      const blob = await new Promise<Blob>((resolve, reject) => canvas.current!.toBlob(valor => valor ? resolve(valor) : reject(), 'image/png'));
+      const url = URL.createObjectURL(blob), enlace = document.createElement('a');
+      enlace.href = url; enlace.download = nombreEvento(evento, formato, pagina); enlace.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setEstado('PNG descargado: ' + enlace.download);
+    } catch { setError('No se ha podido descargar el PNG. Inténtalo de nuevo.'); }
+  }
+  const bloqueado = !base || cargando || !!error || resultado.clave !== clave || resultado.avisos.length > 0;
+  return <main className={styles.workspace}>
+    <section className={styles.editor} aria-label="Editor de evento con inscripción">
+      <h1>Evento con inscripción</h1>
+      <p className={styles.help}>Publicación · 1080 × 1350. Todos los datos permanecen en esta pestaña.</p>
+      <button className={styles.secondary} onClick={() => { if (window.confirm('Volver a la galería descarta este evento. ¿Continuar?')) onBack(); }}>Volver a la galería</button>
+      <fieldset className={styles.fieldset}><legend>Composición</legend>
+        <label className={styles.field}>Modo de composición<select aria-label="Modo de composición" value={evento.carrusel ? 'dos' : 'una'} onChange={event => { cambiar('carrusel', event.target.value === 'dos'); setPagina(0); }}><option value="una">Una lámina</option><option value="dos">Carrusel de dos láminas</option></select></label>
+        {evento.carrusel && <div className={styles.slideSelector}>{['01 · Evento y precios', '02 · Horarios e inscripción'].map((nombre, i) => <button className={styles.secondary} key={nombre} aria-pressed={pagina === i} onClick={() => setPagina(i)}>{nombre}</button>)}</div>}
+      </fieldset>
+      <fieldset className={styles.fieldset}><legend>Evento</legend>
+        {texto('antetitulo', 'Antetítulo opcional')}{texto('titulo', 'Título del evento')}
+        <label className={styles.field}>Fecha del evento<input type="date" value={evento.fecha} onChange={event => fecha('fecha', event.target.value)} /></label>
+        {texto('fechaTexto', 'Fecha del evento (texto)')}{texto('lugar', 'Lugar del evento')}
+      </fieldset>
+      <fieldset className={styles.fieldset}><legend>Precios por grupo</legend>
+        <p className={styles.help}>Las columnas sin precios se omiten en el PNG.</p>
+        {evento.precios.map((fila, i) => <fieldset className={styles.fieldset} key={fila.id}><legend>Grupo {i + 1}</legend>
+          {(['grupo', 'con', 'sin'] as const).map(campo => {
+            const etiqueta = ({ grupo: 'Nombre del grupo', con: 'Con autobús', sin: 'Sin autobús' })[campo];
+            const inicial = fila.id === 'grupo-1' && campo === 'grupo' ? 'Hermanos' : '';
+            const id = `evento-${fila.id}-${campo}`;
+            const actualizar = (valor: string) => cambiar('precios', evento.precios.map(item => item.id === fila.id ? { ...item, [campo]: valor } : item));
+            return <div key={campo}><label className={styles.field}>{etiqueta} · grupo {i + 1}<input id={id} value={fila[campo]} onChange={event => actualizar(event.target.value)} /></label>{fila[campo] !== inicial && <button className={styles.secondary} aria-label={`Restaurar texto del modelo: ${etiqueta}, grupo ${i + 1}`} onClick={() => { actualizar(inicial); document.getElementById(id)?.focus(); }}>Restaurar texto del modelo</button>}</div>;
+          })}
+          <button className={styles.secondary} onClick={() => { cambiar('precios', evento.precios.filter(item => item.id !== fila.id)); requestAnimationFrame(() => document.getElementById('evento-anadir-grupo')?.focus()); }}>Quitar grupo {i + 1}</button>
+        </fieldset>)}
+        <button id="evento-anadir-grupo" className={styles.secondary} onClick={() => { const id = 'grupo-' + ++grupo.current; cambiar('precios', [...evento.precios, { id, grupo: '', con: '', sin: '' }]); requestAnimationFrame(() => document.getElementById(`evento-${id}-grupo`)?.focus()); }}>Añadir grupo</button>
+      </fieldset>
+      <fieldset className={styles.fieldset}><legend>Horarios e inscripción</legend>
+        {texto('salida', 'Salida: hora y punto de encuentro')}{texto('vuelta', 'Vuelta: hora y lugar o estimación')}{texto('pago', 'Forma y lugar de pago')}
+        <label className={styles.field}>Fecha límite de inscripción<input type="date" value={evento.limite} onChange={event => fecha('limite', event.target.value)} /></label>
+        {texto('limiteTexto', 'Fecha límite (texto)')}{texto('nota', 'Nota breve opcional')}
+      </fieldset>
+      <fieldset className={styles.fieldset}><legend>Estado</legend>
+        <label className={styles.field}>Sello de estado<select aria-label="Sello de estado" value={evento.estado} onChange={event => { const valor = event.target.value; setEvento(anterior => ({ ...anterior, estado: valor, sello: !anterior.sello || anterior.sello === anterior.estado.toLocaleUpperCase('es') ? valor.toLocaleUpperCase('es') : anterior.sello })); }}><option value="">Sin sello</option>{['Aplazado', 'Cancelado', 'Completo'].map(valor => <option key={valor}>{valor}</option>)}</select></label>
+        {texto('sello', 'Texto del sello')}
+      </fieldset>
+      <fieldset className={styles.fieldset}><legend>Fotografía opcional</legend>
+        <label className={styles.field}>Elegir fotografía<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => void cargar(event.target.files?.[0])} /></label>
+        <button className={styles.secondary} onClick={() => { ++solicitud.current; setCargando(false); setFoto(null); setError(''); }}>Quitar fotografía</button>
+        <label className={styles.field}>Zoom<input type="range" min="1" max="3" step="0.01" value={zoom} onChange={event => setZoom(Number(event.target.value))} /></label>
+        <label className={styles.field}>Posición vertical<input type="range" min="0" max="100" value={posicion} onChange={event => setPosicion(Number(event.target.value))} /></label>
+        <label className={styles.field}>Crédito fotográfico opcional<input id="evento-credito" value={credito} onChange={event => setCredito(event.target.value)} /></label>
+        {credito && <button className={styles.secondary} aria-label="Restaurar texto del modelo: crédito fotográfico" onClick={() => { setCredito(''); document.getElementById('evento-credito')?.focus(); }}>Restaurar texto del modelo</button>}
+      </fieldset>
+      <div className={styles.export}>
+        {resultado.clave === clave && resultado.avisos.length > 0 && <div role="alert" className={styles.notice}>{resultado.avisos.map((aviso, i) => <p key={i}>{aviso.message}</p>)}{!evento.carrusel && <button className={styles.secondary} onClick={() => { cambiar('carrusel', true); setPagina(0); }}>Activar Carrusel de dos láminas</button>}</div>}
+        {error && <p role="alert">{error}</p>}
+        <p className={styles.help}>{nombreEvento(evento, formato, pagina)}</p>
+        <button className={styles.primary} disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>
+        <p role="status" className={styles.status}>{estado}</p>
+      </div>
+    </section>
+    <section className={styles.preview} id="lienzo" aria-label="Vista previa del evento" aria-busy={resultado.clave !== clave || cargando}>
+      <h2>Vista previa</h2><p className={styles.help}>Firma y datos dentro de la zona segura. El sello aparece en ambas láminas.</p>
+      <div className={styles.artboard}><canvas ref={canvas} className={styles.canvas} aria-label="Evento con inscripción" /></div>
+    </section>
+  </main>;
+}

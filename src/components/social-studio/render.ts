@@ -1,3 +1,4 @@
+import { dibujarEvento, type Evento } from './evento-inscripcion';
 import { dibujarCulto } from './culto-titular';
 import { medidasFormato, variantResources, type Problem, type FieldId, agendaGroups, agendaRows, contentWarnings, safeArea, validNumber, type Format, type StudioText, type TemplateId } from './model';
 import { parametrosVelo, type NivelVelo } from './velos';
@@ -11,6 +12,8 @@ export type Composition = {
   nivelVelo?: NivelVelo;
   fondoLiso?: boolean;
   cultoTitular?: boolean;
+  evento?: Evento;
+  paginaEvento?: number;
 };
 export type Assets = { crest: HTMLImageElement; texture: HTMLImageElement; parish: HTMLImageElement; photo: HTMLImageElement | null };
 
@@ -30,7 +33,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   const safe = safeArea(format, id === 'M06');
   const footerY = safe.bottom - 152;
   const footerLineY = footerY - 24;
-  const number = id === 'M03' && validNumber(t.number) ? t.number.trim() : '';
+  const number = composition.evento?.carrusel ? `${String((composition.paginaEvento ?? 0) + 1).padStart(2, '0')} | 02` : id === 'M03' && validNumber(t.number) ? t.number.trim() : '';
   const contentEnd = safe.bottom - 200;
   const light = id === 'M02B' || id === 'M04' || (id === 'M03' && (v === 1 || v === 2)) || (id === 'M05' && v === 1);
   const ink = light ? palette.ink : palette.white;
@@ -146,6 +149,9 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     }
     return alto + 20;
   }
+  if (composition.evento) {
+    warnings.push(...dibujarEvento(ctx, composition, assets, palette, fonts, contentEnd));
+  } else {
   if (id === 'M08') {
     const historia = format === '9-16';
     const pie = safe.bottom - 82;
@@ -469,6 +475,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     text(t.cta.trim(), 104, buttonY + 18, 872, 40, 28, { center: true, weight: '700', min: 24, field: 'cta' as const, label: 'La dirección web' });
   }
   if (id === 'M02B') line(80, safe.top - 20, 920);
+  }
   }
   // Firma inalterable: ni el contenido ni los controles del editor pueden desplazarla.
   line(80, footerLineY, 920);

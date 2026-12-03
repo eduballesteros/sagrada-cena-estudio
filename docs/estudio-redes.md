@@ -518,3 +518,12 @@ selecciona la fecha y una fotografía local o del archivo. Todos los textos admi
 edición y restauración por campo; una fecha manual se conserva con aviso. Ajusta
 foto y velo. Alterna «1 · Publicación 4:5» y «2 · Historia 9:16» para descargar
 ambas; cada lámina conserva su encuadre y comparte los textos del culto. Véase [la ficha](modelos/culto-titular.md).
+
+
+## Modelo Evento con inscripción
+
+Modelo claro con fotografía opcional, precios por grupo, horarios, pago y límite.
+Una lámina o carrusel de dos; sello opcional en ambas páginas sin desplazar datos.
+Publicación 4:5; firma y paginación del motor común, sin cambios de M04 libre.
+Campos editables y restaurables; exceso al mínimo bloquea la descarga y propone
+carrusel. Especificación en [evento-inscripcion.md](modelos/evento-inscripcion.md).
