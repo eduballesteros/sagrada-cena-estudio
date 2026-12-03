@@ -84,7 +84,7 @@ function cultoConIdentidad(ctx: CanvasRenderingContext2D, pieza: Composition, pa
     const bloques = [...superior, ...inferior];
     const hueco = Math.max(12, 20 - reduccion / 2);
     const divisor = superior.length > 0 && inferior.length > 0;
-    const alto = bloques.reduce((total, b) => total + b.alto, 0) + Math.max(0, bloques.length - 1) * hueco + (divisor ? 28 : 0);
+    const alto = bloques.reduce((total, b) => total + b.alto, 0) + Math.max(0, bloques.length - 1) * hueco + (superior.some(b => b.texto === devocion[2]) ? 8 : 0) + (divisor ? 28 : 0);
     return { superior, inferior, bloques, hueco, divisor, alto };
   }
   let plano = medir(0), reduccion = 0;
@@ -93,7 +93,7 @@ function cultoConIdentidad(ctx: CanvasRenderingContext2D, pieza: Composition, pa
   let y = inicio + (fin - inicio - plano.alto) / 2;
   for (const [indice, grupo] of [plano.superior, plano.inferior].entries()) {
     if (indice === 1 && plano.divisor) { divisorIdentidad(ctx, paleta, y + 7); y += 28; }
-    for (const bloque of grupo) { pintarIdentidad(ctx, bloque, 90, y, 900, true); y += bloque.alto + plano.hueco; }
+    for (const bloque of grupo) { if (bloque.texto === devocion[2]) y += 8; pintarIdentidad(ctx, bloque, 90, y, 900, true); y += bloque.alto + plano.hueco; }
   }
   return [];
 }
