@@ -7,19 +7,28 @@ Fotografía del Titular a sangre, cover, sin hornacina ni panel opaco; base chap
 cuando falta foto. Claro y oscuro comparten datos, foto, crédito y nivel de velo;
 zoom (desde 1) y posición inicial 18 % independientes por formato. M01 libre no cambia.
 
-Bloque centrado en x=90, ancho 900, anclado en y=1054/1356 y creciendo hasta
+Bloque centrado en x=90, ancho 900, anclado en y=1046/1348 y creciendo hasta
 el mínimo y=560/820. Acto Cinzel 600 en mayúsculas de 64–40/74–44 px;
 Titular Cormorant cursiva de 46–32/52–34 px. Subtítulo opcional, divisor con rombo,
 fecha | hora Lato 700, actos con día en negrita y templo cursivo. Se omiten vacíos;
 el divisor solo existe entre dos grupos con contenido. El exceso bloquea descarga.
 
-Velo continuo adaptativo desde max(420/660, primera tinta−180), transparente al
-inicio y con el alfa Sutil/Medio/Marcado antes de la primera tinta. Oscuro profundo
-hacia nocturno; claro papel, con tinta en el templo. Para proteger también el
-separador oro como texto, alcanza al menos 0,96 antes de los datos y en el pie;
-es un refuerzo de contraste sobre el trazado aprobado. Cabecera con velo local,
-sin filete, remates sin perímetro. Firma común, crédito y zonas seguras intactos.
-Selector de velo visible en ambos temas; fondos patrimoniales ocultos en Culto.
+Velo inferior adaptativo desde max(420/660, primera tinta−240/280), con cinco
+paradas de rampa hasta primera tinta−24: posiciones 0/.30/.62/.85/1 y factores
+0/.12/.48/.84/1. Alfa de texto Sutil/Medio/Marcado (.96/.88/.80), mínimo .90 en
+claro; refuerzo continuo a max(alfa,.96) en claro y max(alfa,.92) en oscuro antes
+de los datos (24 px). Pie a max(alfa,.96), oscuro profundo → nocturno y claro
+papel → wash. Cabecera continua desde y=0 hasta 220/420, con cinco/seis paradas
+según la auditoría; sin banda flotante ni filete. Remates sin perímetro.
+Acto con tracking 2/2,5 px; body/rows/reference 30→24 / 34→26 px. Subtítulo y
+templo secundarios en on-dark-muted; en claro ink y muted, respectivamente.
+Hueco acto→Titular −4 px; fecha/hora→días o templo +4 px. Divisor centrado en
+max(26,32/36−round(reducción/2)), sin hueco adicional entre los grupos.
+En convocatorias sin subtítulo ni días, el ajuste preserva la primera tinta
+al menos en mitad del lienzo+24, aun si el tracking añade un salto al acto.
+Firma común, crédito y zonas seguras intactos. Selector de velo visible en ambos
+temas; fondos patrimoniales ocultos en Culto. Auditoría vigente: puntos 1–4 de
+`.orq/culto-auditoria-agy.md`; documentación de detalle y evidencia en la ficha.
 
 Los datos editoriales siguen vacíos al abrir según P01. Las comprobaciones de
 «datos por defecto» cargan expresamente la muestra orientativa del modelo, sin
