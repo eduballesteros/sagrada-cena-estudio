@@ -717,10 +717,9 @@ anterior y no recupera antiguos borradores al volver a otra plantilla. La semana
 sesión sigue disponible como fuente para generar agendas diarias.
 
 «Empezar de nuevo» está en una barra persistente común, también en Revisar en móvil.
-Usa el mismo diálogo y restablece el editor actual. Las variantes visuales de Campaña,
-Domingo y Evento externo y la modalidad del Evento emplean la misma confirmación.
-Los controles Claro/Oscuro de esos tres modelos realizan la misma operación que su
-selector de variante visual. Las fotografías se mantienen locales; no se añade subida,
+Usa el mismo diálogo y restablece el editor actual. La modalidad del Evento emplea la misma confirmación. Desde la incorporación del
+encuadre manual, Claro/Oscuro y los selectores de variante visual de Campaña,
+Domingo y Evento externo conservan el contenido y el encuadre en memoria. Las fotografías se mantienen locales; no se añade subida,
 persistencia ni cambios al motor de PNG, fuentes, firma o zonas seguras.
 
 Verificación reproducible: `node scripts/verificar-cambio-plantilla.mjs`, servidor en
@@ -750,3 +749,58 @@ La modalidad del Evento invalida también las fotografías que aún se están ab
 limpia el fichero seleccionado y las memorias de grupos y sellos; una carga anterior
 no puede reaparecer tras confirmar el descarte. Caso reproducido con decodificación
 retardada y comparación del lienzo antes y después de terminar la carga.
+
+## Encuadre manual de fotografías · 3 de diciembre de 2026
+
+Con fotografía local cargada se puede arrastrar en horizontal y vertical sobre su
+área real en el lienzo. El motor comunica el rectángulo de recorte y el tamaño de
+la imagen dibujada; el gesto convierte píxeles de pantalla a porcentajes del sobrante
+del cover. Cada posición se limita a 0–100 %, de modo que nunca aparece un hueco.
+La hornacina conserva su contorno como área de interacción. Rueda y pellizco ajustan
+el zoom entre 1 y 3. Pointer Events y captura desde el comienzo admiten ratón,
+tacto y lápiz; solo el lienzo con foto usa `touch-action: none`.
+
+Un movimiento inferior a 6 px conserva el clic/toque P04 que lleva al campo del
+bloque. El arrastre real cancela ese salto. Las cajas conservan el cursor de texto
+y la foto muestra agarrar/agarrando. Con foco en el lienzo, las flechas ajustan 1 %,
+Mayús ajusta 5 % y +/− cambia el zoom en pasos de 0,05. Se conservan los deslizadores
+de zoom y posición vertical; el horizontal y «Centrar encuadre» completan el respaldo.
+Centrar fija 50 % en ambos ejes y zoom 1. Un anuncio breve `aria-live` comunica el
+encuadre. «Arrastra la foto para encuadrarla» aparece solo con foto, fuera del bitmap,
+igual que los controles y las guías.
+
+Culto guarda X/Y/zoom por formato (Y inicial 18 %, X 50 %). Crónica guarda los tres
+valores por foto y formato; Campaña, Evento externo y Domingo conservan sus estados
+por formato. M04 libre mantiene su posición Y inicial 35 % y su X independiente en
+4:5. Los demás encuadres conservan el alcance que tenía su posición vertical.
+Cambiar de tema conserva todos los valores; sustituir una foto restablece los
+encuadres de esa foto. El diálogo de cambio de plantilla incluye el encuadre,
+también en formatos ocultos. Campaña mantiene «Sin recortar» inicialmente y pasa
+a «Encuadre» cuando se manipula la foto; sin interacción conserva su PNG anterior.
+Las fotos se decodifican con URL local del navegador: no hay subida ni persistencia.
+Firma, zonas seguras, dimensiones y fuentes permanecen intactas.
+
+Antes del encuadre se corrigió el acto de Culto: se reduce el cuerpo hasta el mínimo
+para priorizar una línea, con el tracking vigente y el acto mayor que el Titular.
+Si requiere dos líneas, se elige un corte equilibrado, sin palabra corta viuda ni
+preposición o artículo al final de la primera; si no cabe así se bloquea la descarga.
+Los seis actos del selector se comprueban en 4:5 y 9:16, claro y oscuro (24 casos).
+
+Auditoría reproducible: `node scripts/verificar-encuadre.mjs`, con servidor en 3103.
+Usa una fotografía local, un solo Chrome headless y cierra el navegador al terminar,
+incluso si falla una aserción. Capturas, PNG descargados, resultados y hoja:
+`%TEMP%/estudio-redes-audit/encuadre/hoja.html`. La prueba cubre arrastre X/Y en
+Culto 4:5 y 9:16, Crónica, Evento con inscripción, Evento externo, Campaña y M01/M04;
+extremos sin huecos, captura, rueda, teclado, centrado, independencia por formato,
+cambio de tema y foto, compatibilidad P04 y tacto/pellizco a 390 px sin scroll.
+Las descargas reales de Culto se comparan byte a byte con la vista previa encuadrada.
+No sustituye una comprobación con dispositivo, lápiz o lector de pantalla físicos.
+La referencia de 38 piezas se conserva sin regenerar. Build se ejecuta con el
+navegador cerrado; el servidor previo de 3103 se reutiliza.
+
+Verificación de cierre: 35 comprobaciones headless correctas (24 de los actos del
+selector y un acto largo equilibrado, además de los recorridos de interacción).
+Build, typecheck y lint correctos; regresión 38/38 PNG idénticos byte a byte, sin
+regenerar la referencia. Commits por partes lógicas en el bundle
+`%TEMP%/estudio-redes-audit/encuadre.bundle`, sobre HEAD
+`f33a3b6be53dadd4755c4910d01ce312c0ef6cf9`, por ser `.git` de solo lectura.

@@ -800,4 +800,7 @@ como texto sobre claro. El salto respeta `prefers-reduced-motion` y los botones
 conservan nombre accesible y foco visible. Hasta 900 px, Editar/Revisar sustituye
 las dos columnas por vistas alternas que mantienen los nodos, el cursor y el
 scroll de cada vista. La vista previa nunca queda fija sobre el teclado.
-No se incorpora edición de texto sobre el lienzo, arrastre ni zoom de inspección.
+El encuadre manual amplía esta selección: un gesto inferior a 6 px conserva el salto
+P04; un arrastre real desplaza la foto dentro de su cover. Rueda/pellizco, teclado
+y controles sincronizados se documentan en [estudio-redes.md](docs/estudio-redes.md).
+No hay edición de texto sobre el lienzo.

@@ -1,7 +1,5 @@
 # Estado del Estudio de Redes
-
 Lo mantiene Claude (director). Protocolo en docs/orquestacion.md. Máximo 30 líneas.
-
 - HEAD: ver `git log --oneline -1` (último modelo cerrado: Evento con inscripción, 2bf88f8 + 9586284).
 - Referencia de regresión: regenerada sobre e083ce7 (identidad fase 2 + corrección; 38/38).
 
@@ -19,6 +17,7 @@ Lo mantiene Claude (director). Protocolo en docs/orquestacion.md. Máximo 30 lí
 8. ~~P01 elección por necesidad y contenido contextual~~ hecho: casos de uso, miniaturas del motor, etiquetas y ayudas accesibles, agendas por filas y datos editoriales vacíos. 38/38. Pendientes P22 y R01; orden lo decide Claude.
 9. ~~Culto con Titular · dirección A~~ hecho: foto a sangre, velo adaptativo, acto Cinzel protagonista, claro/oscuro y pareja 4:5 + 9:16; firma común intacta. Evidencias y hoja en %TEMP%/estudio-redes-audit/culto-a/.
 10. ~~Cambio de plantilla con trabajo en curso~~ resuelto: diálogo común visible, conservar/descartar, Escape y foco, cambio directo sin ediciones y reinicio persistente; escritorio y 390 px (3 de diciembre de 2026).
+11. ~~Encuadre manual~~ hecho: arrastre X/Y, rueda/pellizco, teclado y P04; actos de Culto sin viudas (24 casos). Hoja: %TEMP%/estudio-redes-audit/encuadre/hoja.html.
 
 ## Reparto
 - Codex: código, build, typecheck, lint y regresión (`npm run regresion`).
