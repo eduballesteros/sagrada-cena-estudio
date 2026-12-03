@@ -1,4 +1,4 @@
-import { medirIdentidad, pintarIdentidad, resolverTema, remateSuperior, microcabecera, type TextoIdentidad } from './identidad';
+import { medirIdentidad, pintarIdentidad, resolverTema, remateSuperior, microcabecera, divisorIdentidad, type TextoIdentidad } from './identidad';
 import { safeArea, type Format, type Problem } from './model';
 import { fechaConvocatoria } from './modelos';
 import type { Assets, Composition, Fonts, Palette } from './render';
@@ -22,7 +22,9 @@ export function nombreEvento(evento: Evento, formato: Format, pagina: number) {
 }
 
 /** Composición guiada clara; el motor común conserva la firma y la paginación. */
-export function dibujarEvento(ctx: CanvasRenderingContext2D, pieza: Composition, recursos: Assets, paleta: Palette, fuentes: Fonts, fin: number): Problem[] {
+export function dibujarEvento(ctx: CanvasRenderingContext2D, pieza: Composition, recursos: Assets, tokens: Palette, fuentes: Fonts, fin: number): Problem[] {
+  const tema = pieza.tema ?? 'claro', roles = resolverTema(tokens, tema);
+  const paleta = { ...tokens, ink: roles.texto, burgundy: roles.acento, wash: roles.banda, white: roles.textoSello, 'burgundy-band': roles.sello };
   if (pieza.tema && pieza.evento?.modalidad === 'entrada') return conciertoConIdentidad(ctx, pieza, recursos, paleta, fuentes, fin);
   const e = pieza.evento!;
   const historia = pieza.format === '9-16';
@@ -31,18 +33,21 @@ export function dibujarEvento(ctx: CanvasRenderingContext2D, pieza: Composition,
   const portada = !e.carrusel || !pieza.paginaEvento;
   const inscripcion = !e.carrusel || !!pieza.paginaEvento;
   const foto = portada && recursos.photo;
+  remateSuperior(ctx, tokens, tema);
+  microcabecera(ctx, tokens, fuentes, tema, segura.top);
+  const inicioFoto = segura.top + 60;
   const altoFoto = foto ? entrada ? historia ? 520 : 430 : historia ? 288 : 230 : 0;
   if (foto) {
     const escala = Math.max(1080 / foto.naturalWidth, altoFoto / foto.naturalHeight) * pieza.zoom;
     const ancho = foto.naturalWidth * escala, alto = foto.naturalHeight * escala;
-    ctx.save(); ctx.beginPath(); ctx.rect(0, segura.top, 1080, altoFoto); ctx.clip();
-    ctx.drawImage(foto, (1080 - ancho) / 2, segura.top + (altoFoto - alto) * pieza.positionY / 100, ancho, alto); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.rect(0, inicioFoto, 1080, altoFoto); ctx.clip();
+    ctx.drawImage(foto, (1080 - ancho) / 2, inicioFoto + (altoFoto - alto) * pieza.positionY / 100, ancho, alto); ctx.restore();
   }
   // Reserva permanente: aplicar un sello nunca desplaza ni tapa el contenido.
-  const inicio = segura.top + altoFoto + (foto ? 18 : 0);
+  const inicio = inicioFoto + altoFoto + (foto ? 18 : 0);
   const finDatos = fin - 92;
   type Celda = { filas: string[]; x: number; ancho: number; tamano: number; familia: string; peso: string; color: string };
-  type Bloque = { celdas: Celda[]; alto: number; fondo?: boolean; filete?: boolean };
+  type Bloque = { celdas: Celda[]; alto: number; fondo?: boolean; filete?: boolean; divisor?: boolean };
   function componer(reduccion: number) {
     const bloques: Bloque[] = [];
     let excede = false;
@@ -71,6 +76,7 @@ export function dibujarEvento(ctx: CanvasRenderingContext2D, pieza: Composition,
     }
     if (portada) bloque(e.antetitulo, cuerpo, fuentes.text, '700', paleta.burgundy);
     bloque(e.titulo.toLocaleUpperCase('es'), Math.max(historia ? 44 : 40, (historia ? portada ? 72 : 58 : portada ? 58 : 46) - reduccion), fuentes.display, '400', paleta.burgundy);
+    if (bloques.length) bloques[ bloques.length - 1 ].divisor = true;
     if (portada) {
       if (entrada) bloque(e.lema, cuerpo + 4, fuentes.editorial, 'italic 400', paleta.ink);
       bloque(e.fechaTexto, cuerpo, fuentes.text, '700', paleta.burgundy);
@@ -105,10 +111,11 @@ export function dibujarEvento(ctx: CanvasRenderingContext2D, pieza: Composition,
   const avisos: Problem[] = [];
   if (plano.excede || plano.alto > finDatos - inicio) avisos.push({ field: 'body', message: e.carrusel ? 'Esta lámina no cabe al tamaño mínimo. Acorta los datos antes de descargar.' : 'El evento no cabe en una lámina al tamaño mínimo. Activa Carrusel de dos láminas o acorta los datos. Descarga bloqueada.' });
   else {
-    let y = inicio + (finDatos - inicio - plano.alto) / 2;
+    // Reparte el aire entre todos los bloques, sin consumir la reserva fija del sello.
+    const aire = Math.max(0, finDatos - inicio - plano.alto) / (plano.bloques.length + 1);
+    let y = inicio + aire;
     for (const bloque of plano.bloques) {
       if (bloque.fondo) { ctx.fillStyle = paleta.wash; ctx.fillRect(80, y, 920, bloque.alto); }
-      if (bloque.filete) { ctx.fillStyle = paleta.gold; ctx.fillRect(80, y, 920, 1); }
       for (const celda of bloque.celdas) {
         ctx.font = `${celda.peso} ${celda.tamano}px ${celda.familia}`; ctx.fillStyle = celda.color; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
         celda.filas.forEach((fila, i) => {
@@ -117,6 +124,8 @@ export function dibujarEvento(ctx: CanvasRenderingContext2D, pieza: Composition,
         });
       }
       y += bloque.alto;
+      if (bloque.divisor) divisorIdentidad(ctx, tokens, y - 3 + aire / 2, 140);
+      y += aire;
     }
   }
   if (e.estado && e.sello.trim()) {
@@ -142,13 +151,13 @@ function conciertoConIdentidad(ctx: CanvasRenderingContext2D, pieza: Composition
   const foto = portada && recursos.photo;
   const yFoto = historia ? 300 : 124, altoFoto = historia ? 460 : 380;
   remateSuperior(ctx, paleta, tema);
-  microcabecera(ctx, paleta, fuentes, tema, segura.top, foto ? yFoto - 2 : segura.top + 36);
+  microcabecera(ctx, paleta, fuentes, tema, segura.top, NaN);
   if (foto) {
     const escala = Math.max(920 / foto.naturalWidth, altoFoto / foto.naturalHeight) * pieza.zoom;
     const ancho = foto.naturalWidth * escala, alto = foto.naturalHeight * escala;
     ctx.save(); ctx.beginPath(); ctx.rect(80, yFoto, 920, altoFoto); ctx.clip();
     ctx.drawImage(foto, 80 + (920 - ancho) / 2, yFoto + (altoFoto - alto) * pieza.positionY / 100, ancho, alto); ctx.restore();
-    ctx.fillStyle = paleta.gold; ctx.fillRect(80, yFoto - 2, 920, 2); ctx.fillRect(80, yFoto + altoFoto, 920, 2);
+    ctx.fillStyle = paleta.gold; ctx.fillRect(80, yFoto + altoFoto, 920, 2);
   }
   const inicio = foto ? historia ? 792 : 530 : segura.top + 60, finDatos = fin - 92;
   const cartel: TextoIdentidad[] = [
