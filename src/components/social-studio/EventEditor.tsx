@@ -1,3 +1,4 @@
+import { GuiaPieHistoria } from './GuiaPieHistoria';
 import type { ImagenTrabajo } from './imagenes-locales';
 import { cancelarImagenesLocales, useImagenesLocales, liberarImagen, cargaCancelada, imageError } from './imagenes-locales';
 import Etiqueta from './Etiqueta';
@@ -141,8 +142,8 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
       </div>
     </section>
     <section className={styles.preview} id="lienzo" aria-label="Vista previa del evento" aria-busy={resultado.clave !== clave || cargando}>
-      <h2>Vista previa</h2><p className={styles.dimensions}>1080 × {medidasFormato(formato).alto}</p><p className={styles.help}>Firma y datos dentro de la zona segura. El sello aparece en ambas láminas.</p>
-      <LienzoFoto foto={!!foto && (!evento.carrusel || pagina === 0)} encuadre={{ zoom, positionX, positionY: posicion }} cambiar={valor => { setZoom(valor.zoom); setPositionX(valor.positionX); setPosicion(valor.positionY); }} className={styles.artboard}><canvas ref={canvas} className={styles.canvas} aria-label="Evento con inscripción" /><SeleccionLienzo cajas={resultado.clave === clave ? resultado.cajas : undefined} alto={medidasFormato(formato).alto} /></LienzoFoto>
+      <h2>Vista previa</h2><p className={styles.dimensions}>1080 × {medidasFormato(formato).alto}</p><p className={styles.help}>En historia, el pie ocupa una franja inferior fuera de la zona segura. El sello aparece en ambas láminas.</p>
+      <LienzoFoto foto={!!foto && (!evento.carrusel || pagina === 0)} encuadre={{ zoom, positionX, positionY: posicion }} cambiar={valor => { setZoom(valor.zoom); setPositionX(valor.positionX); setPosicion(valor.positionY); }} className={styles.artboard}><canvas ref={canvas} className={styles.canvas} aria-label="Evento con inscripción" /><SeleccionLienzo cajas={resultado.clave === clave ? resultado.cajas : undefined} alto={medidasFormato(formato).alto} /><GuiaPieHistoria formato={formato} zonaSegura /></LienzoFoto>
     </section>
   </EspacioEdicion>;
 }

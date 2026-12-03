@@ -1,5 +1,6 @@
 'use client';
 
+import { GuiaPieHistoria } from './GuiaPieHistoria';
 import type { ImagenTrabajo } from './imagenes-locales';
 
 import { localImage, imageError, cargaCancelada, liberarImagen, cancelarImagenesLocales, esperarImagenesLocales, useImagenesLocales } from './imagenes-locales';
@@ -683,7 +684,7 @@ export default function SocialStudio() {
             {crop && format === '9-16' && <div aria-hidden="true" className={styles.cropGuide}><span>PERFIL · 3:4 · 1080 × 1440</span></div>}
             {marcas.length > 0 && <div className={styles.overflowGuide} style={{ top: `${Math.min(...marcas.map(marca => marca.inicio)) / height * 100}%`, height: `${(Math.max(...marcas.map(marca => marca.fin)) - Math.min(...marcas.map(marca => marca.inicio))) / height * 100}%` }}><span>{[...new Set(marcas.map(marca => marca.etiqueta))].join(' · ')} · no se puede descargar</span></div>}
             {!base && <p className={styles.loading}>Preparando el lienzo…</p>}
-          </LienzoFoto>
+          {guides && <GuiaPieHistoria formato={format} />}</LienzoFoto>
           <p className={styles.caption}>{selected.id} · {selected.variants[variant]} <span aria-hidden="true">|</span> {format === '4-5' ? 'Post editorial' : 'Composición vertical'}</p>
           <p className={styles.previewNote}>Las líneas son ayudas de composición y no se descargan.{format === '9-16' ? ' Stories: 250 px arriba y 340 px abajo. Recorte de perfil centrado: 240 px arriba y abajo.' : 'Post: 80 px a los lados y 72 px arriba y abajo.'} Comprueba el recorte en Instagram antes de publicar.</p>
           <div className={styles.principle}><span aria-hidden="true">◆</span><p>El espacio también comunica.<br /><em>Patrimonio, sobriedad y claridad.</em></p></div>

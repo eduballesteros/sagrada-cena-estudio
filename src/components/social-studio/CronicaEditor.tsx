@@ -1,3 +1,4 @@
+import { GuiaPieHistoria } from './GuiaPieHistoria';
 import type { ImagenTrabajo } from './imagenes-locales';
 import { cancelarImagenesLocales, useImagenesLocales, liberarImagen, cargaCancelada, imageError } from './imagenes-locales';
 import Etiqueta from './Etiqueta';
@@ -152,7 +153,7 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
       <LienzoFoto foto={!!foto.imagen} encuadre={{ zoom: encuadre.zoom, positionX: encuadre.positionX, positionY: encuadre.posicion }} cambiar={valor => ajustar({ zoom: valor.zoom, positionX: valor.positionX, posicion: valor.positionY })} className={styles.artboard}>
         <canvas ref={canvas} className={styles.canvas} role="img" aria-label={`Crónica, lámina ${pagina + 1} de ${fotos.length}. ${pagina === 0 ? titulo + '. ' + fechaTexto + '. Sagrada Cena. ' : ''}${foto.credito ? 'Foto: ' + foto.credito : ''}`} /><SeleccionLienzo cajas={resultado.clave === clave ? resultado.cajas : undefined} alto={medidasFormato(formato).alto} />
         {guias && <div aria-hidden="true" className={styles.safeGuide} style={{ left: `${80 / 1080 * 100}%`, right: `${80 / 1080 * 100}%`, top: `${segura.top / alto * 100}%`, bottom: `${(alto - segura.bottom) / alto * 100}%` }}><span>ZONA SEGURA</span></div>}
-      </LienzoFoto>
+      {guias && <GuiaPieHistoria formato={formato} />}</LienzoFoto>
       <p className={styles.previewNote}>La portada lleva título, fecha y firma. Las fotos siguientes solo llevan paginación y crédito. Las guías no se exportan.</p>
     </section>
   </EspacioEdicion>;

@@ -121,6 +121,11 @@ export function agendaGroups(value: string) {
 export const medidasPublicacion = { ancho: 1080, alto: 1350, segura: { left: 80, right: 1000, top: 72, bottom: 1278 } } as const;
 export const medidasHistoria = { ancho: 1080, alto: 1920, segura: { left: 80, right: 1000, top: 250, bottom: 1580 }, inicioReel: 320 } as const;
 export const medidasFormato = (formato: Format) => formato === '4-5' ? medidasPublicacion : medidasHistoria;
+/** Excepción editorial del 3/12/2026: el pie de historia ocupa la franja inferior. */
+export function geometriaPie(formato: Format) {
+  const bottom = formato === '9-16' ? 1816 : medidasPublicacion.segura.bottom;
+  return { bottom, footerY: bottom - 152, footerLineY: bottom - 176, contentEnd: bottom - 200, creditoY: bottom - 28 };
+}
 export function safeArea(format: Format, reel = false): { left: number; right: number; top: number; bottom: number } {
   const segura = medidasFormato(format).segura;
   return { ...segura, top: format === '9-16' && reel ? medidasHistoria.inicioReel : segura.top };
