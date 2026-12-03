@@ -21,7 +21,7 @@ Siguiente, en este orden (encargos listos en docs/modelos/):
 5. Campaña (`encargo-campana.md`).
 6. Evento externo (`encargo-evento-externo.md`).
 
-Después: propuestas de auditoría P01, P22 y riesgo R01; edición desde el lienzo (P04); ajuste de luminancia de
+Después: propuestas de auditoría P01, P22 y riesgo R01; edición desde el lienzo (P04, resuelta el 3 de diciembre); ajuste de luminancia de
 fondos (aparcado).
 
 Esperando a Comunicación: horarios de Cuaresma y Semana Santa día a día, foto del Cristo con más resolución,
@@ -34,9 +34,11 @@ WSL y pestañas que no se usen, y no compilar y abrir el navegador de pruebas a 
 
 Decisiones aplazadas a propósito. Cada una indica su origen.
 
-- **Edición desde el lienzo.** Hacer clic en un bloque de texto de la vista previa (titular, fechas, un día de la
+- **Resuelto · Edición desde el lienzo (3 de diciembre de 2026).** Hacer clic en un bloque de texto de la vista previa (titular, fechas, un día de la
   agenda…) para resaltarlo y saltar al campo que lo controla; en móvil, alternar Editar/Revisar sin perder el
   punto de trabajo. No implica arrastrar ni mover elementos: la geometría y la firma siguen fijas.
+  Implementado con cajas del motor, botones HTML accesibles y Editar/Revisar hasta 900 px.
+  Véanse docs/estudio-redes.md y DESIGN.md. Pendiente la prueba en dispositivo físico.
   Origen: petición de Comunicación (2 de diciembre de 2026) y propuesta P04 de
   docs/auditorias/2026-12-02-mejora-codex.txt.
 - **Horarios de apertura por temporada.** Se ajustan a mano (selector o edición directa), sin cambio automático

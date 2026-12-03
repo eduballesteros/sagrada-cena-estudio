@@ -739,3 +739,20 @@ Publicación 4:5 e Historia 9:16, recomendado 4:5 por encargo directo. Composici
 propias; firma y paginación del motor común, sin cambios de M04 libre.
 Campos editables y restaurables; exceso al mínimo bloquea la descarga y propone
 carrusel. Especificación en [evento-inscripcion.md](docs/modelos/evento-inscripcion.md).
+
+
+## Selección desde el lienzo · P04 · 3 de diciembre de 2026
+
+La edición parte del formulario. Cada bloque con campo propio dispone de un botón
+HTML sobre la tinta medida por el motor; no se duplican coordenadas en la interfaz.
+Ratón, tacto y teclado llevan al control con foco, desplazamiento y señal temporal;
+el campo enfocado marca su bloque. Firma, microcabecera y adornos no se seleccionan.
+La geometría, las zonas seguras, los recursos y los píxeles exportados no cambian.
+
+El contorno funcional usa los tokens `focus` y `focus-on-dark` en una doble línea,
+legible en los temas claro y oscuro; no es una decoración exportable. No se usa oro
+como texto sobre claro. El salto respeta `prefers-reduced-motion` y los botones
+conservan nombre accesible y foco visible. Hasta 900 px, Editar/Revisar sustituye
+las dos columnas por vistas alternas que mantienen los nodos, el cursor y el
+scroll de cada vista. La vista previa nunca queda fija sobre el teclado.
+No se incorpora edición de texto sobre el lienzo, arrastre ni zoom de inspección.

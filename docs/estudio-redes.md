@@ -563,3 +563,52 @@ carrusel. Especificación en [evento-inscripcion.md](modelos/evento-inscripcion.
 ## Campaña
 
 La galería incorpora [Campaña](modelos/campana.md): lotería, caridad y recogidas, con datos editables y restaurables, imagen opcional local, Claro/Oscuro y fondos patrimoniales con tres velos. Introducir lema y fecha aprobados antes de descargar.
+
+
+## Edición desde el lienzo · P04
+
+Haz clic o toca un bloque de texto de la vista previa para ir al campo que lo
+controla, con el cursor dentro y un resaltado temporal. También puedes recorrer
+los botones «Editar …» con Tab y activarlos con Enter o Espacio. El campo con
+foco resalta su bloque; pasar el ratón o enfocar un bloque muestra su contorno.
+Los bloques vacíos y los elementos sin campo propio, como firma y microcabecera,
+no ofrecen selección. Las filas semanales llevan a la sección del día de origen.
+
+Hasta 900 px, alterna **Editar / Revisar**. Cada vista conserva su desplazamiento;
+volver a Editar recupera el último campo y su cursor. Tocar un bloque en Revisar
+abre Editar y centra ese campo. No hay miniatura fija sobre el teclado.
+La revisión conserva los selectores de lámina y las guías; la descarga sigue en
+Editar con sus validaciones habituales.
+
+La selección es HTML, fuera del canvas y del PNG. No permite escribir encima,
+arrastrar, mover ni ampliar la composición. El motor conserva las dimensiones,
+zonas seguras y firma. Las fotos y los textos permanecen en el navegador.
+El desplazamiento respeta la preferencia de movimiento reducido.
+
+### Contrato del motor y comprobación
+
+`renderComposition` y los dibujantes de los modelos devuelven `ResultadoDibujo`:
+la lista habitual de incidencias, con la propiedad `cajas`. Cada caja contiene
+`{ campo, x, y, ancho, alto }` en píxeles de salida. `textoConCaja` obtiene la tinta
+con `measureText` junto a `fillText`, usando la misma fuente, tracking, alineación
+y línea base. Agrupa los renglones de cada campo sin redibujar el bitmap.
+Los identificadores de sección viajan con la transcripción histórica; las cajas
+se invalidan mientras el dibujo actual no está listo. No hay tabla de posiciones
+en el editor. `EspacioEdicion` y `SeleccionLienzo` se comparten por los cinco editores.
+
+Recorrido local: `node scripts/prueba-lienzo.mjs`, con el servidor en 3103 y
+Playwright en `%TEMP%/estudio-redes-audit/node_modules`. Abre un solo navegador,
+usa datos de prueba y guarda resultados, capturas y `contactos.html/png` en
+`%TEMP%/estudio-redes-audit/lienzo/`. No ejecutar junto con build. El recorrido
+headless complementa la revisión con teléfono, teclado virtual y lector de pantalla
+reales, que sigue pendiente. La regresión PNG usa `npm run regresion` y conserva
+la referencia previa cuando hay diferencias.
+
+
+Verificación de P04 (3 de diciembre de 2026): build, typecheck y lint correctos;
+regresión final 38/38 idénticas byte a byte, sin regenerar la referencia. Recorrido
+principal: 58 casos y 328 bloques; comprobación adicional de sello y carrusel de
+Evento y retorno en tableta: cuatro casos y 20 bloques. Clic, foco inverso, teclado,
+tacto, cursor y scroll comprobados en headless; vistas de 390 y 820 px. Ninguna
+petición de subida. Contraste del contorno sobre las superficies de ambos temas:
+mínimo 6,26:1. Capturas y hoja en `%TEMP%/estudio-redes-audit/lienzo/`.
