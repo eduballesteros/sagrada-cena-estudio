@@ -43,9 +43,9 @@ export function dibujarEvento(ctx: CanvasRenderingContext2D, pieza: Composition,
     ctx.save(); ctx.beginPath(); ctx.rect(0, inicioFoto, 1080, altoFoto); ctx.clip();
     ctx.drawImage(foto, (1080 - ancho) / 2, inicioFoto + (altoFoto - alto) * pieza.positionY / 100, ancho, alto); ctx.restore();
   }
-  // Reserva permanente: aplicar un sello nunca desplaza ni tapa el contenido.
+  // El sello activo conserva su reserva; sin sello el contenido aprovecha el aire.
   const inicio = inicioFoto + altoFoto + (foto ? 18 : 0);
-  const finDatos = fin - 92;
+  const finDatos = e.estado && e.sello.trim() ? fin - 92 : fin;
   type Celda = { filas: string[]; x: number; ancho: number; tamano: number; familia: string; peso: string; color: string };
   type Bloque = { celdas: Celda[]; alto: number; fondo?: boolean; filete?: boolean; divisor?: boolean };
   function componer(reduccion: number) {
@@ -111,7 +111,7 @@ export function dibujarEvento(ctx: CanvasRenderingContext2D, pieza: Composition,
   const avisos: Problem[] = [];
   if (plano.excede || plano.alto > finDatos - inicio) avisos.push({ field: 'body', message: e.carrusel ? 'Esta lámina no cabe al tamaño mínimo. Acorta los datos antes de descargar.' : 'El evento no cabe en una lámina al tamaño mínimo. Activa Carrusel de dos láminas o acorta los datos. Descarga bloqueada.' });
   else {
-    // Reparte el aire entre todos los bloques, sin consumir la reserva fija del sello.
+    // Reparte el aire entre todos los bloques, respetando la reserva del sello activo.
     const aire = Math.max(0, finDatos - inicio - plano.alto) / (plano.bloques.length + 1);
     let y = inicio + aire;
     for (const bloque of plano.bloques) {
@@ -143,7 +143,7 @@ export function dibujarEvento(ctx: CanvasRenderingContext2D, pieza: Composition,
   return avisos;
 }
 
-/** Cartel, banda de fecha/lugar y cierre de entrada; reserva del sello permanente. */
+/** Cartel, banda de fecha/lugar y cierre de entrada; reserva para el sello activo. */
 function conciertoConIdentidad(ctx: CanvasRenderingContext2D, pieza: Composition, recursos: Assets, paleta: Palette, fuentes: Fonts, fin: number): Problem[] {
   const e = pieza.evento!, tema = pieza.tema!, roles = resolverTema(paleta, tema);
   const historia = pieza.format === '9-16', segura = safeArea(pieza.format);
@@ -151,22 +151,23 @@ function conciertoConIdentidad(ctx: CanvasRenderingContext2D, pieza: Composition
   const foto = portada && recursos.photo;
   const yFoto = historia ? 300 : 124, altoFoto = historia ? 460 : 380;
   remateSuperior(ctx, paleta, tema);
-  microcabecera(ctx, paleta, fuentes, tema, segura.top, NaN);
+  microcabecera(ctx, paleta, fuentes, tema, segura.top);
   if (foto) {
     const escala = Math.max(920 / foto.naturalWidth, altoFoto / foto.naturalHeight) * pieza.zoom;
     const ancho = foto.naturalWidth * escala, alto = foto.naturalHeight * escala;
     ctx.save(); ctx.beginPath(); ctx.rect(80, yFoto, 920, altoFoto); ctx.clip();
     ctx.drawImage(foto, 80 + (920 - ancho) / 2, yFoto + (altoFoto - alto) * pieza.positionY / 100, ancho, alto); ctx.restore();
-    ctx.fillStyle = paleta.gold; ctx.fillRect(80, yFoto + altoFoto, 920, 2);
+    ctx.fillStyle = paleta.gold; ctx.fillRect(80, yFoto, 920, 2); ctx.fillRect(80, yFoto + altoFoto, 920, 2);
+    if (tema === 'oscuro') { ctx.fillRect(80, yFoto, 1, altoFoto); ctx.fillRect(999, yFoto, 1, altoFoto); }
   }
-  const inicio = foto ? historia ? 792 : 530 : segura.top + 60, finDatos = fin - 92;
+  const inicio = foto ? historia ? 792 : 530 : segura.top + 60, finDatos = e.estado && e.sello.trim() ? fin - 92 : fin;
   const cartel: TextoIdentidad[] = [
     { valor: portada ? e.antetitulo.toLocaleUpperCase('es') : '', familia: fuentes.text, tamano: 22, minimo: 22, peso: '700', tracking: 3.96, color: roles.acento },
     { valor: e.titulo.toLocaleUpperCase('es'), familia: fuentes.display, tamano: historia ? 68 : 58, minimo: 40, peso: '600', color: roles.titulo },
     { valor: portada ? e.lema : '', familia: fuentes.editorial, tamano: historia ? 40 : 34, minimo: 30, cursiva: true, color: roles.texto },
   ];
   const banda: TextoIdentidad[] = [
-    { valor: portada ? [e.fechaTexto.trim(), e.hora.trim()].filter(Boolean).join(' | ') : '', familia: fuentes.text, tamano: historia ? 38 : 34, minimo: 32, peso: '700', color: roles.acento, separador: tema === 'claro' ? roles.acento : paleta.gold },
+    { valor: portada ? [e.fechaTexto.trim(), e.hora.trim()].filter(Boolean).join(' | ') : '', familia: fuentes.text, tamano: historia ? 38 : 34, minimo: 32, peso: '700', color: roles.acento, separador: tema === 'claro' ? paleta.muted : paleta.gold },
     { valor: portada ? e.lugar : '', familia: fuentes.text, tamano: historia ? 32 : 30, minimo: 28, color: roles.texto },
   ];
   const cierre: TextoIdentidad[] = [
@@ -178,8 +179,9 @@ function conciertoConIdentidad(ctx: CanvasRenderingContext2D, pieza: Composition
   function medir(reduccion: number) {
     const grupos = [cartel, banda, cierre].map((grupo, indice) => {
       const bloques = grupo.filter(b => b.valor.trim()).map(b => medirIdentidad(ctx, b, indice === 1 ? 864 : 908, reduccion));
-      const alto = bloques.reduce((total, b) => total + b.alto, 0) + Math.max(0, bloques.length - 1) * 12 + (indice === 1 && bloques.length ? 44 : 0);
-      return { bloques, alto, banda: indice === 1 };
+      const hueco = indice === 2 ? 24 : 12;
+      const alto = bloques.reduce((total, b) => total + b.alto, 0) + Math.max(0, bloques.length - 1) * hueco + (indice === 1 && bloques.length ? 44 : 0);
+      return { bloques, alto, hueco, banda: indice === 1 };
     }).filter(g => g.bloques.length);
     return { grupos, alto: grupos.reduce((total, g) => total + g.alto, 0) + Math.max(0, grupos.length - 1) * 20 };
   }
@@ -195,8 +197,8 @@ function conciertoConIdentidad(ctx: CanvasRenderingContext2D, pieza: Composition
         ctx.fillStyle = roles.banda; ctx.fillRect(80, y, 920, grupo.alto);
         ctx.fillStyle = paleta.gold; ctx.fillRect(80, y, 3, grupo.alto); y += 22;
       }
-      for (const bloque of grupo.bloques) { pintarIdentidad(ctx, bloque, grupo.banda ? 102 : 80, y, grupo.banda ? 864 : 908); y += bloque.alto + 12; }
-      y += (grupo.banda ? 22 : 0) + 8;
+      for (const bloque of grupo.bloques) { pintarIdentidad(ctx, bloque, grupo.banda ? 102 : 80, y, grupo.banda ? 864 : 908); y += bloque.alto + grupo.hueco; }
+      y += (grupo.banda ? 22 : 0) + 20 - grupo.hueco;
     }
   }
   if (e.estado && e.sello.trim()) {
