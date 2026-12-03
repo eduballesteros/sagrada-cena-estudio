@@ -1,5 +1,31 @@
 # Hermandad de la Sagrada Cena de Sevilla · Sistema de diseño
 
+## Corrección de identidad · 3 de diciembre de 2026
+
+Esta norma sustituye las superficies opacas de las fases 1 y 2 sobre fotografías
+y patrimonio. Nombre visible: «Sagrada Cena». Se conservan los niveles de
+`velos.ts`, con sus transiciones continuas; ninguna caja tapa el fondo bajo los
+textos ni bajo la microcabecera. En fotos a sangre, el velo sigue el tema y una
+transición local suave protege la lectura de la microcabecera. Los fondos oscuros
+sin imagen usan profundo → nocturno. Culto permite elegir patrimonio en oscuro.
+
+La hornacina comparte un único trazado elíptico: rx = ancho/2, ry = alto×0,42,
+fondo chapel y contorno oro de 1 px separado 5 px. Solo retratos de Titulares;
+el encuadre inicial de Culto parte del 15 %, revisable con cada fotografía.
+La microcabecera lleva rombo de 8×8 y filete oro, también en Evento; las cabeceras
+heráldicas de M02/0, M02/2, M06, M07 y M08 conservan su exclusividad.
+Remate inferior: 8 px banda + 1 px oro en claro, 4 px oro en oscuro. En Culto
+claro la cabeza usa 12 px banda + 2 px oro. Historias sin foto a sangre llevan
+perímetro de 1 px en x=40–1040, y=40–alto−40. Firmas y zonas seguras no cambian.
+Evento incorpora laterales oro en oscuro, separador muted 400 en claro y cierre
+más espaciado; sin sello el grupo ocupa el espacio disponible hasta el límite
+anterior a la firma. Culto añade 8 px antes del subtítulo de la advocación.
+
+Evidencias en `%TEMP%/estudio-redes-audit/identidad-correccion/`. La referencia
+actual se conserva sin regenerar. Scripts de muestras y descargas reales en
+`scripts/*identidad-correccion.mjs`.
+
+
 ## Identidad fase 2 · norma vigente · 3 de diciembre de 2026
 
 La identidad se aplica a todos los modelos y variantes M01–M08. Nombre visible:
