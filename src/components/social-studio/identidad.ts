@@ -1,4 +1,10 @@
 import type { Fonts, Palette, Tema } from './render';
+import type { TemplateId } from './model';
+
+/** Conserva la familia luminosa u oscura de cada variante histórica. */
+export function temaPlantilla(id: TemplateId, variante = 0): Tema {
+  return id === 'M02B' || id === 'M04' || (id === 'M03' && (variante === 1 || variante === 2)) || (id === 'M05' && variante === 1) ? 'claro' : 'oscuro';
+}
 
 /** Roles opacos: el texto nunca depende de la luminosidad de una fotografía. */
 export function resolverTema(p: Palette, tema: Tema) {
@@ -26,7 +32,8 @@ export function microcabecera(ctx: CanvasRenderingContext2D, p: Palette, fuentes
   ctx.save(); ctx.font = `700 22px ${fuentes.text}`; ctx.letterSpacing = '3.96px';
   ctx.fillStyle = resolverTema(p, tema).acento; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   ctx.fillText('SAGRADA CENA · SEVILLA', 80, y + ctx.measureText('SAGRADA CENA · SEVILLA').actualBoundingBoxAscent);
-  ctx.fillStyle = p.gold; ctx.fillRect(80, fileteY, 920, 1); ctx.restore();
+  if (Number.isFinite(fileteY)) { ctx.fillStyle = p.gold; ctx.fillRect(80, fileteY, 920, 1); }
+  ctx.restore();
 }
 
 export function divisorIdentidad(ctx: CanvasRenderingContext2D, p: Palette, y: number, centro = 540) {

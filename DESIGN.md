@@ -1,5 +1,37 @@
 # Hermandad de la Sagrada Cena de Sevilla · Sistema de diseño
 
+## Identidad fase 2 · norma vigente · 3 de diciembre de 2026
+
+La identidad se aplica a todos los modelos y variantes M01–M08. Nombre visible:
+«Sagrada Cena»; microcabecera «SAGRADA CENA · SEVILLA». Cada editor ofrece Claro y
+Oscuro; las series y sus descargas usan el mismo tema. Convocatoria y agendas
+empiezan en oscuro. Las variantes libres conservan su familia: M02B, M04,
+M03/1–2 y M05/1 claras; el resto oscuras. Evento empieza en claro y Culto en oscuro.
+
+Remate superior común; la cabecera heráldica de M02/0, M02/2, M06, M07 y M08
+sustituye la microcabecera. Divisor de 120 px con rombo de 10 px; en Concierto,
+la banda de datos conserva la separación modular de fase 1. Máximo tres adornos
+lineales además de la firma: donde hay hornacina se omite el filete de la
+microcabecera; Concierto conserva solo el borde inferior de foto y el filete de
+banda. Las tablas y cronologías se ordenan con espacio, sin filetes por fila.
+El contorno funcional del sello se conserva.
+
+Texto sobre superficies opacas de `resolverTema`, también cuando se elige una
+textura patrimonial o foto a sangre. Las texturas permanecen en los márgenes
+superior e inferior. Ningún texto nuevo usa oro ornamental sobre claro.
+Fotografías, fuentes y licencias permanecen locales; firma y dimensiones intactas.
+M04 reserva 380/480 px para foto tras la microcabecera; Convocatoria inicia el
+grupo variable a 270 px del comienzo seguro, dejando libre el divisor.
+Evento reparte el aire libre entre sus bloques en ambos formatos; `finDatos =
+fin - 92` y sello `fin - 72` permanecen fijos.
+
+Verificación reproducible: `scripts/muestras-identidad-fase2.mjs` y
+`scripts/hojas-identidad-fase2.mjs`. Evidencia en
+`%TEMP%/estudio-redes-audit/identidad-fase2/`: índice `contactos.html`, hojas
+individuales `antes-despues/`, muestras de temas, manifiestos y contrastes.
+Las 38 piezas de regresión cambian intencionadamente; no se regenera la referencia.
+El apartado de fase 1 y las fichas anteriores se conservan como historial.
+
 ## Identidad fase 1 · claro y oscuro · 3 de diciembre de 2026
 
 Norma vigente para Culto con Titular y Evento, variante Concierto / entrada.

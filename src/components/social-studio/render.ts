@@ -1,4 +1,4 @@
-import { resolverTema, remateSuperior, microcabecera } from './identidad';
+import { resolverTema, remateSuperior, microcabecera, divisorIdentidad, temaPlantilla } from './identidad';
 import { dibujarEvento, type Evento } from './evento-inscripcion';
 import { dibujarCulto } from './culto-titular';
 import { medidasFormato, variantResources, type Problem, type FieldId, agendaGroups, agendaRows, contentWarnings, safeArea, validNumber, type Format, type StudioText, type TemplateId } from './model';
@@ -39,8 +39,8 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   const footerLineY = footerY - 24;
   const number = composition.evento?.carrusel ? `${String((composition.paginaEvento ?? 0) + 1).padStart(2, '0')} | 02` : id === 'M03' && validNumber(t.number) ? t.number.trim() : '';
   const contentEnd = safe.bottom - 200;
-  const tema = composition.evento?.modalidad === 'inscripcion' ? undefined : composition.tema;
-  const roles = tema ? resolverTema(palette, tema) : undefined;
+  const tema = composition.tema ?? (composition.evento ? 'claro' : temaPlantilla(id, v));
+  const roles = resolverTema(palette, tema);
   const light = tema ? tema === 'claro' : !!composition.cultoTitular || id === 'M02B' || id === 'M04' || (id === 'M03' && (v === 1 || v === 2)) || (id === 'M05' && v === 1);
   const ink = roles?.texto ?? (light ? palette.ink : palette.white);
   const heading = roles?.firma ?? (light ? palette.burgundy : palette.white);
@@ -56,12 +56,14 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   }
   const resources = variantResources[id][v];
   const usesTexture = resources.texture && !(id === 'M08' && composition.fondoLiso !== false);
-  if (usesTexture && !tema) {
+  if (usesTexture && tema === 'oscuro') {
     const parametros = parametrosVelo(composition.nivelVelo);
     ctx.save(); ctx.globalAlpha = parametros.imagenPatrimonial; ctx.filter = 'grayscale(1)'; cover(assets.texture, 0, 0, 1080, height); ctx.restore();
     const veil = ctx.createLinearGradient(0, 0, 0, height);
     veil.addColorStop(0, palette['burgundy-band']); veil.addColorStop(1, palette['burgundy-deep']);
     ctx.save(); ctx.globalAlpha = parametros.veloPatrimonial; ctx.fillStyle = veil; ctx.fillRect(0, 0, 1080, height); ctx.restore();
+    // Lectura sobre superficie opaca: la textura permanece en los márgenes.
+    ctx.fillStyle = roles.fondo; ctx.fillRect(0, safe.top - 8, 1080, safe.bottom - safe.top + 16);
   }
   function photograph(x: number, y: number, w: number, h: number, niche = false) {
     ctx!.save();
@@ -83,7 +85,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   const fullPhoto = resources.veil && !composition.cultoTitular;
   const usesPhoto = resources.photo;
   if (composition.cultoTitular && tema) {
-    remateSuperior(ctx, palette, tema); microcabecera(ctx, palette, fonts, tema, safe.top);
+    remateSuperior(ctx, palette, tema); microcabecera(ctx, palette, fonts, tema, safe.top, NaN);
     const alto = format === '9-16' ? 560 : 440;
     photograph(540 - alto * .4, format === '9-16' ? 312 : 128, alto * .8, alto, true);
   } else if (composition.cultoTitular && assets.photo) {
@@ -104,6 +106,17 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     veil.addColorStop(.3, `${palette['burgundy-deep']}${Math.round(composition.opacity * 255).toString(16).padStart(2, '0')}`);
     veil.addColorStop(.62, palette['burgundy-deep']); veil.addColorStop(1, palette['burgundy-deep']);
     ctx.fillStyle = veil; ctx.fillRect(0, 0, 1080, height);
+    ctx.fillStyle = roles.fondo; ctx.fillRect(0, Math.max(safe.top, height * .42) - 8, 1080, height);
+  }
+
+  const heraldicaSuperior = id === 'M07' || id === 'M08' || id === 'M06' || (id === 'M02' && (v === 0 || v === 2));
+  const micro = !composition.evento && !composition.cultoTitular && !heraldicaSuperior;
+  if (!composition.evento && !composition.cultoTitular) {
+    remateSuperior(ctx, palette, tema);
+    if (micro) {
+      ctx.fillStyle = roles.fondo; ctx.fillRect(72, safe.top - 8, 936, 50);
+      microcabecera(ctx, palette, fonts, tema, safe.top, id === 'M01' && v === 1 ? NaN : safe.top + 36);
+    }
   }
 
   function font(size: number, family = fonts.text, weight = '400', italic = false) {
@@ -140,17 +153,21 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     const limit = Math.max(0, Math.floor(maxHeight / (actual * leading)));
     if (rows.length > limit) warnings.push({ field: options.field ?? 'eyebrow', message: `${options.label ?? 'Un texto'} no cabe. Acórtalo o divídelo en otra lámina.` });
     ctx!.fillStyle = options.color ?? ink; ctx!.textAlign = options.center ? 'center' : 'left'; ctx!.textBaseline = 'top';
-    if (!options.medir) rows.slice(0, limit).forEach((line, i) => ctx!.fillText(line, options.center ? x + width / 2 : x, y + i * actual * leading));
+    if (!options.medir) rows.slice(0, limit).forEach((line, i) => ctx!.fillText(line, options.center ? x + width / 2 : x + Math.max(0, ctx!.measureText(line).actualBoundingBoxLeft), y + i * actual * leading));
     ctx!.letterSpacing = '0px';
     return Math.min(rows.length, limit) * actual * leading;
   }
-  function line(x: number, y: number, width: number) { ctx!.fillStyle = palette.gold; ctx!.fillRect(x, y, width, 1); }
+  // Los separadores repetidos de filas se sustituyen por espacio; la firma es inalterable.
+  function line(x: number, y: number, width: number) {
+    if (y !== footerLineY && !(id === 'M07' && y === 1490) && !(id === 'M08' && y === safe.bottom - 82)) return;
+    ctx!.fillStyle = palette.gold; ctx!.fillRect(x, y, width, 1);
+  }
   function crest(x: number, y: number, h: number) {
     const w = h * assets.crest.naturalWidth / assets.crest.naturalHeight;
     ctx!.drawImage(assets.crest, x - w / 2, y, w, h);
   }
   function diamond(y: number) {
-    ctx!.save(); ctx!.translate(540, y); ctx!.rotate(Math.PI / 4); ctx!.fillStyle = palette.gold; ctx!.fillRect(-7, -7, 14, 14); ctx!.restore();
+    divisorIdentidad(ctx!, palette, y);
   }
   function bandaDatosM04(posicion: number, medir = false) {
     let tamano = 36;
@@ -163,9 +180,8 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     const ultima = ctx!.measureText(filas.at(-1) ?? '');
     const alto = Math.max(0, (filas.length - 1) * tamano * 1.4 + ultima.actualBoundingBoxDescent + primera.actualBoundingBoxAscent) + 52;
     if (!medir) {
-      ctx!.fillStyle = palette.wash; ctx!.fillRect(80, posicion, 920, alto);
-      ctx!.fillStyle = palette.gold; ctx!.fillRect(80, posicion, 2, alto);
-      text(t.details, 108, posicion + 26 + primera.actualBoundingBoxAscent, 864, 101, tamano, { italic: true, min: tamano, field: 'details', label: 'Los datos prácticos', color: palette.ink });
+      ctx!.fillStyle = roles.banda; ctx!.fillRect(80, posicion, 920, alto);
+      text(t.details, 108, posicion + 26 + primera.actualBoundingBoxAscent, 864, 101, tamano, { italic: true, min: tamano, field: 'details', label: 'Los datos prácticos', color: roles.texto });
     }
     return alto + 20;
   }
@@ -298,7 +314,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   if (composition.cultoTitular) {
     warnings.push(...dibujarCulto(ctx, composition, palette, fonts, contentEnd));
   } else {
-  let y = safe.top;
+  let y = safe.top + (micro ? 60 : 0);
   const title = t.title.trim();
   const center = id === 'M02' && v === 0 || id === 'M05' || id === 'M06';
 
@@ -328,7 +344,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     photograph(540 - w / 2, y, w, h, true); y += h + 40;
   } else if (id === 'M04' || id === 'M03' && v === 1) {
     const photoHeight = id === 'M04' && format === '4-5' ? 440 - y : Math.min(480, (contentEnd - y) * (id === 'M04' ? .28 : .42));
-    photograph(0, 0, 1080, y + photoHeight); y += photoHeight + 40;
+    photograph(0, y, 1080, photoHeight); y += photoHeight + 40;
   } else if (fullPhoto) {
     y = Math.max(safe.top, height * .42);
   }
@@ -362,10 +378,12 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
       const altoBanda = tinta.actualBoundingBoxDescent + tinta.actualBoundingBoxAscent + 52;
       ctx.fillStyle = palette['burgundy-band']; ctx.fillRect(80, y, 920, altoBanda);
       text(t.eyebrow, 100, y + 26 + tinta.actualBoundingBoxAscent, 880, 34, 24, { color: palette.white, weight: '700', caps: true, min: 24, tracking: 3 }); y += altoBanda + 32;
-    } else y += text(t.eyebrow, 80, y, 920, 70, 26, { weight: '700', color: light ? palette.burgundy : palette['gold-light'], center, caps: true, tracking: 4, min: 22 }) + 26;
+    } else y += text(t.eyebrow, 80, y, 920, 70, 26, { weight: '700', color: roles.acento, center, caps: true, tracking: 4, min: 22 }) + 26;
   }
   const titleHeight = Math.min(id === 'M05' ? 140 : 250, (contentEnd - y) * .42);
   if (!heraldica && !semanal && !citaPapel) y += text(title, 80, y, 920, titleHeight, id === 'M06' ? 92 : 78, { family: fonts.display, color: heading, center, leading: 1.12, field: 'title' as const, label: 'El titular', caps: true, min: 36 }) + 30;
+
+  if (!heraldica && !semanal && !citaPapel) divisorIdentidad(ctx, palette, y - 15, center ? 540 : 140);
 
   if (semanal) {
     // Ambos signos conservan su proporción natural y el mismo alto visible.
@@ -488,7 +506,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
       y += bandaDatosM04(y);
     } else y += text(t.details, 80, y, 920, 100, 40, { italic: true, weight: '300', field: 'details' as const, label: 'La fecha y hora' }) + 22;
   }
-  if (t.reference && !heraldica && !semanal && !citaPapel) text(t.reference, 80, y, 920, Math.max(0, contentEnd - y), 32, { family: fonts.editorial, italic: true, color: light ? palette.muted : palette.white, center, field: 'reference' as const, label: 'La referencia', min: 28 });
+  if (t.reference && !heraldica && !semanal && !citaPapel) text(t.reference, 80, y, 920, Math.max(0, contentEnd - y), 32, { family: fonts.editorial, italic: true, color: roles.secundario, center, field: 'reference' as const, label: 'La referencia', min: 28 });
   if (id === 'M03' && v === 3 && t.cta.trim()) {
     const buttonY = contentEnd - 80;
     ctx.strokeStyle = light ? palette.burgundy : palette['gold-light']; ctx.lineWidth = 1; ctx.strokeRect(80, buttonY, 920, 72);

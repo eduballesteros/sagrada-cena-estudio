@@ -5,6 +5,7 @@ import { medidasFormato, destinoPlantilla, etiquetaDestino, formatosPermitidos, 
 import { readPalette, renderComposition, type Assets, type Composition, type Fonts } from './render';
 import { etiquetasConvocatoria, lugaresConvocatoria, fechaConvocatoria, horarioDia, actualizarSemana, cabecerasSemana, filasSemana, lineasSemana, temporadas, temporadaInicial, type Temporada, fechaLocal, leerFecha, lunesDeSemana, modelos, nombreSerie, proximoLunes, textosLamina } from './modelos';
 import { titularesCulto, actosCulto, lugaresCulto, etiquetasCulto } from './modelos';
+import { temaPlantilla } from './identidad';
 import ModelThumbnail from './ModelThumbnail';
 import EventEditor from './EventEditor';
 import { eventoInicial } from './evento-inscripcion';
@@ -82,7 +83,7 @@ export default function SocialStudio() {
   const [seriesSource, setSeriesSource] = useState('');
   const [confirmSeries, setConfirmSeries] = useState(false);
   const [seriesSlide, setSeriesSlide] = useState(0);
-  const [tema, setTema] = useState<'claro' | 'oscuro'>('oscuro');
+  const [tema, setTema] = useState<'claro' | 'oscuro' | undefined>(undefined);
   const culto = modelId === 'culto-titular';
   const convocatoria = modelId === 'convocatoria';
   const [fondoLiso, setFondoLiso] = useState(true);
@@ -142,13 +143,14 @@ export default function SocialStudio() {
   const encuadreM04 = template === 'M04' && format === '4-5';
   const zoomFoto = culto ? encuadresCulto[format].zoom : zoom;
   const posicionFoto = culto ? encuadresCulto[format].positionY : encuadreM04 ? posicionM04 : positionY;
-  const composition: Composition = { ...(culto ? { cultoTitular: true, tema } : {}), template, variant, format, text, zoom: zoomFoto, positionY: posicionFoto, opacity, credit, nivelVelo, ...(template === 'M08' ? { fondoLiso } : {}) };
+  const temaActual = tema ?? model?.tema ?? temaPlantilla(template, variant);
+  const composition: Composition = { tema: temaActual, ...(culto ? { cultoTitular: true } : {}), template, variant, format, text, zoom: zoomFoto, positionY: posicionFoto, opacity, credit, nivelVelo, ...(template === 'M08' ? { fondoLiso } : {}) };
   const renderKey = JSON.stringify([composition, assetVersion]);
   const sourceKey = JSON.stringify([week, season, dayDrafts, dayHeaders, weeklyTexts]);
   const seriesStale = seriesTexts.length > 0 && seriesSource !== sourceKey;
   const weeklySections = weeklyTexts[1]?.seccionesDias ?? dayDrafts.map((valor, indice) => seccionesDeLineas(valor.split('\n'), `dia-${indice}`));
   const seriesOriginals = diasDeSemana(week || proximoLunes()).map(date => textosAgendaDiaria(date, season, { semana: week, actos: dayDrafts, secciones: weeklySections }));
-  const seriesWorkKeys = seriesTexts.map((item, index) => JSON.stringify([item, seriesDates[index], assetVersion, nivelVelo]));
+  const seriesWorkKeys = seriesTexts.map((item, index) => JSON.stringify([item, seriesDates[index], assetVersion, nivelVelo, temaActual]));
   const filename = (convocatoria || culto) && model && activeSlide ? nombreSerie(model, { ...activeSlide, formato: format }, day) : seriesView ? nombreDiaria(seriesDates[slide]) : model && activeSlide ? nombreSerie(model, activeSlide, daily || culto ? day : week) : downloadName(template, format, variant, text.number);
   const workKeys = culto && model ? model.laminas.map((lamina, index) => JSON.stringify([{ ...composition, format: lamina.formato, text: slideTexts[index], ...encuadresCulto[lamina.formato] }, assetVersion, day])) : convocatoria ? [JSON.stringify([renderKey, day])] : model ? model.laminas.map((lamina, index) => JSON.stringify([{ ...composition, template: lamina.plantilla, variant: lamina.variante, format: lamina.formato, text: slideTexts[index] }, assetVersion, week])) : [renderKey];
   const pendingDrafts = !model && Object.entries(drafts).some(([id, draft]) => id !== template && draft && Object.values(draft).some(Boolean) && downloadedDrafts[id as TemplateId] !== JSON.stringify(draft));
@@ -303,12 +305,12 @@ export default function SocialStudio() {
     } else setAvisoFormato('');
   }
   function cambiarVariante(valor: number) {
-    setVariant(valor); ajustarFormato(destinoPlantilla(template, valor));
+    setTema(undefined); setVariant(valor); ajustarFormato(destinoPlantilla(template, valor));
   }
   function chooseTemplate(id: TemplateId) {
     setDrafts(previous => ({ ...previous, [template]: text }));
     setText(drafts[id] ?? { ...emptyText });
-    setTemplate(id); setVariant(0); setError('');
+    setTema(undefined); setTemplate(id); setVariant(0); setError('');
     ajustarFormato(destinoPlantilla(id));
   }
   function changeDay(value: string) {
@@ -376,9 +378,9 @@ export default function SocialStudio() {
     setSlideTexts(texts); setText(texts[slide]);
   }
   function showWeekly() {
-    ajustarFormato(modelos[0].destino);
+    ajustarFormato(modelos.find(item => item.id === 'agenda-semanal')!.destino);
     setSeriesView(false); setConfirmSeries(false);
-    const lamina = modelos[0].laminas[weeklySlide];
+    const lamina = modelos.find(item => item.id === 'agenda-semanal')!.laminas[weeklySlide];
     setText(weeklyTexts[weeklySlide]); setTemplate(lamina.plantilla); setVariant(lamina.variante); setFormat(lamina.formato);
   }
   function showSeries(index = seriesSlide) {
@@ -394,18 +396,18 @@ export default function SocialStudio() {
     setStatus('Siete agendas diarias creadas. Revisa cada día antes de descargar.');
   }
   const [seriesProblems, setSeriesProblems] = useState<{ index: number; message: string }[]>([]);
-  const seriesRenderKey = JSON.stringify([seriesTexts, assetVersion, nivelVelo]);
+  const seriesRenderKey = JSON.stringify([seriesTexts, assetVersion, nivelVelo, temaActual]);
   useEffect(() => {
     if (!base || !root.current || !seriesTexts.length) return;
     const texts = (JSON.parse(seriesRenderKey) as [StudioText[]])[0];
     const problems = texts.flatMap((item, index) => {
       const target = document.createElement('canvas');
-      const warnings = renderComposition(target, { template: 'M07', variant: 0, format: '9-16', text: item, zoom: 1, positionY: 50, opacity: .88, credit: '', nivelVelo }, { ...base.assets, texture: customTexture ?? base.assets.texture }, readPalette(root.current!), base.fonts);
+      const warnings = renderComposition(target, { template: 'M07', variant: 0, format: '9-16', text: item, tema: temaActual, zoom: 1, positionY: 50, opacity: .88, credit: '', nivelVelo }, { ...base.assets, texture: customTexture ?? base.assets.texture }, readPalette(root.current!), base.fonts);
       if (!item.title.trim()) warnings.push({ field: 'title', message: 'Escribe el titular aprobado.' });
       return warnings.map(problem => ({ index, message: modeloDiarias.laminas[index].nombre + ': ' + problem.message }));
     });
     setSeriesProblems(problems);
-  }, [seriesRenderKey, base, customTexture, nivelVelo, seriesTexts.length]);
+  }, [seriesRenderKey, base, customTexture, nivelVelo, seriesTexts.length, temaActual]);
 
   async function downloadSeries() {
     if (!base || !root.current || !ready || exporting || seriesProblems.length) return;
@@ -523,7 +525,7 @@ export default function SocialStudio() {
             <label className={styles.field}>Destino de modelos y plantillas<select value={filtroDestino} onChange={event => cambiarFiltro(event.target.value as Destino | 'todas')}><option value="todas">Todas</option><option value="publicacion">Publicación</option><option value="historia">Historia</option></select></label>
             <div className={styles.gallery}>
               {modelos.filter(item => coincideDestino(item.destino)).map(item => <button id={"modelo-" + item.id} key={item.id} type="button" className={styles.modelCard + (item.id === 'convocatoria' ? ' ' + styles.convocatoriaCard : '')} aria-pressed={modelId === item.id} onClick={event => requestModel(item.id, event.currentTarget)}>
-                <ModelThumbnail base={base} composition={{ ...(item.id === 'evento-inscripcion' ? { evento: eventoInicial('2026-12-03') } : {}), tema: item.id === 'culto-titular' ? item.tema : undefined, cultoTitular: item.id === 'culto-titular', template: item.laminas[0].plantilla, variant: item.laminas[0].variante, format: (item.id === 'convocatoria' || item.id === 'evento-inscripcion') && filtroDestino === 'historia' ? '9-16' : item.laminas[0].formato, text: item.id === 'agenda-diaria' ? textosAgendaDiaria(day, season, weeklySession) : week ? textosLamina(item.laminas[0], item.id === 'convocatoria' || item.id === 'culto-titular' ? day : week) : { ...emptyText }, zoom: 1, positionY: 50, opacity: .88, credit: '' }} />
+                <ModelThumbnail base={base} composition={{ ...(item.id === 'evento-inscripcion' ? { evento: eventoInicial('2026-12-03') } : {}), tema: item.tema, cultoTitular: item.id === 'culto-titular', template: item.laminas[0].plantilla, variant: item.laminas[0].variante, format: (item.id === 'convocatoria' || item.id === 'evento-inscripcion') && filtroDestino === 'historia' ? '9-16' : item.laminas[0].formato, text: item.id === 'agenda-diaria' ? textosAgendaDiaria(day, season, weeklySession) : week ? textosLamina(item.laminas[0], item.id === 'convocatoria' || item.id === 'culto-titular' ? day : week) : { ...emptyText }, zoom: 1, positionY: 50, opacity: .88, credit: '' }} />
                 {item.id === 'convocatoria' && filtroDestino === 'todas' && <ModelThumbnail base={base} composition={{ template: 'M08', variant: 0, format: '9-16', text: textosLamina(item.laminas[0], day), zoom: 1, positionY: 50, opacity: .88, credit: '' }} />}
                 <strong>{item.nombre}</strong><span>{etiquetaDestino(item.destino)}</span><span>{item.descripcion}</span>
               </button>)}
@@ -558,7 +560,7 @@ export default function SocialStudio() {
           </fieldset>}
           <fieldset className={styles.fieldset}>
             <legend>Composición</legend>
-            {culto && <div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button type="button" className={styles.secondary} key={valor} aria-pressed={tema === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>}
+            {<div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button type="button" className={styles.secondary} key={valor} aria-pressed={temaActual === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>}
             {(convocatoria || culto) && <label className={styles.field}>Fecha del acto<input type="date" value={day} onChange={event => changeConvocatoriaDate(event.target.value)} /><span className={styles.help}>Genera la fecha en castellano. Si editas el texto a mano, se conserva hasta que lo restaures.</span></label>}
             {daily && !seriesView && <label className={styles.field}>Día de la agenda<input type="date" value={day} onChange={event => changeDay(event.target.value)} /><span className={styles.help}>La fecha, el horario, la atención y los cultos se actualizan si no se han editado a mano. La atención solo se rellena desde una semana coincidente disponible en esta sesión.</span></label>}
             <div className={styles.gallery} role="group" aria-label="Plantillas por destino">
