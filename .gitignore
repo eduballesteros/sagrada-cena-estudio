@@ -11,3 +11,7 @@ public/tokens.css
 
 # Pruebas visuales locales
 evidence/
+
+# Configuración de herramientas y registros de orquestación
+.impeccable/
+.orq/

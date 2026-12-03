@@ -1,5 +1,37 @@
 # Pendientes del Estudio de Redes
 
+## Dónde lo dejamos (3 de diciembre de 2026)
+
+Último commit subido a GitHub: `88ce7cc` (modelo «Convocatoria»). Rama `main` limpia.
+
+Hecho y subido en esta tanda:
+- Secciones añadibles por día en la agenda semanal y la diaria (`aaf57ef`).
+- Pulido de diseño tras la revisión del 2 de diciembre (`1816023`): cambian a propósito 18 piezas.
+- Destino (publicación / historia) por plantilla, filtro en la galería y nombres de descarga (`0b8eb22`).
+- Modelo «Convocatoria» en 4:5 y 9:16 (`88ce7cc`).
+
+Regresión visual: la referencia guardada corresponde a `0b8eb22` y sigue valiendo (38/38 idénticas tras la
+Convocatoria). No hace falta regenerarla antes del siguiente encargo.
+
+Siguiente, en este orden (encargos listos en docs/modelos/):
+1. Culto con Titular (`encargo-culto-titular.md`).
+2. Evento con inscripción (`encargo-evento-inscripcion.md`).
+3. Crónica (`encargo-cronica.md`).
+4. Domingo y oración (`encargo-domingo-oracion.md`).
+5. Campaña (`encargo-campana.md`).
+6. Evento externo (`encargo-evento-externo.md`).
+
+Después: propuestas de auditoría P01, P22 y riesgo R01; edición desde el lienzo (P04); ajuste de luminancia de
+fondos (aparcado).
+
+Esperando a Comunicación: horarios de Cuaresma y Semana Santa día a día, foto del Cristo con más resolución,
+emblema parroquial original (opcional) y una prueba real en móvil.
+
+Aviso práctico: el equipo va justo de memoria y se han cortado tareas largas. Antes de lanzar un encargo, cerrar
+WSL y pestañas que no se usen, y no compilar y abrir el navegador de pruebas a la vez.
+
+## Decisiones aplazadas
+
 Decisiones aplazadas a propósito. Cada una indica su origen.
 
 - **Edición desde el lienzo.** Hacer clic en un bloque de texto de la vista previa (titular, fechas, un día de la
