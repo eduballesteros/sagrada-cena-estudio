@@ -9,28 +9,40 @@ function componerCulto(ctx: CanvasRenderingContext2D, pieza: Composition, p: Pal
   const tema = pieza.tema ?? 'oscuro', claro = tema === 'claro';
   const roles = resolverTema(p, tema), segura = safeArea(pieza.format);
   const historia = pieza.format === '9-16';
-  const inicio = historia ? 820 : 560, limite = fin - 24, ancho = 900;
+  const inicio = historia ? 820 : 560, limite = fin - 32, ancho = 900;
   const t = pieza.text;
   const devocion: TextoIdentidad[] = [
-    { campo: 'eyebrow', valor: t.eyebrow.toLocaleUpperCase('es'), familia: fuentes.display, peso: '600', tamano: historia ? 74 : 64, minimo: historia ? 44 : 40, color: roles.titulo },
+    { campo: 'eyebrow', valor: t.eyebrow.toLocaleUpperCase('es'), familia: fuentes.display, peso: '600', tracking: historia ? 2.5 : 2, tamano: historia ? 74 : 64, minimo: historia ? 44 : 40, color: roles.titulo },
     { campo: 'title', valor: t.title, familia: fuentes.editorial, cursiva: true, tamano: historia ? 52 : 46, minimo: historia ? 34 : 32, color: claro ? p.ink : p['gold-light'] },
-    { campo: 'body', valor: t.body, familia: fuentes.editorial, cursiva: true, tamano: historia ? 36 : 32, minimo: historia ? 28 : 26, color: roles.texto },
+    { campo: 'body', valor: t.body, familia: fuentes.editorial, cursiva: true, tamano: historia ? 34 : 30, minimo: historia ? 26 : 24, color: claro ? p.ink : p['on-dark-muted'] },
   ];
   const datos: TextoIdentidad[] = [
     { campo: t.details.trim() ? 'details' : 'openingHours', campoSecundario: 'openingHours', valor: [t.details.trim(), t.openingHours.trim()].filter(Boolean).join(' | '), familia: fuentes.text, peso: '700', tamano: historia ? 42 : 38, minimo: historia ? 32 : 30, color: roles.acento, separador: roles.separador },
-    { campo: 'rows', valor: t.rows, familia: fuentes.text, tamano: historia ? 36 : 32, minimo: historia ? 28 : 26, color: roles.texto, dia: true },
-    { campo: 'reference', valor: t.reference, familia: fuentes.editorial, cursiva: true, tamano: historia ? 36 : 32, minimo: historia ? 28 : 26, color: claro ? p.ink : roles.texto },
+    { campo: 'rows', valor: t.rows, familia: fuentes.text, tamano: historia ? 34 : 30, minimo: historia ? 26 : 24, color: roles.texto, dia: true },
+    { campo: 'reference', valor: t.reference, familia: fuentes.editorial, cursiva: true, tamano: historia ? 34 : 30, minimo: historia ? 26 : 24, color: roles.secundario },
   ];
   function medir(reduccion: number) {
     const superior = devocion.filter(b => b.valor.trim()).map(b => medirIdentidad(ctx, b, ancho, reduccion));
     const inferior = datos.filter(b => b.valor.trim()).map(b => medirIdentidad(ctx, b, ancho, reduccion));
     const bloques = [...superior, ...inferior], hueco = Math.max(12, (historia ? 22 : 18) - reduccion / 2);
     const divisor = superior.length > 0 && inferior.length > 0;
-    const alto = bloques.reduce((total, b) => total + b.alto, 0) + Math.max(0, bloques.length - 1) * hueco + (divisor ? 28 : 0);
-    return { superior, inferior, bloques, hueco, divisor, alto };
+    const aireDivisor = Math.max(26, (historia ? 36 : 32) - Math.round(reduccion / 2));
+    const separacion = (grupo: typeof superior, indice: number) => {
+      if (indice === grupo.length - 1) return 0;
+      const campo = grupo[indice].texto.campo, siguiente = grupo[indice + 1].texto.campo;
+      return hueco + (campo === 'eyebrow' && siguiente === 'title' ? -4 : 0)
+        + ((campo === 'details' || campo === 'openingHours') && (siguiente === 'rows' || siguiente === 'reference') ? 4 : 0);
+    };
+    const altoGrupo = (grupo: typeof superior) => grupo.reduce((total, b, i) => total + b.alto + separacion(grupo, i), 0);
+    const altoSuperior = altoGrupo(superior);
+    const alto = altoSuperior + altoGrupo(inferior) + (divisor ? aireDivisor : 0);
+    return { superior, inferior, bloques, divisor, aireDivisor, separacion, altoSuperior, alto };
   }
+  // En convocatorias breves se conserva la mitad superior sin velo denso,
+  // también si el tracking hace saltar el acto a dos líneas.
+  const inicioAjuste = !t.body.trim() && !t.rows.trim() ? Math.max(inicio, ctx.canvas.height / 2 + 24) : inicio;
   let plano = medir(0), reduccion = 0;
-  while (reduccion < 40 && (plano.alto > limite - inicio || plano.bloques.some(b => b.excede))) plano = medir(++reduccion);
+  while (reduccion < 40 && (plano.alto > limite - inicioAjuste || plano.bloques.some(b => b.excede))) plano = medir(++reduccion);
   const excede = plano.alto > limite - inicio || plano.bloques.some(b => b.excede);
   const yTexto = Math.max(inicio, limite - plano.alto);
   const color = claro ? p.paper : p['burgundy-deep'], pie = claro ? p.wash : p['burgundy-darker'];
@@ -43,7 +55,7 @@ function componerCulto(ctx: CanvasRenderingContext2D, pieza: Composition, p: Pal
     velo.addColorStop(posicion * tramo / (alto - y0), conAlfa(color, alfaTexto * factor));
   }
   // El separador oro también es texto: alcanza AA sobre la foto adversa.
-  const yDatos = yTexto + plano.superior.reduce((suma, b) => suma + b.alto + plano.hueco, 0) + (plano.divisor ? 28 : 0);
+  const yDatos = yTexto + plano.altoSuperior + (plano.divisor ? plano.aireDivisor : 0);
   if (!excede && plano.inferior.length) velo.addColorStop((yDatos - 24 - y0) / (alto - y0), conAlfa(color, Math.max(alfa, claro ? .96 : .92)));
   velo.addColorStop((segura.bottom - 200 - y0) / (alto - y0), conAlfa(pie, Math.max(alfa, .96)));
   velo.addColorStop(1, conAlfa(pie, Math.max(alfa, .96)));
@@ -61,8 +73,8 @@ function componerCulto(ctx: CanvasRenderingContext2D, pieza: Composition, p: Pal
   if (excede) return [{ field: 'rows', message: 'Los datos del culto no caben al tamaño mínimo en la zona segura. Acorta los textos antes de descargar.' }];
   let y = yTexto;
   for (const [indice, grupo] of [plano.superior, plano.inferior].entries()) {
-    if (indice === 1 && plano.divisor) { divisorIdentidad(ctx, p, y + 7); y += 28; }
-    for (const bloque of grupo) { pintarIdentidad(ctx, bloque, 90, y, ancho, true); y += bloque.alto + plano.hueco; }
+    if (indice === 1 && plano.divisor) { divisorIdentidad(ctx, p, y + plano.aireDivisor / 2); y += plano.aireDivisor; }
+    for (const [i, bloque] of grupo.entries()) { pintarIdentidad(ctx, bloque, 90, y, ancho, true); y += bloque.alto + plano.separacion(grupo, i); }
   }
   return [];
 }

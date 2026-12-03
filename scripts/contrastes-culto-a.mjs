@@ -5,7 +5,7 @@ import os from 'node:os';
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 const raiz = path.join(os.tmpdir(), 'estudio-redes-audit');
-const destino = path.join(raiz, 'culto-a');
+const destino = process.env.CULTO_DESTINO || path.join(raiz, 'culto-a');
 const { chromium } = await import(pathToFileURL(path.join(raiz, 'node_modules/playwright/index.mjs')));
 const b = await chromium.launch({ channel: 'chrome', headless: true });
 const p = await b.newPage();

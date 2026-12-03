@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 
 const raiz = path.join(os.tmpdir(), 'estudio-redes-audit');
-const destino = path.join(raiz, 'culto-a');
+const destino = process.env.CULTO_DESTINO || path.join(raiz, 'culto-a');
 await fs.mkdir(destino, { recursive: true });
 const { chromium } = await import(pathToFileURL(path.join(raiz, 'node_modules/playwright/index.mjs')));
 const navegador = await chromium.launch({ channel: 'chrome', headless: true });
@@ -16,13 +16,21 @@ pagina.on('pageerror', e => errores.push(String(e)));
 pagina.on('request', r => { if (!['GET', 'HEAD'].includes(r.method()) && !r.url().includes('/__nextjs')) subidas.push(r.url()); });
 await pagina.addInitScript(() => {
   const proto = CanvasRenderingContext2D.prototype, pintar = proto.fillText, fondo = proto.fillRect;
+  const gradiente = proto.createLinearGradient;
+  proto.createLinearGradient = function(...coordenadas) {
+    const g = gradiente.apply(this, coordenadas), parada = g.addColorStop;
+    g.registro = { coordenadas, paradas: [] };
+    g.addColorStop = function(posicion, color) { g.registro.paradas.push({ posicion, color }); return parada.call(this, posicion, color); };
+    return g;
+  };
   proto.fillRect = function(x, y, w, h) {
-    if (x === 0 && y === 0 && w === 1080 && h === this.canvas.height) this.canvas.tintas = [];
+    if (x === 0 && y === 0 && w === 1080 && h === this.canvas.height) { this.canvas.tintas = []; this.canvas.velos = []; }
+    if (this.fillStyle.registro) this.canvas.velos.push(this.fillStyle.registro);
     return fondo.apply(this, arguments);
   };
   proto.fillText = function(valor, x, y) {
     const m = this.measureText(valor);
-    (this.canvas.tintas ??= []).push({ valor, fuente: this.font, color: this.fillStyle, x0: x - m.actualBoundingBoxLeft, x1: x + m.actualBoundingBoxRight, y0: y - m.actualBoundingBoxAscent, y1: y + m.actualBoundingBoxDescent });
+    (this.canvas.tintas ??= []).push({ valor, tracking: this.letterSpacing, fuente: this.font, color: this.fillStyle, x0: x - m.actualBoundingBoxLeft, x1: x + m.actualBoundingBoxRight, y0: y - m.actualBoundingBoxAscent, y1: y + m.actualBoundingBoxDescent });
     return pintar.apply(this, arguments);
   };
 });
@@ -32,11 +40,23 @@ const boton = () => pagina.getByRole('button', { name: /^Descargar PNG/ });
 const lamina = async f => { await pagina.getByRole('button', { name: f === '4-5' ? '1 · Publicación 4:5' : '2 · Historia 9:16', exact: true }).click(); await quieto(); };
 async function datos() {
   await quieto();
-  return pagina.locator('#lienzo canvas').evaluate(c => ({ ancho: c.width, alto: c.height, tintas: c.tintas, png: c.toDataURL() }));
+  return pagina.locator('#lienzo canvas').evaluate(c => ({ ancho: c.width, alto: c.height, tintas: c.tintas, velos: c.velos, png: c.toDataURL() }));
 }
 function segura(d) {
   assert.equal(d.ancho, 1080);
   for (const t of d.tintas) assert.ok(t.x0 >= 79.9 && t.x1 <= 1000.1 && t.y0 >= (d.alto === 1350 ? 71.9 : 249.9) && t.y1 <= (d.alto === 1350 ? 1278.1 : 1580.1), JSON.stringify(t));
+  const historia = d.alto === 1920;
+  const cabecera = d.velos.find(v => v.coordenadas[1] === 0 && v.coordenadas[3] === (historia ? 420 : 220));
+  assert.ok(cabecera, 'Cabecera continua desde y=0');
+  assert.equal(cabecera.paradas.length, historia ? 6 : 5);
+  assert.ok(cabecera.paradas.at(-1).color.endsWith('00'));
+  const inferior = d.velos.find(v => v.coordenadas[1] >= 420 && v.coordenadas[3] === d.alto);
+  assert.ok(inferior);
+  const rampa = inferior.paradas.slice(0, 5), final = rampa[4].posicion;
+  for (const [i, factor] of [0, .30, .62, .85, 1].entries()) assert.ok(Math.abs(rampa[i].posicion - final * factor) < 1e-8);
+  const editoriales = d.tintas.filter(t => t.y0 > (historia ? 420 : 220) && t.y0 < (historia ? 1380 : 1078));
+  assert.ok(Math.max(...editoriales.map(t => t.y1)) <= (historia ? 1348 : 1046) + .1);
+  for (const t of editoriales.filter(t => t.fuente.includes('600'))) assert.equal(parseFloat(t.tracking), historia ? 2.5 : 2);
   const firma = d.tintas.filter(t => ['Sagrada', 'Cena', 'Sevilla'].includes(t.valor));
   assert.equal(firma.length, 3);
   assert.ok(firma.every(t => t.fuente.includes('35px') && Math.abs(t.x0 - 225) < 10));
