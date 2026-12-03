@@ -21,6 +21,23 @@ function componerCulto(ctx: CanvasRenderingContext2D, pieza: Composition, p: Pal
     { campo: 'rows', valor: t.rows, familia: fuentes.text, tamano: historia ? 34 : 30, minimo: historia ? 26 : 24, color: roles.texto, dia: true },
     { campo: 'reference', valor: t.reference, familia: fuentes.editorial, cursiva: true, tamano: historia ? 34 : 30, minimo: historia ? 26 : 24, color: roles.secundario },
   ];
+  // Prioriza una línea antes de aceptar un salto, conservando el tracking.
+  const acto = devocion[0];
+  while (acto.tamano > acto.minimo && medirIdentidad(ctx, acto, ancho).filas.length > 1) acto.tamano--;
+  if (medirIdentidad(ctx, acto, ancho).filas.length > 1) {
+    const palabras = acto.valor.trim().split(/\s+/);
+    const cortes = palabras.slice(1).flatMap((_, i) => {
+      const izquierda = palabras.slice(0, i + 1), derecha = palabras.slice(i + 1);
+      if (/^(a|al|ante|bajo|con|contra|de|del|desde|durante|en|entre|hacia|hasta|mediante|para|por|según|sin|sobre|tras|el|la|los|las|un|una|unos|unas)$/i.test(izquierda.at(-1)!) || derecha.length === 1 && derecha[0].length <= 6) return [];
+      const valor = izquierda.join(' ') + '\n' + derecha.join(' ');
+      const medida = medirIdentidad(ctx, { ...acto, valor }, ancho);
+      return medida.filas.length === 2 && !medida.excede ? [{ valor, diferencia: Math.abs(medida.filas[0].ancho - medida.filas[1].ancho) }] : [];
+    });
+    cortes.sort((a, b) => a.diferencia - b.diferencia);
+    if (cortes[0]) acto.valor = cortes[0].valor;
+    else return [{ field: 'eyebrow', message: 'El acto no cabe en dos líneas equilibradas al tamaño mínimo. Acorta el texto antes de descargar.' }];
+  }
+  devocion[1].tamano = Math.min(devocion[1].tamano, acto.tamano - 2);
   function medir(reduccion: number) {
     const superior = devocion.filter(b => b.valor.trim()).map(b => medirIdentidad(ctx, b, ancho, reduccion));
     const inferior = datos.filter(b => b.valor.trim()).map(b => medirIdentidad(ctx, b, ancho, reduccion));
