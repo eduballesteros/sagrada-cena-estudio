@@ -16,6 +16,7 @@ export default function CampanaEditor({ base, onBack, abrirFoto }: { base: { ass
   const [encuadres, setEncuadres] = useState<Record<Format, { zoom: number; positionY: number }>>({ '4-5': { zoom: 1, positionY: 50 }, '9-16': { zoom: 1, positionY: 50 } });
   const [textura, setTextura] = useState<HTMLImageElement | null>(null), [liso, setLiso] = useState(true), [galeria, setGaleria] = useState(false);
   const [nivel, setNivel] = useState<NivelVelo>('medio');
+  const [exportando, setExportando] = useState(false);
   const [cargando, setCargando] = useState(false), [error, setError] = useState(''), [estado, setEstado] = useState('Los datos de la ficha son orientativos. Introduce el lema aprobado y la fecha de la pieza.');
   const [guias, setGuias] = useState(true), [version, setVersion] = useState(0);
   const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[] }>({ clave: '', avisos: [] });
@@ -46,17 +47,23 @@ export default function CampanaEditor({ base, onBack, abrirFoto }: { base: { ass
     finally { if (id === solicitud.current) setCargando(false); }
   }
   const avisos = [...(!texto.title.trim() ? ['Introduce el lema aprobado.'] : []), ...(!fecha ? ['Elige la fecha de la pieza para nombrar la descarga.'] : []), ...(resultado.clave === clave ? resultado.avisos.map(item => item.message) : [])];
-  const bloqueado = !base || cargando || resultado.clave !== clave || avisos.length > 0;
-  async function descargar() {
+  const bloqueado = !base || cargando || exportando || resultado.clave !== clave || avisos.length > 0;
+  async function descargar(todas = false) {
     if (bloqueado || !base || !canvas.current) return;
+    setExportando(true);
     try {
+      const archivos: { nombre: string; blob: Blob }[] = [];
+      for (const formatoSalida of (todas ? ['4-5', '9-16'] as const : [formato])) {
       const destino = document.createElement('canvas');
-      const problemas = renderComposition(destino, pieza, { ...base.assets, photo: foto, texture: textura ?? base.assets.texture }, readPalette(canvas.current), base.fonts);
+      const problemas = renderComposition(destino, { ...pieza, format: formatoSalida, ...encuadres[formatoSalida] }, { ...base.assets, photo: foto, texture: textura ?? base.assets.texture }, readPalette(canvas.current), base.fonts);
       if (problemas.length) throw new Error(problemas.map(item => item.message).join(' '));
       const blob = await new Promise<Blob>((resolve, reject) => destino.toBlob(valor => valor ? resolve(valor) : reject(new Error('No se puede preparar el PNG.')), 'image/png'));
-      const url = URL.createObjectURL(blob), enlace = document.createElement('a'); enlace.href = url; enlace.download = nombreCampana(fecha, formato); enlace.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      archivos.push({ blob, nombre: nombreCampana(fecha, formatoSalida) });
+      }
+      for (const archivo of archivos) { const url = URL.createObjectURL(archivo.blob), enlace = document.createElement('a'); enlace.href = url; enlace.download = archivo.nombre; enlace.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000); }
       setEstado('PNG preparado. Comprueba las descargas del navegador.');
     } catch (razon) { setError(razon instanceof Error ? razon.message : 'No se puede descargar el PNG.'); }
+    finally { setExportando(false); }
   }
   const alto = medidasFormato(formato).alto, segura = safeArea(formato);
   return <main className={styles.workspace}>
@@ -66,7 +73,7 @@ export default function CampanaEditor({ base, onBack, abrirFoto }: { base: { ass
       <fieldset className={styles.fieldset}><legend>Composición</legend>
         <div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button key={valor} className={styles.secondary} aria-pressed={tema === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>
         <label className={styles.field}>Variante visual<select value={tema} onChange={evento => setTema(evento.target.value as Tema)}><option value="oscuro">Burdeos institucional</option><option value="claro">Crema editorial</option></select></label>
-        <nav className={styles.slideSelector} aria-label="Láminas de Campaña"><button className={styles.secondary} aria-current={formato === '4-5' ? 'step' : undefined} onClick={() => setFormato('4-5')}>1 · Publicación 4:5</button></nav>
+        <nav className={styles.slideSelector} aria-label="Láminas de Campaña"><button className={styles.secondary} aria-current={formato === '4-5' ? 'step' : undefined} onClick={() => setFormato('4-5')}>1 · Publicación 4:5</button><button className={styles.secondary} aria-current={formato === '9-16' ? 'step' : undefined} onClick={() => setFormato('9-16')}>2 · Historia 9:16</button></nav><p className={styles.help}>Las dos láminas comparten datos, imagen y tema. Cada formato conserva su zoom y posición. El navegador puede pedir permiso para descargar las dos.</p>
       </fieldset>
       <fieldset className={styles.fieldset}><legend>Textos compartidos</legend>
         <label className={styles.field}>Fecha de la pieza<input type="date" max="9999-12-31" value={fecha} onChange={evento => setFecha(evento.target.value)} /></label>
@@ -90,7 +97,7 @@ export default function CampanaEditor({ base, onBack, abrirFoto }: { base: { ass
       </fieldset>}
       <div className={styles.export}><div id="campana-avisos" aria-live="polite">{avisos.length > 0 && <ul className={styles.validation}>{avisos.map(aviso => <li key={aviso}>{aviso}</li>)}</ul>}</div>
         {error && <p role="alert" className={styles.notice}>{error}</p>}<p className={styles.help}>{fecha ? nombreCampana(fecha, formato) : 'Fecha pendiente'}</p>
-        <button className={styles.primary} aria-describedby="campana-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button><p role="status" className={styles.status}>{estado}</p>
+        <button className={styles.primary} aria-describedby="campana-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button><button className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true)}>Descargar las dos láminas</button><p role="status" className={styles.status}>{estado}</p>
       </div>
     </section>
     <section id="lienzo" className={styles.preview} aria-label="Vista previa de Campaña" aria-busy={resultado.clave !== clave || cargando}>

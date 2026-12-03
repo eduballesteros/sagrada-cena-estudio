@@ -13,14 +13,15 @@ export function nombreCampana(fecha: string, formato: Format) {
 /** Composición editorial: imagen rectangular libre de texto y datos sobre el fondo continuo. */
 export function dibujarCampana(ctx: CanvasRenderingContext2D, c: Composition, assets: Assets, p: Palette, fuentes: Fonts): Problem[] {
   const segura = safeArea(c.format), roles = resolverTema(p, c.tema ?? 'oscuro');
-  const inicio = segura.top + 64, fin = segura.bottom - 200;
-  const altoEscudo = assets.photo ? 92 : 120;
+  const historia = c.format === '9-16';
+  const inicio = segura.top + (historia ? 80 : 64), fin = segura.bottom - 200;
+  const altoEscudo = assets.photo ? (historia ? 110 : 92) : (historia ? 144 : 120);
   const anchoEscudo = altoEscudo * assets.crest.naturalWidth / assets.crest.naturalHeight;
   const aireEscudo = Math.ceil(anchoEscudo * .25);
-  const altoFoto = assets.photo ? 210 : 0;
+  const altoFoto = assets.photo ? (historia ? 270 : 210) : 0;
   const definir = (campo: FieldId, tamano: number, minimo: number, color = roles.texto, familia = fuentes.text, peso = '400'): TextoIdentidad => ({ valor: c.text[campo], tamano, minimo, color, familia, peso });
-  const cabecera = [definir('eyebrow', 30, 26, roles.acento, fuentes.text, '700'), definir('title', 66, 42, roles.titulo, fuentes.display, '600')].filter(item => item.valor.trim());
-  const datos = [definir('number', 54, 38, roles.acento, fuentes.display, '600'), definir('details', 36, 28, roles.texto, fuentes.text, '700'), definir('reference', 32, 28), definir('openingHours', 32, 28), definir('body', 30, 28, roles.secundario)].filter(item => item.valor.trim());
+  const cabecera = [definir('eyebrow', historia ? 34 : 30, historia ? 30 : 26, roles.acento, fuentes.text, '700'), definir('title', historia ? 78 : 66, historia ? 48 : 42, roles.titulo, fuentes.display, '600')].filter(item => item.valor.trim());
+  const datos = [definir('number', historia ? 62 : 54, historia ? 44 : 38, roles.acento, fuentes.display, '600'), definir('details', historia ? 40 : 36, historia ? 32 : 28, roles.texto, fuentes.text, '700'), definir('reference', historia ? 38 : 32, historia ? 32 : 28), definir('openingHours', historia ? 38 : 32, historia ? 32 : 28), definir('body', historia ? 34 : 30, historia ? 30 : 28, roles.secundario)].filter(item => item.valor.trim());
   let reduccion = 0;
   const medir = () => [...cabecera, ...datos].map(item => medirIdentidad(ctx, item, 920, reduccion));
   let bloques = medir();
