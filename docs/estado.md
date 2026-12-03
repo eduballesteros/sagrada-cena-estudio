@@ -15,7 +15,8 @@ Lo mantiene Claude (director). Protocolo en docs/orquestacion.md. Máximo 30 lí
 4. ~~Domingo y oración~~ hecho: cita + oración (reparto en 2 piezas si es larga), claro/oscuro, 4:5 (2212a83) y 9:16 (c08ccdd). 38/38. Pendiente: cita literal, oración y fecha aprobadas.
 5. ~~Campaña~~ hecho: Lotería y Bolsa de Caridad, imagen con encuadre propio, pareja publicación + historia, claro/oscuro, 4:5 (a33674a) y 9:16 (251fa6a). 38/38. Pendiente: lema, fecha e imagen real del décimo.
 6. Evento externo ← (encargo-evento-externo.md)
-7. Propuestas P01, P22, R01 y P04 (edición desde el lienzo); orden lo decide Claude.
+7. ~~P04 edición desde el lienzo~~ hecho: clic o toque en un bloque salta a su campo (y al revés), Editar/Revisar en móvil, todos los modelos (6552071..e89df70). 38/38. Pendiente: móvil, teclado virtual y lector de pantalla reales.
+8. Propuestas P01, P22 y R01; orden lo decide Claude.
 
 ## Reparto
 - Codex: código, build, typecheck, lint y regresión (`npm run regresion`).
