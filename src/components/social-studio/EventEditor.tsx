@@ -34,11 +34,12 @@ export default function EventEditor({ base, onBack, abrirFoto }: { base: Base | 
     });
     return () => cancelAnimationFrame(frame);
   }, [clave, base, foto]);
+  const entrada = evento.modalidad === 'entrada';
   const originales = eventoInicial(evento.fecha);
   originales.limiteTexto = limiteEvento(evento.limite);
   originales.sello = evento.estado.toLocaleUpperCase('es');
   function cambiar<K extends keyof Evento>(campo: K, valor: Evento[K]) { setEvento(anterior => ({ ...anterior, [campo]: valor })); }
-  function texto(campo: 'antetitulo' | 'titulo' | 'fechaTexto' | 'lugar' | 'salida' | 'vuelta' | 'pago' | 'limiteTexto' | 'nota' | 'sello', etiqueta: string) {
+  function texto(campo: 'lema' | 'hora' | 'precio' | 'venta' | 'antetitulo' | 'titulo' | 'fechaTexto' | 'lugar' | 'salida' | 'vuelta' | 'pago' | 'limiteTexto' | 'nota' | 'sello', etiqueta: string) {
     const id = 'evento-' + campo;
     return <div key={campo}><label className={styles.field}>{etiqueta}<textarea aria-label={etiqueta} id={id} rows={2} value={evento[campo]} onChange={event => cambiar(campo, event.target.value)} /></label>
       {evento[campo] !== originales[campo] && <button className={styles.secondary} type="button" aria-label={'Restaurar texto del modelo: ' + etiqueta} onClick={() => { cambiar(campo, originales[campo]); document.getElementById(id)?.focus(); }}>Restaurar texto del modelo</button>}</div>;
@@ -77,16 +78,17 @@ export default function EventEditor({ base, onBack, abrirFoto }: { base: Base | 
       <p className={styles.help}>{formato === '4-5' ? 'Publicación · 1080 × 1350' : 'Historia · 1080 × 1920'}. Todos los datos permanecen en esta pestaña.</p>
       <button className={styles.secondary} onClick={() => { if (window.confirm('Volver a la galería descarta este evento. ¿Continuar?')) onBack(); }}>Volver a la galería</button>
       <fieldset className={styles.fieldset}><legend>Composición</legend>
+        <label className={styles.field}>Variante del evento<select aria-label="Variante del evento" value={evento.modalidad} onChange={event => cambiar('modalidad', event.target.value as Evento['modalidad'])}><option value="inscripcion">Inscripción por grupos</option><option value="entrada">Concierto / entrada</option></select></label>
         <label className={styles.field}>Formato<select aria-label="Formato" value={formato} onChange={event => setFormato(event.target.value as Format)}><option value="4-5">Publicación 4:5 · 1080 × 1350</option><option value="9-16">Historia 9:16 · 1080 × 1920</option></select></label>
         <label className={styles.field}>Modo de composición<select aria-label="Modo de composición" value={evento.carrusel ? 'dos' : 'una'} onChange={event => { cambiar('carrusel', event.target.value === 'dos'); setPagina(0); }}><option value="una">Una lámina</option><option value="dos">Carrusel de dos láminas</option></select></label>
         {evento.carrusel && <div className={styles.slideSelector}>{['01 · Evento y precios', '02 · Horarios e inscripción'].map((nombre, i) => <button className={styles.secondary} key={nombre} aria-pressed={pagina === i} onClick={() => setPagina(i)}>{nombre}</button>)}</div>}
       </fieldset>
       <fieldset className={styles.fieldset}><legend>Evento</legend>
-        {texto('antetitulo', 'Antetítulo opcional')}{texto('titulo', 'Título del evento')}
+        {texto('antetitulo', 'Antetítulo opcional')}{texto('titulo', 'Título del evento')}{entrada && texto('lema', 'Lema del evento')}
         <label className={styles.field}>Fecha del evento<input type="date" value={evento.fecha} onChange={event => fecha('fecha', event.target.value)} /></label>
-        {texto('fechaTexto', 'Fecha del evento (texto)')}{texto('lugar', 'Lugar del evento')}
+        {texto('fechaTexto', 'Fecha del evento (texto)')}{entrada && texto('hora', 'Hora del evento')}{texto('lugar', 'Lugar del evento')}
       </fieldset>
-      <fieldset className={styles.fieldset}><legend>Precios por grupo</legend>
+      {!entrada && <fieldset className={styles.fieldset}><legend>Precios por grupo</legend>
         <p className={styles.help}>Las columnas sin precios se omiten en el PNG.</p>
         {evento.precios.map((fila, i) => <fieldset className={styles.fieldset} key={fila.id}><legend>Grupo {i + 1}</legend>
           {(['grupo', 'con', 'sin'] as const).map(campo => {
@@ -99,9 +101,9 @@ export default function EventEditor({ base, onBack, abrirFoto }: { base: Base | 
           <button className={styles.secondary} onClick={() => { cambiar('precios', evento.precios.filter(item => item.id !== fila.id)); requestAnimationFrame(() => document.getElementById('evento-anadir-grupo')?.focus()); }}>Quitar grupo {i + 1}</button>
         </fieldset>)}
         <button id="evento-anadir-grupo" className={styles.secondary} onClick={() => { const id = 'grupo-' + ++grupo.current; cambiar('precios', [...evento.precios, { id, grupo: '', con: '', sin: '' }]); requestAnimationFrame(() => document.getElementById(`evento-${id}-grupo`)?.focus()); }}>Añadir grupo</button>
-      </fieldset>
-      <fieldset className={styles.fieldset}><legend>Horarios e inscripción</legend>
-        {texto('salida', 'Salida: hora y punto de encuentro')}{texto('vuelta', 'Vuelta: hora y lugar o estimación')}{texto('pago', 'Forma y lugar de pago')}
+      </fieldset>}
+      <fieldset className={styles.fieldset}><legend>{entrada ? 'Entradas' : 'Horarios e inscripción'}</legend>
+        {entrada ? <>{texto('precio', 'Precio único')}{texto('venta', 'Punto de venta')}</> : <>{texto('salida', 'Salida: hora y punto de encuentro')}{texto('vuelta', 'Vuelta: hora y lugar o estimación')}{texto('pago', 'Forma y lugar de pago')}</>}
         <label className={styles.field}>Fecha límite de inscripción<input type="date" value={evento.limite} onChange={event => fecha('limite', event.target.value)} /></label>
         {texto('limiteTexto', 'Fecha límite (texto)')}{texto('nota', 'Nota breve opcional')}
       </fieldset>

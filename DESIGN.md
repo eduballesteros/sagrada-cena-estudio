@@ -615,6 +615,8 @@ fecha generada y firma de tres líneas. Sustituir la foto conserva el crédito y
 ## Evento con inscripción · modelo guiado
 
 Modelo claro con fotografía opcional, precios por grupo, horarios, pago y límite.
+La variante Concierto / entrada amplía la foto y añade lema, hora del evento, precio
+único y punto de venta, sin columnas de autobús. Inscripción por grupos sigue igual.
 Una lámina o carrusel de dos; sello opcional en ambas páginas sin desplazar datos.
 Publicación 4:5 e Historia 9:16, recomendado 4:5 por encargo directo. Composiciones
 propias; firma y paginación del motor común, sin cambios de M04 libre.

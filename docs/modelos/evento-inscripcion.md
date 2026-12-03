@@ -1,3 +1,23 @@
+# Variante Concierto / entrada · corrección del 3 de diciembre de 2026
+
+El selector de variante conserva la inscripción por grupos como opción inicial,
+sin cambios de dibujo. Concierto / entrada dispone de lema editorial, hora del evento,
+precio único y punto de venta. No dibuja ni muestra grupos, autobús, salida, vuelta o
+pago; conserva sus datos al alternar variantes. Foto de 430 px en 4:5 y 520 px en
+9:16, sin velo, con el encuadre manual existente. Los campos vacíos se omiten.
+Se conservan carrusel, sello, crédito, firma, ajuste y bloqueo ante exceso.
+
+Verificación de la corrección: build, typecheck y lint con código 0; las 30
+comprobaciones de la variante anterior pasan sin errores. Regresión 38/38 idénticas,
+ninguna pieza cambiada, referencia sin regenerar. Zambomba exportada en ambos
+formatos por el botón real: dimensiones exactas, bytes iguales al lienzo y tinta
+segura. Alternar variantes conserva grupos y campos de entrada; exceso bloqueado.
+Prueba reproducible: node scripts/verificar-correccion-culto-evento.mjs.
+Hoja antes/después en %TEMP%/estudio-redes-audit/pruebas-reales/despues/.
+Servidor previo de 3103 reutilizado; un solo Chrome headless, cerrado antes del build.
+Dos commits entregados en %TEMP%/estudio-redes-audit/correccion-culto-evento.bundle
+sobre HEAD ab370b410ce02c7c9c63597f96d46528aca539c6 por .git de solo lectura.
+
 # Evento con inscripción
 
 Modelo guiado del registro de modelos, con miniatura del mismo motor Canvas.
