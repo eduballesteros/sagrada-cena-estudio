@@ -6,12 +6,14 @@ import { readPalette, renderComposition, type Assets, type Composition, type Fon
 import { parametrosVelo, velos, type NivelVelo } from './velos';
 import styles from './SocialStudio.module.css';
 
-type Fotografia = { id: number; imagen: HTMLImageElement | null; nombre: string; credito: string; zoom: number; posicion: number; version: number };
-const nuevaFoto = (id: number): Fotografia => ({ id, imagen: null, nombre: 'Sin fotografía', credito: '', zoom: 1, posicion: 50, version: 0 });
+type Encuadre = { zoom: number; posicion: number };
+type Fotografia = { id: number; imagen: HTMLImageElement | null; nombre: string; credito: string; encuadres: Record<Format, Encuadre>; version: number };
+const encuadresIniciales = (): Record<Format, Encuadre> => ({ '4-5': { zoom: 1, posicion: 50 }, '9-16': { zoom: 1, posicion: 50 } });
+const nuevaFoto = (id: number): Fotografia => ({ id, imagen: null, nombre: 'Sin fotografía', credito: '', encuadres: encuadresIniciales(), version: 0 });
 type Base = { assets: Assets; fonts: Fonts };
 export default function CronicaEditor({ base, onBack, abrirFoto }: { base: Base | null; onBack: () => void; abrirFoto: (archivo: File) => Promise<HTMLImageElement> }) {
   const [tema, setTema] = useState<Tema>('oscuro');
-  const [formato] = useState<Format>('4-5');
+  const [formato, setFormato] = useState<Format>('4-5');
   const [nivelVelo, setNivelVelo] = useState<NivelVelo>('medio');
   const [fecha, setFecha] = useState(() => fechaLocal(new Date()));
   const [fechaTexto, setFechaTexto] = useState(() => fechaConvocatoria(fecha));
@@ -27,13 +29,20 @@ export default function CronicaEditor({ base, onBack, abrirFoto }: { base: Base 
   const secuencia = useRef(1), solicitudes = useRef(new Map<number, number>());
   const canvas = useRef<HTMLCanvasElement>(null);
   const pagina = fotos.findIndex(foto => foto.id === activa), foto = fotos[pagina];
-  const pieza: Composition = { template: 'M01', variant: 0, format: formato, tema, nivelVelo, text: { ...emptyText, title: titulo, details: fechaTexto }, cronica: { pagina, total: fotos.length }, zoom: foto.zoom, positionY: foto.posicion, credit: foto.credito, opacity: parametrosVelo(nivelVelo).foto };
+  const encuadre = foto.encuadres[formato];
+  const pieza: Composition = { template: 'M01', variant: 0, format: formato, tema, nivelVelo, text: { ...emptyText, title: titulo, details: fechaTexto }, cronica: { pagina, total: fotos.length }, zoom: encuadre.zoom, positionY: encuadre.posicion, credit: foto.credito, opacity: parametrosVelo(nivelVelo).foto };
   const clave = JSON.stringify([pieza, foto.id, foto.version]);
   useEffect(() => {
     if (!base || !canvas.current) return;
     const frame = requestAnimationFrame(() => {
       try {
         const avisos = renderComposition(canvas.current!, JSON.parse(clave)[0], { ...base.assets, photo: foto.imagen }, readPalette(canvas.current!), base.fonts);
+        // El título de portada también se valida al revisar una foto adicional.
+        const composicion = JSON.parse(clave)[0] as Composition;
+        if (composicion.cronica!.pagina > 0) {
+          const portada = document.createElement('canvas');
+          avisos.push(...renderComposition(portada, { ...composicion, cronica: { ...composicion.cronica!, pagina: 0 }, credit: '' }, { ...base.assets, photo: null }, readPalette(canvas.current!), base.fonts));
+        }
         setResultado({ clave, avisos });
       } catch { setError('No se ha podido dibujar la crónica. Revisa la fotografía.'); }
     });
@@ -45,6 +54,7 @@ export default function CronicaEditor({ base, onBack, abrirFoto }: { base: Base 
     return () => window.removeEventListener('beforeunload', avisar);
   }, []);
   function actualizar(id: number, cambios: Partial<Fotografia>) { setFotos(anteriores => anteriores.map(item => item.id === id ? { ...item, ...cambios } : item)); }
+  function ajustar(cambios: Partial<Encuadre>) { actualizar(activa, { encuadres: { ...foto.encuadres, [formato]: { ...encuadre, ...cambios } } }); }
   async function cargar(archivo?: File) {
     if (!archivo) return;
     const id = activa, solicitud = (solicitudes.current.get(id) ?? 0) + 1;
@@ -52,7 +62,7 @@ export default function CronicaEditor({ base, onBack, abrirFoto }: { base: Base 
     try {
       const imagen = await abrirFoto(archivo);
       if (solicitudes.current.get(id) !== solicitud) return;
-      setFotos(anteriores => anteriores.map(item => item.id === id ? { ...item, imagen, nombre: archivo.name, zoom: 1, posicion: 50, version: item.version + 1 } : item));
+      setFotos(anteriores => anteriores.map(item => item.id === id ? { ...item, imagen, nombre: archivo.name, encuadres: encuadresIniciales(), version: item.version + 1 } : item));
       setEstado('Fotografía abierta solo en este navegador. Revisa el encuadre y el crédito conservado.');
     } catch { if (solicitudes.current.get(id) === solicitud) setError('No se puede abrir esta fotografía. Usa JPG, PNG o WebP de hasta 20 MiB y 48 megapíxeles. La anterior se conserva.'); }
     finally { if (solicitudes.current.get(id) === solicitud) setCargas(anteriores => anteriores.filter(item => item !== id)); }
@@ -76,7 +86,7 @@ export default function CronicaEditor({ base, onBack, abrirFoto }: { base: Base 
       // Se valida el carrusel entero antes de permitir cualquier descarga.
       for (const [indice, item] of fotos.entries()) {
         const destino = document.createElement('canvas');
-        const problemas = renderComposition(destino, { ...pieza, cronica: { pagina: indice, total: fotos.length }, zoom: item.zoom, positionY: item.posicion, credit: item.credito }, { ...base.assets, photo: item.imagen }, readPalette(canvas.current), base.fonts);
+        const problemas = renderComposition(destino, { ...pieza, cronica: { pagina: indice, total: fotos.length }, zoom: item.encuadres[formato].zoom, positionY: item.encuadres[formato].posicion, credit: item.credito }, { ...base.assets, photo: item.imagen }, readPalette(canvas.current), base.fonts);
         if (!item.imagen || problemas.length) throw new Error(`Lámina ${indice + 1}: ${problemas.map(item => item.message).join(' ') || 'falta la fotografía.'}`);
         if (!todas && indice !== pagina) continue;
         const blob = await new Promise<Blob>((resolve, reject) => destino.toBlob(valor => valor ? resolve(valor) : reject(new Error('No se ha podido preparar el PNG.')), 'image/png'));
@@ -97,7 +107,7 @@ export default function CronicaEditor({ base, onBack, abrirFoto }: { base: Base 
       <button className={styles.secondary} onClick={() => { if (window.confirm('Volver a la galería descarta esta crónica y sus fotografías. ¿Continuar?')) onBack(); }}>Volver a la galería</button>
       <fieldset className={styles.fieldset} disabled={exportando}><legend>Composición</legend>
         <div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button type="button" className={styles.secondary} key={valor} aria-pressed={tema === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>
-        <p className={styles.help}>Publicación 4:5 · 1080 × 1350</p>
+        <label className={styles.field}>Formato<select aria-label="Formato" value={formato} onChange={evento => setFormato(evento.target.value as Format)}><option value="4-5">Publicación 4:5 · 1080 × 1350</option><option value="9-16">Historia 9:16 · 1080 × 1920</option></select></label>
         <label className={styles.field}>Velo<select value={nivelVelo} onChange={evento => setNivelVelo(evento.target.value as NivelVelo)}>{velos.map(item => <option value={item.id} key={item.id}>{item.nombre}</option>)}</select></label>
         <p className={styles.help}>Velo local del pie y la microcabecera. Sutil oculta más la foto; Marcado deja ver más detalle.</p>
       </fieldset>
@@ -112,8 +122,9 @@ export default function CronicaEditor({ base, onBack, abrirFoto }: { base: Base 
         {pagina > 0 && <button className={styles.secondary} onClick={() => { solicitudes.current.delete(activa); setCargas(anteriores => anteriores.filter(id => id !== activa)); setFotos(anteriores => anteriores.filter(item => item.id !== activa)); const id = fotos[pagina - 1].id; setActiva(id); requestAnimationFrame(() => document.getElementById('cronica-lamina-' + id)?.focus()); }}>Retirar foto {pagina + 1}</button>}
         <label className={styles.field}>Elegir fotografía · lámina {pagina + 1}<input id="cronica-foto" type="file" accept="image/jpeg,image/png,image/webp" onChange={evento => { void cargar(evento.target.files?.[0]); evento.target.value = ''; }} /></label>
         <p className={styles.help}>{foto.nombre}{cargas.includes(activa) ? ' · Abriendo fotografía…' : ''}</p>
-        <label className={styles.field}>Zoom<input type="range" min="1" max="3" step="0.01" value={foto.zoom} onChange={evento => actualizar(activa, { zoom: Number(evento.target.value) })} /></label>
-        <label className={styles.field}>Posición vertical<input type="range" min="0" max="100" value={foto.posicion} onChange={evento => actualizar(activa, { posicion: Number(evento.target.value) })} /></label>
+        <label className={styles.field}>Zoom<input type="range" min="1" max="3" step="0.01" value={encuadre.zoom} onChange={evento => ajustar({ zoom: Number(evento.target.value) })} /></label>
+        <label className={styles.field}>Posición vertical<input type="range" min="0" max="100" value={encuadre.posicion} onChange={evento => ajustar({ posicion: Number(evento.target.value) })} /></label>
+        <p className={styles.help}>Cada fotografía conserva un encuadre propio para publicación e historia.</p>
         {campo('Crédito fotográfico · lámina ' + (pagina + 1), 'cronica-credito', foto.credito, '', valor => actualizar(activa, { credito: valor }))}
         <button className={styles.secondary} onClick={() => { setFotos(anteriores => anteriores.map(item => ({ ...item, credito: foto.credito }))); setEstado('Crédito aplicado a todas las fotografías; puedes editar cada uno por separado.'); }}>Aplicar este crédito a todas</button>
       </fieldset>

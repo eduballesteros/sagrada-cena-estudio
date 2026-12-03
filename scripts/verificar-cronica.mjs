@@ -28,8 +28,9 @@ await fs.writeFile(path.join(destino, 'contrastes.json'), JSON.stringify(contras
 const { chromium } = await import(pathToFileURL(path.join(raiz, 'node_modules/playwright/index.mjs')).href);
 const navegador = await chromium.launch({ channel: 'chrome', headless: true });
 const pagina = await navegador.newPage({ viewport: { width: 1440, height: 1100 }, acceptDownloads: true });
-const resultados = [], muestras = [], errores = [];
+const resultados = [], muestras = [], errores = [], subidas = [];
 pagina.on('pageerror', error => errores.push(String(error)));
+pagina.on('request', peticion => { if (['POST', 'PUT', 'PATCH'].includes(peticion.method())) subidas.push(peticion.url()); });
 await pagina.addInitScript(() => {
   const pintar = CanvasRenderingContext2D.prototype.fillText, fondo = CanvasRenderingContext2D.prototype.fillRect;
   CanvasRenderingContext2D.prototype.fillRect = function(x, y, w, h) {
@@ -75,6 +76,11 @@ try {
   await pagina.goto('http://127.0.0.1:3103');
   await pagina.getByRole('status').filter({ hasText: 'Estudio preparado' }).waitFor();
   assert.ok(await pagina.locator('#modelo-cronica canvas').evaluate(c => c.width === 1080 && c.height === 1350));
+  if (process.argv.includes('--ambos')) {
+    await pagina.locator('label').filter({ hasText: /^Destino de modelos y plantillas/ }).locator('select').selectOption('historia');
+    await pagina.waitForFunction(() => document.querySelector('#modelo-cronica canvas')?.height === 1920);
+    await pagina.locator('label').filter({ hasText: /^Destino de modelos y plantillas/ }).locator('select').selectOption('todas');
+  }
   await pagina.getByRole('button', { name: /^Crónica / }).click();
   assert.ok(await pagina.getByRole('button', { name: 'Oscuro', exact: true }).getAttribute('aria-pressed') === 'true');
   assert.ok(await pagina.getByRole('button', { name: 'Descargar PNG', exact: true }).isDisabled());
@@ -135,10 +141,39 @@ try {
   assert.equal(await pagina.getByLabel('Zoom', { exact: true }).inputValue(), '1.4');
   assert.equal(await pagina.getByLabel('Posición vertical', { exact: true }).inputValue(), '40');
   comprobar('Retirar foto intermedia conserva foto, encuadre y crédito de las restantes');
+  if (formatos.length > 1) {
+    await pagina.getByLabel('Formato', { exact: true }).selectOption('4-5');
+    assert.equal(await pagina.getByLabel('Zoom', { exact: true }).inputValue(), '1');
+    await pagina.getByLabel('Zoom', { exact: true }).fill('1.8');
+    await pagina.getByLabel('Formato', { exact: true }).selectOption('9-16');
+    assert.equal(await pagina.getByLabel('Zoom', { exact: true }).inputValue(), '1.4');
+    await pagina.getByLabel('Formato', { exact: true }).selectOption('4-5');
+    assert.equal(await pagina.getByLabel('Zoom', { exact: true }).inputValue(), '1.8');
+    await pagina.getByLabel('Formato', { exact: true }).selectOption('9-16');
+    comprobar('Encuadres independientes por fotografía y formato');
+  }
+  await titulo.fill('Inabarcable'.repeat(50)); await quieto();
+  assert.ok(await pagina.getByRole('button', { name: 'Descargar PNG', exact: true }).isDisabled());
+  await pagina.getByRole('button', { name: 'Restaurar texto del modelo: Título de la crónica', exact: true }).click();
+  comprobar('Exceso de portada bloquea también desde una lámina adicional');
   await pagina.getByRole('button', { name: 'Aplicar este crédito a todas', exact: true }).click();
   await pagina.getByRole('button', { name: '1 · Portada', exact: true }).click();
   assert.equal(await pagina.getByLabel('Crédito fotográfico · lámina 1', { exact: true }).inputValue(), 'Prueba 4');
   comprobar('Crédito común aplicado a todas y editable por lámina');
+  await pagina.getByRole('button', { name: '4 · Foto 4', exact: true }).click();
+  await pagina.getByRole('button', { name: 'Retirar foto 4', exact: true }).click();
+  await quieto();
+  const descargas = [];
+  const registrar = descarga => descargas.push(descarga);
+  pagina.on('download', registrar);
+  await pagina.getByRole('button', { name: 'Descargar carrusel completo', exact: true }).click();
+  await pagina.waitForFunction(() => document.querySelector('[role=status]')?.textContent.includes('3 PNG preparados'));
+  assert.equal(descargas.length, 3);
+  for (const [i, descarga] of descargas.entries()) await descarga.saveAs(path.join(destino, 'lote-' + (i + 1) + '.png'));
+  pagina.off('download', registrar);
+  comprobar('Carrusel reducido de cuatro a tres; descarga conjunta real de los tres PNG');
+  assert.deepEqual(subidas, []);
+  comprobar('Ninguna petición de subida durante cargas y exportaciones');
   assert.deepEqual(errores, []);
   const html = '<!doctype html><html lang="es"><meta charset="utf-8"><title>Crónica · hoja de contactos</title><style>body{font:16px sans-serif;margin:24px}main{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}figure{margin:0}img{width:100%;height:auto}figcaption{font-size:12px}</style><h1>Crónica · Sagrada Cena</h1><p>Datos de la ficha: Convivencia con la Banda de Música · Domingo 15 de noviembre. Fotografía patrimonial de prueba; no documenta ese acto. Fotos planas para límites de contraste.</p><main>' + muestras.map(m => `<figure><img src="${m.nombre}.png"><figcaption>${m.nombre}</figcaption></figure>`).join('') + '</main></html>';
   await fs.writeFile(path.join(destino, 'contactos.html'), html);

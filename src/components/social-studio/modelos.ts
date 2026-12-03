@@ -36,7 +36,7 @@ const textosCulto: LaminaModelo['textos'] = {
 };
 
 export const modelos: readonly Modelo[] = [{
-  id: 'cronica', tema: 'oscuro', nombre: 'Crónica', descripcion: 'Resumen fotográfico de un acto celebrado, con portada y hasta cinco fotografías locales.', destino: perfilesDestino.publicacion,
+  id: 'cronica', tema: 'oscuro', nombre: 'Crónica', descripcion: 'Resumen fotográfico de un acto celebrado, con portada y hasta cinco fotografías locales.', destino: perfilesDestino.ambos,
   laminas: [{ id: 'portada', nombre: 'Portada', plantilla: 'M01', variante: 0, formato: '4-5', sufijo: '', textos: {
     title: { origen: 'fijo', valor: 'Convivencia con la Banda de Música' }, details: { origen: 'generado', generador: 'fecha-dia' },
   } }],

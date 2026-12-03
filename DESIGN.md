@@ -2,13 +2,15 @@
 
 ## Crónica · 3 de diciembre de 2026
 
-Modelo fotográfico 4:5 con identidad integrada desde su creación: oscuro inicial,
+Modelo fotográfico 4:5 y 9:16 con identidad integrada desde su creación: oscuro inicial,
 conmutador Claro/Oscuro, remates, microcabecera con rombo y divisor de identidad.
 La norma vigente sustituye la banda opaca de la ficha por un velo inferior continuo
 de `velos.ts`, con fotografía limpia en el centro y protección suave de cabecera.
 Hasta cinco fotos locales; las adicionales llevan solo paginación y crédito protegido.
 Firma y zonas seguras del motor común intactas. Especificación en
 [cronica.md](docs/modelos/cronica.md); no cambia ninguna pieza existente.
+Historia con título/fecha mayores, grupo a 500 px del fin seguro y encuadre propio
+por fotografía y formato. La petición actual sustituye el destino único de la ficha.
 
 ## Corrección de identidad · 3 de diciembre de 2026
 

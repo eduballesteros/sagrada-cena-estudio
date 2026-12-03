@@ -3,9 +3,11 @@
 ## Modelo Crónica
 
 En «Empieza con un modelo», Crónica resume un acto celebrado con una portada y hasta
-cinco fotografías locales en 4:5. Selecciona fecha y revisa título y fecha visible;
+cinco fotografías locales en 4:5 y 9:16. Selecciona fecha y revisa título y fecha visible;
 añade fotos, ajusta cada encuadre y crédito. Se pueden retirar fotos adicionales y
 aplicar un crédito común. Claro/Oscuro y los tres velos se comparten por carrusel.
+El selector de formato conserva el trabajo y cada foto guarda un encuadre independiente
+para publicación e historia. La composición vertical respeta y=250–1580 y usa letra mayor.
 Sin paneles opacos: la foto conserva detalle bajo transiciones suaves de identidad.
 Las fotos adicionales solo muestran paginación y crédito. Los textos se restauran
 con su botón, y una foto ausente o un texto excesivo bloquean la descarga. El botón
