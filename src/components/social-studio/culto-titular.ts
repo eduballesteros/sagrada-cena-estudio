@@ -1,17 +1,19 @@
 import type { FieldId, Problem } from './model';
 import type { Composition, Fonts, Palette } from './render';
 
-/** Contenido guiado de M01; fotografía, velo y firma pertenecen al motor común. */
+/** Contenido guiado de M01; fotografía y firma pertenecen al motor común. */
 export function dibujarCulto(ctx: CanvasRenderingContext2D, pieza: Composition, paleta: Palette, fuentes: Fonts, fin: number): Problem[] {
   const avisos: Problem[] = [];
   const historia = pieza.format === '9-16';
-  const inicio = historia ? 820 : 1350 * .42;
+  const inicio = historia ? 810 : 570;
   const ancho = 900;
   const especificaciones: { campo: FieldId; tamano: number; minimo: number; filas: number; familia: string; cursiva?: boolean; oro?: boolean }[] = [
     { campo: 'eyebrow', tamano: historia ? 58 : 52, minimo: 36, filas: 2, familia: fuentes.editorial, cursiva: true },
     { campo: 'title', tamano: historia ? 74 : 68, minimo: 40, filas: 3, familia: fuentes.display },
+    { campo: 'body', tamano: historia ? 44 : 38, minimo: 32, filas: 2, familia: fuentes.editorial, cursiva: true },
     { campo: 'details', tamano: historia ? 46 : 40, minimo: 32, filas: 2, familia: fuentes.text, oro: true },
     { campo: 'openingHours', tamano: historia ? 50 : 44, minimo: 34, filas: 1, familia: fuentes.text, oro: true },
+    { campo: 'rows', tamano: historia ? 38 : 34, minimo: 28, filas: 8, familia: fuentes.text },
     { campo: 'reference', tamano: historia ? 44 : 38, minimo: 32, filas: 2, familia: fuentes.editorial, cursiva: true },
   ];
   function medir(reduccion: number) {
@@ -50,7 +52,7 @@ export function dibujarCulto(ctx: CanvasRenderingContext2D, pieza: Composition, 
   let y = inicio + (fin - inicio - alto()) / 2;
   for (const item of bloques) {
     ctx.font = `${item.cursiva ? 'italic ' : ''}400 ${item.tamano}px ${item.familia}`;
-    ctx.fillStyle = item.oro ? paleta['gold-light'] : paleta.white;
+    ctx.fillStyle = item.oro || item.campo === 'title' ? paleta.burgundy : paleta.ink;
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     const ascenso = item.renglones[0]?.medida.actualBoundingBoxAscent ?? 0;
     item.renglones.forEach(({ fila, medida }, indice) => ctx.fillText(fila, 90 + Math.max(0, medida.actualBoundingBoxLeft), y + ascenso + indice * item.tamano * 1.16));

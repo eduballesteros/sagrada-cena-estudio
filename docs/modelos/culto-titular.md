@@ -1,3 +1,22 @@
+# Corrección tras la prueba real · 3 de diciembre de 2026
+
+La composición vigente usa papel y fotografía completa arriba, sin velo: banda de
+540 px en publicación y 780 px en historia. El retrato se ajusta entero inicialmente;
+zoom y posición permiten encuadrarlo a mano. Los datos empiezan en y=570/810 y
+conservan firma, crédito y zonas seguras. M01 libre permanece intacta.
+
+Subtítulo de advocación independiente y lista multilínea «Actos por día», con
+una línea por día y sus actos. Campos vacíos omitidos, ajuste de texto medido y
+bloqueo ante exceso. Sustituir la foto local conserva el crédito y pide revisarlo.
+Esta composición sustituye las reglas de velo y texto blanco históricas siguientes.
+
+Verificación de la corrección: build, typecheck y lint con código 0; regresión
+38/38 idénticas a la referencia conservada, sin cambios inesperados. Besamanos
+exportado por el botón real en ambos formatos, bytes iguales al lienzo y tinta
+segura; crédito conservado al sustituir la foto y exceso bloqueado.
+Hoja antes/después: `%TEMP%/estudio-redes-audit/pruebas-reales/despues/contactos-antes-despues.png`.
+Fotografías solo en el navegador; ninguna petición POST en la prueba.
+
 # Modelo «Culto con Titular»
 
 Modelo guiado sobre M01 Foto a sangre; su activación no cambia M01 libre.

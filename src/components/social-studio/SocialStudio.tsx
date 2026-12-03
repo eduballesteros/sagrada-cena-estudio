@@ -437,7 +437,7 @@ export default function SocialStudio() {
       const image = await localImage(file);
       if (request !== (texture ? textureRequest.current : photoRequest.current)) return;
       if (texture) { setCustomTexture(image); setTextureName(file.name); setFondoId('propio'); if (template === 'M08') setFondoLiso(false); }
-      else { setPhoto(image); setPhotoName(file.name); setEncuadresCulto({ '4-5': { zoom: 1, positionY: 50 }, '9-16': { zoom: 1, positionY: 50 } }); setCredit(''); setIsTitular(false); setZoom(1); setPositionY(50); setPosicionM04(35); }
+      else { setPhoto(image); setPhotoName(file.name); setEncuadresCulto({ '4-5': { zoom: 1, positionY: 50 }, '9-16': { zoom: 1, positionY: 50 } }); if (!culto) setCredit(''); setIsTitular(false); setZoom(1); setPositionY(50); setPosicionM04(35); }
       setAssetVersion(previous => previous + 1);
       setStatus('Fotografía abierta en este dispositivo. No se ha enviado al servidor.');
     } catch (reason) {
@@ -573,7 +573,7 @@ export default function SocialStudio() {
             {model && !seriesView && (daily || activeSlide?.variante === 2) && <label className={styles.field}>Temporada<select value={season} onChange={event => changeSeason(event.target.value as Temporada)}>{Object.keys(temporadas).map(nombre => <option key={nombre}>{nombre}</option>)}</select><span className={styles.help}>Rellena el horario de apertura con el de la temporada elegida. No cambia solo con la fecha: en Semana Santa, en junio y en cualquier otro cambio, elige la temporada o edita el horario a mano.</span></label>}
             {daily && <SectionEditor nombre={text.details || 'este día'} prefijo="secciones-dia" descripcion={messages.length ? "resumen-problemas" : undefined} horario={horarioDia(seriesView ? seriesDates[slide] : day, season)} secciones={text.secciones ?? []} originales={(seriesView ? textosAgendaDiaria(seriesDates[slide], season, { semana: week, actos: dayDrafts, secciones: weeklySections }) : textosAgendaDiaria(day, season, weeklySession)).secciones ?? []} onChange={secciones => changeSections(secciones)} />}
             {daily && (text.secciones ?? []).filter(item => item.texto.trim()).length >= 6 && <p className={styles.notice} role="status">{text.details}: una historia con más de seis bloques se lee mal; considera dividirla. Aviso orientativo desde seis secciones.</p>}
-            {(culto ? ['eyebrow', 'title', 'details', 'openingHours', 'reference'] as FieldId[] : visibleFields(template, variant)).filter(id => !daily || id === 'title' || id === 'details').map(id => {
+            {(culto ? ['eyebrow', 'title', 'body', 'details', 'openingHours', 'rows', 'reference'] as FieldId[] : visibleFields(template, variant)).filter(id => !daily || id === 'title' || id === 'details').map(id => {
               const source = activeSlide?.textos[id];
               const original = seriesView ? textosAgendaDiaria(seriesDates[slide], season, { semana: week, actos: dayDrafts, secciones: weeklySections })[id] : daily ? textosAgendaDiaria(day, season, weeklySession)[id] : activeSlide ? textosLamina(activeSlide, convocatoria || culto ? day : week)[id] : '';
               const label = culto ? etiquetasCulto[id] ?? fields[id].label : convocatoria ? etiquetasConvocatoria[id] ?? fields[id].label : daily ? etiquetasDiarias[id] ?? fields[id].label : fields[id].label;
@@ -602,7 +602,7 @@ export default function SocialStudio() {
           </fieldset>
           {resources.photo ? <fieldset className={styles.fieldset}>
             <legend>Fotografía y encuadre</legend>
-            {culto && <p className={styles.help}>Los datos, la fotografía, el crédito y el velo se comparten. Cada lámina conserva su propio zoom y posición vertical.</p>}
+            {culto && <p className={styles.help}>Los datos, la fotografía y el crédito se comparten. Cada lámina conserva su propio zoom y posición vertical.</p>}
             <div className={styles.dropzone} onDragOver={event => event.preventDefault()} onDrop={dropPhoto}>
               <span className={styles.uploadMark} aria-hidden="true">↑</span><strong>Arrastra aquí tu fotografía</strong><span>o elige un archivo de este dispositivo</span>
               <label className={styles.fileButton}>Elegir fotografía<input id="photo" {...problemProps("photo")} type="file" accept="image/jpeg,image/png,image/webp" onChange={fileInput} /></label>
@@ -612,6 +612,7 @@ export default function SocialStudio() {
             <div className={styles.buttonRow}><button type="button" className={styles.secondary} onClick={() => void chooseOfficialPhoto()}>Usar Encarnación · archivo</button>{(photo || loadingPhoto) && <button type="button" className={styles.textButton} onClick={() => { ++photoRequest.current; setPhoto(null); setLoadingPhoto(false); setError(''); setPhotoName('Ninguna fotografía seleccionada'); setCredit(''); setIsTitular(false); setAssetVersion(previous => previous + 1); }}>Retirar foto</button>}</div>
             <label className={styles.field} htmlFor={culto ? "zoom-culto" : undefined}>Zoom <output>{zoomFoto.toFixed(2)}×</output><input id={culto ? "zoom-culto" : undefined} type="range" min="1" max="3" step="0.01" value={zoomFoto} disabled={!photo} onChange={event => culto ? setEncuadresCulto(previous => ({ ...previous, [format]: { ...previous[format], zoom: Number(event.target.value) } })) : setZoom(Number(event.target.value))} /></label>
             <label className={styles.field} htmlFor={culto ? "posicion-culto" : undefined}>Posición vertical <output>{posicionFoto}%</output><input id={culto ? "posicion-culto" : undefined} type="range" min="0" max="100" value={posicionFoto} disabled={!photo} onChange={event => culto ? setEncuadresCulto(previous => ({ ...previous, [format]: { ...previous[format], positionY: Number(event.target.value) } })) : (encuadreM04 ? setPosicionM04 : setPositionY)(Number(event.target.value))} /></label>
+            {culto && <p className={styles.help}>Al sustituir la imagen se conserva el crédito. Revisa que corresponde a la nueva fotografía.</p>}
             <label className={styles.field}>Crédito fotográfico (opcional)<input id="credit" {...problemProps("credit")} maxLength={100} value={credit} placeholder="Nombre del fotógrafo o titular de los derechos" onChange={event => setCredit(event.target.value)} />{fieldProblems("credit")}</label>
             {culto && credit !== '' && <button type="button" className={styles.secondary} aria-label="Restaurar texto del modelo: crédito fotográfico" onClick={() => { setCredit(''); document.getElementById('credit')?.focus(); }}>Restaurar texto del modelo</button>}
             {photo && !credit.trim() && <p className={styles.notice}>Añade la autoría cuando la conozcas y comprueba la autorización antes de publicar.</p>}
@@ -634,7 +635,7 @@ export default function SocialStudio() {
             <p className={styles.help}>Fondo actual: {textureName}</p>
             <button type="button" className={styles.secondary} onClick={() => void chooseBackground(fondoPredeterminado)}>Restaurar</button>
           </details>}
-          {(resources.texture || resources.veil) && <fieldset className={styles.fieldset}>
+          {!culto && (resources.texture || resources.veil) && <fieldset className={styles.fieldset}>
             <legend>Velo burdeos</legend>
             <div className={styles.veilLevels} role="radiogroup" aria-label="Velo burdeos" aria-describedby="ayuda-velo">
               {velos.map(velo => <label key={velo.id} className={styles.veilOption}>

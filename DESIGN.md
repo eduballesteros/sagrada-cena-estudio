@@ -606,8 +606,9 @@ lámina semanal. Especificación y evidencias en los dos documentos de modelos.
 
 ## Culto con Titular · modelo guiado
 
-Publicación 4:5 e Historia 9:16 fotográficas sobre el motor M01, con acto Cormorant cursiva,
-advocación Cinzel, fecha generada y firma de tres líneas. Especificación en
+Publicación 4:5 e Historia 9:16 con retrato completo arriba sin velo y textos sobre papel,
+acto Cormorant cursiva, advocación Cinzel, subtítulo devocional, programa por día,
+fecha generada y firma de tres líneas. Sustituir la foto conserva el crédito y pide revisarlo. Especificación en
 [culto-titular.md](docs/modelos/culto-titular.md). M01 libre conserva su composición.
 
 

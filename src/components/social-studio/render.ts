@@ -35,7 +35,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   const footerLineY = footerY - 24;
   const number = composition.evento?.carrusel ? `${String((composition.paginaEvento ?? 0) + 1).padStart(2, '0')} | 02` : id === 'M03' && validNumber(t.number) ? t.number.trim() : '';
   const contentEnd = safe.bottom - 200;
-  const light = id === 'M02B' || id === 'M04' || (id === 'M03' && (v === 1 || v === 2)) || (id === 'M05' && v === 1);
+  const light = !!composition.cultoTitular || id === 'M02B' || id === 'M04' || (id === 'M03' && (v === 1 || v === 2)) || (id === 'M05' && v === 1);
   const ink = light ? palette.ink : palette.white;
   const heading = light ? palette.burgundy : palette.white;
   ctx.fillStyle = light ? palette.paper : palette['burgundy-band'];
@@ -74,15 +74,25 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
       ctx!.roundRect(x - 5, y - 5, w + 10, h + 10, [{ x: 999, y: (h + 10) * .42 }, { x: 999, y: (h + 10) * .42 }, 0, 0]); ctx!.stroke();
     }
   }
-  const fullPhoto = resources.veil;
+  const fullPhoto = resources.veil && !composition.cultoTitular;
   const usesPhoto = resources.photo;
+  if (composition.cultoTitular && assets.photo) {
+    const alto = format === '9-16' ? 780 : 540;
+    const imagen = assets.photo;
+    // El retrato completo queda libre de velos; el ajuste manual permite acercarlo.
+    const escala = Math.min(1080 / imagen.naturalWidth, alto / imagen.naturalHeight) * composition.zoom;
+    const ancho = imagen.naturalWidth * escala, altura = imagen.naturalHeight * escala;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 1080, alto); ctx.clip();
+    ctx.drawImage(imagen, (1080 - ancho) / 2, (alto - altura) * composition.positionY / 100, ancho, altura);
+    ctx.restore();
+  }
   if (fullPhoto) {
     photograph(0, 0, 1080, height);
     const veil = ctx.createLinearGradient(0, 0, 0, height);
     // El texto empieza en el 42% de altura; desde el 30% el velo cubre al menos el 80%.
     veil.addColorStop(0, `${palette['burgundy-deep']}22`);
-    veil.addColorStop(composition.cultoTitular && format === '9-16' ? .34 : .3, `${palette['burgundy-deep']}${Math.round(composition.opacity * 255).toString(16).padStart(2, '0')}`);
-    veil.addColorStop(composition.cultoTitular && format === '9-16' ? .66 : .62, palette['burgundy-deep']); veil.addColorStop(1, palette['burgundy-deep']);
+    veil.addColorStop(.3, `${palette['burgundy-deep']}${Math.round(composition.opacity * 255).toString(16).padStart(2, '0')}`);
+    veil.addColorStop(.62, palette['burgundy-deep']); veil.addColorStop(1, palette['burgundy-deep']);
     ctx.fillStyle = veil; ctx.fillRect(0, 0, 1080, height);
   }
 

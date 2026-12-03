@@ -27,8 +27,9 @@ export type Modelo = {
 export const titularesCulto = ['Señor de la Sagrada Cena', 'Santísimo Cristo de la Humildad y Paciencia', 'Nuestra Señora del Subterráneo', 'Nuestra Señora de la Encarnación'];
 export const actosCulto = ['Reposición al culto', 'Devoto besapiés', 'Devoto besamanos', 'Solemne Triduo', 'Función Solemne', 'Solemne Veneración'];
 export const lugaresCulto = ['Iglesia de Nuestra Señora de Consolación · Los Terceros', 'Capilla Sacramental de Los Terceros', 'Santa Iglesia Catedral'];
-export const etiquetasCulto: Partial<Record<FieldId, string>> = { eyebrow: 'Título del acto', title: 'Sagrado Titular', details: 'Fecha del acto (texto)', openingHours: 'Hora', reference: 'Iglesia / lugar' };
+export const etiquetasCulto: Partial<Record<FieldId, string>> = { eyebrow: 'Título del acto', title: 'Sagrado Titular', details: 'Fecha del acto (texto)', openingHours: 'Hora', body: 'Subtítulo de la advocación', rows: 'Actos por día', reference: 'Iglesia / lugar' };
 const textosCulto: LaminaModelo['textos'] = {
+  body: { origen: 'fijo', valor: '' }, rows: { origen: 'fijo', valor: '' },
   eyebrow: { origen: 'fijo', valor: actosCulto[0] }, title: { origen: 'fijo', valor: titularesCulto[1] },
   details: { origen: 'generado', generador: 'fecha-dia' }, openingHours: { origen: 'fijo', valor: '18:00 h' }, reference: { origen: 'fijo', valor: lugaresCulto[0] },
 };
