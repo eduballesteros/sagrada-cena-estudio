@@ -12,8 +12,8 @@ Lo mantiene Claude (director). Protocolo en docs/orquestacion.md. Máximo 30 lí
 2c. ~~Identidad fase 1~~ hecho: tema claro/oscuro opcional, cabecera «SAGRADA CENA · SEVILLA», hornacina en Culto y concierto en tres módulos (da3ac88, 12e5874, 2e27942). 38/38; contraste mínimo 4,9:1.
 2d. ~~Identidad fase 2 y corrección~~ hecho: claro/oscuro en todos los modelos, fondos y velos restaurados, hornacina al 42 % (c15578b..e083ce7). Referencia regenerada tras visto bueno.
 3. ~~Crónica~~ hecho: portada + carrusel de hasta 5 fotos, claro/oscuro, 4:5 (325fe76) y 9:16 (5d2f50f). 38/38. Pendiente probar con fotos reales de un acto.
-4. Domingo y oración ← (encargo-domingo-oracion.md)
-5. Campaña (encargo-campana.md)
+4. ~~Domingo y oración~~ hecho: cita + oración (reparto en 2 piezas si es larga), claro/oscuro, 4:5 (2212a83) y 9:16 (c08ccdd). 38/38. Pendiente: cita literal, oración y fecha aprobadas.
+5. Campaña ← (encargo-campana.md)
 6. Evento externo (encargo-evento-externo.md)
 7. Propuestas P01, P22, R01 y P04 (edición desde el lienzo); orden lo decide Claude.
 
