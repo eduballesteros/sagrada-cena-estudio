@@ -2,13 +2,13 @@
 
 Lo mantiene Claude (director). Protocolo en docs/orquestacion.md. Máximo 30 líneas.
 
-- HEAD: ver `git log --oneline -1` (último modelo cerrado: Culto con Titular, d3edc49 + 0082511).
-- Referencia de regresión: 0b8eb22 (38 piezas; válida tras Culto con Titular: 38/38).
+- HEAD: ver `git log --oneline -1` (último modelo cerrado: Evento con inscripción, 2bf88f8 + 9586284).
+- Referencia de regresión: 0b8eb22 (38 piezas; válida tras Evento con inscripción: 38/38).
 
 ## Cola
 1. ~~Culto con Titular~~ hecho (revisado por agy: 11/11).
-2. Evento con inscripción ← (encargo-evento-inscripcion.md)
-3. Crónica (encargo-cronica.md)
+2. ~~Evento con inscripción~~ hecho (revisado por agy: 14/14).
+3. Crónica ← (encargo-cronica.md)
 4. Domingo y oración (encargo-domingo-oracion.md)
 5. Campaña (encargo-campana.md)
 6. Evento externo (encargo-evento-externo.md)
