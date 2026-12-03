@@ -43,7 +43,6 @@ try {
   process.exit(2);
 }
 
-const FOTO = path.resolve('public/images/titulares/encarnacion/imagen-2026.webp');
 const SEMANA = '2026-11-30';
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 const PLANTILLAS = [['M01', 2], ['M02', 3], ['M02B', 1], ['M03', 4], ['M04', 1], ['M05', 3], ['M06', 1]];
@@ -87,17 +86,20 @@ try {
 
   // 1. Plantillas base con foto de prueba.
   if (PLANTILLAS.some(([id]) => incluye(id))) {
-    await campo('Elegir fotografía').setInputFiles(FOTO);
-    await quieto();
-    await campo('Crédito fotográfico').fill('Autoría de prueba');
     for (const [id, variantes] of PLANTILLAS) {
       await selector('Plantilla oficial').selectOption(id);
-      await campo('Titular').fill('Prueba de composición');
+      if (await pagina.getByRole('dialog').count()) await pagina.getByRole('button', { name: /^Descartar y cambiar a / }).click();
       for (let v = 0; v < variantes; v++) {
         for (const formato of id === 'M06' ? ['9-16'] : ['4-5', '9-16']) {
           const nombre = `${id}-${v}-${formato}`;
           if (!incluye(nombre)) continue;
           await selector('Variante').selectOption(String(v));
+          if (await pagina.getByRole('dialog').count()) await pagina.getByRole('button', { name: /^Descartar y cambiar a / }).click();
+          // Cada caso restaura los mismos datos tras confirmar el cambio de composición.
+          // La URL estable del mismo WebP conserva su decodificación entre casos.
+          if (await campo('Elegir fotografía').count()) { await pagina.getByRole('button', { name: 'Usar Encarnación · archivo', exact: true }).click(); await quieto(); }
+          if (await campo('Crédito fotográfico').count()) await campo('Crédito fotográfico').fill('Autoría de prueba');
+          await campo('Titular').fill('Prueba de composición');
           // Conserva también la composición histórica M02/2 en 9:16, retirada del selector.
           // Solo la prueba añade esta opción al DOM; el producto mantiene su restricción.
           if (id === 'M02' && v === 2 && formato === '9-16') await selector('Formato').evaluate(select => {
@@ -105,6 +107,7 @@ try {
             select.add(new Option('Composición histórica 9:16', '9-16'));
           });
           if (await selector('Formato').inputValue() !== formato) await selector('Formato').selectOption(formato);
+          if (await campo('Posición vertical').count()) await campo('Posición vertical').fill(id === 'M04' && formato === '4-5' ? '35' : '50');
           for (const [n, valor] of TEXTOS) if (await campo(n).count()) await campo(n).fill(valor);
           const titular = pagina.getByRole('checkbox', { name: 'La fotografía muestra a uno de los Sagrados Titulares.' });
           if (await titular.count()) await titular.check();
@@ -169,3 +172,6 @@ if (nuevos.length) console.log('Sin referencia: ' + nuevos.join(', '));
 if (omitidos.length) console.log('Omitidos: ' + omitidos.join('; '));
 console.log(`Imágenes: ${dirActual} (actual) y ${dirReferencia} (referencia)`);
 process.exit(distintos.length || errores.length ? 1 : 0);
+
+
+
