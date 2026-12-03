@@ -1,3 +1,4 @@
+import { limpiarZonaFoto, registrarFoto, limitar } from './encuadre';
 import { dibujarExterno } from './evento-externo';
 import { iniciarCajas, resultadoDibujo, textoConCaja, type ResultadoDibujo } from './cajas';
 import { dibujarCampana } from './campana';
@@ -16,7 +17,7 @@ export type Tema = 'claro' | 'oscuro';
 export type Fonts = { display: string; text: string; editorial: string };
 export type Composition = {
   template: TemplateId; variant: number; format: Format; text: StudioText;
-  zoom: number; positionY: number; opacity: number; credit: string;
+  zoom: number; positionX?: number; positionY: number; opacity: number; credit: string;
   tema?: Tema;
   nivelVelo?: NivelVelo;
   fondoLiso?: boolean;
@@ -43,6 +44,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Este navegador no permite dibujar el lienzo. Prueba con Chrome, Edge o Firefox actualizado.');
   iniciarCajas(ctx);
+  limpiarZonaFoto(canvas);
   const warnings = contentWarnings(id, v, t);
   const safe = safeArea(format, id === 'M06');
   const footerY = safe.bottom - 152;
@@ -63,10 +65,11 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   ctx.fillRect(0, 0, 1080, height);
 
   function cover(image: HTMLImageElement, x: number, y: number, width: number, h: number, framing = false) {
-    const scale = Math.max(width / image.naturalWidth, h / image.naturalHeight) * (framing ? composition.zoom : 1);
+    const scale = Math.max(width / image.naturalWidth, h / image.naturalHeight) * (framing ? limitar(composition.zoom, 1, 3) : 1);
     const dw = image.naturalWidth * scale, dh = image.naturalHeight * scale;
     ctx!.save(); ctx!.beginPath(); ctx!.rect(x, y, width, h); ctx!.clip();
-    ctx!.drawImage(image, x + (width - dw) / 2, y + (h - dh) * (framing ? composition.positionY / 100 : .5), dw, dh);
+    ctx!.drawImage(image, x + (width - dw) * (framing ? limitar(composition.positionX ?? 50) / 100 : .5), y + (h - dh) * (framing ? limitar(composition.positionY) / 100 : .5), dw, dh);
+    if (framing) registrarFoto(ctx!, x, y, width, h, dw, dh);
     ctx!.restore();
   }
   const resources = variantResources[id][v];
@@ -87,6 +90,14 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     }
     ctx!.fillStyle = palette.chapel; ctx!.fillRect(x, y, w, h);
     if (assets.photo) cover(assets.photo, x, y, w, h, true);
+    if (niche && assets.photo) {
+      const contorno = new Path2D(), rx = w / 2, ry = h * .42;
+      contorno.moveTo(x, y + h); contorno.lineTo(x, y + ry);
+      contorno.ellipse(x + rx, y + ry, rx, ry, 0, Math.PI, 2 * Math.PI);
+      contorno.lineTo(x + w, y + h); contorno.closePath();
+      const escala = Math.max(w / assets.photo.naturalWidth, h / assets.photo.naturalHeight) * composition.zoom;
+      registrarFoto(ctx!, x, y, w, h, assets.photo.naturalWidth * escala, assets.photo.naturalHeight * escala, contorno);
+    }
     ctx!.restore();
     if (niche) {
       ctx!.strokeStyle = palette.gold; ctx!.lineWidth = 1; ctx!.beginPath();

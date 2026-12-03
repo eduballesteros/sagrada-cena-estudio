@@ -2,6 +2,7 @@ import Etiqueta from './Etiqueta';
 import { useCambioTrabajo } from './CambioTrabajo';
 /* Las miniaturas locales del catálogo se muestran sin transformación ni subida. */
 /* eslint-disable @next/next/no-img-element */
+import { LienzoFoto } from './LienzoFoto';
 import { EspacioEdicion, SeleccionLienzo } from './EdicionLienzo';
 import type { CajaBloque } from './cajas';
 import { useEffect, useRef, useState } from 'react';
@@ -23,7 +24,7 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
   const [imagen, setImagen] = useState<HTMLImageElement | null>(null);
   const [nombreFondo, setNombreFondo] = useState('Capilla Sacramental de Los Terceros');
   const [nivel, setNivel] = useState<NivelVelo>('medio');
-  const [encuadres, setEncuadres] = useState<Record<Format, { zoom: number; positionY: number }>>({ '4-5': { zoom: 1, positionY: 50 }, '9-16': { zoom: 1, positionY: 50 } });
+  const [encuadres, setEncuadres] = useState<Record<Format, { zoom: number; positionX: number; positionY: number }>>({ '4-5': { zoom: 1, positionX: 50, positionY: 50 }, '9-16': { zoom: 1, positionX: 50, positionY: 50 } });
   const [cargando, setCargando] = useState(false), [exportando, setExportando] = useState(false);
   const [error, setError] = useState(''), [estado, setEstado] = useState('La ficha no transcribe la cita ni la oración. Introduce los textos aprobados y la fecha.');
   const [guias, setGuias] = useState(true);
@@ -52,7 +53,7 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
       if (typeof fuente === 'string') { nueva = new Image(); nueva.src = fuente; await nueva.decode(); }
       else nueva = await abrirFoto(fuente);
       if (id !== solicitud.current) return;
-      setImagen(nueva); setNombreFondo(nombre); setLiso(false); setEstado('Fondo abierto en este navegador. Revisa el encuadre de cada formato.');
+      setImagen(nueva); setEncuadres({ '4-5': { zoom: 1, positionX: 50, positionY: 50 }, '9-16': { zoom: 1, positionX: 50, positionY: 50 } }); setNombreFondo(nombre); setLiso(false); setEstado('Fondo abierto en este navegador. Revisa el encuadre de cada formato.');
     } catch { if (id === solicitud.current) setError('No se puede abrir el fondo. Usa JPG, PNG o WebP de hasta 20 MiB y 48 megapíxeles.'); }
     finally { if (id === solicitud.current) setCargando(false); }
   }
@@ -88,8 +89,8 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
       <h1>Domingo y oración</h1><p className={styles.help}>Sagrada Cena · Textos y fotografías conservados solo en esta pestaña.</p>
 
       <fieldset className={styles.fieldset} disabled={exportando}><legend>Composición</legend>
-        <div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button key={valor} id={`domingo-tema-${valor}`} className={styles.secondary} aria-pressed={tema === valor} onClick={evento => { if (valor !== tema) cambio.solicitar(valor === 'claro' ? 'Crema editorial' : 'Burdeos patrimonial', () => onRestart(valor), evento.currentTarget); }}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>
-        <Etiqueta className={styles.field}>Variante visual<select id="domingo-variante" value={tema} onChange={evento => { const valor = evento.target.value as Tema; if (valor !== tema) cambio.solicitar(valor === 'claro' ? 'Crema editorial' : 'Burdeos patrimonial', () => onRestart(valor), evento.currentTarget); }}><option value="claro">Crema editorial</option><option value="oscuro">Burdeos patrimonial</option></select></Etiqueta>
+        <div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button key={valor} id={`domingo-tema-${valor}`} className={styles.secondary} aria-pressed={tema === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>
+        <Etiqueta className={styles.field}>Variante visual<select id="domingo-variante" value={tema} onChange={evento => setTema(evento.target.value as Tema)}><option value="claro">Crema editorial</option><option value="oscuro">Burdeos patrimonial</option></select></Etiqueta>
         <Etiqueta className={styles.field}>Formato<select aria-label="Formato" value={formato} onChange={evento => setFormato(evento.target.value as Format)}><option value="4-5">Publicación 4:5 · 1080 × 1350</option><option value="9-16">Historia 9:16 · 1080 × 1920</option></select></Etiqueta>
         <Etiqueta className={styles.field}>Reparto<select aria-label="Reparto" value={doble ? 'dos' : 'una'} onChange={evento => { setDoble(evento.target.value === 'dos'); setPagina(0); }}><option value="una">Una lámina</option><option value="dos">{formato === '9-16' ? 'Dos historias seguidas (cita y oración)' : 'Carrusel de dos láminas (cita y oración)'}</option></select></Etiqueta>
         {doble && <nav className={styles.slideSelector} aria-label="Láminas">{['Cita', 'Oración'].map((nombre, i) => <button key={nombre} className={styles.secondary} aria-current={pagina === i ? 'step' : undefined} onClick={() => setPagina(i)}>{i + 1} · {nombre}</button>)}</nav>}
@@ -119,9 +120,9 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
     </section>
     <section id="lienzo" className={styles.preview} aria-label="Vista previa de Domingo y oración" aria-busy={resultado.clave !== clave || cargando}>
       <h2>Vista previa</h2><p className={styles.dimensions}>1080 × {alto}</p><button className={styles.secondary} aria-pressed={guias} onClick={() => setGuias(!guias)}>{guias ? 'Ocultar zonas seguras' : 'Mostrar zonas seguras'}</button>
-      <div className={styles.artboard}><canvas ref={canvas} className={styles.canvas} role="img" aria-label={`${texto.eyebrow}. ${texto.title}. ${doble && pagina ? texto.rows : texto.body + '. ' + texto.reference + (doble ? '' : '. ' + texto.rows)}. Sagrada Cena.`} /><SeleccionLienzo cajas={resultado.clave === clave ? resultado.cajas : undefined} alto={medidasFormato(formato).alto} />
+      <LienzoFoto foto={!liso && !!imagen} encuadre={encuadres[formato]} cambiar={valor => setEncuadres(anterior => ({ ...anterior, [formato]: valor }))} className={styles.artboard}><canvas ref={canvas} className={styles.canvas} role="img" aria-label={`${texto.eyebrow}. ${texto.title}. ${doble && pagina ? texto.rows : texto.body + '. ' + texto.reference + (doble ? '' : '. ' + texto.rows)}. Sagrada Cena.`} /><SeleccionLienzo cajas={resultado.clave === clave ? resultado.cajas : undefined} alto={medidasFormato(formato).alto} />
         {guias && <div aria-hidden="true" className={styles.safeGuide} style={{ left: `${80 / 1080 * 100}%`, right: `${80 / 1080 * 100}%`, top: `${segura.top / alto * 100}%`, bottom: `${(alto - segura.bottom) / alto * 100}%` }}><span>ZONA SEGURA</span></div>}
-      </div><p className={styles.previewNote}>Las guías no se exportan. Revisa el texto aprobado antes de publicar.</p>
+      </LienzoFoto><p className={styles.previewNote}>Las guías no se exportan. Revisa el texto aprobado antes de publicar.</p>
     </section>
   </EspacioEdicion>;
 }

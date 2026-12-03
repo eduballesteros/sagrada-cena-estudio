@@ -1,6 +1,7 @@
 'use client';
 
 import { useCambioTrabajo } from './CambioTrabajo';
+import { LienzoFoto } from './LienzoFoto';
 import { EspacioEdicion, SeleccionLienzo } from './EdicionLienzo';
 import type { CajaBloque } from './cajas';
 import ExternoEditor from './ExternoEditor';
@@ -136,9 +137,11 @@ export default function SocialStudio() {
   const [galleryOpen, setGalleryOpen] = useState(false);
   const textureCache = useRef(new Map<string, HTMLImageElement>());
   const [credit, setCredit] = useState('');
-  const [encuadresCulto, setEncuadresCulto] = useState<Record<Format, { zoom: number; positionY: number }>>({ '4-5': { zoom: 1, positionY: 18 }, '9-16': { zoom: 1, positionY: 18 } });
+  const [encuadresCulto, setEncuadresCulto] = useState<Record<Format, { zoom: number; positionX: number; positionY: number }>>({ '4-5': { zoom: 1, positionX: 50, positionY: 18 }, '9-16': { zoom: 1, positionX: 50, positionY: 18 } });
   const [zoom, setZoom] = useState(1);
+  const [positionX, setPositionX] = useState(50);
   const [positionY, setPositionY] = useState(50);
+  const [posicionXM04, setPosicionXM04] = useState(50);
   const [posicionM04, setPosicionM04] = useState(35);
   const [nivelVelo, setNivelVelo] = useState<NivelVelo>('medio');
   const opacity = parametrosVelo(nivelVelo).foto;
@@ -161,15 +164,20 @@ export default function SocialStudio() {
   const encuadreM04 = template === 'M04' && format === '4-5';
   const zoomFoto = culto ? encuadresCulto[format].zoom : zoom;
   const posicionFoto = culto ? encuadresCulto[format].positionY : encuadreM04 ? posicionM04 : positionY;
+  const posicionHorizontal = culto ? encuadresCulto[format].positionX : encuadreM04 ? posicionXM04 : positionX;
   const temaActual = tema ?? model?.tema ?? temaPlantilla(template, variant);
-  const composition: Composition = { tema: temaActual, ...(culto ? { cultoTitular: true } : {}), template, variant, format, text, zoom: zoomFoto, positionY: posicionFoto, opacity, credit, nivelVelo, ...(template === 'M08' || culto ? { fondoLiso } : {}) };
+  function cambiarEncuadre(valor: { zoom: number; positionX: number; positionY: number }) {
+    if (culto) setEncuadresCulto(anterior => ({ ...anterior, [format]: valor }));
+    else { setZoom(valor.zoom); (encuadreM04 ? setPosicionXM04 : setPositionX)(valor.positionX); (encuadreM04 ? setPosicionM04 : setPositionY)(valor.positionY); }
+  }
+  const composition: Composition = { tema: temaActual, ...(culto ? { cultoTitular: true } : {}), template, variant, format, text, zoom: zoomFoto, positionX: posicionHorizontal, positionY: posicionFoto, opacity, credit, nivelVelo, ...(template === 'M08' || culto ? { fondoLiso } : {}) };
   const renderKey = JSON.stringify([composition, assetVersion]);
   const sourceKey = JSON.stringify([week, season, dayDrafts, dayHeaders, weeklyTexts]);
   const seriesStale = seriesTexts.length > 0 && seriesSource !== sourceKey;
   const weeklySections = weeklyTexts[1]?.seccionesDias ?? dayDrafts.map((valor, indice) => seccionesDeLineas(valor.split('\n'), `dia-${indice}`));
   const seriesOriginals = (week ? diasDeSemana(week) : []).map(date => textosAgendaDiaria(date, season, { horarioConfirmado, semana: week, actos: dayDrafts, secciones: weeklySections }));
   const filename = (convocatoria || culto) && model && activeSlide ? nombreSerie(model, { ...activeSlide, formato: format }, day) : seriesView ? nombreDiaria(seriesDates[slide]) : model && activeSlide ? nombreSerie(model, activeSlide, daily || culto ? day : week) : downloadName(template, format, variant, text.number);
-  const cambio = useCambioTrabajo(JSON.stringify([modelId, model ? weeklyTexts : text, seriesTexts, seriesDates, day, week, season, dayDrafts, dayHeaders, photo?.src, fondoId === 'propio' ? customTexture?.src : null, fondoId, credit, encuadresCulto, zoom, positionY, posicionM04, nivelVelo, temaActual, fondoLiso, model ? null : format, isTitular, loadingPhoto, loadingTexture]));
+  const cambio = useCambioTrabajo(JSON.stringify([modelId, model ? weeklyTexts : text, seriesTexts, seriesDates, day, week, season, dayDrafts, dayHeaders, photo?.src, fondoId === 'propio' ? customTexture?.src : null, fondoId, credit, encuadresCulto, zoom, positionX, posicionXM04, positionY, posicionM04, nivelVelo, temaActual, fondoLiso, model ? null : format, isTitular, loadingPhoto, loadingTexture]));
   const selected = templates.find(item => item.id === template)!;
   const resources = variantResources[template][variant];
   const requiredPhoto = resources.photo;
@@ -266,8 +274,8 @@ export default function SocialStudio() {
     ++photoRequest.current;
     setPhoto(null); setLoadingPhoto(false);
     setPhotoName('Ninguna fotografía seleccionada');
-    setEncuadresCulto({ '4-5': { zoom: 1, positionY: 18 }, '9-16': { zoom: 1, positionY: 18 } });
-    setCredit(''); setZoom(1); setPositionY(50); setPosicionM04(35); setIsTitular(false);
+    setEncuadresCulto({ '4-5': { zoom: 1, positionX: 50, positionY: 18 }, '9-16': { zoom: 1, positionX: 50, positionY: 18 } });
+    setCredit(''); setZoom(1); setPositionX(50); setPosicionXM04(50); setPositionY(50); setPosicionM04(35); setIsTitular(false);
     setError(''); setReviewed(false); setHorarioConfirmado(false); setWeeklySlide(0); setSeriesSlide(0);
     setModelId(next?.id ?? null);
     setTema(next?.tema ?? 'oscuro');
@@ -462,7 +470,7 @@ export default function SocialStudio() {
       const image = await localImage(file);
       if (request !== (texture ? textureRequest.current : photoRequest.current)) return;
       if (texture) { setCustomTexture(image); setTextureName(file.name); setFondoId('propio'); if (template === 'M08' || culto) setFondoLiso(false); }
-      else { setPhoto(image); setPhotoName(file.name); setEncuadresCulto({ '4-5': { zoom: 1, positionY: 18 }, '9-16': { zoom: 1, positionY: 18 } }); if (!culto) setCredit(''); setIsTitular(false); setZoom(1); setPositionY(50); setPosicionM04(35); }
+      else { setPhoto(image); setPhotoName(file.name); setEncuadresCulto({ '4-5': { zoom: 1, positionX: 50, positionY: 18 }, '9-16': { zoom: 1, positionX: 50, positionY: 18 } }); if (!culto) setCredit(''); setIsTitular(false); setZoom(1); setPositionX(50); setPosicionXM04(50); setPositionY(50); setPosicionM04(35); }
       setAssetVersion(previous => previous + 1);
       setStatus('Fotografía abierta en este dispositivo. No se ha enviado al servidor.');
     } catch (reason) {
@@ -496,8 +504,8 @@ export default function SocialStudio() {
     try {
       const image = await loadImage(defaultPhoto);
       if (request !== photoRequest.current) return;
-      setEncuadresCulto({ '4-5': { zoom: 1, positionY: 18 }, '9-16': { zoom: 1, positionY: 18 } });
-      setPhoto(image); setPhotoName('Nuestra Señora de la Encarnación · octubre de 2026'); setCredit(officialCredit); setIsTitular(true); setZoom(1); setPositionY(15); setPosicionM04(35); setAssetVersion(previous => previous + 1);
+      setEncuadresCulto({ '4-5': { zoom: 1, positionX: 50, positionY: 18 }, '9-16': { zoom: 1, positionX: 50, positionY: 18 } });
+      setPhoto(image); setPhotoName('Nuestra Señora de la Encarnación · octubre de 2026'); setCredit(officialCredit); setIsTitular(true); setZoom(1); setPositionX(50); setPosicionXM04(50); setPositionY(15); setPosicionM04(35); setAssetVersion(previous => previous + 1);
     } catch { if (request === photoRequest.current) setError('No se ha podido abrir la fotografía del archivo. Prueba de nuevo o elige una fotografía local.' + (photo ? ' La fotografía anterior se conserva.' : '')); }
     finally { if (request === photoRequest.current) setLoadingPhoto(false); }
   }
@@ -627,7 +635,7 @@ export default function SocialStudio() {
           </fieldset>
           {resources.photo ? <fieldset className={styles.fieldset}>
             <legend>Fotografía y encuadre</legend>
-            {culto && <p className={styles.help}>Los datos, la fotografía y el crédito se comparten. Cada lámina conserva su propio zoom y posición vertical.</p>}
+            {culto && <p className={styles.help}>Los datos, la fotografía y el crédito se comparten. Cada lámina conserva su propio zoom y posición horizontal y vertical.</p>}
             <div className={styles.dropzone} onDragOver={event => event.preventDefault()} onDrop={dropPhoto}>
               <span className={styles.uploadMark} aria-hidden="true">↑</span><strong>Arrastra aquí tu fotografía</strong><span>o elige un archivo de este dispositivo</span>
               <label className={styles.fileButton}>Elegir fotografía (obligatoria)<input aria-required="true" id="photo" {...problemProps("photo")} type="file" accept="image/jpeg,image/png,image/webp" onChange={fileInput} /></label>
@@ -689,14 +697,14 @@ export default function SocialStudio() {
           <div className={styles.previewHeading}><div className={styles.sectionHeading}><span>02</span><h2 id="preview-title">Tu publicación</h2></div><span className={styles.dimensions}>1080 × {height} PX</span></div>
           {model && !convocatoria && <nav className={styles.slideSelector} aria-label="Láminas de la serie">{model.laminas.map((lamina, index) => <button key={lamina.id} type="button" className={styles.secondary} aria-current={slide === index ? 'step' : undefined} onClick={() => chooseSlide(index)}>{index + 1} · {lamina.nombre}</button>)}</nav>}
           <div className={styles.previewControls}><button type="button" aria-pressed={guides} onClick={() => setGuides(!guides)} className={styles.secondary}>{guides ? 'Ocultar zonas seguras' : 'Mostrar zonas seguras'}</button>{format === '9-16' && <button type="button" aria-pressed={crop} onClick={() => setCrop(!crop)} className={styles.secondary}>{crop ? 'Ocultar recorte 3:4' : 'Mostrar recorte 3:4'}</button>}</div>
-          <div className={styles.artboard} style={{ aspectRatio: `1080 / ${height}`, maxWidth: `min(520px, max(240px, calc((100dvh - 360px) * ${1080 / height})))` }} aria-busy={!ready}>
+          <LienzoFoto foto={!!photo && resources.photo} encuadre={{ zoom: zoomFoto, positionX: posicionHorizontal, positionY: posicionFoto }} cambiar={cambiarEncuadre} className={styles.artboard} style={{ aspectRatio: `1080 / ${height}`, maxWidth: `min(520px, max(240px, calc((100dvh - 360px) * ${1080 / height})))` }} aria-busy={!ready}>
             <canvas ref={canvas} className={styles.canvas} width="1080" height={height} role="img" aria-label={`${selected.name}. ${text.title || 'Titular pendiente'}. ${daily ? (text.secciones ?? []).map(item => item.titulo + '. ' + item.texto).join('. ') : visibleFields(template, variant).filter(id => id !== 'title').map(id => text[id]).filter(Boolean).join('. ')}. Firma de la Hermandad de la Sagrada Cena de Sevilla.`} />
             <SeleccionLienzo cajas={ready ? rendered.cajas : undefined} alto={height} />
             {guides && <div aria-hidden="true" className={styles.safeGuide} style={{ left: `${80 / 1080 * 100}%`, right: `${80 / 1080 * 100}%`, top: `${safe.top / height * 100}%`, bottom: `${(height - safe.bottom) / height * 100}%` }}><span>ZONA SEGURA · 80 PX</span></div>}
             {crop && format === '9-16' && <div aria-hidden="true" className={styles.cropGuide}><span>PERFIL · 3:4 · 1080 × 1440</span></div>}
             {marcas.length > 0 && <div className={styles.overflowGuide} style={{ top: `${Math.min(...marcas.map(marca => marca.inicio)) / height * 100}%`, height: `${(Math.max(...marcas.map(marca => marca.fin)) - Math.min(...marcas.map(marca => marca.inicio))) / height * 100}%` }}><span>{[...new Set(marcas.map(marca => marca.etiqueta))].join(' · ')} · no se puede descargar</span></div>}
             {!base && <p className={styles.loading}>Preparando el lienzo…</p>}
-          </div>
+          </LienzoFoto>
           <p className={styles.caption}>{selected.id} · {selected.variants[variant]} <span aria-hidden="true">|</span> {format === '4-5' ? 'Post editorial' : 'Composición vertical'}</p>
           <p className={styles.previewNote}>Las líneas son ayudas de composición y no se descargan.{format === '9-16' ? ' Stories: 250 px arriba y 340 px abajo. Recorte de perfil centrado: 240 px arriba y abajo.' : 'Post: 80 px a los lados y 72 px arriba y abajo.'} Comprueba el recorte en Instagram antes de publicar.</p>
           <div className={styles.principle}><span aria-hidden="true">◆</span><p>El espacio también comunica.<br /><em>Patrimonio, sobriedad y claridad.</em></p></div>

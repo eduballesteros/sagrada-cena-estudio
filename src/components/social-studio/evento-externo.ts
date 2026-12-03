@@ -1,3 +1,4 @@
+import { dibujarFoto } from './encuadre';
 import { iniciarCajas, resultadoDibujo, type ResultadoDibujo } from './cajas';
 import { emptyText, safeArea, type FieldId, type Format, type Problem } from './model';
 import { divisorIdentidad, medirIdentidad, pintarIdentidad, resolverTema, type TextoIdentidad } from './identidad';
@@ -41,10 +42,9 @@ function componerExterno(ctx: CanvasRenderingContext2D, c: Composition, assets: 
     let y = inicio + aire;
     bloques.slice(0, cabecera.length).forEach(item => { pintarIdentidad(ctx, item, 80, y, 920, true); y += item.alto + 22 + aire; });
     if (assets.photo) {
-      const imagen = assets.photo, escala = Math.max(920 / imagen.naturalWidth, altoFoto / imagen.naturalHeight) * c.zoom;
-      const w = imagen.naturalWidth * escala, h = imagen.naturalHeight * escala;
+      const imagen = assets.photo;
       ctx.save(); ctx.beginPath(); ctx.rect(80, y, 920, altoFoto); ctx.clip();
-      ctx.drawImage(imagen, 80 + (920 - w) / 2, y + (altoFoto - h) * c.positionY / 100, w, h); ctx.restore(); y += altoFoto + 24;
+      dibujarFoto(ctx, imagen, c, 80, y, 920, altoFoto); ctx.restore(); y += altoFoto + 24;
     }
     if (datos.length) { divisorIdentidad(ctx, p, y + 6); y += 48; }
     bloques.slice(cabecera.length).forEach((item, i, lista) => { pintarIdentidad(ctx, item, 80, y, 920, true); y += item.alto + (i < lista.length - 1 ? 22 + aire : 0); });

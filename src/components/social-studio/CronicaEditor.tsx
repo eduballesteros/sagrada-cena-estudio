@@ -1,5 +1,6 @@
 import Etiqueta from './Etiqueta';
 import { useCambioTrabajo } from './CambioTrabajo';
+import { LienzoFoto } from './LienzoFoto';
 import { EspacioEdicion, SeleccionLienzo } from './EdicionLienzo';
 import type { CajaBloque } from './cajas';
 import { useEffect, useRef, useState } from 'react';
@@ -10,9 +11,9 @@ import { readPalette, renderComposition, type Assets, type Composition, type Fon
 import { parametrosVelo, velos, type NivelVelo } from './velos';
 import styles from './SocialStudio.module.css';
 
-type Encuadre = { zoom: number; posicion: number };
+type Encuadre = { zoom: number; positionX: number; posicion: number };
 type Fotografia = { id: number; imagen: HTMLImageElement | null; nombre: string; credito: string; encuadres: Record<Format, Encuadre>; version: number };
-const encuadresIniciales = (): Record<Format, Encuadre> => ({ '4-5': { zoom: 1, posicion: 50 }, '9-16': { zoom: 1, posicion: 50 } });
+const encuadresIniciales = (): Record<Format, Encuadre> => ({ '4-5': { zoom: 1, positionX: 50, posicion: 50 }, '9-16': { zoom: 1, positionX: 50, posicion: 50 } });
 const nuevaFoto = (id: number): Fotografia => ({ id, imagen: null, nombre: 'Sin fotografía', credito: '', encuadres: encuadresIniciales(), version: 0 });
 type Base = { assets: Assets; fonts: Fonts };
 export default function CronicaEditor({ base, onBack, onRestart, temaInicial, abrirFoto }: { base: Base | null; onBack: () => void; onRestart: (tema?: 'claro' | 'oscuro') => void; temaInicial?: 'claro' | 'oscuro'; abrirFoto: (archivo: File) => Promise<HTMLImageElement> }) {
@@ -35,7 +36,7 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
   const pagina = fotos.findIndex(foto => foto.id === activa), foto = fotos[pagina];
   const encuadre = foto.encuadres[formato];
   const cambio = useCambioTrabajo(JSON.stringify([titulo, fecha, fechaTexto, fotos.map(f => [f.imagen?.src, f.credito, f.encuadres]), nivelVelo, tema, cargas]));
-  const pieza: Composition = { template: 'M01', variant: 0, format: formato, tema, nivelVelo, text: { ...emptyText, title: titulo, details: fechaTexto }, cronica: { pagina, total: fotos.length }, zoom: encuadre.zoom, positionY: encuadre.posicion, credit: foto.credito, opacity: parametrosVelo(nivelVelo).foto };
+  const pieza: Composition = { template: 'M01', variant: 0, format: formato, tema, nivelVelo, text: { ...emptyText, title: titulo, details: fechaTexto }, cronica: { pagina, total: fotos.length }, zoom: encuadre.zoom, positionX: encuadre.positionX, positionY: encuadre.posicion, credit: foto.credito, opacity: parametrosVelo(nivelVelo).foto };
   const clave = JSON.stringify([pieza, foto.id, foto.version]);
   useEffect(() => {
     if (!base || !canvas.current) return;
@@ -91,7 +92,7 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
       // Se valida el carrusel entero antes de permitir cualquier descarga.
       for (const [indice, item] of fotos.entries()) {
         const destino = document.createElement('canvas');
-        const problemas = renderComposition(destino, { ...pieza, cronica: { pagina: indice, total: fotos.length }, zoom: item.encuadres[formato].zoom, positionY: item.encuadres[formato].posicion, credit: item.credito }, { ...base.assets, photo: item.imagen }, readPalette(canvas.current), base.fonts);
+        const problemas = renderComposition(destino, { ...pieza, cronica: { pagina: indice, total: fotos.length }, zoom: item.encuadres[formato].zoom, positionX: item.encuadres[formato].positionX, positionY: item.encuadres[formato].posicion, credit: item.credito }, { ...base.assets, photo: item.imagen }, readPalette(canvas.current), base.fonts);
         if (!item.imagen || problemas.length) throw new Error(`Lámina ${indice + 1}: ${problemas.map(item => item.message).join(' ') || 'falta la fotografía.'}`);
         if (!todas && indice !== pagina) continue;
         const blob = await new Promise<Blob>((resolve, reject) => destino.toBlob(valor => valor ? resolve(valor) : reject(new Error('No se ha podido preparar el PNG.')), 'image/png'));
@@ -145,10 +146,10 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
     <section id="lienzo" className={styles.preview} aria-label="Vista previa de Crónica" aria-busy={resultado.clave !== clave || cargas.length > 0}>
       <h2>Vista previa</h2><p className={styles.dimensions}>1080 × {alto}</p>
       <div className={styles.previewControls}><button className={styles.secondary} aria-pressed={guias} onClick={() => setGuias(!guias)}>{guias ? 'Ocultar zonas seguras' : 'Mostrar zonas seguras'}</button></div>
-      <div className={styles.artboard}>
+      <LienzoFoto foto={!!foto.imagen} encuadre={{ zoom: encuadre.zoom, positionX: encuadre.positionX, positionY: encuadre.posicion }} cambiar={valor => ajustar({ zoom: valor.zoom, positionX: valor.positionX, posicion: valor.positionY })} className={styles.artboard}>
         <canvas ref={canvas} className={styles.canvas} role="img" aria-label={`Crónica, lámina ${pagina + 1} de ${fotos.length}. ${pagina === 0 ? titulo + '. ' + fechaTexto + '. Sagrada Cena. ' : ''}${foto.credito ? 'Foto: ' + foto.credito : ''}`} /><SeleccionLienzo cajas={resultado.clave === clave ? resultado.cajas : undefined} alto={medidasFormato(formato).alto} />
         {guias && <div aria-hidden="true" className={styles.safeGuide} style={{ left: `${80 / 1080 * 100}%`, right: `${80 / 1080 * 100}%`, top: `${segura.top / alto * 100}%`, bottom: `${(alto - segura.bottom) / alto * 100}%` }}><span>ZONA SEGURA</span></div>}
-      </div>
+      </LienzoFoto>
       <p className={styles.previewNote}>La portada lleva título, fecha y firma. Las fotos siguientes solo llevan paginación y crédito. Las guías no se exportan.</p>
     </section>
   </EspacioEdicion>;

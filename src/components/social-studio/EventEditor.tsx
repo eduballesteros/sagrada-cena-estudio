@@ -1,5 +1,6 @@
 import Etiqueta from './Etiqueta';
 import { useCambioTrabajo } from './CambioTrabajo';
+import { LienzoFoto } from './LienzoFoto';
 import { EspacioEdicion, SeleccionLienzo } from './EdicionLienzo';
 import type { CajaBloque } from './cajas';
 import { useEffect, useRef, useState } from 'react';
@@ -18,6 +19,7 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
   const [foto, setFoto] = useState<HTMLImageElement | null>(null);
   const [credito, setCredito] = useState('');
   const [zoom, setZoom] = useState(1);
+  const [positionX, setPositionX] = useState(50);
   const [posicion, setPosicion] = useState(50);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
@@ -27,8 +29,8 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
   const solicitud = useRef(0);
   const grupo = useRef(1);
   const sellos = useRef<Record<string, string>>({});
-  const cambio = useCambioTrabajo(JSON.stringify([evento, foto?.src, credito, zoom, posicion, tema, cargando]));
-  const pieza: Composition = { tema, template: 'M04', variant: 0, format: formato, text: { ...emptyText }, evento, paginaEvento: evento.carrusel ? pagina : 0, zoom, positionY: posicion, opacity: .88, credit: foto && (!evento.carrusel || pagina === 0) ? credito : '' };
+  const cambio = useCambioTrabajo(JSON.stringify([evento, foto?.src, credito, zoom, positionX, posicion, tema, cargando]));
+  const pieza: Composition = { tema, template: 'M04', variant: 0, format: formato, text: { ...emptyText }, evento, paginaEvento: evento.carrusel ? pagina : 0, zoom, positionX, positionY: posicion, opacity: .88, credit: foto && (!evento.carrusel || pagina === 0) ? credito : '' };
   const clave = JSON.stringify(pieza);
   useEffect(() => {
     if (!base || !canvas.current) return;
@@ -61,7 +63,7 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
     if (!archivo) return;
     const numero = ++solicitud.current;
     setCargando(true); setError('');
-    try { const imagen = await abrirFoto(archivo); if (numero === solicitud.current) { setFoto(imagen); setEstado('Fotografía cargada solo en este navegador.'); } }
+    try { const imagen = await abrirFoto(archivo); if (numero === solicitud.current) { setFoto(imagen); setZoom(1); setPositionX(50); setPosicion(50); setEstado('Fotografía cargada solo en este navegador.'); } }
     catch { if (numero === solicitud.current) setError('No se puede abrir esta fotografía. Elige un JPG, PNG o WebP válido de hasta 20 MiB y 48 megapíxeles.'); }
     finally { if (numero === solicitud.current) setCargando(false); }
   }
@@ -85,7 +87,7 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
 
       <fieldset className={styles.fieldset}><legend>Composición</legend>
         {<div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button type="button" className={styles.secondary} key={valor} aria-pressed={tema === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>}
-        <Etiqueta className={styles.field}>Variante del evento<select aria-label="Variante del evento" value={evento.modalidad} onChange={event => { const valor = event.target.value as Evento['modalidad']; if (valor !== evento.modalidad) cambio.solicitar(valor === 'entrada' ? 'Concierto / entrada' : 'Inscripción por grupos', () => { ++solicitud.current; setCargando(false); setError(''); sellos.current = {}; grupo.current = 1; setEvento({ ...eventoInicial(), modalidad: valor }); setFoto(null); setCredito(''); setZoom(1); setPosicion(50); setPagina(0); cambio.establecerInicio(); }, event.currentTarget); }}><option value="inscripcion">Inscripción por grupos</option><option value="entrada">Concierto / entrada</option></select></Etiqueta>
+        <Etiqueta className={styles.field}>Variante del evento<select aria-label="Variante del evento" value={evento.modalidad} onChange={event => { const valor = event.target.value as Evento['modalidad']; if (valor !== evento.modalidad) cambio.solicitar(valor === 'entrada' ? 'Concierto / entrada' : 'Inscripción por grupos', () => { ++solicitud.current; setCargando(false); setError(''); sellos.current = {}; grupo.current = 1; setEvento({ ...eventoInicial(), modalidad: valor }); setFoto(null); setCredito(''); setZoom(1); setPositionX(50); setPosicion(50); setPagina(0); cambio.establecerInicio(); }, event.currentTarget); }}><option value="inscripcion">Inscripción por grupos</option><option value="entrada">Concierto / entrada</option></select></Etiqueta>
         <Etiqueta className={styles.field}>Formato<select aria-label="Formato" value={formato} onChange={event => setFormato(event.target.value as Format)}><option value="4-5">Publicación 4:5 · 1080 × 1350</option><option value="9-16">Historia 9:16 · 1080 × 1920</option></select></Etiqueta>
         <Etiqueta className={styles.field}>Modo de composición<select aria-label="Modo de composición" value={evento.carrusel ? 'dos' : 'una'} onChange={event => { cambiar('carrusel', event.target.value === 'dos'); setPagina(0); }}><option value="una">Una lámina</option><option value="dos">Carrusel de dos láminas</option></select></Etiqueta>
         {evento.carrusel && <div className={styles.slideSelector}>{['01 · Evento y precios', '02 · Horarios e inscripción'].map((nombre, i) => <button className={styles.secondary} key={nombre} aria-pressed={pagina === i} onClick={() => setPagina(i)}>{nombre}</button>)}</div>}
@@ -137,7 +139,7 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
     </section>
     <section className={styles.preview} id="lienzo" aria-label="Vista previa del evento" aria-busy={resultado.clave !== clave || cargando}>
       <h2>Vista previa</h2><p className={styles.dimensions}>1080 × {medidasFormato(formato).alto}</p><p className={styles.help}>Firma y datos dentro de la zona segura. El sello aparece en ambas láminas.</p>
-      <div className={styles.artboard}><canvas ref={canvas} className={styles.canvas} aria-label="Evento con inscripción" /><SeleccionLienzo cajas={resultado.clave === clave ? resultado.cajas : undefined} alto={medidasFormato(formato).alto} /></div>
+      <LienzoFoto foto={!!foto && (!evento.carrusel || pagina === 0)} encuadre={{ zoom, positionX, positionY: posicion }} cambiar={valor => { setZoom(valor.zoom); setPositionX(valor.positionX); setPosicion(valor.positionY); }} className={styles.artboard}><canvas ref={canvas} className={styles.canvas} aria-label="Evento con inscripción" /><SeleccionLienzo cajas={resultado.clave === clave ? resultado.cajas : undefined} alto={medidasFormato(formato).alto} /></LienzoFoto>
     </section>
   </EspacioEdicion>;
 }

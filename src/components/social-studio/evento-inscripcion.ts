@@ -1,3 +1,4 @@
+import { dibujarFoto } from './encuadre';
 import { iniciarCajas, resultadoDibujo, type ResultadoDibujo } from './cajas';
 import { textoConCaja } from './cajas';
 import { medirIdentidad, pintarIdentidad, resolverTema, remateSuperior, microcabecera, divisorIdentidad, type TextoIdentidad } from './identidad';
@@ -40,10 +41,8 @@ function componerEvento(ctx: CanvasRenderingContext2D, pieza: Composition, recur
   const inicioFoto = segura.top + 60;
   const altoFoto = foto ? entrada ? historia ? 520 : 430 : historia ? 288 : 230 : 0;
   if (foto) {
-    const escala = Math.max(1080 / foto.naturalWidth, altoFoto / foto.naturalHeight) * pieza.zoom;
-    const ancho = foto.naturalWidth * escala, alto = foto.naturalHeight * escala;
     ctx.save(); ctx.beginPath(); ctx.rect(0, inicioFoto, 1080, altoFoto); ctx.clip();
-    ctx.drawImage(foto, (1080 - ancho) / 2, inicioFoto + (altoFoto - alto) * pieza.positionY / 100, ancho, alto); ctx.restore();
+    dibujarFoto(ctx, foto, pieza, 0, inicioFoto, 1080, altoFoto); ctx.restore();
   }
   // El sello activo conserva su reserva; sin sello el contenido aprovecha el aire.
   const inicio = inicioFoto + altoFoto + (foto ? 18 : 0);
@@ -155,10 +154,8 @@ function conciertoConIdentidad(ctx: CanvasRenderingContext2D, pieza: Composition
   remateSuperior(ctx, paleta, tema);
   microcabecera(ctx, paleta, fuentes, tema, segura.top);
   if (foto) {
-    const escala = Math.max(920 / foto.naturalWidth, altoFoto / foto.naturalHeight) * pieza.zoom;
-    const ancho = foto.naturalWidth * escala, alto = foto.naturalHeight * escala;
     ctx.save(); ctx.beginPath(); ctx.rect(80, yFoto, 920, altoFoto); ctx.clip();
-    ctx.drawImage(foto, 80 + (920 - ancho) / 2, yFoto + (altoFoto - alto) * pieza.positionY / 100, ancho, alto); ctx.restore();
+    dibujarFoto(ctx, foto, pieza, 80, yFoto, 920, altoFoto); ctx.restore();
     ctx.fillStyle = paleta.gold; ctx.fillRect(80, yFoto, 920, 2); ctx.fillRect(80, yFoto + altoFoto, 920, 2);
     if (tema === 'oscuro') { ctx.fillRect(80, yFoto, 1, altoFoto); ctx.fillRect(999, yFoto, 1, altoFoto); }
   }

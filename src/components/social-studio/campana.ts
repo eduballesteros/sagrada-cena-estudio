@@ -1,3 +1,4 @@
+import { dibujarFoto, registrarFoto } from './encuadre';
 import { iniciarCajas, resultadoDibujo, type ResultadoDibujo } from './cajas';
 import { emptyText, safeArea, type FieldId, type Format, type Problem } from './model';
 import { divisorIdentidad, medirIdentidad, pintarIdentidad, resolverTema, type TextoIdentidad } from './identidad';
@@ -40,7 +41,12 @@ function componerCampana(ctx: CanvasRenderingContext2D, c: Composition, assets: 
     const escala = (entero ? Math.min(920 / imagen.naturalWidth, altoFoto / imagen.naturalHeight) : Math.max(920 / imagen.naturalWidth, altoFoto / imagen.naturalHeight) * c.zoom);
     const w = imagen.naturalWidth * escala, h = imagen.naturalHeight * escala;
     ctx.save(); ctx.beginPath(); ctx.rect(80, y, 920, altoFoto); ctx.clip();
-    ctx.drawImage(imagen, 80 + (920 - w) / 2, y + (altoFoto - h) * (entero ? .5 : c.positionY / 100), w, h); ctx.restore();
+    if (entero) {
+      ctx.drawImage(imagen, 80 + (920 - w) / 2, y + (altoFoto - h) * .5, w, h);
+      const cover = Math.max(920 / imagen.naturalWidth, altoFoto / imagen.naturalHeight);
+      registrarFoto(ctx, 80, y, 920, altoFoto, imagen.naturalWidth * cover, imagen.naturalHeight * cover);
+    }
+    else dibujarFoto(ctx, imagen, c, 80, y, 920, altoFoto); ctx.restore();
     y += altoFoto + 20;
   }
   if (datos.length) { divisorIdentidad(ctx, p, y + 8); y += 40; }

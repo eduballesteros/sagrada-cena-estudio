@@ -137,3 +137,10 @@
 @media (prefers-reduced-motion: reduce) { .changeDialog, .changeDialog::backdrop { animation: none; transition: none; scroll-behavior: auto; } }
 
 @media (max-width: 900px) { .restartBar { top: 69px; padding-inline: var(--space-4); z-index: 2; } }
+
+/* Interacción de foto: las ayudas permanecen fuera del PNG. */
+.artboard[data-foto] { touch-action: none; }
+.artboard[data-sobre-foto='true'] { cursor: grab; }
+.artboard[data-arrastrando='true'], .artboard[data-arrastrando='true'] * { cursor: grabbing; }
+.artboard[data-foto]:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+.ayudaEncuadre { max-width: 520px; margin: var(--space-3) auto; }
