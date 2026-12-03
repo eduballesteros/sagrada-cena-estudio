@@ -1,3 +1,7 @@
+# Campaña
+
+Modelo editorial con identidad integrada, oscuro inicial y Claro/Oscuro. Imagen opcional rectangular, sin hornacina, y fondos patrimoniales con velos continuos, sin cajas sobre la textura. Firma común intacta. Especificación en [campana.md](docs/modelos/campana.md).
+
 # Hermandad de la Sagrada Cena de Sevilla · Sistema de diseño
 
 ## Domingo y oración

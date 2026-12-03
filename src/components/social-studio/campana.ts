@@ -1,0 +1,47 @@
+import { emptyText, safeArea, type FieldId, type Format, type Problem } from './model';
+import { divisorIdentidad, medirIdentidad, pintarIdentidad, resolverTema, type TextoIdentidad } from './identidad';
+import type { Assets, Composition, Fonts, Palette } from './render';
+
+export const textoCampana = { ...emptyText, eyebrow: 'Lotería de Navidad', title: '', number: 'N.º 41.230', details: 'Décimo 23 € · 3 € de donativo', reference: 'Mayordomía y Secretaría · Casa Hermandad', openingHours: 'Hasta el 18 de diciembre · M y J de 19:30 a 21:30 h' };
+export const camposCampana = { eyebrow: 'Antetítulo / tipo de campaña', title: 'Lema grande', number: 'Dato destacado', details: 'Precio o donativo', reference: 'Dónde adquirirla o entregar', openingHours: 'Fechas u horario', body: 'Nota breve' };
+export const tiposCampana = ['Lotería de Navidad', 'Bolsa de Caridad', 'Recogida de alimentos'];
+export const lugaresCampana = ['Mayordomía y Secretaría · Casa Hermandad', 'Iglesia de Nuestra Señora de Consolación · Los Terceros'];
+export function nombreCampana(fecha: string, formato: Format) {
+  return `${fecha}_Campana_${formato === '4-5' ? '01-publicacion' : '02-historia'}.png`;
+}
+
+/** Composición editorial: imagen rectangular libre de texto y datos sobre el fondo continuo. */
+export function dibujarCampana(ctx: CanvasRenderingContext2D, c: Composition, assets: Assets, p: Palette, fuentes: Fonts): Problem[] {
+  const segura = safeArea(c.format), roles = resolverTema(p, c.tema ?? 'oscuro');
+  const inicio = segura.top + 64, fin = segura.bottom - 200;
+  const altoEscudo = assets.photo ? 92 : 120;
+  const anchoEscudo = altoEscudo * assets.crest.naturalWidth / assets.crest.naturalHeight;
+  const aireEscudo = Math.ceil(anchoEscudo * .25);
+  const altoFoto = assets.photo ? 210 : 0;
+  const definir = (campo: FieldId, tamano: number, minimo: number, color = roles.texto, familia = fuentes.text, peso = '400'): TextoIdentidad => ({ valor: c.text[campo], tamano, minimo, color, familia, peso });
+  const cabecera = [definir('eyebrow', 30, 26, roles.acento, fuentes.text, '700'), definir('title', 66, 42, roles.titulo, fuentes.display, '600')].filter(item => item.valor.trim());
+  const datos = [definir('number', 54, 38, roles.acento, fuentes.display, '600'), definir('details', 36, 28, roles.texto, fuentes.text, '700'), definir('reference', 32, 28), definir('openingHours', 32, 28), definir('body', 30, 28, roles.secundario)].filter(item => item.valor.trim());
+  let reduccion = 0;
+  const medir = () => [...cabecera, ...datos].map(item => medirIdentidad(ctx, item, 920, reduccion));
+  let bloques = medir();
+  const fijo = altoEscudo + aireEscudo + (altoFoto ? altoFoto + 20 : 0) + (datos.length ? 40 : 0);
+  const altura = () => fijo + bloques.reduce((suma, item) => suma + item.alto, 0) + Math.max(0, bloques.length - 1) * 18;
+  while ((altura() > fin - inicio || bloques.some(item => item.excede)) && reduccion < 40) { reduccion++; bloques = medir(); }
+  if (altura() > fin - inicio || bloques.some(item => item.excede)) return [{ field: 'title', message: 'La campaña no cabe al tamaño mínimo legible. Acorta los textos o divídelos en otra pieza; la descarga está bloqueada.' }];
+  const aire = Math.min(42, Math.max(0, (fin - inicio - altura()) / (bloques.length + 2)));
+  let y = inicio + aire;
+  ctx.drawImage(assets.crest, 540 - anchoEscudo / 2, y, anchoEscudo, altoEscudo);
+  y += altoEscudo + aireEscudo + aire;
+  bloques.slice(0, cabecera.length).forEach(item => { pintarIdentidad(ctx, item, 80, y, 920, true); y += item.alto + 18 + aire; });
+  if (assets.photo) {
+    const imagen = assets.photo, entero = c.campana?.modo === 'entera';
+    const escala = (entero ? Math.min(920 / imagen.naturalWidth, altoFoto / imagen.naturalHeight) : Math.max(920 / imagen.naturalWidth, altoFoto / imagen.naturalHeight) * c.zoom);
+    const w = imagen.naturalWidth * escala, h = imagen.naturalHeight * escala;
+    ctx.save(); ctx.beginPath(); ctx.rect(80, y, 920, altoFoto); ctx.clip();
+    ctx.drawImage(imagen, 80 + (920 - w) / 2, y + (altoFoto - h) * (entero ? .5 : c.positionY / 100), w, h); ctx.restore();
+    y += altoFoto + 20;
+  }
+  if (datos.length) { divisorIdentidad(ctx, p, y + 8); y += 40; }
+  bloques.slice(cabecera.length).forEach((item, i, lista) => { pintarIdentidad(ctx, item, 80, y, 920, true); y += item.alto + (i < lista.length - 1 ? 18 + aire : 0); });
+  return [];
+}

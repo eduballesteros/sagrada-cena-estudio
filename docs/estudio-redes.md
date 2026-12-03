@@ -558,3 +558,8 @@ Publicación 4:5 e Historia 9:16, recomendado 4:5 por encargo directo. Composici
 propias; firma y paginación del motor común, sin cambios de M04 libre.
 Campos editables y restaurables; exceso al mínimo bloquea la descarga y propone
 carrusel. Especificación en [evento-inscripcion.md](modelos/evento-inscripcion.md).
+
+
+## Campaña
+
+La galería incorpora [Campaña](modelos/campana.md): lotería, caridad y recogidas, con datos editables y restaurables, imagen opcional local, Claro/Oscuro y fondos patrimoniales con tres velos. Introducir lema y fecha aprobados antes de descargar.

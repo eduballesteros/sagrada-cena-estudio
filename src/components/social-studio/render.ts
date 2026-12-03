@@ -1,3 +1,4 @@
+import { dibujarCampana } from './campana';
 import { dibujarDomingo } from './domingo-oracion';
 import { resolverTema, remateSuperior, microcabecera, divisorIdentidad, temaPlantilla, trazadoHornacina, remateInferior } from './identidad';
 import { dibujarEvento, type Evento } from './evento-inscripcion';
@@ -17,6 +18,7 @@ export type Composition = {
   tema?: Tema;
   nivelVelo?: NivelVelo;
   fondoLiso?: boolean;
+  campana?: { modo: 'encuadre' | 'entera' };
   cultoTitular?: boolean;
   evento?: Evento;
   paginaEvento?: number;
@@ -64,7 +66,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     ctx!.restore();
   }
   const resources = variantResources[id][v];
-  const usesTexture = composition.domingo ? composition.fondoLiso === false : composition.cultoTitular ? composition.fondoLiso === false : resources.texture && !(id === 'M08' && composition.fondoLiso !== false);
+  const usesTexture = composition.campana ? composition.fondoLiso === false : composition.domingo ? composition.fondoLiso === false : composition.cultoTitular ? composition.fondoLiso === false : resources.texture && !(id === 'M08' && composition.fondoLiso !== false);
   if (usesTexture && tema === 'oscuro') {
     ctx.fillStyle = palette['burgundy-band']; ctx.fillRect(0, 0, 1080, height);
     const parametros = parametrosVelo(composition.nivelVelo);
@@ -120,7 +122,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     ctx.fillStyle = cabecera; ctx.fillRect(0, safe.top - 64, 1080, 164);
   }
 
-  remateInferior(ctx, palette, tema, height, format === '9-16' && !fullPhoto && (!composition.evento || composition.evento.modalidad === 'entrada' || !assets.photo) && (!!composition.evento || id !== 'M04' && !(id === 'M03' && v === 1)));
+  remateInferior(ctx, palette, tema, height, format === '9-16' && !fullPhoto && (!composition.evento || composition.evento.modalidad === 'entrada' || !assets.photo) && (!!composition.campana || !!composition.evento || id !== 'M04' && !(id === 'M03' && v === 1)));
 
   const heraldicaSuperior = id === 'M07' || id === 'M08' || id === 'M06' || (id === 'M02' && (v === 0 || v === 2));
   const micro = !composition.evento && !composition.cultoTitular && !heraldicaSuperior;
@@ -197,7 +199,9 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     }
     return alto + 20;
   }
-  if (composition.domingo) {
+  if (composition.campana) {
+    warnings.push(...dibujarCampana(ctx, composition, assets, palette, fonts));
+  } else if (composition.domingo) {
     warnings.push(...dibujarDomingo(ctx, composition, palette, fonts));
   } else if (composition.cronica) {
     photograph(0, 0, 1080, height);

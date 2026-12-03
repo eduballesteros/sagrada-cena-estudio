@@ -1,0 +1,101 @@
+/* Las imágenes locales permanecen en la memoria del navegador. */
+/* eslint-disable @next/next/no-img-element */
+import { useEffect, useRef, useState } from 'react';
+import { camposCampana, lugaresCampana, nombreCampana, textoCampana, tiposCampana } from './campana';
+import { fondos, miniaturaFondo } from './fondos';
+import { medidasFormato, safeArea, type Format, type Problem } from './model';
+import { readPalette, renderComposition, type Assets, type Composition, type Fonts, type Tema } from './render';
+import { velos, type NivelVelo } from './velos';
+import styles from './SocialStudio.module.css';
+
+export default function CampanaEditor({ base, onBack, abrirFoto }: { base: { assets: Assets; fonts: Fonts } | null; onBack: () => void; abrirFoto: (archivo: File) => Promise<HTMLImageElement> }) {
+  const [tema, setTema] = useState<Tema>('oscuro'), [formato, setFormato] = useState<Format>('4-5');
+  const [texto, setTexto] = useState({ ...textoCampana }), [fecha, setFecha] = useState('');
+  const [foto, setFoto] = useState<HTMLImageElement | null>(null), [credito, setCredito] = useState('');
+  const [modo, setModo] = useState<'encuadre' | 'entera'>('entera');
+  const [encuadres, setEncuadres] = useState<Record<Format, { zoom: number; positionY: number }>>({ '4-5': { zoom: 1, positionY: 50 }, '9-16': { zoom: 1, positionY: 50 } });
+  const [textura, setTextura] = useState<HTMLImageElement | null>(null), [liso, setLiso] = useState(true), [galeria, setGaleria] = useState(false);
+  const [nivel, setNivel] = useState<NivelVelo>('medio');
+  const [cargando, setCargando] = useState(false), [error, setError] = useState(''), [estado, setEstado] = useState('Los datos de la ficha son orientativos. Introduce el lema aprobado y la fecha de la pieza.');
+  const [guias, setGuias] = useState(true), [version, setVersion] = useState(0);
+  const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[] }>({ clave: '', avisos: [] });
+  const canvas = useRef<HTMLCanvasElement>(null), solicitud = useRef(0);
+  const pieza: Composition = { template: 'M04', variant: 0, format: formato, text: texto, tema, fondoLiso: liso, nivelVelo: nivel, opacity: .88, credit: credito, ...encuadres[formato], campana: { modo } };
+  const clave = JSON.stringify([pieza, version]);
+  useEffect(() => {
+    if (!base || !canvas.current) return;
+    const frame = requestAnimationFrame(() => {
+      try {
+        const actual = JSON.parse(clave)[0] as Composition;
+        const avisos = renderComposition(canvas.current!, actual, { ...base.assets, photo: foto, texture: textura ?? base.assets.texture }, readPalette(canvas.current!), base.fonts);
+        setResultado({ clave, avisos });
+      } catch { setError('No se puede dibujar la campaña. Revisa la imagen y vuelve a intentarlo.'); }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [clave, base, foto, textura]);
+  async function cargar(fuente: File | string, fondo = false) {
+    const id = ++solicitud.current; setCargando(true); setError('');
+    try {
+      let imagen: HTMLImageElement;
+      if (typeof fuente === 'string') { imagen = new Image(); imagen.src = fuente; await imagen.decode(); }
+      else imagen = await abrirFoto(fuente);
+      if (id !== solicitud.current) return;
+      if (fondo) { setTextura(imagen); setLiso(false); } else setFoto(imagen);
+      setVersion(valor => valor + 1); setEstado('Imagen abierta solo en este navegador. Revisa el encuadre y el crédito.');
+    } catch { if (id === solicitud.current) setError('No se puede abrir la imagen. Usa JPG, PNG o WebP de hasta 20 MiB y 48 megapíxeles.'); }
+    finally { if (id === solicitud.current) setCargando(false); }
+  }
+  const avisos = [...(!texto.title.trim() ? ['Introduce el lema aprobado.'] : []), ...(!fecha ? ['Elige la fecha de la pieza para nombrar la descarga.'] : []), ...(resultado.clave === clave ? resultado.avisos.map(item => item.message) : [])];
+  const bloqueado = !base || cargando || resultado.clave !== clave || avisos.length > 0;
+  async function descargar() {
+    if (bloqueado || !base || !canvas.current) return;
+    try {
+      const destino = document.createElement('canvas');
+      const problemas = renderComposition(destino, pieza, { ...base.assets, photo: foto, texture: textura ?? base.assets.texture }, readPalette(canvas.current), base.fonts);
+      if (problemas.length) throw new Error(problemas.map(item => item.message).join(' '));
+      const blob = await new Promise<Blob>((resolve, reject) => destino.toBlob(valor => valor ? resolve(valor) : reject(new Error('No se puede preparar el PNG.')), 'image/png'));
+      const url = URL.createObjectURL(blob), enlace = document.createElement('a'); enlace.href = url; enlace.download = nombreCampana(fecha, formato); enlace.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setEstado('PNG preparado. Comprueba las descargas del navegador.');
+    } catch (razon) { setError(razon instanceof Error ? razon.message : 'No se puede descargar el PNG.'); }
+  }
+  const alto = medidasFormato(formato).alto, segura = safeArea(formato);
+  return <main className={styles.workspace}>
+    <section className={styles.editor} aria-label="Editor de Campaña">
+      <h1>Campaña</h1><p className={styles.help}>Sagrada Cena · Datos y fotografías solo en esta pestaña.</p>
+      <button className={styles.secondary} onClick={() => { if (window.confirm('Volver a la galería descarta esta campaña. ¿Continuar?')) onBack(); }}>Volver a la galería</button>
+      <fieldset className={styles.fieldset}><legend>Composición</legend>
+        <div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button key={valor} className={styles.secondary} aria-pressed={tema === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>
+        <label className={styles.field}>Variante visual<select value={tema} onChange={evento => setTema(evento.target.value as Tema)}><option value="oscuro">Burdeos institucional</option><option value="claro">Crema editorial</option></select></label>
+        <nav className={styles.slideSelector} aria-label="Láminas de Campaña"><button className={styles.secondary} aria-current={formato === '4-5' ? 'step' : undefined} onClick={() => setFormato('4-5')}>1 · Publicación 4:5</button></nav>
+      </fieldset>
+      <fieldset className={styles.fieldset}><legend>Textos compartidos</legend>
+        <label className={styles.field}>Fecha de la pieza<input type="date" max="9999-12-31" value={fecha} onChange={evento => setFecha(evento.target.value)} /></label>
+        {Object.entries(camposCampana).map(([claveCampo, etiqueta]) => { const campo = claveCampo as keyof typeof camposCampana, id = 'campana-' + campo; return <div key={campo}><label className={styles.field}>{etiqueta}<input id={id} list={campo === 'eyebrow' ? 'campana-tipos' : campo === 'reference' ? 'campana-lugares' : undefined} value={texto[campo]} onChange={evento => setTexto({ ...texto, [campo]: evento.target.value })} /></label>{texto[campo] !== textoCampana[campo] && <button className={styles.secondary} aria-label={'Restaurar texto del modelo: ' + etiqueta} onClick={() => { setTexto({ ...texto, [campo]: textoCampana[campo] }); document.getElementById(id)?.focus(); }}>Restaurar texto del modelo</button>}</div>; })}
+        <datalist id="campana-tipos">{tiposCampana.map(valor => <option key={valor}>{valor}</option>)}</datalist><datalist id="campana-lugares">{lugaresCampana.map(valor => <option key={valor}>{valor}</option>)}</datalist>
+        <p className={styles.help}>Los campos vacíos no se dibujan. Todos los textos admiten restauración.</p>
+      </fieldset>
+      <fieldset className={styles.fieldset} disabled={cargando}><legend>Imagen opcional</legend>
+        <label className={styles.field}>Elegir imagen local<input type="file" accept="image/jpeg,image/png,image/webp" onChange={evento => { const archivo = evento.target.files?.[0]; if (archivo) void cargar(archivo); evento.target.value = ''; }} /></label>
+        <button className={styles.secondary} disabled={!foto} onClick={() => { ++solicitud.current; setFoto(null); setVersion(valor => valor + 1); }}>Retirar imagen</button>
+        <label className={styles.field}>Modo de imagen<select value={modo} onChange={evento => setModo(evento.target.value as typeof modo)}><option value="entera">Sin recortar</option><option value="encuadre">Encuadre</option></select></label>
+        {(['zoom', 'positionY'] as const).map(campo => <label key={campo} className={styles.field}>{campo === 'zoom' ? 'Zoom de imagen' : 'Posición vertical de imagen'}<input aria-label={campo === 'zoom' ? 'Zoom de imagen' : 'Posición vertical de imagen'} type="range" min={campo === 'zoom' ? 1 : 0} max={campo === 'zoom' ? 3 : 100} step={campo === 'zoom' ? .01 : 1} value={encuadres[formato][campo]} disabled={!foto || modo === 'entera'} onChange={evento => setEncuadres({ ...encuadres, [formato]: { ...encuadres[formato], [campo]: Number(evento.target.value) } })} /></label>)}
+        <label className={styles.field}>Crédito fotográfico<input id="campana-credito" value={credito} onChange={evento => setCredito(evento.target.value)} /></label>{credito && <button className={styles.secondary} aria-label="Restaurar texto del modelo: crédito fotográfico" onClick={() => { setCredito(''); document.getElementById('campana-credito')?.focus(); }}>Restaurar texto del modelo</button>}
+        <p className={styles.help}>Sin recortar conserva la imagen completa sin deformarla. El crédito se conserva al sustituirla: revísalo.</p>
+      </fieldset>
+      {tema === 'oscuro' && <fieldset className={styles.fieldset} disabled={cargando}><legend>Fondo patrimonial</legend>
+        <label className={styles.check}><input type="checkbox" checked={liso} onChange={evento => setLiso(evento.target.checked)} />Fondo liso</label>
+        {!liso && <><button className={styles.secondary} aria-expanded={galeria} onClick={() => setGaleria(!galeria)}>Galería de fondos</button>{galeria && <div className={styles.gallery}>{fondos.map(fondo => <button key={fondo.id} className={styles.modelCard} onClick={() => void cargar(fondo.ruta, true)}><img src={miniaturaFondo(fondo)} alt="" width={120} height={150} /><span>{fondo.nombre}</span></button>)}</div>}
+          <label className={styles.field}>Fondo propio local<input type="file" accept="image/jpeg,image/png,image/webp" onChange={evento => { const archivo = evento.target.files?.[0]; if (archivo) void cargar(archivo, true); evento.target.value = ''; }} /></label>
+          <label className={styles.field}>Velo<select aria-label="Velo" value={nivel} onChange={evento => setNivel(evento.target.value as NivelVelo)}>{velos.map(item => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select></label></>}
+      </fieldset>}
+      <div className={styles.export}><div id="campana-avisos" aria-live="polite">{avisos.length > 0 && <ul className={styles.validation}>{avisos.map(aviso => <li key={aviso}>{aviso}</li>)}</ul>}</div>
+        {error && <p role="alert" className={styles.notice}>{error}</p>}<p className={styles.help}>{fecha ? nombreCampana(fecha, formato) : 'Fecha pendiente'}</p>
+        <button className={styles.primary} aria-describedby="campana-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button><p role="status" className={styles.status}>{estado}</p>
+      </div>
+    </section>
+    <section id="lienzo" className={styles.preview} aria-label="Vista previa de Campaña" aria-busy={resultado.clave !== clave || cargando}>
+      <h2>Vista previa</h2><p className={styles.dimensions}>1080 × {alto}</p><button className={styles.secondary} aria-pressed={guias} onClick={() => setGuias(!guias)}>{guias ? 'Ocultar zonas seguras' : 'Mostrar zonas seguras'}</button>
+      <div className={styles.artboard}><canvas ref={canvas} className={styles.canvas} role="img" aria-label={`${Object.keys(camposCampana).map(campo => texto[campo as keyof typeof camposCampana]).filter(Boolean).join('. ')}. Sagrada Cena.`} />{guias && <div aria-hidden="true" className={styles.safeGuide} style={{ left: `${80 / 1080 * 100}%`, right: `${80 / 1080 * 100}%`, top: `${segura.top / alto * 100}%`, bottom: `${(alto - segura.bottom) / alto * 100}%` }}><span>ZONA SEGURA</span></div>}</div><p className={styles.previewNote}>Las guías no se exportan. Revisa los datos orientativos antes de publicar.</p>
+    </section>
+  </main>;
+}
