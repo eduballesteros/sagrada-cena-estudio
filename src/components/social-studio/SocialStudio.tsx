@@ -1,5 +1,6 @@
 'use client';
 
+import { useCambioTrabajo } from './CambioTrabajo';
 import { EspacioEdicion, SeleccionLienzo } from './EdicionLienzo';
 import type { CajaBloque } from './cajas';
 import ExternoEditor from './ExternoEditor';
@@ -102,7 +103,7 @@ export default function SocialStudio() {
   const [season, setSeason] = useState<Temporada>('Invierno');
   const [dayDrafts, setDayDrafts] = useState<string[]>(Array(7).fill(''));
   const [dayHeaders, setDayHeaders] = useState<string[]>([]);
-  const [week, setWeek] = useState('');
+  const [week, setWeek] = useState(() => proximoLunes());
   const [weeklySlide, setWeeklySlide] = useState(0);
   const slide = seriesView ? seriesSlide : weeklySlide;
   const setSlide = seriesView ? setSeriesSlide : setWeeklySlide;
@@ -110,9 +111,13 @@ export default function SocialStudio() {
   const slideTexts = seriesView ? seriesTexts : weeklyTexts;
   const setSlideTexts = seriesView ? setSeriesTexts : setWeeklyTexts;
   const [reviewed, setReviewed] = useState(false);
-  const [pendingModel, setPendingModel] = useState<string | null>(null);
-  const [downloadedKeys, setDownloadedKeys] = useState<string[]>([]);
-  const [downloadedDrafts, setDownloadedDrafts] = useState<Partial<Record<TemplateId, string>>>({});
+  const [editorVersion, setEditorVersion] = useState(0);
+  const [temaInicialEditor, setTemaInicialEditor] = useState<'claro' | 'oscuro' | undefined>();
+  function reiniciarEditor(tema?: 'claro' | 'oscuro') {
+    const destino = (document.activeElement as HTMLElement | null)?.id || 'empezar-nuevo';
+    setTemaInicialEditor(tema); setEditorVersion(valor => valor + 1);
+    requestAnimationFrame(() => document.getElementById(destino)?.focus());
+  }
   const galleryTrigger = useRef<HTMLButtonElement | null>(null);
   const model = seriesView ? modeloDiarias : modelos.find(item => item.id === modelId);
   const activeSlide = model?.laminas[slide];
@@ -120,7 +125,6 @@ export default function SocialStudio() {
   const [variant, setVariant] = useState(0);
   const [format, setFormat] = useState<Format>('4-5');
   const [text, setText] = useState<StudioText>({ ...emptyText });
-  const [drafts, setDrafts] = useState<Partial<Record<TemplateId, StudioText>>>({});
   const [photo, setPhoto] = useState<HTMLImageElement | null>(null);
   const [photoName, setPhotoName] = useState('Ninguna fotografía seleccionada');
   const [customTexture, setCustomTexture] = useState<HTMLImageElement | null>(null);
@@ -161,12 +165,8 @@ export default function SocialStudio() {
   const seriesStale = seriesTexts.length > 0 && seriesSource !== sourceKey;
   const weeklySections = weeklyTexts[1]?.seccionesDias ?? dayDrafts.map((valor, indice) => seccionesDeLineas(valor.split('\n'), `dia-${indice}`));
   const seriesOriginals = diasDeSemana(week || proximoLunes()).map(date => textosAgendaDiaria(date, season, { semana: week, actos: dayDrafts, secciones: weeklySections }));
-  const seriesWorkKeys = seriesTexts.map((item, index) => JSON.stringify([item, seriesDates[index], assetVersion, nivelVelo, temaActual]));
   const filename = (convocatoria || culto) && model && activeSlide ? nombreSerie(model, { ...activeSlide, formato: format }, day) : seriesView ? nombreDiaria(seriesDates[slide]) : model && activeSlide ? nombreSerie(model, activeSlide, daily || culto ? day : week) : downloadName(template, format, variant, text.number);
-  const workKeys = culto && model ? model.laminas.map((lamina, index) => JSON.stringify([{ ...composition, format: lamina.formato, text: slideTexts[index], ...encuadresCulto[lamina.formato] }, assetVersion, day])) : convocatoria ? [JSON.stringify([renderKey, day])] : model ? model.laminas.map((lamina, index) => JSON.stringify([{ ...composition, template: lamina.plantilla, variant: lamina.variante, format: lamina.formato, text: slideTexts[index] }, assetVersion, week])) : [renderKey];
-  const pendingDrafts = !model && Object.entries(drafts).some(([id, draft]) => id !== template && draft && Object.values(draft).some(Boolean) && downloadedDrafts[id as TemplateId] !== JSON.stringify(draft));
-  const hasWork = Boolean(model || photo || customTexture || credit || loadingPhoto || loadingTexture || Object.values(text).some(Boolean));
-  const undownloaded = seriesWorkKeys.some(key => !downloadedKeys.includes(key)) || pendingDrafts || hasWork && workKeys.some(key => !downloadedKeys.includes(key));
+  const cambio = useCambioTrabajo(JSON.stringify([modelId, model ? weeklyTexts : text, seriesTexts, seriesDates, day, week, season, dayDrafts, dayHeaders, photo?.src, fondoId === 'propio' ? customTexture?.src : null, fondoId, credit, encuadresCulto, zoom, positionY, posicionM04, nivelVelo, temaActual, fondoLiso, model ? null : format, isTitular, loadingPhoto, loadingTexture]));
   const selected = templates.find(item => item.id === template)!;
   const resources = variantResources[template][variant];
   const requiredPhoto = resources.photo;
@@ -227,7 +227,7 @@ export default function SocialStudio() {
         const [crest, texture, parish] = await Promise.all([loadImage('/images/institucional/escudo.webp'), loadImage(defaultTexture), loadImage('/images/institucional/emblema-parroquia-san-roman.webp'), ...specs.map(spec => document.fonts.load(spec))]);
         await document.fonts.ready;
         if (specs.some(spec => !document.fonts.check(spec))) throw new Error('No se han podido cargar todas las fuentes. Recarga la página antes de descargar.');
-        if (active) { textureCache.current.set(fondoPredeterminado.id, texture); setWeek(proximoLunes()); setBase({ assets: { crest, texture, parish, photo: null }, fonts }); setStatus('Estudio preparado. Los cambios se guardan solo mientras esta pestaña permanezca abierta.'); }
+        if (active) { textureCache.current.set(fondoPredeterminado.id, texture); setBase({ assets: { crest, texture, parish, photo: null }, fonts }); setStatus('Estudio preparado. Los cambios se guardan solo mientras esta pestaña permanezca abierta.'); }
       } catch { if (active) setError('No se han podido cargar las fuentes o las imágenes oficiales. Comprueba la conexión y recarga la página.'); }
     }
     void prepare();
@@ -247,26 +247,28 @@ export default function SocialStudio() {
   }, [renderKey, base, photo, customTexture, eventoActivo, cronicaActiva, domingoActivo, campanaActiva, externoActivo]);
 
   function startModel(id: string) {
-    if (id === 'evento-externo') { setPendingModel(null); setExternoActivo(true); return; }
-    if (id === 'campana') { setPendingModel(null); setCampanaActiva(true); return; }
-    if (id === 'domingo-oracion') { setPendingModel(null); setDomingoActivo(true); return; }
-    if (id === 'cronica') { setPendingModel(null); setCronicaActiva(true); return; }
-    if (id === 'evento-inscripcion') { setPendingModel(null); setEventoActivo(true); return; }
+    cambio.establecerInicio(); setTemaInicialEditor(undefined);
+    if (id === 'evento-externo') { startModel('blank'); setExternoActivo(true); return; }
+    if (id === 'campana') { startModel('blank'); setCampanaActiva(true); return; }
+    if (id === 'domingo-oracion') { startModel('blank'); setDomingoActivo(true); return; }
+    if (id === 'cronica') { startModel('blank'); setCronicaActiva(true); return; }
+    if (id === 'evento-inscripcion') { startModel('blank'); setEventoActivo(true); return; }
     const next = modelos.find(item => item.id === id);
     const session = modelId === 'agenda-semanal' ? { semana: week, actos: [...dayDrafts], secciones: weeklySections } : weeklySession;
     setWeeklySession(session);
     setSeriesView(false); setSeriesTexts([]); setSeriesDates([]); setSeriesSource(''); setConfirmSeries(false);
+    ++textureRequest.current; setCustomTexture(null); setLoadingTexture(false); setFondoId(fondoPredeterminado.id); setTextureName(fondoPredeterminado.nombre); setNivelVelo('medio');
     ++photoRequest.current;
     setPhoto(null); setLoadingPhoto(false);
     setPhotoName('Ninguna fotografía seleccionada');
     setEncuadresCulto({ '4-5': { zoom: 1, positionY: 15 }, '9-16': { zoom: 1, positionY: 15 } });
     setCredit(''); setZoom(1); setPositionY(50); setPosicionM04(35); setIsTitular(false);
-    setDrafts({}); setDownloadedKeys([]); setDownloadedDrafts({}); setError(''); setPendingModel(null); setReviewed(false); setWeeklySlide(0); setSeriesSlide(0);
+    setError(''); setReviewed(false); setWeeklySlide(0); setSeriesSlide(0);
     setModelId(next?.id ?? null);
     setTema(next?.tema ?? 'oscuro');
     const monday = proximoLunes(); setWeek(monday);
     const hoy = fechaLocal(new Date()); setDay(hoy);
-    if (id === 'convocatoria' || id === 'culto-titular') setFondoLiso(true);
+    setFondoLiso(true);
     if (id !== 'agenda-diaria') setSeason(temporadaInicial);
     const texts = next?.laminas.map(lamina => id === 'agenda-diaria' ? textosAgendaDiaria(hoy, season, session) : textosLamina(lamina, id === 'convocatoria' || id === 'culto-titular' ? hoy : monday)) ?? [];
     const agenda = texts.find((_, index) => next?.laminas[index].textos.rows?.origen === 'precargado');
@@ -281,7 +283,7 @@ export default function SocialStudio() {
   }
   function requestModel(id: string, trigger: HTMLButtonElement) {
     galleryTrigger.current = trigger;
-    if (undownloaded) setPendingModel(id); else startModel(id);
+    cambio.solicitar(modelos.find(item => item.id === id)?.nombre ?? 'una composición en blanco', () => startModel(id), trigger);
   }
   function chooseSlide(index: number) {
     if (!model) return;
@@ -319,14 +321,13 @@ export default function SocialStudio() {
       setAvisoFormato('Formato ajustado a ' + (perfil.recomendado === '4-5' ? 'Publicación 4:5' : 'Historia 9:16') + ', recomendado para este destino.');
     } else setAvisoFormato('');
   }
-  function cambiarVariante(valor: number) {
-    setTema(undefined); setVariant(valor); ajustarFormato(destinoPlantilla(template, valor));
+  function cambiarVariante(valor: number, disparador: HTMLElement) {
+    if (valor === variant) return;
+    cambio.solicitar(selected.variants[valor], () => { startModel('blank'); setTemplate(template); setVariant(valor); setTema(undefined); setFormat(destinoPlantilla(template, valor).recomendado); }, disparador);
   }
-  function chooseTemplate(id: TemplateId) {
-    setDrafts(previous => ({ ...previous, [template]: text }));
-    setText(drafts[id] ?? { ...emptyText });
-    setTema(undefined); setTemplate(id); setVariant(0); setError('');
-    ajustarFormato(destinoPlantilla(id));
+  function chooseTemplate(id: TemplateId, disparador: HTMLElement) {
+    if (id === template && !model) return;
+    cambio.solicitar(templates.find(item => item.id === id)!.name, () => { startModel('blank'); setTemplate(id); setTema(undefined); setFormat(destinoPlantilla(id).recomendado); }, disparador);
   }
   function changeDay(value: string) {
     if (!value) return;
@@ -442,7 +443,6 @@ export default function SocialStudio() {
         link.href = url; link.download = file.name; document.body.appendChild(link); link.click(); link.remove();
         window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
       }
-      setDownloadedKeys(previous => [...new Set([...previous, ...seriesWorkKeys, ...workKeys])]);
       setStatus('Siete PNG preparados. El navegador puede pedir permiso para varias descargas; comprueba que se han guardado los siete archivos.');
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'No se han podido preparar las siete descargas.'); }
     finally { setExporting(false); }
@@ -500,8 +500,6 @@ export default function SocialStudio() {
 
   async function download() {
     if (!canvas.current || !ready || validation.length || rendered.warnings.length || exporting) return;
-    const exportKey = workKeys[model ? slide : 0];
-    const seriesExportKey = seriesView ? seriesWorkKeys[slide] : null;
     const exportFilename = filename;
     setExporting(true); setError('');
     try {
@@ -514,18 +512,16 @@ export default function SocialStudio() {
       const link = document.createElement('a'); link.href = url; link.download = exportFilename;
       document.body.appendChild(link); link.click(); link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      setDownloadedKeys(previous => [...new Set([...previous, exportKey, ...(seriesExportKey ? [seriesExportKey] : [])])]);
-      if (!model) setDownloadedDrafts(previous => ({ ...previous, [template]: JSON.stringify(text) }));
       setStatus(`PNG preparado: ${exportFilename} · 1080 × ${height} px. Las guías no forman parte del archivo.`);
     } catch { setError('No se ha podido descargar el PNG. Prueba de nuevo con una foto más pequeña y permite las descargas de este sitio.'); }
     finally { setExporting(false); }
   }
 
-  if (externoActivo) return <div ref={root} className={styles.studio}><ExternoEditor base={base} abrirFoto={localImage} onBack={() => { setExternoActivo(false); requestAnimationFrame(() => document.getElementById('modelo-evento-externo')?.focus()); }} /></div>;
-  if (campanaActiva) return <div ref={root} className={styles.studio}><CampanaEditor base={base} abrirFoto={localImage} onBack={() => { setCampanaActiva(false); requestAnimationFrame(() => document.getElementById('modelo-campana')?.focus()); }} /></div>;
-  if (domingoActivo) return <div ref={root} className={styles.studio}><DomingoEditor base={base} abrirFoto={localImage} onBack={() => { setDomingoActivo(false); requestAnimationFrame(() => document.getElementById('modelo-domingo-oracion')?.focus()); }} /></div>;
-  if (cronicaActiva) return <div ref={root} className={styles.studio}><CronicaEditor base={base} abrirFoto={localImage} onBack={() => { setCronicaActiva(false); requestAnimationFrame(() => document.getElementById('modelo-cronica')?.focus()); }} /></div>;
-  if (eventoActivo) return <div ref={root} className={styles.studio}><EventEditor base={base} abrirFoto={localImage} onBack={() => { setEventoActivo(false); requestAnimationFrame(() => document.getElementById('modelo-evento-inscripcion')?.focus()); }} /></div>;
+  if (externoActivo) return <div ref={root} className={styles.studio}><ExternoEditor key={editorVersion} temaInicial={temaInicialEditor} onRestart={reiniciarEditor} base={base} abrirFoto={localImage} onBack={() => { setExternoActivo(false); requestAnimationFrame(() => document.getElementById('modelo-evento-externo')?.focus()); }} /></div>;
+  if (campanaActiva) return <div ref={root} className={styles.studio}><CampanaEditor key={editorVersion} temaInicial={temaInicialEditor} onRestart={reiniciarEditor} base={base} abrirFoto={localImage} onBack={() => { setCampanaActiva(false); requestAnimationFrame(() => document.getElementById('modelo-campana')?.focus()); }} /></div>;
+  if (domingoActivo) return <div ref={root} className={styles.studio}><DomingoEditor key={editorVersion} temaInicial={temaInicialEditor} onRestart={reiniciarEditor} base={base} abrirFoto={localImage} onBack={() => { setDomingoActivo(false); requestAnimationFrame(() => document.getElementById('modelo-domingo-oracion')?.focus()); }} /></div>;
+  if (cronicaActiva) return <div ref={root} className={styles.studio}><CronicaEditor key={editorVersion} temaInicial={temaInicialEditor} onRestart={reiniciarEditor} base={base} abrirFoto={localImage} onBack={() => { setCronicaActiva(false); requestAnimationFrame(() => document.getElementById('modelo-cronica')?.focus()); }} /></div>;
+  if (eventoActivo) return <div ref={root} className={styles.studio}><EventEditor key={editorVersion} temaInicial={temaInicialEditor} onRestart={reiniciarEditor} base={base} abrirFoto={localImage} onBack={() => { setEventoActivo(false); requestAnimationFrame(() => document.getElementById('modelo-evento-inscripcion')?.focus()); }} /></div>;
   const marcas = rendered.key === renderKey ? rendered.warnings.flatMap(problem => problem.marca ? [problem.marca] : []) : [];
   return (
     <div ref={root} className={styles.studio}>
@@ -534,9 +530,10 @@ export default function SocialStudio() {
         <div className={styles.brand}><span aria-hidden="true">SC <span className={styles.gold}>|</span></span><div><h1>Estudio de Redes</h1><p>@sagradacenadesevilla</p></div></div>
         <div className={styles.headerNote}><span>COMUNICACIÓN · HERRAMIENTA INTERNA</span><p>Una identidad. Cada publicación.</p></div>
       </header>
-      <EspacioEdicion tipo="texto">
+      <EspacioEdicion acciones={<> <button type="button" className={styles.secondary} onClick={event => cambio.solicitar(model?.nombre ?? selected.name, () => { if (model) startModel(modelId!); else { startModel('blank'); setTemplate(template); setVariant(variant); setTema(undefined); setFormat(destinoPlantilla(template, variant).recomendado); } }, event.currentTarget)}>Empezar de nuevo</button>{cambio.dialogo} </>} tipo="texto">
         <section className={styles.editor} aria-labelledby="editor-title">
           <div className={styles.sectionHeading}><span>01</span><h2 id="editor-title">Prepara tu publicación</h2></div>
+
           <p className={styles.intro}>Elige una composición y añade el contenido aprobado. Tus fotos y textos permanecen en esta pestaña.</p>
 
           <fieldset className={styles.fieldset}>
@@ -553,11 +550,6 @@ export default function SocialStudio() {
                 <strong>Empezar en blanco</strong><span>{etiquetaDestino(destinoPlantilla('M01'))}</span><span>Elige una composición y escribe tu contenido aprobado.</span>
               </button>
             </div>
-            {pendingModel && <div className={styles.notice} role="alertdialog" aria-labelledby="replace-title" aria-describedby="replace-description">
-              <strong id="replace-title">Hay trabajo sin descargar</strong>
-              <p id="replace-description">Empezar de nuevo sustituirá los textos, fotografías y láminas de esta pestaña. Descarga lo que quieras conservar antes de continuar.</p>
-              <div className={styles.buttonRow}><button type="button" className={styles.secondary} autoFocus onClick={() => { setPendingModel(null); galleryTrigger.current?.focus(); }}>Conservar mi trabajo</button><button type="button" className={styles.secondary} onClick={() => startModel(pendingModel)}>Sustituir y empezar</button></div>
-            </div>}
             {model && !daily && !convocatoria && !culto && <label className={styles.field}>Semana que empieza el lunes…<input type="date" value={week} onChange={event => changeWeek(event.target.value)} /><span className={styles.help}>Las fechas se calculan automáticamente. Al cambiar de semana se conservan las descripciones y tendrás que revisarlas de nuevo.</span></label>}
           </fieldset>
           {modelId === 'agenda-semanal' && <fieldset className={styles.fieldset}>
@@ -583,10 +575,10 @@ export default function SocialStudio() {
             {(convocatoria || culto) && <label className={styles.field}>Fecha del acto<input type="date" value={day} onChange={event => changeConvocatoriaDate(event.target.value)} /><span className={styles.help}>Genera la fecha en castellano. Si editas el texto a mano, se conserva hasta que lo restaures.</span></label>}
             {daily && !seriesView && <label className={styles.field}>Día de la agenda<input type="date" value={day} onChange={event => changeDay(event.target.value)} /><span className={styles.help}>La fecha, el horario, la atención y los cultos se actualizan si no se han editado a mano. La atención solo se rellena desde una semana coincidente disponible en esta sesión.</span></label>}
             <div className={styles.gallery} role="group" aria-label="Plantillas por destino">
-              {templates.filter(item => item.id !== 'M07' && item.id !== 'M08' && coincideDestino(item.destino)).map(item => <button key={item.id} type="button" className={styles.modelCard} disabled={Boolean(model)} aria-pressed={template === item.id} onClick={() => chooseTemplate(item.id)}><strong>{item.id} · {item.name}</strong><span>{etiquetaDestino(item.destino)}</span><span>Recomendado: {item.destino.recomendado === '4-5' ? '4:5' : '9:16'}</span></button>)}
+              {templates.filter(item => item.id !== 'M07' && item.id !== 'M08' && coincideDestino(item.destino)).map(item => <button key={item.id} type="button" className={styles.modelCard} aria-pressed={template === item.id} onClick={event => chooseTemplate(item.id, event.currentTarget)}><strong>{item.id} · {item.name}</strong><span>{etiquetaDestino(item.destino)}</span><span>Recomendado: {item.destino.recomendado === '4-5' ? '4:5' : '9:16'}</span></button>)}
             </div>
-            <label className={styles.field}>Plantilla oficial<select value={template} disabled={Boolean(model)} onChange={event => chooseTemplate(event.target.value as TemplateId)}>{templates.filter(item => (item.id !== 'M07' || daily) && (item.id !== 'M08' || convocatoria)).map(item => <option key={item.id} value={item.id}>{item.id} · {item.name} · {etiquetaDestino(item.destino)}</option>)}</select></label>
-            <label className={styles.field}>Variante<select value={variant} disabled={Boolean(model)} onChange={event => cambiarVariante(Number(event.target.value))}>{selected.variants.map((name, index) => <option value={index} key={name}>{name} · {etiquetaDestino(destinoPlantilla(template, index))}</option>)}</select></label>
+            <label className={styles.field}>Plantilla oficial<select value={template} onChange={event => chooseTemplate(event.target.value as TemplateId, event.currentTarget)}>{templates.filter(item => (item.id !== 'M07' || daily) && (item.id !== 'M08' || convocatoria)).map(item => <option key={item.id} value={item.id}>{item.id} · {item.name} · {etiquetaDestino(item.destino)}</option>)}</select></label>
+            <label className={styles.field}>Variante<select value={variant} onChange={event => cambiarVariante(Number(event.target.value), event.currentTarget)}>{selected.variants.map((name, index) => <option value={index} key={name}>{name} · {etiquetaDestino(destinoPlantilla(template, index))}</option>)}</select></label>
             <p className={styles.help}>Destino: {etiquetaDestino(perfilActual)}. Formato recomendado: {perfilActual.recomendado === '4-5' ? '4:5' : '9:16'}.</p>
             <label className={styles.field}>Formato<select value={format} disabled={Boolean(model && !convocatoria) || formatosPermitidos(perfilActual).length === 1} onChange={event => { setFormat(event.target.value as Format); setAvisoFormato(''); }}>{formatosPermitidos(perfilActual).map(valor => <option key={valor} value={valor}>{valor === '4-5' ? 'Publicación 4:5 · 1080 × 1350' : 'Historia o Reel 9:16 · 1080 × 1920'}</option>)}</select></label>
             <p role="status" className={styles.help}>{avisoFormato}</p>

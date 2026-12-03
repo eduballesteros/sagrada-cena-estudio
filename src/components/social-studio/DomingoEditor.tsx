@@ -1,3 +1,4 @@
+import { useCambioTrabajo } from './CambioTrabajo';
 /* Las miniaturas locales del catálogo se muestran sin transformación ni subida. */
 /* eslint-disable @next/next/no-img-element */
 import { EspacioEdicion, SeleccionLienzo } from './EdicionLienzo';
@@ -11,8 +12,8 @@ import { readPalette, renderComposition, type Assets, type Composition, type Fon
 import { parametrosVelo, velos, type NivelVelo } from './velos';
 import styles from './SocialStudio.module.css';
 
-export default function DomingoEditor({ base, onBack, abrirFoto }: { base: { assets: Assets; fonts: Fonts } | null; onBack: () => void; abrirFoto: (archivo: File) => Promise<HTMLImageElement> }) {
-  const [tema, setTema] = useState<Tema>('oscuro');
+export default function DomingoEditor({ base, onBack, onRestart, temaInicial, abrirFoto }: { base: { assets: Assets; fonts: Fonts } | null; onBack: () => void; onRestart: (tema?: 'claro' | 'oscuro') => void; temaInicial?: 'claro' | 'oscuro'; abrirFoto: (archivo: File) => Promise<HTMLImageElement> }) {
+  const [tema, setTema] = useState<Tema>(temaInicial ?? 'oscuro');
   const [formato, setFormato] = useState<Format>('4-5');
   const [texto, setTexto] = useState({ ...textoDomingo });
   const [fecha, setFecha] = useState('');
@@ -27,6 +28,7 @@ export default function DomingoEditor({ base, onBack, abrirFoto }: { base: { ass
   const [guias, setGuias] = useState(true);
   const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
   const solicitud = useRef(0), canvas = useRef<HTMLCanvasElement>(null);
+  const cambio = useCambioTrabajo(JSON.stringify([texto, fecha, doble, liso, imagen?.src, nombreFondo, nivel, encuadres, tema, cargando]));
   const pieza: Composition = { template: 'M05', variant: tema === 'claro' ? 1 : 0, format: formato, text: texto, tema, fondoLiso: liso, nivelVelo: nivel, opacity: parametrosVelo(nivel).foto, credit: '', ...encuadres[formato], domingo: { pagina, doble } };
   const clave = JSON.stringify([pieza, nombreFondo]);
   useEffect(() => {
@@ -80,13 +82,13 @@ export default function DomingoEditor({ base, onBack, abrirFoto }: { base: { ass
     finally { setExportando(false); }
   }
   const alto = medidasFormato(formato).alto, segura = safeArea(formato);
-  return <EspacioEdicion tipo="domingo">
+  return <EspacioEdicion acciones={<> <button type="button" className={styles.secondary} onClick={event => cambio.solicitar("la galería", onBack, event.currentTarget)}>Volver a la galería</button><button type="button" className={styles.secondary} id="empezar-nuevo" onClick={event => cambio.solicitar("un trabajo nuevo", () => onRestart(), event.currentTarget)}>Empezar de nuevo</button>{cambio.dialogo} </>} tipo="domingo">
     <section className={styles.editor} aria-label="Editor de Domingo y oración">
       <h1>Domingo y oración</h1><p className={styles.help}>Sagrada Cena · Textos y fotografías conservados solo en esta pestaña.</p>
-      <button className={styles.secondary} onClick={() => { if (window.confirm('Volver a la galería descarta esta pieza. ¿Continuar?')) onBack(); }}>Volver a la galería</button>
+
       <fieldset className={styles.fieldset} disabled={exportando}><legend>Composición</legend>
-        <div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button key={valor} className={styles.secondary} aria-pressed={tema === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>
-        <label className={styles.field}>Variante visual<select value={tema} onChange={evento => setTema(evento.target.value as Tema)}><option value="claro">Crema editorial</option><option value="oscuro">Burdeos patrimonial</option></select></label>
+        <div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button key={valor} id={`domingo-tema-${valor}`} className={styles.secondary} aria-pressed={tema === valor} onClick={evento => { if (valor !== tema) cambio.solicitar(valor === 'claro' ? 'Crema editorial' : 'Burdeos patrimonial', () => onRestart(valor), evento.currentTarget); }}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>
+        <label className={styles.field}>Variante visual<select id="domingo-variante" value={tema} onChange={evento => { const valor = evento.target.value as Tema; if (valor !== tema) cambio.solicitar(valor === 'claro' ? 'Crema editorial' : 'Burdeos patrimonial', () => onRestart(valor), evento.currentTarget); }}><option value="claro">Crema editorial</option><option value="oscuro">Burdeos patrimonial</option></select></label>
         <label className={styles.field}>Formato<select aria-label="Formato" value={formato} onChange={evento => setFormato(evento.target.value as Format)}><option value="4-5">Publicación 4:5 · 1080 × 1350</option><option value="9-16">Historia 9:16 · 1080 × 1920</option></select></label>
         <label className={styles.field}>Reparto<select aria-label="Reparto" value={doble ? 'dos' : 'una'} onChange={evento => { setDoble(evento.target.value === 'dos'); setPagina(0); }}><option value="una">Una lámina</option><option value="dos">{formato === '9-16' ? 'Dos historias seguidas (cita y oración)' : 'Carrusel de dos láminas (cita y oración)'}</option></select></label>
         {doble && <nav className={styles.slideSelector} aria-label="Láminas">{['Cita', 'Oración'].map((nombre, i) => <button key={nombre} className={styles.secondary} aria-current={pagina === i ? 'step' : undefined} onClick={() => setPagina(i)}>{i + 1} · {nombre}</button>)}</nav>}

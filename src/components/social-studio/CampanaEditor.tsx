@@ -1,3 +1,4 @@
+import { useCambioTrabajo } from './CambioTrabajo';
 /* Las imágenes locales permanecen en la memoria del navegador. */
 /* eslint-disable @next/next/no-img-element */
 import { EspacioEdicion, SeleccionLienzo } from './EdicionLienzo';
@@ -10,8 +11,8 @@ import { readPalette, renderComposition, type Assets, type Composition, type Fon
 import { velos, type NivelVelo } from './velos';
 import styles from './SocialStudio.module.css';
 
-export default function CampanaEditor({ base, onBack, abrirFoto }: { base: { assets: Assets; fonts: Fonts } | null; onBack: () => void; abrirFoto: (archivo: File) => Promise<HTMLImageElement> }) {
-  const [tema, setTema] = useState<Tema>('oscuro'), [formato, setFormato] = useState<Format>('4-5');
+export default function CampanaEditor({ base, onBack, onRestart, temaInicial, abrirFoto }: { base: { assets: Assets; fonts: Fonts } | null; onBack: () => void; onRestart: (tema?: 'claro' | 'oscuro') => void; temaInicial?: 'claro' | 'oscuro'; abrirFoto: (archivo: File) => Promise<HTMLImageElement> }) {
+  const [tema, setTema] = useState<Tema>(temaInicial ?? 'oscuro'), [formato, setFormato] = useState<Format>('4-5');
   const [texto, setTexto] = useState({ ...textoCampana }), [fecha, setFecha] = useState('');
   const [foto, setFoto] = useState<HTMLImageElement | null>(null), [credito, setCredito] = useState('');
   const [modo, setModo] = useState<'encuadre' | 'entera'>('entera');
@@ -23,6 +24,7 @@ export default function CampanaEditor({ base, onBack, abrirFoto }: { base: { ass
   const [guias, setGuias] = useState(true), [version, setVersion] = useState(0);
   const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
   const canvas = useRef<HTMLCanvasElement>(null), solicitud = useRef(0);
+  const cambio = useCambioTrabajo(JSON.stringify([texto, fecha, foto?.src, credito, modo, encuadres, textura?.src, liso, nivel, tema, cargando]));
   const pieza: Composition = { template: 'M04', variant: 0, format: formato, text: texto, tema, fondoLiso: liso, nivelVelo: nivel, opacity: .88, credit: credito, ...encuadres[formato], campana: { modo } };
   const clave = JSON.stringify([pieza, version]);
   useEffect(() => {
@@ -68,13 +70,13 @@ export default function CampanaEditor({ base, onBack, abrirFoto }: { base: { ass
     finally { setExportando(false); }
   }
   const alto = medidasFormato(formato).alto, segura = safeArea(formato);
-  return <EspacioEdicion tipo="campana">
+  return <EspacioEdicion acciones={<> <button type="button" className={styles.secondary} onClick={event => cambio.solicitar("la galería", onBack, event.currentTarget)}>Volver a la galería</button><button type="button" className={styles.secondary} id="empezar-nuevo" onClick={event => cambio.solicitar("un trabajo nuevo", () => onRestart(), event.currentTarget)}>Empezar de nuevo</button>{cambio.dialogo} </>} tipo="campana">
     <section className={styles.editor} aria-label="Editor de Campaña">
       <h1>Campaña</h1><p className={styles.help}>Sagrada Cena · Datos y fotografías solo en esta pestaña.</p>
-      <button className={styles.secondary} onClick={() => { if (window.confirm('Volver a la galería descarta esta campaña. ¿Continuar?')) onBack(); }}>Volver a la galería</button>
+
       <fieldset className={styles.fieldset}><legend>Composición</legend>
-        <div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button key={valor} className={styles.secondary} aria-pressed={tema === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>
-        <label className={styles.field}>Variante visual<select value={tema} onChange={evento => setTema(evento.target.value as Tema)}><option value="oscuro">Burdeos institucional</option><option value="claro">Crema editorial</option></select></label>
+        <div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button key={valor} id={`campana-tema-${valor}`} className={styles.secondary} aria-pressed={tema === valor} onClick={evento => { if (valor !== tema) cambio.solicitar(valor === 'claro' ? 'Crema editorial' : 'Burdeos patrimonial', () => onRestart(valor), evento.currentTarget); }}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>
+        <label className={styles.field}>Variante visual<select id="campana-variante" value={tema} onChange={evento => { const valor = evento.target.value as Tema; if (valor !== tema) cambio.solicitar(valor === 'claro' ? 'Crema editorial' : 'Burdeos patrimonial', () => onRestart(valor), evento.currentTarget); }}><option value="oscuro">Burdeos institucional</option><option value="claro">Crema editorial</option></select></label>
         <nav className={styles.slideSelector} aria-label="Láminas de Campaña"><button className={styles.secondary} aria-current={formato === '4-5' ? 'step' : undefined} onClick={() => setFormato('4-5')}>1 · Publicación 4:5</button><button className={styles.secondary} aria-current={formato === '9-16' ? 'step' : undefined} onClick={() => setFormato('9-16')}>2 · Historia 9:16</button></nav><p className={styles.help}>Las dos láminas comparten datos, imagen y tema. Cada formato conserva su zoom y posición. El navegador puede pedir permiso para descargar las dos.</p>
       </fieldset>
       <fieldset className={styles.fieldset}><legend>Textos compartidos</legend>

@@ -1,3 +1,4 @@
+import { useCambioTrabajo } from './CambioTrabajo';
 import { EspacioEdicion, SeleccionLienzo } from './EdicionLienzo';
 import type { CajaBloque } from './cajas';
 import { useEffect, useRef, useState } from 'react';
@@ -8,9 +9,9 @@ import { readPalette, renderComposition, type Assets, type Composition, type Fon
 import styles from './SocialStudio.module.css';
 
 type Base = { assets: Assets; fonts: Fonts };
-export default function EventEditor({ base, onBack, abrirFoto }: { base: Base | null; onBack: () => void; abrirFoto: (archivo: File) => Promise<HTMLImageElement> }) {
+export default function EventEditor({ base, onBack, onRestart, temaInicial, abrirFoto }: { base: Base | null; onBack: () => void; onRestart: (tema?: 'claro' | 'oscuro') => void; temaInicial?: 'claro' | 'oscuro'; abrirFoto: (archivo: File) => Promise<HTMLImageElement> }) {
   const [evento, setEvento] = useState(() => eventoInicial(fechaLocal(new Date())));
-  const [tema, setTema] = useState<'claro' | 'oscuro'>(() => modelos.find(modelo => modelo.id === 'evento-inscripcion')?.tema ?? 'claro');
+  const [tema, setTema] = useState<'claro' | 'oscuro'>(() => temaInicial ?? modelos.find(modelo => modelo.id === 'evento-inscripcion')?.tema ?? 'claro');
   const [formato, setFormato] = useState<Format>('4-5');
   const [pagina, setPagina] = useState(0);
   const [foto, setFoto] = useState<HTMLImageElement | null>(null);
@@ -25,6 +26,7 @@ export default function EventEditor({ base, onBack, abrirFoto }: { base: Base | 
   const solicitud = useRef(0);
   const grupo = useRef(1);
   const sellos = useRef<Record<string, string>>({});
+  const cambio = useCambioTrabajo(JSON.stringify([evento, foto?.src, credito, zoom, posicion, tema, cargando]));
   const pieza: Composition = { tema, template: 'M04', variant: 0, format: formato, text: { ...emptyText }, evento, paginaEvento: evento.carrusel ? pagina : 0, zoom, positionY: posicion, opacity: .88, credit: foto && (!evento.carrusel || pagina === 0) ? credito : '' };
   const clave = JSON.stringify(pieza);
   useEffect(() => {
@@ -75,14 +77,14 @@ export default function EventEditor({ base, onBack, abrirFoto }: { base: Base | 
     } catch { setError('No se ha podido descargar el PNG. Inténtalo de nuevo.'); }
   }
   const bloqueado = !base || cargando || !!error || resultado.clave !== clave || resultado.avisos.length > 0;
-  return <EspacioEdicion tipo="evento">
+  return <EspacioEdicion acciones={<> <button type="button" className={styles.secondary} onClick={event => cambio.solicitar("la galería", onBack, event.currentTarget)}>Volver a la galería</button><button type="button" className={styles.secondary} id="empezar-nuevo" onClick={event => cambio.solicitar("un trabajo nuevo", () => onRestart(), event.currentTarget)}>Empezar de nuevo</button>{cambio.dialogo} </>} tipo="evento">
     <section className={styles.editor} aria-label="Editor de evento con inscripción">
       <h1>Evento con inscripción</h1>
       <p className={styles.help}>{formato === '4-5' ? 'Publicación · 1080 × 1350' : 'Historia · 1080 × 1920'}. Todos los datos permanecen en esta pestaña.</p>
-      <button className={styles.secondary} onClick={() => { if (window.confirm('Volver a la galería descarta este evento. ¿Continuar?')) onBack(); }}>Volver a la galería</button>
+
       <fieldset className={styles.fieldset}><legend>Composición</legend>
         {<div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button type="button" className={styles.secondary} key={valor} aria-pressed={tema === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>}
-        <label className={styles.field}>Variante del evento<select aria-label="Variante del evento" value={evento.modalidad} onChange={event => cambiar('modalidad', event.target.value as Evento['modalidad'])}><option value="inscripcion">Inscripción por grupos</option><option value="entrada">Concierto / entrada</option></select></label>
+        <label className={styles.field}>Variante del evento<select aria-label="Variante del evento" value={evento.modalidad} onChange={event => { const valor = event.target.value as Evento['modalidad']; if (valor !== evento.modalidad) cambio.solicitar(valor === 'entrada' ? 'Concierto / entrada' : 'Inscripción por grupos', () => { ++solicitud.current; setCargando(false); setError(''); sellos.current = {}; grupo.current = 1; setEvento({ ...eventoInicial(fechaLocal(new Date())), modalidad: valor }); setFoto(null); setCredito(''); setZoom(1); setPosicion(50); setPagina(0); cambio.establecerInicio(); }, event.currentTarget); }}><option value="inscripcion">Inscripción por grupos</option><option value="entrada">Concierto / entrada</option></select></label>
         <label className={styles.field}>Formato<select aria-label="Formato" value={formato} onChange={event => setFormato(event.target.value as Format)}><option value="4-5">Publicación 4:5 · 1080 × 1350</option><option value="9-16">Historia 9:16 · 1080 × 1920</option></select></label>
         <label className={styles.field}>Modo de composición<select aria-label="Modo de composición" value={evento.carrusel ? 'dos' : 'una'} onChange={event => { cambiar('carrusel', event.target.value === 'dos'); setPagina(0); }}><option value="una">Una lámina</option><option value="dos">Carrusel de dos láminas</option></select></label>
         {evento.carrusel && <div className={styles.slideSelector}>{['01 · Evento y precios', '02 · Horarios e inscripción'].map((nombre, i) => <button className={styles.secondary} key={nombre} aria-pressed={pagina === i} onClick={() => setPagina(i)}>{nombre}</button>)}</div>}
@@ -116,7 +118,7 @@ export default function EventEditor({ base, onBack, abrirFoto }: { base: Base | 
         {texto('sello', 'Texto del sello')}
       </fieldset>
       <fieldset className={styles.fieldset}><legend>Fotografía opcional</legend>
-        <label className={styles.field}>Elegir fotografía<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => void cargar(event.target.files?.[0])} /></label>
+        <label className={styles.field}>Elegir fotografía<input key={evento.modalidad} type="file" accept="image/jpeg,image/png,image/webp" onChange={event => void cargar(event.target.files?.[0])} /></label>
         <button className={styles.secondary} onClick={() => { ++solicitud.current; setCargando(false); setFoto(null); setError(''); }}>Quitar fotografía</button>
         <label className={styles.field}>Zoom<input type="range" min="1" max="3" step="0.01" value={zoom} onChange={event => setZoom(Number(event.target.value))} /></label>
         <label className={styles.field}>Posición vertical<input type="range" min="0" max="100" value={posicion} onChange={event => setPosicion(Number(event.target.value))} /></label>

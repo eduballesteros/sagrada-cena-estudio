@@ -1,3 +1,4 @@
+import { useCambioTrabajo } from './CambioTrabajo';
 import { EspacioEdicion, SeleccionLienzo } from './EdicionLienzo';
 import type { CajaBloque } from './cajas';
 import { useEffect, useRef, useState } from 'react';
@@ -13,8 +14,8 @@ type Fotografia = { id: number; imagen: HTMLImageElement | null; nombre: string;
 const encuadresIniciales = (): Record<Format, Encuadre> => ({ '4-5': { zoom: 1, posicion: 50 }, '9-16': { zoom: 1, posicion: 50 } });
 const nuevaFoto = (id: number): Fotografia => ({ id, imagen: null, nombre: 'Sin fotografía', credito: '', encuadres: encuadresIniciales(), version: 0 });
 type Base = { assets: Assets; fonts: Fonts };
-export default function CronicaEditor({ base, onBack, abrirFoto }: { base: Base | null; onBack: () => void; abrirFoto: (archivo: File) => Promise<HTMLImageElement> }) {
-  const [tema, setTema] = useState<Tema>('oscuro');
+export default function CronicaEditor({ base, onBack, onRestart, temaInicial, abrirFoto }: { base: Base | null; onBack: () => void; onRestart: (tema?: 'claro' | 'oscuro') => void; temaInicial?: 'claro' | 'oscuro'; abrirFoto: (archivo: File) => Promise<HTMLImageElement> }) {
+  const [tema, setTema] = useState<Tema>(temaInicial ?? 'oscuro');
   const [formato, setFormato] = useState<Format>('4-5');
   const [nivelVelo, setNivelVelo] = useState<NivelVelo>('medio');
   const [fecha, setFecha] = useState(() => fechaLocal(new Date()));
@@ -32,6 +33,7 @@ export default function CronicaEditor({ base, onBack, abrirFoto }: { base: Base 
   const canvas = useRef<HTMLCanvasElement>(null);
   const pagina = fotos.findIndex(foto => foto.id === activa), foto = fotos[pagina];
   const encuadre = foto.encuadres[formato];
+  const cambio = useCambioTrabajo(JSON.stringify([titulo, fecha, fechaTexto, fotos.map(f => [f.imagen?.src, f.credito, f.encuadres]), nivelVelo, tema, cargas]));
   const pieza: Composition = { template: 'M01', variant: 0, format: formato, tema, nivelVelo, text: { ...emptyText, title: titulo, details: fechaTexto }, cronica: { pagina, total: fotos.length }, zoom: encuadre.zoom, positionY: encuadre.posicion, credit: foto.credito, opacity: parametrosVelo(nivelVelo).foto };
   const clave = JSON.stringify([pieza, foto.id, foto.version]);
   useEffect(() => {
@@ -103,10 +105,10 @@ export default function CronicaEditor({ base, onBack, abrirFoto }: { base: Base 
     finally { setExportando(false); }
   }
   const alto = medidasFormato(formato).alto, segura = safeArea(formato);
-  return <EspacioEdicion tipo="cronica">
+  return <EspacioEdicion acciones={<> <button type="button" className={styles.secondary} onClick={event => cambio.solicitar("la galería", onBack, event.currentTarget)}>Volver a la galería</button><button type="button" className={styles.secondary} id="empezar-nuevo" onClick={event => cambio.solicitar("un trabajo nuevo", () => onRestart(), event.currentTarget)}>Empezar de nuevo</button>{cambio.dialogo} </>} tipo="cronica">
     <section className={styles.editor} aria-label="Editor de Crónica">
       <h1>Crónica</h1><p className={styles.help}>Fotografías de un acto celebrado, conservadas solo en esta pestaña.</p>
-      <button className={styles.secondary} onClick={() => { if (window.confirm('Volver a la galería descarta esta crónica y sus fotografías. ¿Continuar?')) onBack(); }}>Volver a la galería</button>
+
       <fieldset className={styles.fieldset} disabled={exportando}><legend>Composición</legend>
         <div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button type="button" className={styles.secondary} key={valor} aria-pressed={tema === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>
         <label className={styles.field}>Formato<select aria-label="Formato" value={formato} onChange={evento => setFormato(evento.target.value as Format)}><option value="4-5">Publicación 4:5 · 1080 × 1350</option><option value="9-16">Historia 9:16 · 1080 × 1920</option></select></label>
