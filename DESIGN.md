@@ -615,6 +615,7 @@ advocación Cinzel, fecha generada y firma de tres líneas. Especificación en
 
 Modelo claro con fotografía opcional, precios por grupo, horarios, pago y límite.
 Una lámina o carrusel de dos; sello opcional en ambas páginas sin desplazar datos.
-Publicación 4:5; firma y paginación del motor común, sin cambios de M04 libre.
+Publicación 4:5 e Historia 9:16, recomendado 4:5 por encargo directo. Composiciones
+propias; firma y paginación del motor común, sin cambios de M04 libre.
 Campos editables y restaurables; exceso al mínimo bloquea la descarga y propone
 carrusel. Especificación en [evento-inscripcion.md](docs/modelos/evento-inscripcion.md).

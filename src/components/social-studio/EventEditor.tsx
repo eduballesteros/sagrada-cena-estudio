@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { emptyText, type Format, type Problem } from './model';
+import { medidasFormato, emptyText, type Format, type Problem } from './model';
 import { fechaConvocatoria, fechaLocal } from './modelos';
 import { eventoInicial, limiteEvento, nombreEvento, type Evento } from './evento-inscripcion';
 import { readPalette, renderComposition, type Assets, type Composition, type Fonts } from './render';
@@ -8,7 +8,7 @@ import styles from './SocialStudio.module.css';
 type Base = { assets: Assets; fonts: Fonts };
 export default function EventEditor({ base, onBack, abrirFoto }: { base: Base | null; onBack: () => void; abrirFoto: (archivo: File) => Promise<HTMLImageElement> }) {
   const [evento, setEvento] = useState(() => eventoInicial(fechaLocal(new Date())));
-  const [formato] = useState<Format>('4-5');
+  const [formato, setFormato] = useState<Format>('4-5');
   const [pagina, setPagina] = useState(0);
   const [foto, setFoto] = useState<HTMLImageElement | null>(null);
   const [credito, setCredito] = useState('');
@@ -21,6 +21,7 @@ export default function EventEditor({ base, onBack, abrirFoto }: { base: Base | 
   const canvas = useRef<HTMLCanvasElement>(null);
   const solicitud = useRef(0);
   const grupo = useRef(1);
+  const sellos = useRef<Record<string, string>>({});
   const pieza: Composition = { template: 'M04', variant: 0, format: formato, text: { ...emptyText }, evento, paginaEvento: evento.carrusel ? pagina : 0, zoom, positionY: posicion, opacity: .88, credit: foto && (!evento.carrusel || pagina === 0) ? credito : '' };
   const clave = JSON.stringify(pieza);
   useEffect(() => {
@@ -73,9 +74,10 @@ export default function EventEditor({ base, onBack, abrirFoto }: { base: Base | 
   return <main className={styles.workspace}>
     <section className={styles.editor} aria-label="Editor de evento con inscripción">
       <h1>Evento con inscripción</h1>
-      <p className={styles.help}>Publicación · 1080 × 1350. Todos los datos permanecen en esta pestaña.</p>
+      <p className={styles.help}>{formato === '4-5' ? 'Publicación · 1080 × 1350' : 'Historia · 1080 × 1920'}. Todos los datos permanecen en esta pestaña.</p>
       <button className={styles.secondary} onClick={() => { if (window.confirm('Volver a la galería descarta este evento. ¿Continuar?')) onBack(); }}>Volver a la galería</button>
       <fieldset className={styles.fieldset}><legend>Composición</legend>
+        <label className={styles.field}>Formato<select aria-label="Formato" value={formato} onChange={event => setFormato(event.target.value as Format)}><option value="4-5">Publicación 4:5 · 1080 × 1350</option><option value="9-16">Historia 9:16 · 1080 × 1920</option></select></label>
         <label className={styles.field}>Modo de composición<select aria-label="Modo de composición" value={evento.carrusel ? 'dos' : 'una'} onChange={event => { cambiar('carrusel', event.target.value === 'dos'); setPagina(0); }}><option value="una">Una lámina</option><option value="dos">Carrusel de dos láminas</option></select></label>
         {evento.carrusel && <div className={styles.slideSelector}>{['01 · Evento y precios', '02 · Horarios e inscripción'].map((nombre, i) => <button className={styles.secondary} key={nombre} aria-pressed={pagina === i} onClick={() => setPagina(i)}>{nombre}</button>)}</div>}
       </fieldset>
@@ -104,7 +106,7 @@ export default function EventEditor({ base, onBack, abrirFoto }: { base: Base | 
         {texto('limiteTexto', 'Fecha límite (texto)')}{texto('nota', 'Nota breve opcional')}
       </fieldset>
       <fieldset className={styles.fieldset}><legend>Estado</legend>
-        <label className={styles.field}>Sello de estado<select aria-label="Sello de estado" value={evento.estado} onChange={event => { const valor = event.target.value; setEvento(anterior => ({ ...anterior, estado: valor, sello: !anterior.sello || anterior.sello === anterior.estado.toLocaleUpperCase('es') ? valor.toLocaleUpperCase('es') : anterior.sello })); }}><option value="">Sin sello</option>{['Aplazado', 'Cancelado', 'Completo'].map(valor => <option key={valor}>{valor}</option>)}</select></label>
+        <label className={styles.field}>Sello de estado<select aria-label="Sello de estado" value={evento.estado} onChange={event => { const valor = event.target.value; if (evento.estado) sellos.current[evento.estado] = evento.sello; setEvento({ ...evento, estado: valor, sello: valor ? sellos.current[valor] ?? valor.toLocaleUpperCase('es') : evento.sello }); }}><option value="">Sin sello</option>{['Aplazado', 'Cancelado', 'Completo'].map(valor => <option key={valor}>{valor}</option>)}</select></label>
         {texto('sello', 'Texto del sello')}
       </fieldset>
       <fieldset className={styles.fieldset}><legend>Fotografía opcional</legend>
@@ -124,7 +126,7 @@ export default function EventEditor({ base, onBack, abrirFoto }: { base: Base | 
       </div>
     </section>
     <section className={styles.preview} id="lienzo" aria-label="Vista previa del evento" aria-busy={resultado.clave !== clave || cargando}>
-      <h2>Vista previa</h2><p className={styles.help}>Firma y datos dentro de la zona segura. El sello aparece en ambas láminas.</p>
+      <h2>Vista previa</h2><p className={styles.dimensions}>1080 × {medidasFormato(formato).alto}</p><p className={styles.help}>Firma y datos dentro de la zona segura. El sello aparece en ambas láminas.</p>
       <div className={styles.artboard}><canvas ref={canvas} className={styles.canvas} aria-label="Evento con inscripción" /></div>
     </section>
   </main>;

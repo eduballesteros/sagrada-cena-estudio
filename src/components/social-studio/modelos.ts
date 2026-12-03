@@ -34,7 +34,7 @@ const textosCulto: LaminaModelo['textos'] = {
 };
 
 export const modelos: readonly Modelo[] = [{
-  id: 'evento-inscripcion', nombre: 'Evento con inscripción', descripcion: 'Precios por grupo, horarios e inscripción; una lámina o carrusel con sello opcional.', destino: perfilesDestino.publicacion,
+  id: 'evento-inscripcion', nombre: 'Evento con inscripción', descripcion: 'Precios por grupo, horarios e inscripción; una lámina o carrusel con sello opcional.', destino: perfilesDestino.ambos,
   laminas: [{ id: 'evento', nombre: 'Evento', plantilla: 'M04', variante: 0, formato: '4-5', sufijo: '', textos: {} }],
 }, {
   id: 'agenda-semanal',

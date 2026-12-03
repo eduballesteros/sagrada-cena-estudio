@@ -34,3 +34,56 @@ volver a la galería advierte que se descartan. Sin dependencias ni subida a ser
 
 La petición directa autoriza commits separados por formato y prevalece sobre la
 restricción de commits de la ficha. Las verificaciones se documentan al terminar.
+
+## Historia 9:16
+
+La petición directa amplía el formato único de la ficha a Publicación e Historia.
+1080 × 1920; zona x=80–1000, y=250–1580. Composición propia: foto de 288 px
+(frente a 230 px en publicación), cuerpo 40–32 px, título 72–44 px y separación
+24–14 px. No se estira la publicación. Misma reserva para sello, misma firma segura
+y ambas modalidades de una o dos láminas; el selector conserva todos los datos.
+Nombre único: AAAA-MM-DD_Evento-inscripcion_9-16.png; el carrusel añade _9-16
+a los sufijos 01-evento y 02-inscripcion para evitar colisiones de descarga.
+
+La ficha histórica exige ocultar 9:16; esa comprobación queda sustituida expresamente
+por la instrucción del usuario de ofrecer ambos formatos.
+
+## Verificación del 3 de diciembre de 2026
+
+Build, typecheck y lint: código 0. Instrumental reproducible: `node scripts/verificar-evento.mjs`,
+sin dependencias nuevas, usando el Playwright ya disponible en la carpeta temporal de auditoría.
+30 comprobaciones cumplidas, sin errores de página. Un único Chrome headless cada vez,
+cerrado antes del siguiente y sin ejecutar build a la vez. Descargas reales iguales
+al Canvas, comprobadas mediante comparación de bytes y dimensiones del PNG.
+
+| Casos | Resultado observado |
+|---|---|
+| Miniatura y destino | Canvas visible; publicación e historia en el registro |
+| Completo con y sin foto | PNG 1080 × 1350 y 1080 × 1920 descargados |
+| Tres grupos, ambas columnas | Cabeceras diferenciadas, filetes y alternancia arena revisados |
+| Sin autobús y opcionales vacíos | Columna y campos omitidos; grupo reequilibrado |
+| Aplazado, Cancelada y Completo | Datos conservados; retirar cada sello recupera los mismos píxeles |
+| Concordancia por estado | CANCELADA se conserva para Cancelado; Completo recupera COMPLETO |
+| Fechas entre meses y años | Generación correcta; fecha manual conservada |
+| Restaurar con teclado | Enter restaura y devuelve el foco al campo |
+| Exceso en una lámina | Aviso, recomendación de carrusel y descarga bloqueada |
+| Carrusel en ambos formatos | Descargas 01 y 02, paginación segura y sello en ambas |
+| Cambio de modo y formato | Conserva nota extensa, fechas, precios, foto y crédito |
+| Palabra imposible | No se parte; descarga bloqueada |
+| Contraste sRGB WCAG | Tinta/papel 13,36; tinta/arena 12,26; vino/papel 9,44; blanco/sello 10,83; crédito/papel 6,00 |
+
+Evidencias fuera del repositorio: `%TEMP%/estudio-redes-audit/evidence/evento-inscripcion/`.
+`contactos.html` y `contactos.png`: hoja de contactos; `resultados.json`: detalle de las
+30 comprobaciones y contrastes, además de los PNG de cada caso. Revisadas las imágenes
+a resolución de entrega y en la hoja. Sin comprobación en móvil físico ni en Instagram.
+
+Limitación del entorno: el directorio .git del proyecto es de solo lectura y no
+permite crear index.lock. Los dos commits se preparan en una copia temporal y se
+entregan en un bundle local, sin push y sin actualizar la rama de este directorio.
+El puerto 3103 estaba ocupado por el servidor previo PID 24292; se intentó arrancar
+npm run dev y detener el previo, pero Windows denegó su detención. Las pruebas
+utilizaron esa instancia, que recoge los cambios. No se arrancó otro servidor.
+
+Regresión final: `npm run regresion`, código 0, 38/38 PNG idénticos byte a byte.
+Lista de piezas cambiadas: ninguna. Referencia no regenerada; manifiesto SHA-256
+antes y después: `02db8dc3a210bd78c1209cb4b8fd213ad33ed663c95f5f0154db950a8c846709`.

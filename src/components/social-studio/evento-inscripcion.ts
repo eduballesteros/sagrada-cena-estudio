@@ -22,11 +22,12 @@ export function nombreEvento(evento: Evento, formato: Format, pagina: number) {
 /** Composición guiada clara; el motor común conserva la firma y la paginación. */
 export function dibujarEvento(ctx: CanvasRenderingContext2D, pieza: Composition, recursos: Assets, paleta: Palette, fuentes: Fonts, fin: number): Problem[] {
   const e = pieza.evento!;
+  const historia = pieza.format === '9-16';
   const segura = safeArea(pieza.format);
   const portada = !e.carrusel || !pieza.paginaEvento;
   const inscripcion = !e.carrusel || !!pieza.paginaEvento;
   const foto = portada && recursos.photo;
-  const altoFoto = foto ? 230 : 0;
+  const altoFoto = foto ? historia ? 288 : 230 : 0;
   if (foto) {
     const escala = Math.max(1080 / foto.naturalWidth, altoFoto / foto.naturalHeight) * pieza.zoom;
     const ancho = foto.naturalWidth * escala, alto = foto.naturalHeight * escala;
@@ -57,15 +58,15 @@ export function dibujarEvento(ctx: CanvasRenderingContext2D, pieza: Composition,
       }) : [];
       return { filas, x, ancho, tamano, familia, peso, color };
     }
-    const cuerpo = Math.max(28, 34 - reduccion);
-    const hueco = Math.max(10, 18 - reduccion);
+    const cuerpo = Math.max(historia ? 32 : 28, (historia ? 40 : 34) - reduccion);
+    const hueco = Math.max(historia ? 14 : 10, (historia ? 24 : 18) - reduccion);
     function bloque(valor: string, tamano = cuerpo, familia = fuentes.text, peso = '400', color = paleta.ink) {
       if (!valor.trim()) return;
       const item = celda(valor, 84, 912, tamano, familia, peso, color);
       bloques.push({ celdas: [item], alto: item.filas.length * tamano * 1.18 + hueco });
     }
     if (portada) bloque(e.antetitulo, cuerpo, fuentes.text, '700', paleta.burgundy);
-    bloque(e.titulo.toLocaleUpperCase('es'), Math.max(40, (portada ? 58 : 46) - reduccion), fuentes.display, '400', paleta.burgundy);
+    bloque(e.titulo.toLocaleUpperCase('es'), Math.max(historia ? 44 : 40, (historia ? portada ? 72 : 58 : portada ? 58 : 46) - reduccion), fuentes.display, '400', paleta.burgundy);
     if (portada) {
       bloque(e.fechaTexto, cuerpo, fuentes.text, '700', paleta.burgundy);
       bloque(e.lugar);
@@ -92,7 +93,7 @@ export function dibujarEvento(ctx: CanvasRenderingContext2D, pieza: Composition,
     return { bloques, excede, alto: bloques.reduce((total, item) => total + item.alto, 0) };
   }
   let reduccion = 0, plano = componer(0);
-  while (reduccion < 18 && (plano.excede || plano.alto > finDatos - inicio)) plano = componer(++reduccion);
+  while (reduccion < (historia ? 28 : 18) && (plano.excede || plano.alto > finDatos - inicio)) plano = componer(++reduccion);
   const avisos: Problem[] = [];
   if (plano.excede || plano.alto > finDatos - inicio) avisos.push({ field: 'body', message: e.carrusel ? 'Esta lámina no cabe al tamaño mínimo. Acorta los datos antes de descargar.' : 'El evento no cabe en una lámina al tamaño mínimo. Activa Carrusel de dos láminas o acorta los datos. Descarga bloqueada.' });
   else {

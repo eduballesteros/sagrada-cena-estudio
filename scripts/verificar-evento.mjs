@@ -54,6 +54,7 @@ try {
   await campo('Crédito fotográfico opcional').fill('Autoría de prueba');
   await descargar('completo-con-foto-4-5');
   const antes = await campo('Título del evento').inputValue();
+  const imagenSinSello = await pagina.locator('#lienzo canvas').evaluate(c => c.toDataURL());
   for (const sello of ['Aplazado', 'Cancelado', 'Completo']) {
     await campo('Sello de estado').selectOption(sello);
     if (sello === 'Cancelado') await campo('Texto del sello').fill('CANCELADA');
@@ -61,7 +62,16 @@ try {
     await campo('Sello de estado').selectOption('');
     comprobar('Retirar ' + sello + ' conserva datos', await campo('Título del evento').inputValue() === antes && await campo('Con autobús · grupo 3').inputValue() === '15 €');
     await campo('Texto del sello').fill('');
+    await quieto();
+    comprobar('Retirar ' + sello + ' recupera los mismos píxeles', imagenSinSello === await pagina.locator('#lienzo canvas').evaluate(c => c.toDataURL()));
   }
+  await campo('Sello de estado').selectOption('Cancelado');
+  await campo('Texto del sello').fill('CANCELADA');
+  await campo('Sello de estado').selectOption('Completo');
+  comprobar('Cambiar estado recupera el texto correspondiente', await campo('Texto del sello').inputValue() === 'COMPLETO');
+  await campo('Sello de estado').selectOption('Cancelado');
+  comprobar('Concordancia manual conservada por estado', await campo('Texto del sello').inputValue() === 'CANCELADA');
+  await campo('Sello de estado').selectOption('');
   // Fecha manual conservada y restauración por teclado con retorno de foco.
   await campo('Fecha del evento (texto)').fill('Fecha revisada');
   await campo('Fecha del evento').fill('2027-01-02');
@@ -95,6 +105,7 @@ try {
     await descargar('carrusel-01-9-16');
     await campo('Modo de composición').selectOption('una');
     await campo('Nota breve opcional').fill('Plazas limitadas');
+    for (let i = 1; i <= 3; i++) await campo('Con autobús · grupo ' + i).fill(['25 €', '30 €', '15 €'][i - 1]);
     await descargar('completo-con-foto-9-16');
     await pagina.getByRole('button', { name: 'Quitar fotografía', exact: true }).click();
     await descargar('completo-sin-foto-9-16');
