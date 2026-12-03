@@ -1,3 +1,5 @@
+import { iniciarCajas, resultadoDibujo, type ResultadoDibujo } from './cajas';
+import { textoConCaja } from './cajas';
 import { medirIdentidad, pintarIdentidad, resolverTema, remateSuperior, microcabecera, divisorIdentidad, type TextoIdentidad } from './identidad';
 import { safeArea, type Format, type Problem } from './model';
 import { fechaConvocatoria } from './modelos';
@@ -22,7 +24,7 @@ export function nombreEvento(evento: Evento, formato: Format, pagina: number) {
 }
 
 /** Composición guiada clara; el motor común conserva la firma y la paginación. */
-export function dibujarEvento(ctx: CanvasRenderingContext2D, pieza: Composition, recursos: Assets, tokens: Palette, fuentes: Fonts, fin: number): Problem[] {
+function componerEvento(ctx: CanvasRenderingContext2D, pieza: Composition, recursos: Assets, tokens: Palette, fuentes: Fonts, fin: number): Problem[] {
   const tema = pieza.tema ?? 'claro', roles = resolverTema(tokens, tema);
   const paleta = { ...tokens, ink: roles.texto, burgundy: roles.acento, wash: roles.banda, white: roles.textoSello, 'burgundy-band': roles.sello };
   if (pieza.tema && pieza.evento?.modalidad === 'entrada') return conciertoConIdentidad(ctx, pieza, recursos, paleta, fuentes, fin);
@@ -46,12 +48,12 @@ export function dibujarEvento(ctx: CanvasRenderingContext2D, pieza: Composition,
   // El sello activo conserva su reserva; sin sello el contenido aprovecha el aire.
   const inicio = inicioFoto + altoFoto + (foto ? 18 : 0);
   const finDatos = e.estado && e.sello.trim() ? fin - 92 : fin;
-  type Celda = { filas: string[]; x: number; ancho: number; tamano: number; familia: string; peso: string; color: string };
+  type Celda = { campo?: string; filas: string[]; x: number; ancho: number; tamano: number; familia: string; peso: string; color: string };
   type Bloque = { celdas: Celda[]; alto: number; fondo?: boolean; filete?: boolean; divisor?: boolean };
   function componer(reduccion: number) {
     const bloques: Bloque[] = [];
     let excede = false;
-    function celda(valor: string, x: number, ancho: number, tamano: number, familia = fuentes.text, peso = '400', color = paleta.ink): Celda {
+    function celda(valor: string, x: number, ancho: number, tamano: number, familia = fuentes.text, peso = '400', color = paleta.ink, campo?: string): Celda {
       ctx.font = `${peso} ${tamano}px ${familia}`; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
       const filas = valor.trim() ? valor.trim().split('\n').flatMap(parrafo => {
         const resultado: string[] = []; let fila = '';
@@ -65,24 +67,24 @@ export function dibujarEvento(ctx: CanvasRenderingContext2D, pieza: Composition,
         if (fila) resultado.push(fila);
         return resultado;
       }) : [];
-      return { filas, x, ancho, tamano, familia, peso, color };
+      return { campo, filas, x, ancho, tamano, familia, peso, color };
     }
     const cuerpo = Math.max(historia ? 32 : 28, (historia ? 40 : 34) - reduccion);
     const hueco = Math.max(historia ? 14 : 10, (historia ? 24 : 18) - reduccion);
-    function bloque(valor: string, tamano = cuerpo, familia = fuentes.text, peso = '400', color = paleta.ink) {
+    function bloque(campo: string, valor: string, tamano = cuerpo, familia = fuentes.text, peso = '400', color = paleta.ink) {
       if (!valor.trim()) return;
-      const item = celda(valor, 84, 912, tamano, familia, peso, color);
+      const item = celda(valor, 84, 912, tamano, familia, peso, color, 'evento-' + campo);
       bloques.push({ celdas: [item], alto: item.filas.length * tamano * 1.18 + hueco });
     }
-    if (portada) bloque(e.antetitulo, cuerpo, fuentes.text, '700', paleta.burgundy);
-    bloque(e.titulo.toLocaleUpperCase('es'), Math.max(historia ? 44 : 40, (historia ? portada ? 72 : 58 : portada ? 58 : 46) - reduccion), fuentes.display, '400', paleta.burgundy);
+    if (portada) bloque('antetitulo', e.antetitulo, cuerpo, fuentes.text, '700', paleta.burgundy);
+    bloque('titulo', e.titulo.toLocaleUpperCase('es'), Math.max(historia ? 44 : 40, (historia ? portada ? 72 : 58 : portada ? 58 : 46) - reduccion), fuentes.display, '400', paleta.burgundy);
     if (bloques.length) bloques[ bloques.length - 1 ].divisor = true;
     if (portada) {
-      if (entrada) bloque(e.lema, cuerpo + 4, fuentes.editorial, 'italic 400', paleta.ink);
-      bloque(e.fechaTexto, cuerpo, fuentes.text, '700', paleta.burgundy);
-      if (entrada) bloque(e.hora, cuerpo, fuentes.text, '700', paleta.burgundy);
-      bloque(e.lugar);
-      if (entrada && e.precio.trim()) bloque('Entrada · ' + e.precio, cuerpo, fuentes.text, '700', paleta.burgundy);
+      if (entrada) bloque('lema', e.lema, cuerpo + 4, fuentes.editorial, 'italic 400', paleta.ink);
+      bloque('fechaTexto', e.fechaTexto, cuerpo, fuentes.text, '700', paleta.burgundy);
+      if (entrada) bloque('hora', e.hora, cuerpo, fuentes.text, '700', paleta.burgundy);
+      bloque('lugar', e.lugar);
+      if (entrada && e.precio.trim()) bloque('precio', 'Entrada · ' + e.precio, cuerpo, fuentes.text, '700', paleta.burgundy);
       const filas = e.precios.filter(fila => fila.grupo.trim() || fila.con.trim() || fila.sin.trim());
       const con = filas.some(fila => fila.con.trim()), sin = filas.some(fila => fila.sin.trim());
       if (!entrada && filas.length) {
@@ -90,19 +92,19 @@ export function dibujarEvento(ctx: CanvasRenderingContext2D, pieza: Composition,
           ...(con ? [{ clave: 'con' as const, etiqueta: 'Con autobús', x: sin ? 500 : 660, ancho: sin ? 240 : 336 }] : []),
           ...(sin ? [{ clave: 'sin' as const, etiqueta: 'Sin autobús', x: con ? 756 : 660, ancho: con ? 240 : 336 }] : [])];
         const tabla = (fila: PrecioEvento | null, indice: number) => {
-          const celdas = columnas.map(col => celda(fila ? fila[col.clave] : col.etiqueta, col.x, col.ancho, cuerpo, fuentes.text, fila ? '400' : '700'));
+          const celdas = columnas.map(col => celda(fila ? fila[col.clave] : col.etiqueta, col.x, col.ancho, cuerpo, fuentes.text, fila ? '400' : '700', undefined, fila ? `evento-${fila.id}-${col.clave}` : undefined));
           bloques.push({ celdas, alto: Math.max(...celdas.map(item => item.filas.length), 1) * cuerpo * 1.18 + 20, fondo: indice % 2 === 0, filete: true });
         };
         tabla(null, 0); filas.forEach((fila, i) => tabla(fila, i + 1));
       }
     }
     if (inscripcion) {
-      if (entrada && e.venta.trim()) bloque('Venta de entradas · ' + e.venta);
-      if (!entrada && e.salida.trim()) bloque('Salida · ' + e.salida);
-      if (!entrada && e.vuelta.trim()) bloque('Vuelta · ' + e.vuelta);
-      if (!entrada && e.pago.trim()) bloque('Pago · ' + e.pago);
-      bloque(e.limiteTexto, cuerpo, fuentes.text, '700', paleta.burgundy);
-      bloque(e.nota);
+      if (entrada && e.venta.trim()) bloque('venta', 'Venta de entradas · ' + e.venta);
+      if (!entrada && e.salida.trim()) bloque('salida', 'Salida · ' + e.salida);
+      if (!entrada && e.vuelta.trim()) bloque('vuelta', 'Vuelta · ' + e.vuelta);
+      if (!entrada && e.pago.trim()) bloque('pago', 'Pago · ' + e.pago);
+      bloque('limiteTexto', e.limiteTexto, cuerpo, fuentes.text, '700', paleta.burgundy);
+      bloque('nota', e.nota);
     }
     return { bloques, excede, alto: bloques.reduce((total, item) => total + item.alto, 0) };
   }
@@ -120,7 +122,7 @@ export function dibujarEvento(ctx: CanvasRenderingContext2D, pieza: Composition,
         ctx.font = `${celda.peso} ${celda.tamano}px ${celda.familia}`; ctx.fillStyle = celda.color; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
         celda.filas.forEach((fila, i) => {
           const medida = ctx.measureText(fila);
-          ctx.fillText(fila, celda.x + Math.max(0, medida.actualBoundingBoxLeft), y + (bloque.filete ? 10 : 0) + celda.tamano + i * celda.tamano * 1.18);
+          textoConCaja(ctx, celda.campo, fila, celda.x + Math.max(0, medida.actualBoundingBoxLeft), y + (bloque.filete ? 10 : 0) + celda.tamano + i * celda.tamano * 1.18);
         });
       }
       y += bloque.alto;
@@ -137,7 +139,7 @@ export function dibujarEvento(ctx: CanvasRenderingContext2D, pieza: Composition,
     else {
       ctx.fillStyle = paleta['burgundy-band']; ctx.fillRect(80, fin - 72, 920, 64);
       ctx.strokeStyle = paleta.gold; ctx.lineWidth = 1; ctx.strokeRect(80.5, fin - 71.5, 919, 63);
-      ctx.fillStyle = paleta.white; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(valor, 540, fin - 40);
+      ctx.fillStyle = paleta.white; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; textoConCaja(ctx, 'evento-sello', valor, 540, fin - 40);
     }
   }
   return avisos;
@@ -162,19 +164,19 @@ function conciertoConIdentidad(ctx: CanvasRenderingContext2D, pieza: Composition
   }
   const inicio = foto ? historia ? 792 : 530 : segura.top + 60, finDatos = e.estado && e.sello.trim() ? fin - 92 : fin;
   const cartel: TextoIdentidad[] = [
-    { valor: portada ? e.antetitulo.toLocaleUpperCase('es') : '', familia: fuentes.text, tamano: 22, minimo: 22, peso: '700', tracking: 3.96, color: roles.acento },
-    { valor: e.titulo.toLocaleUpperCase('es'), familia: fuentes.display, tamano: historia ? 68 : 58, minimo: 40, peso: '600', color: roles.titulo },
-    { valor: portada ? e.lema : '', familia: fuentes.editorial, tamano: historia ? 40 : 34, minimo: 30, cursiva: true, color: roles.texto },
+    { campo: 'evento-antetitulo', valor: portada ? e.antetitulo.toLocaleUpperCase('es') : '', familia: fuentes.text, tamano: 22, minimo: 22, peso: '700', tracking: 3.96, color: roles.acento },
+    { campo: 'evento-titulo', valor: e.titulo.toLocaleUpperCase('es'), familia: fuentes.display, tamano: historia ? 68 : 58, minimo: 40, peso: '600', color: roles.titulo },
+    { campo: 'evento-lema', valor: portada ? e.lema : '', familia: fuentes.editorial, tamano: historia ? 40 : 34, minimo: 30, cursiva: true, color: roles.texto },
   ];
   const banda: TextoIdentidad[] = [
-    { valor: portada ? [e.fechaTexto.trim(), e.hora.trim()].filter(Boolean).join(' | ') : '', familia: fuentes.text, tamano: historia ? 38 : 34, minimo: 32, peso: '700', color: roles.acento, separador: tema === 'claro' ? paleta.muted : paleta.gold },
-    { valor: portada ? e.lugar : '', familia: fuentes.text, tamano: historia ? 32 : 30, minimo: 28, color: roles.texto },
+    { campo: e.fechaTexto.trim() ? 'evento-fechaTexto' : 'evento-hora', campoSecundario: 'evento-hora', valor: portada ? [e.fechaTexto.trim(), e.hora.trim()].filter(Boolean).join(' | ') : '', familia: fuentes.text, tamano: historia ? 38 : 34, minimo: 32, peso: '700', color: roles.acento, separador: tema === 'claro' ? paleta.muted : paleta.gold },
+    { campo: 'evento-lugar', valor: portada ? e.lugar : '', familia: fuentes.text, tamano: historia ? 32 : 30, minimo: 28, color: roles.texto },
   ];
   const cierre: TextoIdentidad[] = [
-    { valor: portada && e.precio.trim() ? 'Entrada · ' + e.precio : '', familia: fuentes.text, tamano: historia ? 34 : 32, minimo: 28, peso: '700', color: roles.acento },
-    { valor: venta && e.venta.trim() ? 'Venta de entradas · ' + e.venta : '', familia: fuentes.text, tamano: 30, minimo: 26, color: roles.secundario },
-    { valor: venta ? e.limiteTexto : '', familia: fuentes.text, tamano: 30, minimo: 26, peso: '700', color: roles.acento },
-    { valor: venta ? e.nota : '', familia: fuentes.text, tamano: 28, minimo: 26, color: roles.secundario },
+    { campo: 'evento-precio', valor: portada && e.precio.trim() ? 'Entrada · ' + e.precio : '', familia: fuentes.text, tamano: historia ? 34 : 32, minimo: 28, peso: '700', color: roles.acento },
+    { campo: 'evento-venta', valor: venta && e.venta.trim() ? 'Venta de entradas · ' + e.venta : '', familia: fuentes.text, tamano: 30, minimo: 26, color: roles.secundario },
+    { campo: 'evento-limiteTexto', valor: venta ? e.limiteTexto : '', familia: fuentes.text, tamano: 30, minimo: 26, peso: '700', color: roles.acento },
+    { campo: 'evento-nota', valor: venta ? e.nota : '', familia: fuentes.text, tamano: 28, minimo: 26, color: roles.secundario },
   ];
   function medir(reduccion: number) {
     const grupos = [cartel, banda, cierre].map((grupo, indice) => {
@@ -202,7 +204,7 @@ function conciertoConIdentidad(ctx: CanvasRenderingContext2D, pieza: Composition
     }
   }
   if (e.estado && e.sello.trim()) {
-    const sello: TextoIdentidad = { valor: e.sello.toLocaleUpperCase('es'), familia: fuentes.text, tamano: 36, minimo: 28, peso: '700', color: roles.textoSello };
+    const sello: TextoIdentidad = { campo: 'evento-sello', valor: e.sello.toLocaleUpperCase('es'), familia: fuentes.text, tamano: 36, minimo: 28, peso: '700', color: roles.textoSello };
     let reduccionSello = 0, bloque = medirIdentidad(ctx, sello, 860);
     while (reduccionSello < 8 && (bloque.excede || bloque.filas.length > 1)) bloque = medirIdentidad(ctx, sello, 860, ++reduccionSello);
     if (bloque.excede || bloque.filas.length > 1 || /\n/.test(e.sello)) avisos.push({ field: 'body', message: 'El sello no cabe. Acorta su texto antes de descargar.' });
@@ -213,4 +215,10 @@ function conciertoConIdentidad(ctx: CanvasRenderingContext2D, pieza: Composition
     }
   }
   return avisos;
+}
+
+/** Devuelve también las cajas medidas durante el dibujo de este modelo. */
+export function dibujarEvento(...argumentos: Parameters<typeof componerEvento>): ResultadoDibujo {
+  iniciarCajas(argumentos[0]);
+  return resultadoDibujo(argumentos[0], componerEvento(...argumentos));
 }

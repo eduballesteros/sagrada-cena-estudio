@@ -1,9 +1,11 @@
+import { iniciarCajas, resultadoDibujo, type ResultadoDibujo } from './cajas';
+import { textoConCaja } from './cajas';
 import { divisorIdentidad, medirIdentidad, pintarIdentidad, resolverTema, type TextoIdentidad } from './identidad';
 import type { FieldId, Problem } from './model';
 import type { Composition, Fonts, Palette } from './render';
 
 /** Contenido guiado de M01; fotografía y firma pertenecen al motor común. */
-export function dibujarCulto(ctx: CanvasRenderingContext2D, pieza: Composition, paleta: Palette, fuentes: Fonts, fin: number): Problem[] {
+function componerCulto(ctx: CanvasRenderingContext2D, pieza: Composition, paleta: Palette, fuentes: Fonts, fin: number): Problem[] {
   if (pieza.tema) return cultoConIdentidad(ctx, pieza, paleta, fuentes, fin);
   const avisos: Problem[] = [];
   const historia = pieza.format === '9-16';
@@ -57,7 +59,7 @@ export function dibujarCulto(ctx: CanvasRenderingContext2D, pieza: Composition, 
     ctx.fillStyle = item.oro || item.campo === 'title' ? paleta.burgundy : paleta.ink;
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     const ascenso = item.renglones[0]?.medida.actualBoundingBoxAscent ?? 0;
-    item.renglones.forEach(({ fila, medida }, indice) => ctx.fillText(fila, 90 + Math.max(0, medida.actualBoundingBoxLeft), y + ascenso + indice * item.tamano * 1.16));
+    item.renglones.forEach(({ fila, medida }, indice) => textoConCaja(ctx, item.campo, fila, 90 + Math.max(0, medida.actualBoundingBoxLeft), y + ascenso + indice * item.tamano * 1.16));
     y += item.alto + separacion;
   }
   return avisos;
@@ -69,14 +71,14 @@ function cultoConIdentidad(ctx: CanvasRenderingContext2D, pieza: Composition, pa
   const roles = resolverTema(paleta, pieza.tema!);
   const t = pieza.text;
   const devocion: TextoIdentidad[] = [
-    { valor: t.eyebrow, familia: fuentes.editorial, tamano: historia ? 46 : 40, minimo: 32, color: roles.texto, cursiva: true },
-    { valor: t.title.toLocaleUpperCase('es'), familia: fuentes.display, tamano: historia ? 68 : 62, minimo: 40, color: roles.titulo },
-    { valor: t.body, familia: fuentes.editorial, tamano: historia ? 38 : 34, minimo: 30, color: roles.texto, cursiva: true },
+    { campo: 'eyebrow', valor: t.eyebrow, familia: fuentes.editorial, tamano: historia ? 46 : 40, minimo: 32, color: roles.texto, cursiva: true },
+    { campo: 'title', valor: t.title.toLocaleUpperCase('es'), familia: fuentes.display, tamano: historia ? 68 : 62, minimo: 40, color: roles.titulo },
+    { campo: 'body', valor: t.body, familia: fuentes.editorial, tamano: historia ? 38 : 34, minimo: 30, color: roles.texto, cursiva: true },
   ];
   const datos: TextoIdentidad[] = [
-    { valor: [t.details.trim(), t.openingHours.trim()].filter(Boolean).join(' | '), familia: fuentes.text, tamano: historia ? 42 : 36, minimo: 32, peso: '700', color: roles.acento, separador: roles.separador },
-    { valor: t.rows, familia: fuentes.text, tamano: historia ? 34 : 32, minimo: 28, color: roles.texto, dia: true },
-    { valor: t.reference, familia: fuentes.editorial, tamano: historia ? 34 : 32, minimo: 28, color: roles.secundario, cursiva: true },
+    { campo: t.details.trim() ? 'details' : 'openingHours', campoSecundario: 'openingHours', valor: [t.details.trim(), t.openingHours.trim()].filter(Boolean).join(' | '), familia: fuentes.text, tamano: historia ? 42 : 36, minimo: 32, peso: '700', color: roles.acento, separador: roles.separador },
+    { campo: 'rows', valor: t.rows, familia: fuentes.text, tamano: historia ? 34 : 32, minimo: 28, color: roles.texto, dia: true },
+    { campo: 'reference', valor: t.reference, familia: fuentes.editorial, tamano: historia ? 34 : 32, minimo: 28, color: roles.secundario, cursiva: true },
   ];
   function medir(reduccion: number) {
     const superior = devocion.filter(b => b.valor.trim()).map(b => medirIdentidad(ctx, b, 900, reduccion));
@@ -96,4 +98,10 @@ function cultoConIdentidad(ctx: CanvasRenderingContext2D, pieza: Composition, pa
     for (const bloque of grupo) { if (bloque.texto === devocion[2]) y += 8; pintarIdentidad(ctx, bloque, 90, y, 900, true); y += bloque.alto + plano.hueco; }
   }
   return [];
+}
+
+/** Devuelve también las cajas medidas durante el dibujo de este modelo. */
+export function dibujarCulto(...argumentos: Parameters<typeof componerCulto>): ResultadoDibujo {
+  iniciarCajas(argumentos[0]);
+  return resultadoDibujo(argumentos[0], componerCulto(...argumentos));
 }

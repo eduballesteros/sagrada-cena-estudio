@@ -51,15 +51,16 @@ export function lineaSeccion(seccion: Seccion): string {
 }
 /** Solo las transcripciones intactas mantienen su agrupación editorial anterior. */
 export function bloquesDiarios(secciones: Seccion[]) {
-  const bloques: { titulo: string; valor: string; campo: 'rows'; grupo?: string }[] = [];
+  const bloques: { titulo: string; valor: string; campo: 'rows'; campoTitulo: string; camposTexto: string[]; grupo?: string }[] = [];
   for (const seccion of secciones) {
     if (!seccion.texto.trim()) continue;
     const grupo = intacta(seccion) ? seccion.historica?.grupo : undefined;
     const titulo = grupo === 'atencion' ? 'Atención al hermano' : grupo === 'cultos' ? 'Cultos y actos' : seccion.titulo;
     const valor = grupo === 'cultos' || grupo === 'atencion' && seccion.tipo === 'secretaria' ? seccion.historica!.linea : (seccion.destacado ? '*' : '') + seccion.texto;
     const anterior = bloques.at(-1);
-    if (grupo && anterior?.grupo === grupo) anterior.valor += '\n' + valor;
-    else bloques.push({ titulo, valor, campo: 'rows', grupo });
+    const campoTexto = `secciones-dia-${seccion.id}-texto`;
+    if (grupo && anterior?.grupo === grupo) { anterior.valor += '\n' + valor; anterior.camposTexto.push(...valor.split('\n').map(() => campoTexto)); }
+    else bloques.push({ titulo, valor, campo: 'rows', campoTitulo: `secciones-dia-${seccion.id}-titulo`, camposTexto: valor.split('\n').map(() => campoTexto), grupo });
   }
   return bloques;
 }

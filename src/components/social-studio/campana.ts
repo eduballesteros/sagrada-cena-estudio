@@ -1,3 +1,4 @@
+import { iniciarCajas, resultadoDibujo, type ResultadoDibujo } from './cajas';
 import { emptyText, safeArea, type FieldId, type Format, type Problem } from './model';
 import { divisorIdentidad, medirIdentidad, pintarIdentidad, resolverTema, type TextoIdentidad } from './identidad';
 import type { Assets, Composition, Fonts, Palette } from './render';
@@ -11,7 +12,7 @@ export function nombreCampana(fecha: string, formato: Format) {
 }
 
 /** Composición editorial: imagen rectangular libre de texto y datos sobre el fondo continuo. */
-export function dibujarCampana(ctx: CanvasRenderingContext2D, c: Composition, assets: Assets, p: Palette, fuentes: Fonts): Problem[] {
+function componerCampana(ctx: CanvasRenderingContext2D, c: Composition, assets: Assets, p: Palette, fuentes: Fonts): Problem[] {
   const segura = safeArea(c.format), roles = resolverTema(p, c.tema ?? 'oscuro');
   const historia = c.format === '9-16';
   const inicio = segura.top + (historia ? 80 : 64), fin = segura.bottom - 200;
@@ -19,7 +20,7 @@ export function dibujarCampana(ctx: CanvasRenderingContext2D, c: Composition, as
   const anchoEscudo = altoEscudo * assets.crest.naturalWidth / assets.crest.naturalHeight;
   const aireEscudo = Math.ceil(anchoEscudo * .25);
   const altoFoto = assets.photo ? (historia ? 270 : 210) : 0;
-  const definir = (campo: FieldId, tamano: number, minimo: number, color = roles.texto, familia = fuentes.text, peso = '400'): TextoIdentidad => ({ valor: c.text[campo], tamano, minimo, color, familia, peso });
+  const definir = (campo: FieldId, tamano: number, minimo: number, color = roles.texto, familia = fuentes.text, peso = '400'): TextoIdentidad => ({ campo, valor: c.text[campo], tamano, minimo, color, familia, peso });
   const cabecera = [definir('eyebrow', historia ? 34 : 30, historia ? 30 : 26, roles.acento, fuentes.text, '700'), definir('title', historia ? 78 : 66, historia ? 48 : 42, roles.titulo, fuentes.display, '600')].filter(item => item.valor.trim());
   const datos = [definir('number', historia ? 62 : 54, historia ? 44 : 38, roles.acento, fuentes.display, '600'), definir('details', historia ? 40 : 36, historia ? 32 : 28, roles.texto, fuentes.text, '700'), definir('reference', historia ? 38 : 32, historia ? 32 : 28), definir('openingHours', historia ? 38 : 32, historia ? 32 : 28), definir('body', historia ? 34 : 30, historia ? 30 : 28, roles.secundario)].filter(item => item.valor.trim());
   let reduccion = 0;
@@ -45,4 +46,10 @@ export function dibujarCampana(ctx: CanvasRenderingContext2D, c: Composition, as
   if (datos.length) { divisorIdentidad(ctx, p, y + 8); y += 40; }
   bloques.slice(cabecera.length).forEach((item, i, lista) => { pintarIdentidad(ctx, item, 80, y, 920, true); y += item.alto + (i < lista.length - 1 ? 18 + aire : 0); });
   return [];
+}
+
+/** Devuelve también las cajas medidas durante el dibujo de este modelo. */
+export function dibujarCampana(...argumentos: Parameters<typeof componerCampana>): ResultadoDibujo {
+  iniciarCajas(argumentos[0]);
+  return resultadoDibujo(argumentos[0], componerCampana(...argumentos));
 }

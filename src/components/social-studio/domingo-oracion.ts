@@ -1,3 +1,4 @@
+import { iniciarCajas, resultadoDibujo, type ResultadoDibujo } from './cajas';
 import { divisorIdentidad, medirIdentidad, pintarIdentidad, resolverTema, type TextoIdentidad } from './identidad';
 import { emptyText, safeArea, type Format, type Problem } from './model';
 import type { Composition, Fonts, Palette } from './render';
@@ -11,7 +12,7 @@ export function nombreDomingo(fecha: string, formato: Format, pagina: number, do
 }
 
 /** Medición y dibujo comunes: palabras completas y ningún fragmento exportable si hay exceso. */
-export function dibujarDomingo(ctx: CanvasRenderingContext2D, pieza: Composition, p: Palette, fuentes: Fonts): Problem[] {
+function componerDomingo(ctx: CanvasRenderingContext2D, pieza: Composition, p: Palette, fuentes: Fonts): Problem[] {
   const roles = resolverTema(p, pieza.tema ?? 'oscuro'), segura = safeArea(pieza.format);
   const historia = pieza.format === '9-16';
   const inicio = segura.top + (historia ? 130 : 100), fin = segura.bottom - (historia ? 240 : 220);
@@ -42,4 +43,10 @@ export function dibujarDomingo(ctx: CanvasRenderingContext2D, pieza: Composition
     if (campo === 'title') { divisorIdentidad(ctx, p, y + 8); y += 36; }
   }
   return [];
+}
+
+/** Devuelve también las cajas medidas durante el dibujo de este modelo. */
+export function dibujarDomingo(...argumentos: Parameters<typeof componerDomingo>): ResultadoDibujo {
+  iniciarCajas(argumentos[0]);
+  return resultadoDibujo(argumentos[0], componerDomingo(...argumentos));
 }

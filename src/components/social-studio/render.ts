@@ -1,3 +1,4 @@
+import { iniciarCajas, resultadoDibujo, textoConCaja, type ResultadoDibujo } from './cajas';
 import { dibujarCampana } from './campana';
 import { dibujarDomingo } from './domingo-oracion';
 import { resolverTema, remateSuperior, microcabecera, divisorIdentidad, temaPlantilla, trazadoHornacina, remateInferior } from './identidad';
@@ -6,7 +7,7 @@ import { dibujarCulto } from './culto-titular';
 import { dibujarCronica } from './cronica';
 import { medidasFormato, variantResources, type Problem, type FieldId, agendaGroups, agendaRows, contentWarnings, safeArea, validNumber, type Format, type StudioText, type TemplateId } from './model';
 import { parametrosVelo, type NivelVelo } from './velos';
-import { bloquesDiarios } from './secciones';
+import { bloquesDiarios, lineaSeccion } from './secciones';
 
 const colores = ["paper","white","wash","burgundy","burgundy-band","burgundy-deep","burgundy-darker","gold","gold-light","gold-text","ink","muted","chapel","line","line-strong","line-on-dark","dark-2","on-dark","on-dark-muted","accent","accent-strong","dark","accent-on-dark","focus","focus-on-dark"] as const;
 export type Palette = Record<(typeof colores)[number], string>;
@@ -33,12 +34,13 @@ export function readPalette(element: Element): Palette {
 }
 
 /** Un único renderizado a resolución de entrega: la interfaz solo escala el bitmap. */
-export function renderComposition(canvas: HTMLCanvasElement, composition: Composition, assets: Assets, palette: Palette, fonts: Fonts): Problem[] {
+export function renderComposition(canvas: HTMLCanvasElement, composition: Composition, assets: Assets, palette: Palette, fonts: Fonts): ResultadoDibujo {
   const { template: id, variant: v, format, text: t } = composition;
   const height = medidasFormato(format).alto;
   canvas.width = 1080; canvas.height = height;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Este navegador no permite dibujar el lienzo. Prueba con Chrome, Edge o Firefox actualizado.');
+  iniciarCajas(ctx);
   const warnings = contentWarnings(id, v, t);
   const safe = safeArea(format, id === 'M06');
   const footerY = safe.bottom - 152;
@@ -167,7 +169,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     const limit = Math.max(0, Math.floor(maxHeight / (actual * leading)));
     if (rows.length > limit) warnings.push({ field: options.field ?? 'eyebrow', message: `${options.label ?? 'Un texto'} no cabe. Acórtalo o divídelo en otra lámina.` });
     ctx!.fillStyle = options.color ?? ink; ctx!.textAlign = options.center ? 'center' : 'left'; ctx!.textBaseline = 'top';
-    if (!options.medir) rows.slice(0, limit).forEach((line, i) => ctx!.fillText(line, options.center ? x + width / 2 : x + Math.max(0, ctx!.measureText(line).actualBoundingBoxLeft), y + i * actual * leading));
+    if (!options.medir) rows.slice(0, limit).forEach((line, i) => textoConCaja(ctx!, options.field, line, options.center ? x + width / 2 : x + Math.max(0, ctx!.measureText(line).actualBoundingBoxLeft), y + i * actual * leading));
     ctx!.letterSpacing = '0px';
     return Math.min(rows.length, limit) * actual * leading;
   }
@@ -246,7 +248,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     function pintar(item: Bloque, y: number) {
       font(item.tamano, item.family, item.weight, item.italic);
       ctx!.fillStyle = item.color; ctx!.textAlign = 'center'; ctx!.textBaseline = 'alphabetic';
-      item.filas.forEach(({ fila, medida }, i) => ctx!.fillText(fila, 540, y + i * item.tamano * 1.18 + medida.actualBoundingBoxAscent));
+      item.filas.forEach(({ fila, medida }, i) => textoConCaja(ctx!, item.campo, fila, 540, y + i * item.tamano * 1.18 + medida.actualBoundingBoxAscent));
     }
     const frase = bloque('eyebrow', 36, 30, 2, fonts.editorial, '400', true);
     if (frase) pintar(frase, safe.top + (historia ? 158 : 140));
@@ -268,7 +270,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     }
     line(80, pie, 920);
     text('SAGRADA CENA | SEVILLA', 80, pie + 24, 920, 48, 32, { center: true, color: roles.firma, weight: '700', tracking: 3.84, min: 32 });
-    return warnings;
+    return resultadoDibujo(ctx, warnings);
   }
   if (id === 'M07') {
     font(80, fonts.display);
@@ -286,19 +288,19 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     text(t.details.trim(), 80, 402, 920, 144, 62, { family: fonts.display, weight: '600', center: true, caps: true, color: roles.acento, leading: 1.12, min: 32, field: 'details', label: 'La fecha' });
     divisorIdentidad(ctx, palette, 548);
     const fuentes = (t.secciones ? bloquesDiarios(t.secciones) : [
-      { titulo: t.eyebrow, valor: t.openingHours, campo: 'openingHours' as const },
-      { titulo: t.reference, valor: t.body, campo: 'body' as const },
-      { titulo: t.cta, valor: t.rows, campo: 'rows' as const },
+      { titulo: t.eyebrow, valor: t.openingHours, campo: 'openingHours' as const, campoTitulo: 'eyebrow', camposTexto: [] as string[] },
+      { titulo: t.reference, valor: t.body, campo: 'body' as const, campoTitulo: 'reference', camposTexto: [] as string[] },
+      { titulo: t.cta, valor: t.rows, campo: 'rows' as const, campoTitulo: 'cta', camposTexto: [] as string[] },
     ]).filter(bloque => bloque.valor.trim());
     function medirDiaria(tamano: number) {
       return fuentes.map(bloque => {
         const titulo = tamano * 50 / 44;
         font(titulo, fonts.display, '600');
         const cabecera = bloque.titulo.trim() ? lines(bloque.titulo.trim().toLocaleUpperCase('es'), 920) : [];
-        const actos = bloque.valor.trim().split('\n').filter(valor => valor.trim()).map(valor => {
+        const actos = bloque.valor.trim().split('\n').filter(valor => valor.trim()).map((valor, indice) => {
           const destacado = valor.trim().startsWith('*');
           font(tamano, fonts.text, destacado ? '700' : '400');
-          return { destacado, filas: lines(valor.trim().replace(/^\*/, '').replace(/\s+·\s+/g, '\n'), 900) };
+          return { campo: bloque.camposTexto[indice] ?? bloque.campo, destacado, filas: lines(valor.trim().replace(/^\*/, '').replace(/\s+·\s+/g, '\n'), 900) };
         });
         return { ...bloque, tamanoTitulo: titulo, cabecera, actos, alto: cabecera.length * titulo * 1.2 + (cabecera.length ? 12 : 0) + actos.reduce((total, acto) => total + acto.filas.length * tamano * 1.3, 0) };
       });
@@ -318,12 +320,12 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
       for (const bloque of bloques) {
         if (posicion + bloque.alto > inicio + disponible) warnings.push({ field: bloque.campo, day: t.details, message: `${t.details}: no cabe «${bloque.titulo || 'Sección sin título'}». Acorta el texto o divide las secciones en otra historia.`, marca: { inicio: Math.min(posicion, inicio + disponible - 48), fin: Math.min(posicion + bloque.alto, inicio + disponible), etiqueta: `No cabe: ${bloque.titulo || 'Sección sin título'}` } });
         font(bloque.tamanoTitulo, fonts.display, '600'); ctx.fillStyle = roles.acento;
-        for (const fila of bloque.cabecera) { ctx.fillText(fila, 540, posicion); posicion += bloque.tamanoTitulo * 1.2; }
+        for (const fila of bloque.cabecera) { textoConCaja(ctx, bloque.campoTitulo, fila, 540, posicion, { inicio, fin: inicio + disponible }); posicion += bloque.tamanoTitulo * 1.2; }
         if (bloque.cabecera.length) posicion += 12;
         ctx.fillStyle = roles.texto;
         for (const acto of bloque.actos) {
           font(tamano, fonts.text, acto.destacado ? '700' : '400');
-          for (const fila of acto.filas) { ctx.fillText(fila, 540, posicion); posicion += tamano * 1.3; }
+          for (const fila of acto.filas) { textoConCaja(ctx, acto.campo, fila, 540, posicion, { inicio, fin: inicio + disponible }); posicion += tamano * 1.3; }
         }
         posicion += separacion;
       }
@@ -332,7 +334,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     crest(540, 1240, 200);
     line(80, 1490, 920);
     text('SAGRADA CENA | SEVILLA', 80, 1510, 920, 52, 32, { weight: '700', tracking: 3.84, center: true, color: roles.texto, min: 32 });
-    return warnings;
+    return resultadoDibujo(ctx, warnings);
   }
   if (composition.cultoTitular) {
     warnings.push(...dibujarCulto(ctx, composition, palette, fonts, contentEnd));
@@ -347,7 +349,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     // La medición y el dibujo comparten reglas; el pie conserva su posición.
     const opcionesTitulo = { family: fonts.display, color: heading, center: true, leading: 1.12, field: 'title' as const, label: 'El titular', caps: true, min: 36 };
     const opcionesReferencia = { family: fonts.editorial, italic: true, center: true, field: 'reference' as const, label: 'La referencia', min: 28 };
-    const opcionesEtiqueta = { weight: '700', color: roles.acento, center: true, caps: true, tracking: 4, min: 22 };
+    const opcionesEtiqueta = { field: 'eyebrow' as const, weight: '700', color: roles.acento, center: true, caps: true, tracking: 4, min: 22 };
     const altoTitulo = title ? text(title, 80, 0, 920, 250, 78, { ...opcionesTitulo, medir: true }) : 0;
     const altoReferencia = t.reference ? text(t.reference, 80, 0, 920, 180, 46, { ...opcionesReferencia, medir: true }) : 0;
     const altoEtiqueta = t.eyebrow ? text(t.eyebrow, 80, 0, 920, 70, 26, { ...opcionesEtiqueta, medir: true }) + 26 : 0;
@@ -376,7 +378,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   const citaPapel = id === 'M05' && v === 1;
   if (citaPapel) {
     const inicioEditorial = safe.top + 60;
-    const etiqueta = { weight: '700', color: roles.acento, center: true, caps: true, tracking: 4, min: 22 };
+    const etiqueta = { field: 'eyebrow' as const, weight: '700', color: roles.acento, center: true, caps: true, tracking: 4, min: 22 };
     const titular = { family: fonts.display, color: heading, center: true, leading: 1.12, field: 'title' as const, label: 'El titular', caps: true, min: 36 };
     const cuerpo = { family: fonts.editorial, italic: true, center: true, leading: 1.25, field: 'body' as const, label: 'El texto', min: 30 };
     const referencia = { family: fonts.editorial, italic: true, color: roles.secundario, center: true, field: 'reference' as const, label: 'La referencia', min: 28 };
@@ -402,8 +404,8 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
       const tinta = ctx.measureText(t.eyebrow.toLocaleUpperCase('es'));
       const altoBanda = tinta.actualBoundingBoxDescent + tinta.actualBoundingBoxAscent + 52;
       ctx.fillStyle = roles.sello; ctx.fillRect(80, y, 920, altoBanda);
-      text(t.eyebrow, 100, y + 26 + tinta.actualBoundingBoxAscent, 880, 34, 24, { color: palette.white, weight: '700', caps: true, min: 24, tracking: 3 }); y += altoBanda + 32;
-    } else y += text(t.eyebrow, 80, y, 920, 70, 26, { weight: '700', color: roles.acento, center, caps: true, tracking: 4, min: 22 }) + 26;
+      text(t.eyebrow, 100, y + 26 + tinta.actualBoundingBoxAscent, 880, 34, 24, { field: 'eyebrow', color: palette.white, weight: '700', caps: true, min: 24, tracking: 3 }); y += altoBanda + 32;
+    } else y += text(t.eyebrow, 80, y, 920, 70, 26, { field: 'eyebrow', weight: '700', color: roles.acento, center, caps: true, tracking: 4, min: 22 }) + 26;
   }
   const titleHeight = Math.min(id === 'M05' ? 140 : 250, (contentEnd - y) * .42);
   if (!heraldica && !semanal && !citaPapel) y += text(title, 80, y, 920, titleHeight, id === 'M06' ? 92 : 78, { family: fonts.display, color: heading, center, leading: 1.12, field: 'title' as const, label: 'El titular', caps: true, min: 36 }) + 30;
@@ -442,16 +444,19 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     let separacion = 6;
     function medir(cuerpo: number) {
       const cabecera = cuerpo * 1.25;
-      return grupos.map(grupo => {
+      return grupos.map((grupo, indiceGrupo) => {
         font(cabecera, fonts.editorial, '700');
         const dias = equilibradas(grupo.day, 920);
-        const actos = grupo.descriptions.map(descripcion => {
+        const primeraFila = grupos.slice(0, indiceGrupo).reduce((total, item) => total + item.descriptions.length, 0);
+        const procedencias = t.seccionesDias?.flatMap((dia, indice) => dia.filter(item => lineaSeccion(item).trim()).map(item => ({ dia: indice, id: item.id })));
+        const indiceDia = procedencias?.[primeraFila]?.dia ?? indiceGrupo;
+        const actos = grupo.descriptions.map((descripcion, indiceActo) => {
           const destacada = descripcion.startsWith('*') || /^(Santa Misa|Misa de Hermandad|Jueves Eucarístico|Triduo|Quinario|Función|Reposición|Culto|Besamanos|Besapiés)\b/i.test(descripcion);
           font(cuerpo, fonts.text, destacada ? '700' : '400');
           const valor = descripcion.replace(/^\*/, '').trim().replace(/\s*(?:[·|]\s*)?(\d{1,2}:\d{2}(?:\s*[-–]\s*\d{1,2}:\d{2})?(?:\s+y\s+\d{1,2}:\d{2}(?:\s*[-–]\s*\d{1,2}:\d{2})?)?\s*h?)$/, ' | $1');
-          return { destacada, filas: equilibradas(valor, 900) };
+          return { campo: t.seccionesDias ? `secciones-${procedencias?.[primeraFila + indiceActo]?.dia}-${procedencias?.[primeraFila + indiceActo]?.id}-texto` : 'rows', destacada, filas: equilibradas(valor, 900) };
         });
-        return { ...grupo, dias, actos, alto: dias.length * cabecera * 1.08 + actos.reduce((total, acto) => total + acto.filas.length * cuerpo * 1.12, 0) + separacion };
+        return { ...grupo, campoCabecera: t.seccionesDias ? `cabecera-${indiceDia}` : 'rows', dias, actos, alto: dias.length * cabecera * 1.08 + actos.reduce((total, acto) => total + acto.filas.length * cuerpo * 1.12, 0) + separacion };
       });
     }
     let cuerpo = 32, bloques = medir(cuerpo);
@@ -475,7 +480,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
       for (const bloque of bloques) {
         font(cuerpo * 1.25, fonts.editorial, '700');
         ctx.fillStyle = ink;
-        for (const dia of bloque.dias) { ctx.fillText(dia, 80 + Math.max(0, ctx.measureText(dia).actualBoundingBoxLeft), y); y += cuerpo * 1.25 * 1.08; }
+        for (const dia of bloque.dias) { textoConCaja(ctx, bloque.campoCabecera, dia, 80 + Math.max(0, ctx.measureText(dia).actualBoundingBoxLeft), y, { inicio, fin: limite }); y += cuerpo * 1.25 * 1.08; }
         for (const acto of bloque.actos) {
           font(cuerpo, fonts.text, acto.destacada ? '700' : '400');
           let horario = false;
@@ -483,10 +488,10 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
             const separador = fila.indexOf('|');
             if (separador >= 0) {
               const nombre = fila.slice(0, separador);
-              ctx.fillStyle = ink; ctx.fillText(nombre, 100, y);
-              ctx.fillStyle = roles.acento; ctx.fillText(fila.slice(separador), 100 + ctx.measureText(nombre).width, y);
+              ctx.fillStyle = ink; textoConCaja(ctx, acto.campo, nombre, 100, y, { inicio, fin: limite });
+              ctx.fillStyle = roles.acento; textoConCaja(ctx, acto.campo, fila.slice(separador), 100 + ctx.measureText(nombre).width, y, { inicio, fin: limite });
               horario = true;
-            } else { ctx.fillStyle = horario ? roles.acento : ink; ctx.fillText(fila, 100, y); }
+            } else { ctx.fillStyle = horario ? roles.acento : ink; textoConCaja(ctx, acto.campo, fila, 100, y, { inicio, fin: limite }); }
             y += cuerpo * 1.12;
           }
         }
@@ -502,7 +507,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
         ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillStyle = ink;
         font(24, fonts.editorial, '700'); ctx.fillText('Horario de apertura', 1000 - Math.max(0, ctx.measureText('Horario de apertura').actualBoundingBoxRight), footerY - 2);
         font(23, fonts.text);
-        horario.slice(0, 5).forEach((fila, i) => ctx!.fillText(fila, 1000 - Math.max(0, ctx!.measureText(fila).actualBoundingBoxRight), footerY + 26 + i * 25));
+        horario.slice(0, 5).forEach((fila, i) => textoConCaja(ctx!, 'openingHours', fila, 1000 - Math.max(0, ctx!.measureText(fila).actualBoundingBoxRight), footerY + 26 + i * 25));
       }
     }
   }
@@ -557,9 +562,9 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     const metrics = ctx.measureText(number);
     // Alineamos la tinta al margen derecho y su centro al escudo de 112 px del pie.
     const baseline = footerY + 56 + (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2;
-    ctx.fillText(number, safe.right - metrics.actualBoundingBoxRight, baseline);
+    textoConCaja(ctx, !composition.domingo && !composition.cronica && !composition.evento ? 'number' : undefined, number, safe.right - metrics.actualBoundingBoxRight, baseline);
   }
   const credits = usesPhoto && assets.photo && composition.credit ? `Foto: ${composition.credit}` : '';
   if (credits) text(credits, 80, safe.bottom - 28, 920, 28, 20, { color: composition.cronica ? roles.texto : roles?.secundario ?? (light ? palette.muted : palette.white), min: 16, field: 'credit' as const, label: 'El crédito fotográfico' });
-  return warnings.filter((item, index) => warnings.findIndex(other => other.field === item.field && other.message === item.message && other.day === item.day) === index);
+  return resultadoDibujo(ctx, warnings.filter((item, index) => warnings.findIndex(other => other.field === item.field && other.message === item.message && other.day === item.day) === index));
 }

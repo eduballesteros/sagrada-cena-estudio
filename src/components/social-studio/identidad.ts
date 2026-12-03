@@ -1,3 +1,4 @@
+import { textoConCaja } from './cajas';
 import type { Fonts, Palette, Tema } from './render';
 import type { TemplateId } from './model';
 
@@ -44,6 +45,7 @@ export function divisorIdentidad(ctx: CanvasRenderingContext2D, p: Palette, y: n
 
 type Tramo = { texto: string; peso?: string; color?: string };
 export type TextoIdentidad = {
+  campo?: string; campoSecundario?: string;
   valor: string; familia: string; tamano: number; minimo: number; color: string;
   peso?: string; cursiva?: boolean; tracking?: number; dia?: boolean; separador?: string;
 };
@@ -90,12 +92,14 @@ export function medirIdentidad(ctx: CanvasRenderingContext2D, texto: TextoIdenti
 
 export function pintarIdentidad(ctx: CanvasRenderingContext2D, bloque: ReturnType<typeof medirIdentidad>, x: number, y: number, ancho: number, centrado = false) {
   ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.letterSpacing = `${bloque.texto.tracking ?? 0}px`;
+  let secundario = false;
   bloque.filas.forEach((fila, i) => {
     let cursor = centrado ? x + (ancho - fila.ancho) / 2 : x + 6;
     const base = y + (bloque.filas[0]?.ascenso ?? 0) + i * bloque.tamano * 1.22;
     for (const tramo of fila.tramos) {
       ctx.font = bloque.fuente(tramo.peso); ctx.fillStyle = tramo.color ?? bloque.texto.color;
-      ctx.fillText(tramo.texto, cursor, base); cursor += ctx.measureText(tramo.texto).width;
+      if (tramo.texto.trim() === '|' && bloque.texto.campoSecundario) secundario = true;
+      textoConCaja(ctx, secundario ? bloque.texto.campoSecundario : bloque.texto.campo, tramo.texto, cursor, base); cursor += ctx.measureText(tramo.texto).width;
     }
   });
   ctx.restore();

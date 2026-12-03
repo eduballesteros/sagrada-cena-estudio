@@ -1,3 +1,4 @@
+import { iniciarCajas, resultadoDibujo, type ResultadoDibujo } from './cajas';
 import { divisorIdentidad, medirIdentidad, microcabecera, pintarIdentidad, remateInferior, remateSuperior, resolverTema } from './identidad';
 import { safeArea, type Format, type Problem } from './model';
 import type { Composition, Fonts, Palette } from './render';
@@ -9,7 +10,7 @@ export function nombreCronica(fecha: string, formato: Format, pagina: number, to
 }
 
 /** Foto limpia salvo las transiciones locales que protegen la identidad y el pie. */
-export function dibujarCronica(ctx: CanvasRenderingContext2D, pieza: Composition, p: Palette, fuentes: Fonts): Problem[] {
+function componerCronica(ctx: CanvasRenderingContext2D, pieza: Composition, p: Palette, fuentes: Fonts): Problem[] {
   const tema = pieza.tema ?? 'oscuro', roles = resolverTema(p, tema);
   const segura = safeArea(pieza.format), alto = ctx.canvas.height;
   const portada = pieza.cronica!.pagina === 0;
@@ -33,9 +34,9 @@ export function dibujarCronica(ctx: CanvasRenderingContext2D, pieza: Composition
     velo(segura.top - 64, segura.top + 100, true);
     microcabecera(ctx, p, fuentes, tema, segura.top, Number.NaN);
     const tamano = historia ? 76 : 64, minimo = historia ? 44 : 40;
-    let titulo = medirIdentidad(ctx, { valor: pieza.text.title.toLocaleUpperCase('es'), familia: fuentes.display, tamano, minimo, color: roles.titulo }, 920);
+    let titulo = medirIdentidad(ctx, { campo: 'title', valor: pieza.text.title.toLocaleUpperCase('es'), familia: fuentes.display, tamano, minimo, color: roles.titulo }, 920);
     for (let reduccion = 1; reduccion <= tamano - minimo && (titulo.excede || titulo.filas.length > 2); reduccion++) titulo = medirIdentidad(ctx, titulo.texto, 920, reduccion);
-    const fecha = medirIdentidad(ctx, { valor: pieza.text.details, familia: fuentes.editorial, tamano: historia ? 52 : 46, minimo: historia ? 36 : 32, cursiva: true, color: roles.acento }, 920);
+    const fecha = medirIdentidad(ctx, { campo: 'details', valor: pieza.text.details, familia: fuentes.editorial, tamano: historia ? 52 : 46, minimo: historia ? 36 : 32, cursiva: true, color: roles.acento }, 920);
     if (titulo.excede || titulo.filas.length > 2) avisos.push({ field: 'title', message: `El título de la crónica no cabe en dos líneas al mínimo de ${minimo} px. Acórtalo; no se dividen palabras.` });
     if (fecha.excede || fecha.filas.length > 2 || titulo.alto + fecha.alto + 44 > (historia ? 300 : 250)) avisos.push({ field: 'details', message: 'La fecha de la crónica no cabe en la zona segura. Acorta el texto antes de descargar.' });
     if (!avisos.length) {
@@ -47,4 +48,10 @@ export function dibujarCronica(ctx: CanvasRenderingContext2D, pieza: Composition
   }
   remateSuperior(ctx, p, tema); remateInferior(ctx, p, tema, alto, false);
   return avisos;
+}
+
+/** Devuelve también las cajas medidas durante el dibujo de este modelo. */
+export function dibujarCronica(...argumentos: Parameters<typeof componerCronica>): ResultadoDibujo {
+  iniciarCajas(argumentos[0]);
+  return resultadoDibujo(argumentos[0], componerCronica(...argumentos));
 }
