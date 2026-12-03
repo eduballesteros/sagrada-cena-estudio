@@ -7,7 +7,7 @@
   pasa el lint y ejecuta la regresión visual. No decide alcance.
 - **agy = supervisión de solo lectura.** Lee, compara el diff con la ficha y devuelve datos. No edita, no decide
   y no ejecuta comandos (en modo no interactivo los deniega; decisión del 2 de diciembre de 2026).
-- **Usuario** = lanza cada orden que redacta Claude (Claude no ejecuta Codex ni agy por su cuenta) y recibe
+- **Usuario** = aprueba cada orden que redacta Claude («sí, hazlo»); con su visto bueno, Claude la lanza. Recibe
   el estado de cada tarea. Por lo demás, solo para lo que ningún agente puede resolver: material de Comunicación, pruebas en un móvil real
   o cambiar el objetivo del proyecto.
 
@@ -37,7 +37,7 @@
 5. **Cortes por memoria**: leer `tail -n 10` del log y `git log --oneline -3`; relanzar solo lo no commiteado.
 
 ## Al usuario se le escribe para
-- Estado de cada tarea: qué está en marcha, qué ha terminado, qué falló y la siguiente orden lista para lanzar.
+- Estado de cada tarea: qué está en marcha, qué ha terminado, qué falló y la siguiente orden pendiente de aprobación.
 - Informe al acabar cada modelo (≤5 líneas): modelo, commit, regresión, siguiente.
 - Bloqueos externos: horarios de Cuaresma y Semana Santa, foto del Cristo, emblema parroquial, prueba en móvil.
-- Nunca terminar con una pregunta del tipo «¿lanzo X?»: se hace y se informa.
+- Cada orden a Codex o agy se presenta para su aprobación; lo demás (commits, push, dictamen) se hace y se informa.
