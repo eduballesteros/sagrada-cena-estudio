@@ -47,13 +47,13 @@ const SEMANA = '2026-11-30';
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 const PLANTILLAS = [['M01', 2], ['M02', 3], ['M02B', 1], ['M03', 4], ['M04', 1], ['M05', 3], ['M06', 1]];
 const TEXTOS = [
-  ['Antetítulo o etiqueta', 'PRUEBA'],
-  ['Texto', 'Contenido de prueba: oración, tradición y patrimonio.'],
-  ['Fechas y hora', 'Fecha aprobada | 20:00'],
-  ['Lugar, predicador o referencia', 'Texto de referencia'],
-  ['Días, horarios o cronología', 'Lunes | Primer acto\nMartes | Segundo acto'],
-  ['Dirección web', 'sagradacenadesevilla.org'],
-  ['Número de lámina | total', '02 | 04'],
+  ['eyebrow', 'PRUEBA'],
+  ['body', 'Contenido de prueba: oración, tradición y patrimonio.'],
+  ['details', 'Fecha aprobada | 20:00'],
+  ['reference', 'Texto de referencia'],
+  ['rows', 'Lunes | Primer acto\nMartes | Segundo acto'],
+  ['cta', 'sagradacenadesevilla.org'],
+  ['number', '02 | 04'],
 ];
 
 const navegador = await chromium.launch({ channel: 'chrome', headless: true });
@@ -99,7 +99,7 @@ try {
           // La URL estable del mismo WebP conserva su decodificación entre casos.
           if (await campo('Elegir fotografía').count()) { await pagina.getByRole('button', { name: 'Usar Encarnación · archivo', exact: true }).click(); await quieto(); }
           if (await campo('Crédito fotográfico').count()) await campo('Crédito fotográfico').fill('Autoría de prueba');
-          await campo('Titular').fill('Prueba de composición');
+          await pagina.locator('#texto-title').fill('Prueba de composición');
           // Conserva también la composición histórica M02/2 en 9:16, retirada del selector.
           // Solo la prueba añade esta opción al DOM; el producto mantiene su restricción.
           if (id === 'M02' && v === 2 && formato === '9-16') await selector('Formato').evaluate(select => {
@@ -108,7 +108,14 @@ try {
           });
           if (await selector('Formato').inputValue() !== formato) await selector('Formato').selectOption(formato);
           if (await campo('Posición vertical').count()) await campo('Posición vertical').fill(id === 'M04' && formato === '4-5' ? '35' : '50');
-          for (const [n, valor] of TEXTOS) if (await campo(n).count()) await campo(n).fill(valor);
+          for (const [n, valor] of TEXTOS) {
+            const control = pagina.locator('#texto-' + n);
+            if (!await control.count()) continue;
+            if (await control.evaluate(elemento => elemento.tagName === 'FIELDSET')) {
+              if (!await control.locator('details').evaluate(elemento => elemento.open)) await control.locator('summary').click();
+              await control.locator('textarea').fill(valor);
+            } else await control.fill(valor);
+          }
           const titular = pagina.getByRole('checkbox', { name: 'La fotografía muestra a uno de los Sagrados Titulares.' });
           if (await titular.count()) await titular.check();
           await guardar(nombre);
@@ -123,8 +130,18 @@ try {
     await abrir();
     await pagina.getByRole('button', { name: /^Agenda semanal / }).click();
     await pagina.locator('input[type=date]').first().fill(SEMANA);
+    await pagina.locator('#texto-reference').fill('Del 30 de noviembre al 6 de diciembre');
     if (incluye('agenda-portada')) await guardar('agenda-portada');
     await pagina.getByRole('button', { name: '2 · Semana', exact: true }).click();
+    // Datos históricos explícitos: las muestras ya no se precargan en el producto.
+    const actos = [
+      ['Templo cerrado'], ['Templo abierto', 'Atención al Hermano (Hno. Mayor, Mayordomía y Secretaría) 19:30-21:30 h'],
+      ['Templo abierto'], ['Templo abierto', 'Secretaría y Mayordomía 19:30-21:30 h', 'Jueves Eucarístico 19:30 h', 'Santa Misa 20:30 h'],
+      ['Templo abierto'], ['Templo abierto', 'Santa Misa 20:30 h'], ['Templo abierto', 'Misa de Hermandad 12:30 h'],
+    ];
+    await pagina.getByText('Pegar la semana con | (opcional)', { exact: true }).click();
+    await pagina.locator('#semana-sintaxis').fill(actos.flatMap((lineas, i) => lineas.map(linea => DIAS[i] + ' ' + (i ? i : 30) + ' | ' + linea)).join('\n'));
+    await pagina.getByRole('button', { name: 'Aplicar horario de temporada revisado', exact: true }).click();
     const revisado = pagina.getByRole('checkbox', { name: 'He revisado los actos de esta semana' });
     if (await revisado.count()) await revisado.check();
     if (incluye('agenda-semana')) await guardar('agenda-semana');
