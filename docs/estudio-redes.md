@@ -510,3 +510,10 @@ y `destinos-transiciones.mjs`. Evidencias: `evidence/destinos/casos.json`,
 La comparación de regresión permanece en `regresion/actual` frente a `regresion/referencia`.
 No se han verificado Instagram en directo, móvil físico ni lector de pantalla real.
 Sin nuevas dependencias, commit, push ni despliegue.
+
+## Culto con Titular
+
+En «Empieza con un modelo», elige Culto con Titular. Revisa los datos orientativos,
+selecciona la fecha y una fotografía local o del archivo. Todos los textos admiten
+edición y restauración por campo; una fecha manual se conserva con aviso. Ajusta
+foto y velo y descarga el PNG 4:5. Véase [la ficha](modelos/culto-titular.md).

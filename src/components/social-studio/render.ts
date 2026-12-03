@@ -1,3 +1,4 @@
+import { dibujarCulto } from './culto-titular';
 import { medidasFormato, variantResources, type Problem, type FieldId, agendaGroups, agendaRows, contentWarnings, safeArea, validNumber, type Format, type StudioText, type TemplateId } from './model';
 import { parametrosVelo, type NivelVelo } from './velos';
 import { bloquesDiarios } from './secciones';
@@ -9,6 +10,7 @@ export type Composition = {
   zoom: number; positionY: number; opacity: number; credit: string;
   nivelVelo?: NivelVelo;
   fondoLiso?: boolean;
+  cultoTitular?: boolean;
 };
 export type Assets = { crest: HTMLImageElement; texture: HTMLImageElement; parish: HTMLImageElement; photo: HTMLImageElement | null };
 
@@ -267,6 +269,9 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     text('SAGRADA CENA | SEVILLA', 80, 1510, 920, 52, 32, { weight: '700', tracking: 3.84, center: true, color: palette.white, min: 32 });
     return warnings;
   }
+  if (composition.cultoTitular) {
+    warnings.push(...dibujarCulto(ctx, composition, palette, fonts, contentEnd));
+  } else {
   let y = safe.top;
   const title = t.title.trim();
   const center = id === 'M02' && v === 0 || id === 'M05' || id === 'M06';
@@ -464,6 +469,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     text(t.cta.trim(), 104, buttonY + 18, 872, 40, 28, { center: true, weight: '700', min: 24, field: 'cta' as const, label: 'La dirección web' });
   }
   if (id === 'M02B') line(80, safe.top - 20, 920);
+  }
   // Firma inalterable: ni el contenido ni los controles del editor pueden desplazarla.
   line(80, footerLineY, 920);
   if ((id === 'M02' && v === 0) || id === 'M06') {

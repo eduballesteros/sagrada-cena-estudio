@@ -7,7 +7,19 @@ export default function ModelThumbnail({ composition, base }: { composition: Com
   const clave = JSON.stringify(composition);
   useEffect(() => {
     if (!canvas.current || !base) return;
-    renderComposition(canvas.current, JSON.parse(clave) as Composition, base.assets, readPalette(canvas.current), base.fonts);
+    const pieza = JSON.parse(clave) as Composition;
+    if (!pieza.cultoTitular) {
+      renderComposition(canvas.current, pieza, base.assets, readPalette(canvas.current), base.fonts);
+      return;
+    }
+    let vigente = true;
+    const foto = new Image(); foto.src = '/images/titulares/encarnacion/imagen-2026.webp';
+    void foto.decode().then(() => {
+      if (vigente && canvas.current) renderComposition(canvas.current, pieza, { ...base.assets, photo: foto }, readPalette(canvas.current), base.fonts);
+    }).catch(() => {
+      if (vigente && canvas.current) renderComposition(canvas.current, pieza, base.assets, readPalette(canvas.current), base.fonts);
+    });
+    return () => { vigente = false; };
   }, [clave, base]);
   return <canvas ref={canvas} className={styles.thumbnail} width={1080} height={1350} aria-hidden="true" />;
 }
