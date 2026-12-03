@@ -661,14 +661,21 @@ los mismos datos fijos después de confirmar cada descarte; no regenera la refer
 La prueba headless no sustituye al lector de pantalla ni al dispositivo físico.
 
 Verificación final: build, typecheck y lint correctos; regresión 38/38 idénticas byte
- a byte, sin regenerar la referencia. Se completaron 26 recorridos principales,
- además de las modalidades del Evento, fotografías locales, ediciones en láminas
- ocultas y las siete diarias. Ninguna petición de subida ni error de ejecución.
- Contraste del diálogo: texto 13,36:1, título 9,44:1 y acción 10,01:1, iguales en
- los dos temas de la pieza; la superficie modal permanece sobre papel. Se comprobó
- el árbol accesible y la navegación con teclado en headless. La hoja HTML/PNG se
- genera con `node scripts/hoja-cambio-plantilla.mjs`, después de los recorridos y
- de `node scripts/casos-cambio-plantilla.mjs`. Servidor previo reutilizado; navegadores
- cerrados durante build y al terminar. `.git` de solo lectura: commits en castellano
- por implementación, pruebas y documentación dentro de
- `%TEMP%/estudio-redes-audit/cambio-plantilla.bundle`, sobre HEAD 6ba06fe.
+a byte, sin regenerar la referencia. Se completaron 26 recorridos principales,
+además de las modalidades del Evento, fotografías locales, ediciones en láminas
+ocultas y las siete diarias. Ninguna petición de subida ni error de ejecución.
+Contraste del diálogo: texto 13,36:1, título 9,44:1 y acción 10,01:1, iguales en
+los dos temas de la pieza; la superficie modal permanece sobre papel. Se comprobó
+el árbol accesible y la navegación con teclado en headless. La hoja HTML/PNG se
+genera con `node scripts/hoja-cambio-plantilla.mjs`, después de los recorridos y
+de `node scripts/casos-cambio-plantilla.mjs`. Servidor previo reutilizado; navegadores
+cerrados durante build y al terminar. Durante la sesión, HEAD avanzó e incorporó
+los commits 6c114ed (implementación), 9db9ba8 (pruebas), c4c35d6 (estado) y
+189a3a0 (comparación del lienzo del Evento). El cierre documental adicional se entrega
+en `%TEMP%/estudio-redes-audit/cambio-plantilla.bundle`, sobre HEAD 189a3a0, porque
+esta sesión no puede escribir en `.git`.
+
+La modalidad del Evento invalida también las fotografías que aún se están abriendo,
+limpia el fichero seleccionado y las memorias de grupos y sellos; una carga anterior
+no puede reaparecer tras confirmar el descarte. Caso reproducido con decodificación
+retardada y comparación del lienzo antes y después de terminar la carga.
