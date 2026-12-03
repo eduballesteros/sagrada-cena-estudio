@@ -35,7 +35,7 @@ se conservan. Los velos continúan hasta abajo para proteger firma y crédito;
 la auditoría mide los tres niveles sobre foto blanca en oscuro y negra en claro.
 Las publicaciones **4:5 conservan exactamente sus píxeles**, firmas y zonas.
 
-Referencia sin regenerar: Claude revisará la hoja y regenerará después.
+Referencia revisada y regenerada por Claude el 4/12 (22 historias cambian; 4:5 idénticas); 38/38.
 Evidencia: %TEMP%/estudio-redes-audit/firma-916/contactos.png y su HTML;
 medidas, contrastes y capturas de la guía en resultados.json del mismo directorio.
 La hoja incluye todas las historias de regresión y los modelos guiados en ambos
