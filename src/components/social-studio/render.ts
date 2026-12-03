@@ -1,6 +1,7 @@
 import { resolverTema, remateSuperior, microcabecera, divisorIdentidad, temaPlantilla, trazadoHornacina, remateInferior } from './identidad';
 import { dibujarEvento, type Evento } from './evento-inscripcion';
 import { dibujarCulto } from './culto-titular';
+import { dibujarCronica } from './cronica';
 import { medidasFormato, variantResources, type Problem, type FieldId, agendaGroups, agendaRows, contentWarnings, safeArea, validNumber, type Format, type StudioText, type TemplateId } from './model';
 import { parametrosVelo, type NivelVelo } from './velos';
 import { bloquesDiarios } from './secciones';
@@ -18,6 +19,7 @@ export type Composition = {
   cultoTitular?: boolean;
   evento?: Evento;
   paginaEvento?: number;
+  cronica?: { pagina: number; total: number };
 };
 export type Assets = { crest: HTMLImageElement; texture: HTMLImageElement; parish: HTMLImageElement; photo: HTMLImageElement | null };
 
@@ -37,7 +39,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   const safe = safeArea(format, id === 'M06');
   const footerY = safe.bottom - 152;
   const footerLineY = footerY - 24;
-  const number = composition.evento?.carrusel ? `${String((composition.paginaEvento ?? 0) + 1).padStart(2, '0')} | 02` : id === 'M03' && validNumber(t.number) ? t.number.trim() : '';
+  const number = composition.cronica ? composition.cronica.total > 1 ? `${String(composition.cronica.pagina + 1).padStart(2, '0')} | ${String(composition.cronica.total).padStart(2, '0')}` : '' : composition.evento?.carrusel ? `${String((composition.paginaEvento ?? 0) + 1).padStart(2, '0')} | 02` : id === 'M03' && validNumber(t.number) ? t.number.trim() : '';
   const contentEnd = safe.bottom - 200;
   const tema = composition.tema ?? (composition.evento ? 'claro' : temaPlantilla(id, v));
   const roles = resolverTema(palette, tema);
@@ -83,7 +85,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
       trazadoHornacina(ctx!, x - 5, y - 5, w + 10, h + 10); ctx!.stroke();
     }
   }
-  const fullPhoto = resources.veil && !composition.cultoTitular;
+  const fullPhoto = resources.veil && !composition.cultoTitular && !composition.cronica;
   const usesPhoto = resources.photo;
   if (composition.cultoTitular && tema) {
     remateSuperior(ctx, palette, tema, true); microcabecera(ctx, palette, fonts, tema, safe.top);
@@ -120,7 +122,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
 
   const heraldicaSuperior = id === 'M07' || id === 'M08' || id === 'M06' || (id === 'M02' && (v === 0 || v === 2));
   const micro = !composition.evento && !composition.cultoTitular && !heraldicaSuperior;
-  if (!composition.evento && !composition.cultoTitular) {
+  if (!composition.evento && !composition.cultoTitular && !composition.cronica) {
     remateSuperior(ctx, palette, tema);
     if (micro) {
       microcabecera(ctx, palette, fonts, tema, safe.top);
@@ -193,7 +195,10 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     }
     return alto + 20;
   }
-  if (composition.evento) {
+  if (composition.cronica) {
+    photograph(0, 0, 1080, height);
+    warnings.push(...dibujarCronica(ctx, composition, palette, fonts));
+  } else if (composition.evento) {
     warnings.push(...dibujarEvento(ctx, composition, assets, palette, fonts, contentEnd));
   } else {
   if (id === 'M08') {
@@ -529,6 +534,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   }
   }
   // Firma inalterable: ni el contenido ni los controles del editor pueden desplazarla.
+  if (!composition.cronica || composition.cronica.pagina === 0) {
   line(80, footerLineY, 920);
   if ((id === 'M02' && v === 0) || id === 'M06') {
     text('SAGRADA CENA | SEVILLA', 80, footerY + 24, 920, 48, 32, { center: true, color: heading, weight: '700', tracking: 3.84, min: 32 });
@@ -536,6 +542,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     crest(126, footerY, 112);
     ctx.fillStyle = palette.gold; ctx.fillRect(198, footerY + 8, 1, 96);
     text('Sagrada\nCena\nSevilla', 225, footerY, 300, 120, 35, { family: fonts.editorial, italic: true, leading: 1.05, min: 35, color: heading });
+  }
   }
   if (number) {
     font(26); ctx.fillStyle = heading; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
@@ -545,6 +552,6 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     ctx.fillText(number, safe.right - metrics.actualBoundingBoxRight, baseline);
   }
   const credits = usesPhoto && assets.photo && composition.credit ? `Foto: ${composition.credit}` : '';
-  if (credits) text(credits, 80, safe.bottom - 28, 920, 28, 20, { color: roles?.secundario ?? (light ? palette.muted : palette.white), min: 16, field: 'credit' as const, label: 'El crédito fotográfico' });
+  if (credits) text(credits, 80, safe.bottom - 28, 920, 28, 20, { color: composition.cronica ? roles.texto : roles?.secundario ?? (light ? palette.muted : palette.white), min: 16, field: 'credit' as const, label: 'El crédito fotográfico' });
   return warnings.filter((item, index) => warnings.findIndex(other => other.field === item.field && other.message === item.message && other.day === item.day) === index);
 }

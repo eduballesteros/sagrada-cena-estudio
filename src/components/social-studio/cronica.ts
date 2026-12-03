@@ -1,0 +1,48 @@
+import { divisorIdentidad, medirIdentidad, microcabecera, pintarIdentidad, remateInferior, remateSuperior, resolverTema } from './identidad';
+import { safeArea, type Format, type Problem } from './model';
+import type { Composition, Fonts, Palette } from './render';
+import { parametrosVelo } from './velos';
+
+export const tituloCronica = 'Convivencia con la Banda de Música';
+export function nombreCronica(fecha: string, formato: Format, pagina: number, total: number) {
+  return `${fecha || 'sin-fecha'}_Cronica_${total === 1 ? formato : String(pagina + 1).padStart(2, '0') + (pagina === 0 ? '-portada' : '-foto') + (formato === '4-5' ? '' : '_9-16')}.png`;
+}
+
+/** Foto limpia salvo las transiciones locales que protegen la identidad y el pie. */
+export function dibujarCronica(ctx: CanvasRenderingContext2D, pieza: Composition, p: Palette, fuentes: Fonts): Problem[] {
+  const tema = pieza.tema ?? 'oscuro', roles = resolverTema(p, tema);
+  const segura = safeArea(pieza.format), alto = ctx.canvas.height;
+  const portada = pieza.cronica!.pagina === 0;
+  const inicio = segura.bottom - 450;
+  const color = tema === 'claro' ? p.paper : p['burgundy-deep'];
+  const alfa = Math.round(parametrosVelo(pieza.nivelVelo).foto * 255).toString(16).padStart(2, '0');
+  function velo(desde: number, hasta: number, cabecera = false) {
+    const degradado = ctx.createLinearGradient(0, desde, 0, hasta);
+    degradado.addColorStop(0, color + '00');
+    if (cabecera) {
+      degradado.addColorStop(.38, color + alfa); degradado.addColorStop(.65, color + alfa);
+      degradado.addColorStop(1, color + '00');
+    } else { degradado.addColorStop(1, color + alfa); }
+    ctx.fillStyle = degradado; ctx.fillRect(0, desde, 1080, cabecera ? hasta - desde : alto - desde);
+  }
+  // El mínimo alfa se alcanza antes de toda tinta, incluso en fotos blancas o negras.
+  velo(portada ? inicio - 170 : segura.bottom - 260, portada ? inicio - 24 : segura.bottom - 190);
+  const avisos: Problem[] = [];
+  if (portada) {
+    velo(segura.top - 64, segura.top + 100, true);
+    microcabecera(ctx, p, fuentes, tema, segura.top, Number.NaN);
+    let titulo = medirIdentidad(ctx, { valor: pieza.text.title.toLocaleUpperCase('es'), familia: fuentes.display, tamano: 64, minimo: 40, color: roles.titulo }, 920);
+    for (let reduccion = 1; reduccion <= 24 && (titulo.excede || titulo.filas.length > 2); reduccion++) titulo = medirIdentidad(ctx, titulo.texto, 920, reduccion);
+    const fecha = medirIdentidad(ctx, { valor: pieza.text.details, familia: fuentes.editorial, tamano: 46, minimo: 32, cursiva: true, color: roles.acento }, 920);
+    if (titulo.excede || titulo.filas.length > 2) avisos.push({ field: 'title', message: 'El título de la crónica no cabe en dos líneas al mínimo de 40 px. Acórtalo; no se dividen palabras.' });
+    if (fecha.excede || fecha.filas.length > 2 || titulo.alto + fecha.alto + 36 > 250) avisos.push({ field: 'details', message: 'La fecha de la crónica no cabe en la zona segura. Acorta el texto antes de descargar.' });
+    if (!avisos.length) {
+      pintarIdentidad(ctx, titulo, 80, inicio, 920);
+      const divisor = inicio + titulo.alto + 20;
+      divisorIdentidad(ctx, p, divisor, 140);
+      pintarIdentidad(ctx, fecha, 80, divisor + 24, 920);
+    }
+  }
+  remateSuperior(ctx, p, tema); remateInferior(ctx, p, tema, alto, false);
+  return avisos;
+}

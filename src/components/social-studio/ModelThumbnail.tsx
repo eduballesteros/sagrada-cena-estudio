@@ -8,6 +8,10 @@ export default function ModelThumbnail({ composition, base }: { composition: Com
   useEffect(() => {
     if (!canvas.current || !base) return;
     const pieza = JSON.parse(clave) as Composition;
+    if (pieza.cronica) {
+      renderComposition(canvas.current, pieza, { ...base.assets, photo: base.assets.texture }, readPalette(canvas.current), base.fonts);
+      return;
+    }
     if (!pieza.cultoTitular) {
       renderComposition(canvas.current, pieza, base.assets, readPalette(canvas.current), base.fonts);
       return;

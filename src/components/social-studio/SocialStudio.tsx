@@ -8,6 +8,7 @@ import { titularesCulto, actosCulto, lugaresCulto, etiquetasCulto } from './mode
 import { temaPlantilla } from './identidad';
 import ModelThumbnail from './ModelThumbnail';
 import EventEditor from './EventEditor';
+import CronicaEditor from './CronicaEditor';
 import { eventoInicial } from './evento-inscripcion';
 import SectionEditor from './SectionEditor';
 import { lineaSeccion, seccionesDeLineas, type Seccion } from './secciones';
@@ -74,6 +75,7 @@ export default function SocialStudio() {
   }
   const coincideDestino = (perfil: PerfilDestino) => filtroDestino === 'todas' || perfil.destinos.includes(filtroDestino);
   const [eventoActivo, setEventoActivo] = useState(false);
+  const [cronicaActiva, setCronicaActiva] = useState(false);
   const [modelId, setModelId] = useState<string | null>(null);
   const [day, setDay] = useState(() => fechaLocal(new Date()));
   const [weeklySession, setWeeklySession] = useState<SemanaEnSesion | null>(null);
@@ -233,9 +235,10 @@ export default function SocialStudio() {
       } catch { setError('No se ha podido dibujar la pieza. Prueba con una fotografía más pequeña o recarga la página.'); }
     });
     return () => cancelAnimationFrame(frame);
-  }, [renderKey, base, photo, customTexture, eventoActivo]);
+  }, [renderKey, base, photo, customTexture, eventoActivo, cronicaActiva]);
 
   function startModel(id: string) {
+    if (id === 'cronica') { setPendingModel(null); setCronicaActiva(true); return; }
     if (id === 'evento-inscripcion') { setPendingModel(null); setEventoActivo(true); return; }
     const next = modelos.find(item => item.id === id);
     const session = modelId === 'agenda-semanal' ? { semana: week, actos: [...dayDrafts], secciones: weeklySections } : weeklySession;
@@ -506,6 +509,7 @@ export default function SocialStudio() {
     finally { setExporting(false); }
   }
 
+  if (cronicaActiva) return <div ref={root} className={styles.studio}><CronicaEditor base={base} abrirFoto={localImage} onBack={() => { setCronicaActiva(false); requestAnimationFrame(() => document.getElementById('modelo-cronica')?.focus()); }} /></div>;
   if (eventoActivo) return <div ref={root} className={styles.studio}><EventEditor base={base} abrirFoto={localImage} onBack={() => { setEventoActivo(false); requestAnimationFrame(() => document.getElementById('modelo-evento-inscripcion')?.focus()); }} /></div>;
   const marcas = rendered.key === renderKey ? rendered.warnings.flatMap(problem => problem.marca ? [problem.marca] : []) : [];
   return (
@@ -525,7 +529,7 @@ export default function SocialStudio() {
             <label className={styles.field}>Destino de modelos y plantillas<select value={filtroDestino} onChange={event => cambiarFiltro(event.target.value as Destino | 'todas')}><option value="todas">Todas</option><option value="publicacion">Publicación</option><option value="historia">Historia</option></select></label>
             <div className={styles.gallery}>
               {modelos.filter(item => coincideDestino(item.destino)).map(item => <button id={"modelo-" + item.id} key={item.id} type="button" className={styles.modelCard + (item.id === 'convocatoria' ? ' ' + styles.convocatoriaCard : '')} aria-pressed={modelId === item.id} onClick={event => requestModel(item.id, event.currentTarget)}>
-                <ModelThumbnail base={base} composition={{ ...(item.id === 'evento-inscripcion' ? { evento: eventoInicial('2026-12-03') } : {}), tema: item.tema, cultoTitular: item.id === 'culto-titular', template: item.laminas[0].plantilla, variant: item.laminas[0].variante, format: (item.id === 'convocatoria' || item.id === 'evento-inscripcion') && filtroDestino === 'historia' ? '9-16' : item.laminas[0].formato, text: item.id === 'agenda-diaria' ? textosAgendaDiaria(day, season, weeklySession) : week ? textosLamina(item.laminas[0], item.id === 'convocatoria' || item.id === 'culto-titular' ? day : week) : { ...emptyText }, zoom: 1, positionY: 50, opacity: .88, credit: '' }} />
+                <ModelThumbnail base={base} composition={{ ...(item.id === 'cronica' ? { cronica: { pagina: 0, total: 1 } } : {}), ...(item.id === 'evento-inscripcion' ? { evento: eventoInicial('2026-12-03') } : {}), tema: item.tema, cultoTitular: item.id === 'culto-titular', template: item.laminas[0].plantilla, variant: item.laminas[0].variante, format: (item.id === 'convocatoria' || item.id === 'evento-inscripcion') && filtroDestino === 'historia' ? '9-16' : item.laminas[0].formato, text: item.id === 'agenda-diaria' ? textosAgendaDiaria(day, season, weeklySession) : week ? textosLamina(item.laminas[0], item.id === 'convocatoria' || item.id === 'culto-titular' ? day : week) : { ...emptyText }, zoom: 1, positionY: 50, opacity: .88, credit: '' }} />
                 {item.id === 'convocatoria' && filtroDestino === 'todas' && <ModelThumbnail base={base} composition={{ template: 'M08', variant: 0, format: '9-16', text: textosLamina(item.laminas[0], day), zoom: 1, positionY: 50, opacity: .88, credit: '' }} />}
                 <strong>{item.nombre}</strong><span>{etiquetaDestino(item.destino)}</span><span>{item.descripcion}</span>
               </button>)}

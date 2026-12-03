@@ -1,0 +1,139 @@
+import { useEffect, useRef, useState } from 'react';
+import { emptyText, medidasFormato, safeArea, type Format, type Problem } from './model';
+import { fechaConvocatoria, fechaLocal } from './modelos';
+import { nombreCronica, tituloCronica } from './cronica';
+import { readPalette, renderComposition, type Assets, type Composition, type Fonts, type Tema } from './render';
+import { parametrosVelo, velos, type NivelVelo } from './velos';
+import styles from './SocialStudio.module.css';
+
+type Fotografia = { id: number; imagen: HTMLImageElement | null; nombre: string; credito: string; zoom: number; posicion: number; version: number };
+const nuevaFoto = (id: number): Fotografia => ({ id, imagen: null, nombre: 'Sin fotografía', credito: '', zoom: 1, posicion: 50, version: 0 });
+type Base = { assets: Assets; fonts: Fonts };
+export default function CronicaEditor({ base, onBack, abrirFoto }: { base: Base | null; onBack: () => void; abrirFoto: (archivo: File) => Promise<HTMLImageElement> }) {
+  const [tema, setTema] = useState<Tema>('oscuro');
+  const [formato] = useState<Format>('4-5');
+  const [nivelVelo, setNivelVelo] = useState<NivelVelo>('medio');
+  const [fecha, setFecha] = useState(() => fechaLocal(new Date()));
+  const [fechaTexto, setFechaTexto] = useState(() => fechaConvocatoria(fecha));
+  const [titulo, setTitulo] = useState(tituloCronica);
+  const [fotos, setFotos] = useState<Fotografia[]>([nuevaFoto(1)]);
+  const [activa, setActiva] = useState(1);
+  const [cargas, setCargas] = useState<number[]>([]);
+  const [exportando, setExportando] = useState(false);
+  const [error, setError] = useState('');
+  const [estado, setEstado] = useState('Añade las fotografías del acto celebrado. Los datos iniciales son orientativos.');
+  const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[] }>({ clave: '', avisos: [] });
+  const [guias, setGuias] = useState(true);
+  const secuencia = useRef(1), solicitudes = useRef(new Map<number, number>());
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const pagina = fotos.findIndex(foto => foto.id === activa), foto = fotos[pagina];
+  const pieza: Composition = { template: 'M01', variant: 0, format: formato, tema, nivelVelo, text: { ...emptyText, title: titulo, details: fechaTexto }, cronica: { pagina, total: fotos.length }, zoom: foto.zoom, positionY: foto.posicion, credit: foto.credito, opacity: parametrosVelo(nivelVelo).foto };
+  const clave = JSON.stringify([pieza, foto.id, foto.version]);
+  useEffect(() => {
+    if (!base || !canvas.current) return;
+    const frame = requestAnimationFrame(() => {
+      try {
+        const avisos = renderComposition(canvas.current!, JSON.parse(clave)[0], { ...base.assets, photo: foto.imagen }, readPalette(canvas.current!), base.fonts);
+        setResultado({ clave, avisos });
+      } catch { setError('No se ha podido dibujar la crónica. Revisa la fotografía.'); }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [clave, base, foto.imagen]);
+  useEffect(() => {
+    const avisar = (evento: BeforeUnloadEvent) => { evento.preventDefault(); };
+    window.addEventListener('beforeunload', avisar);
+    return () => window.removeEventListener('beforeunload', avisar);
+  }, []);
+  function actualizar(id: number, cambios: Partial<Fotografia>) { setFotos(anteriores => anteriores.map(item => item.id === id ? { ...item, ...cambios } : item)); }
+  async function cargar(archivo?: File) {
+    if (!archivo) return;
+    const id = activa, solicitud = (solicitudes.current.get(id) ?? 0) + 1;
+    solicitudes.current.set(id, solicitud); setCargas(anteriores => [...anteriores.filter(item => item !== id), id]); setError('');
+    try {
+      const imagen = await abrirFoto(archivo);
+      if (solicitudes.current.get(id) !== solicitud) return;
+      setFotos(anteriores => anteriores.map(item => item.id === id ? { ...item, imagen, nombre: archivo.name, zoom: 1, posicion: 50, version: item.version + 1 } : item));
+      setEstado('Fotografía abierta solo en este navegador. Revisa el encuadre y el crédito conservado.');
+    } catch { if (solicitudes.current.get(id) === solicitud) setError('No se puede abrir esta fotografía. Usa JPG, PNG o WebP de hasta 20 MiB y 48 megapíxeles. La anterior se conserva.'); }
+    finally { if (solicitudes.current.get(id) === solicitud) setCargas(anteriores => anteriores.filter(item => item !== id)); }
+  }
+  function cambiarFecha(valor: string) {
+    const manual = fechaTexto !== fechaConvocatoria(fecha);
+    setFecha(valor); if (!manual) setFechaTexto(fechaConvocatoria(valor));
+    setEstado(manual ? 'Se conserva la fecha editada a mano. Revísala o restaura el texto del modelo para la fecha actual.' : 'Fecha actualizada. Revisa los datos.');
+  }
+  function campo(etiqueta: string, id: string, valor: string, original: string, cambiar: (valor: string) => void) {
+    return <div><label className={styles.field}>{etiqueta}<textarea aria-label={etiqueta} id={id} value={valor} onChange={evento => cambiar(evento.target.value)} /></label>{valor !== original && <button type="button" className={styles.secondary} aria-label={'Restaurar texto del modelo: ' + etiqueta} onClick={() => { cambiar(original); document.getElementById(id)?.focus(); }}>Restaurar texto del modelo</button>}</div>;
+  }
+  const faltan = fotos.flatMap((item, i) => item.imagen ? [] : [`Lámina ${i + 1}: falta la fotografía.`]);
+  const avisos = [...faltan, ...(!titulo.trim() ? ['Escribe el título de la crónica.'] : []), ...(!fecha ? ['Elige la fecha del acto.'] : []), ...(!fechaTexto.trim() ? ['Escribe la fecha visible del acto.'] : []), ...(resultado.clave === clave ? resultado.avisos.map(item => item.message) : [])];
+  const bloqueado = !base || cargas.length > 0 || exportando || resultado.clave !== clave || avisos.length > 0;
+  async function descargar(todas = false) {
+    if (bloqueado || !base || !canvas.current) return;
+    setExportando(true); setError('');
+    try {
+      const archivos: { blob: Blob; nombre: string }[] = [];
+      // Se valida el carrusel entero antes de permitir cualquier descarga.
+      for (const [indice, item] of fotos.entries()) {
+        const destino = document.createElement('canvas');
+        const problemas = renderComposition(destino, { ...pieza, cronica: { pagina: indice, total: fotos.length }, zoom: item.zoom, positionY: item.posicion, credit: item.credito }, { ...base.assets, photo: item.imagen }, readPalette(canvas.current), base.fonts);
+        if (!item.imagen || problemas.length) throw new Error(`Lámina ${indice + 1}: ${problemas.map(item => item.message).join(' ') || 'falta la fotografía.'}`);
+        if (!todas && indice !== pagina) continue;
+        const blob = await new Promise<Blob>((resolve, reject) => destino.toBlob(valor => valor ? resolve(valor) : reject(new Error('No se ha podido preparar el PNG.')), 'image/png'));
+        archivos.push({ blob, nombre: nombreCronica(fecha, formato, indice, fotos.length) });
+      }
+      for (const archivo of archivos) {
+        const url = URL.createObjectURL(archivo.blob), enlace = document.createElement('a');
+        enlace.href = url; enlace.download = archivo.nombre; enlace.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+      setEstado(`${archivos.length} PNG preparados. Comprueba los archivos descargados; el navegador puede pedir permiso para varias descargas.`);
+    } catch (razon) { setError(razon instanceof Error ? razon.message : 'No se ha podido descargar la crónica.'); }
+    finally { setExportando(false); }
+  }
+  const alto = medidasFormato(formato).alto, segura = safeArea(formato);
+  return <main className={styles.workspace}>
+    <section className={styles.editor} aria-label="Editor de Crónica">
+      <h1>Crónica</h1><p className={styles.help}>Fotografías de un acto celebrado, conservadas solo en esta pestaña.</p>
+      <button className={styles.secondary} onClick={() => { if (window.confirm('Volver a la galería descarta esta crónica y sus fotografías. ¿Continuar?')) onBack(); }}>Volver a la galería</button>
+      <fieldset className={styles.fieldset} disabled={exportando}><legend>Composición</legend>
+        <div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button type="button" className={styles.secondary} key={valor} aria-pressed={tema === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>
+        <p className={styles.help}>Publicación 4:5 · 1080 × 1350</p>
+        <label className={styles.field}>Velo<select value={nivelVelo} onChange={evento => setNivelVelo(evento.target.value as NivelVelo)}>{velos.map(item => <option value={item.id} key={item.id}>{item.nombre}</option>)}</select></label>
+        <p className={styles.help}>Velo local del pie y la microcabecera. Sutil oculta más la foto; Marcado deja ver más detalle.</p>
+      </fieldset>
+      <fieldset className={styles.fieldset} disabled={exportando}><legend>Portada</legend>
+        {campo('Título de la crónica', 'cronica-titulo', titulo, tituloCronica, setTitulo)}
+        <label className={styles.field}>Fecha del acto<input type="date" value={fecha} onChange={evento => cambiarFecha(evento.target.value)} /></label>
+        {campo('Fecha del acto (texto)', 'cronica-fecha', fechaTexto, fechaConvocatoria(fecha), setFechaTexto)}
+      </fieldset>
+      <fieldset className={styles.fieldset} disabled={exportando}><legend>Fotografías · {fotos.length} de 5</legend>
+        <nav className={styles.slideSelector} aria-label="Láminas de la crónica">{fotos.map((item, i) => <button id={'cronica-lamina-' + item.id} key={item.id} className={styles.secondary} aria-current={activa === item.id ? 'step' : undefined} onClick={() => setActiva(item.id)}>{i + 1} · {i === 0 ? 'Portada' : 'Foto ' + (i + 1)}</button>)}</nav>
+        <button id="cronica-anadir" className={styles.secondary} disabled={fotos.length >= 5} onClick={() => { const id = ++secuencia.current; setFotos(anteriores => [...anteriores, nuevaFoto(id)]); setActiva(id); requestAnimationFrame(() => document.getElementById('cronica-foto')?.focus()); }}>Añadir fotografía</button>
+        {pagina > 0 && <button className={styles.secondary} onClick={() => { solicitudes.current.delete(activa); setCargas(anteriores => anteriores.filter(id => id !== activa)); setFotos(anteriores => anteriores.filter(item => item.id !== activa)); const id = fotos[pagina - 1].id; setActiva(id); requestAnimationFrame(() => document.getElementById('cronica-lamina-' + id)?.focus()); }}>Retirar foto {pagina + 1}</button>}
+        <label className={styles.field}>Elegir fotografía · lámina {pagina + 1}<input id="cronica-foto" type="file" accept="image/jpeg,image/png,image/webp" onChange={evento => { void cargar(evento.target.files?.[0]); evento.target.value = ''; }} /></label>
+        <p className={styles.help}>{foto.nombre}{cargas.includes(activa) ? ' · Abriendo fotografía…' : ''}</p>
+        <label className={styles.field}>Zoom<input type="range" min="1" max="3" step="0.01" value={foto.zoom} onChange={evento => actualizar(activa, { zoom: Number(evento.target.value) })} /></label>
+        <label className={styles.field}>Posición vertical<input type="range" min="0" max="100" value={foto.posicion} onChange={evento => actualizar(activa, { posicion: Number(evento.target.value) })} /></label>
+        {campo('Crédito fotográfico · lámina ' + (pagina + 1), 'cronica-credito', foto.credito, '', valor => actualizar(activa, { credito: valor }))}
+        <button className={styles.secondary} onClick={() => { setFotos(anteriores => anteriores.map(item => ({ ...item, credito: foto.credito }))); setEstado('Crédito aplicado a todas las fotografías; puedes editar cada uno por separado.'); }}>Aplicar este crédito a todas</button>
+      </fieldset>
+      <div className={styles.export}>
+        <div id="cronica-avisos" aria-live="polite">{avisos.length > 0 && <ul className={styles.validation}>{avisos.map((aviso, i) => <li key={i}>{aviso}</li>)}</ul>}</div>
+        {error && <p role="alert" className={styles.notice}>{error}</p>}
+        <p className={styles.help}>{nombreCronica(fecha, formato, pagina, fotos.length)}</p>
+        <button className={styles.primary} aria-describedby="cronica-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>
+        {fotos.length > 1 && <button className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true)}>Descargar carrusel completo</button>}
+        <p role="status" className={styles.status}>{estado}</p>
+      </div>
+    </section>
+    <section id="lienzo" className={styles.preview} aria-label="Vista previa de Crónica" aria-busy={resultado.clave !== clave || cargas.length > 0}>
+      <h2>Vista previa</h2><p className={styles.dimensions}>1080 × {alto}</p>
+      <div className={styles.previewControls}><button className={styles.secondary} aria-pressed={guias} onClick={() => setGuias(!guias)}>{guias ? 'Ocultar zonas seguras' : 'Mostrar zonas seguras'}</button></div>
+      <div className={styles.artboard}>
+        <canvas ref={canvas} className={styles.canvas} role="img" aria-label={`Crónica, lámina ${pagina + 1} de ${fotos.length}. ${pagina === 0 ? titulo + '. ' + fechaTexto + '. Sagrada Cena. ' : ''}${foto.credito ? 'Foto: ' + foto.credito : ''}`} />
+        {guias && <div aria-hidden="true" className={styles.safeGuide} style={{ left: `${80 / 1080 * 100}%`, right: `${80 / 1080 * 100}%`, top: `${segura.top / alto * 100}%`, bottom: `${(alto - segura.bottom) / alto * 100}%` }}><span>ZONA SEGURA</span></div>}
+      </div>
+      <p className={styles.previewNote}>La portada lleva título, fecha y firma. Las fotos siguientes solo llevan paginación y crédito. Las guías no se exportan.</p>
+    </section>
+  </main>;
+}

@@ -1,5 +1,17 @@
 # Estudio de Redes
 
+## Modelo Crónica
+
+En «Empieza con un modelo», Crónica resume un acto celebrado con una portada y hasta
+cinco fotografías locales en 4:5. Selecciona fecha y revisa título y fecha visible;
+añade fotos, ajusta cada encuadre y crédito. Se pueden retirar fotos adicionales y
+aplicar un crédito común. Claro/Oscuro y los tres velos se comparten por carrusel.
+Sin paneles opacos: la foto conserva detalle bajo transiciones suaves de identidad.
+Las fotos adicionales solo muestran paginación y crédito. Los textos se restauran
+con su botón, y una foto ausente o un texto excesivo bloquean la descarga. El botón
+«Descargar carrusel completo» prepara todos los PNG antes de descargarlos.
+Nada se sube ni se guarda al cerrar la pestaña. [Detalles y pruebas](modelos/cronica.md).
+
 ## Modelo Convocatoria
 
 Disponible en «Empieza con un modelo», con miniaturas de publicación e historia

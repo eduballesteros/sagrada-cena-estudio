@@ -1,5 +1,15 @@
 # Hermandad de la Sagrada Cena de Sevilla · Sistema de diseño
 
+## Crónica · 3 de diciembre de 2026
+
+Modelo fotográfico 4:5 con identidad integrada desde su creación: oscuro inicial,
+conmutador Claro/Oscuro, remates, microcabecera con rombo y divisor de identidad.
+La norma vigente sustituye la banda opaca de la ficha por un velo inferior continuo
+de `velos.ts`, con fotografía limpia en el centro y protección suave de cabecera.
+Hasta cinco fotos locales; las adicionales llevan solo paginación y crédito protegido.
+Firma y zonas seguras del motor común intactas. Especificación en
+[cronica.md](docs/modelos/cronica.md); no cambia ninguna pieza existente.
+
 ## Corrección de identidad · 3 de diciembre de 2026
 
 Esta norma sustituye las superficies opacas de las fases 1 y 2 sobre fotografías
