@@ -513,7 +513,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   if (t.reference && !heraldica && !semanal && !citaPapel) text(t.reference, 80, y, 920, Math.max(0, contentEnd - y), 32, { family: fonts.editorial, italic: true, color: roles.secundario, center, field: 'reference' as const, label: 'La referencia', min: 28 });
   if (id === 'M03' && v === 3 && t.cta.trim()) {
     const buttonY = contentEnd - 80;
-    ctx.strokeStyle = light ? palette.burgundy : palette['gold-light']; ctx.lineWidth = 1; ctx.strokeRect(80, buttonY, 920, 72);
+    ctx.fillStyle = roles.banda; ctx.fillRect(80, buttonY, 920, 72);
     text(t.cta.trim(), 104, buttonY + 18, 872, 40, 28, { center: true, weight: '700', min: 24, field: 'cta' as const, label: 'La dirección web' });
   }
   if (id === 'M02B') line(80, safe.top - 20, 920);
