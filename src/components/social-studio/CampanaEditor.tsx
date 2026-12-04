@@ -1,3 +1,4 @@
+import AsistentePromptIA from './AsistentePromptIA';
 import { GuiaPieHistoria } from './GuiaPieHistoria';
 import type { ImagenTrabajo } from './imagenes-locales';
 import { cancelarImagenesLocales, esperarImagenesLocales, useImagenesLocales, liberarImagen, cargaCancelada, imageError } from './imagenes-locales';
@@ -113,6 +114,7 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
           <Etiqueta className={styles.field}>Fondo propio local<input type="file" accept="image/jpeg,image/png,image/webp" onChange={evento => { const archivo = evento.target.files?.[0]; if (archivo) void cargar(archivo, true); evento.target.value = ''; }} /></Etiqueta>
           <Etiqueta className={styles.field}>Velo<select aria-label="Velo" value={nivel} onChange={evento => setNivel(evento.target.value as NivelVelo)}>{velos.map(item => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select></Etiqueta></>}
       </fieldset>}
+      <AsistentePromptIA pieza={pieza} recursos={base ? { ...base.assets, photo: foto, fotosExtra: extras } : null} fuentes={base?.fonts} />
       <div className={styles.export}><div id="campana-avisos" aria-live="polite">{avisos.length > 0 && <ul className={styles.validation}>{avisos.map(aviso => <li key={aviso}>{aviso}</li>)}</ul>}</div>
         {error && <p role="alert" className={styles.notice}>{error}</p>}<p className={styles.help}>{fecha ? nombreCampana(fecha, formato) : 'Fecha pendiente'}</p>
         <button className={styles.primary} aria-describedby="campana-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button><button className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true)}>Descargar las dos láminas</button><p role="status" className={styles.status}>{estado}</p>

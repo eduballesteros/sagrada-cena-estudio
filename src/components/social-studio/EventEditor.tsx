@@ -1,3 +1,4 @@
+import AsistentePromptIA from './AsistentePromptIA';
 import { GuiaPieHistoria } from './GuiaPieHistoria';
 import type { ImagenTrabajo } from './imagenes-locales';
 import { cancelarImagenesLocales, useImagenesLocales, liberarImagen, cargaCancelada, imageError } from './imagenes-locales';
@@ -138,6 +139,7 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
         <Etiqueta className={styles.field}>Crédito fotográfico opcional<input id="evento-credito" value={credito} onChange={event => setCredito(event.target.value)} /></Etiqueta>
         {credito && <button className={styles.secondary} aria-label="Restaurar texto del modelo: crédito fotográfico" onClick={() => { setCredito(''); document.getElementById('evento-credito')?.focus(); }}>Restaurar texto del modelo</button>}
       </fieldset>
+      <AsistentePromptIA pieza={pieza} recursos={base ? { ...base.assets, photo: foto } : null} fuentes={base?.fonts} integrarPapel />
       <div className={styles.export}>
         {!evento.titulo.trim() && <p className={styles.notice}>Escribe el título del evento antes de descargar.</p>}
         {resultado.clave === clave && resultado.avisos.length > 0 && <div role="alert" className={styles.notice}>{resultado.avisos.map((aviso, i) => <p key={i}>{aviso.message}</p>)}{!evento.carrusel && <button className={styles.secondary} onClick={() => { cambiar('carrusel', true); setPagina(0); }}>Activar Carrusel de dos láminas</button>}</div>}

@@ -1,5 +1,7 @@
 import type { Seccion } from './secciones';
 
+export const SEDE_CANONICA = 'Iglesia Ntra Sra de Consolación (Los Terceros)';
+
 export type TemplateId = 'M01' | 'M02' | 'M02B' | 'M03' | 'M04' | 'M05' | 'M06' | 'M07' | 'M08';
 export type Format = '4-5' | '9-16';
 export type FieldId = 'eyebrow' | 'title' | 'details' | 'body' | 'reference' | 'rows' | 'cta' | 'number' | 'openingHours';
@@ -124,7 +126,9 @@ export const medidasFormato = (formato: Format) => formato === '4-5' ? medidasPu
 /** Excepción editorial del 3/12/2026: el pie de historia ocupa la franja inferior. */
 export function geometriaPie(formato: Format) {
   const bottom = formato === '9-16' ? 1816 : medidasPublicacion.segura.bottom;
-  return { bottom, footerY: bottom - 152, footerLineY: bottom - 176, contentEnd: bottom - 200, creditoY: bottom - 28 };
+  // La sede queda sobre el filete; se reserva aire antes de ella sin mover el lockup.
+  return { bottom, footerY: bottom - 152, footerLineY: bottom - 176, contentEnd: bottom - 224, creditoY: bottom - 28,
+    sede: { x: 80, ancho: 620, desplazamientoY: -36, tamano: 22 } };
 }
 export function safeArea(format: Format, reel = false): { left: number; right: number; top: number; bottom: number } {
   const segura = medidasFormato(format).segura;

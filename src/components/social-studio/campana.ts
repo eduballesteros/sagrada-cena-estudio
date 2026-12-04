@@ -1,13 +1,13 @@
 import { dibujarFoto, registrarFoto } from './encuadre';
 import { iniciarCajas, resultadoDibujo, type ResultadoDibujo } from './cajas';
-import { emptyText, geometriaPie, safeArea, type FieldId, type Format, type Problem } from './model';
+import { SEDE_CANONICA, emptyText, geometriaPie, safeArea, type FieldId, type Format, type Problem } from './model';
 import { divisorIdentidad, medirIdentidad, pintarIdentidad, resolverTema, type TextoIdentidad } from './identidad';
 import type { Assets, Composition, Fonts, Palette } from './render';
 
 export const textoCampana = { ...emptyText, eyebrow: 'Lotería de Navidad', title: '', number: 'N.º 41.230', details: 'Décimo 23 € · 3 € de donativo', reference: 'Mayordomía y Secretaría · Casa Hermandad', openingHours: 'Hasta el 18 de diciembre · M y J de 19:30 a 21:30 h' };
 export const camposCampana = { eyebrow: 'Antetítulo / tipo de campaña', title: 'Lema grande', number: 'Dato destacado', details: 'Precio o donativo', reference: 'Dónde adquirirla o entregar', openingHours: 'Fechas u horario', body: 'Nota breve' };
 export const tiposCampana = ['Lotería de Navidad', 'Bolsa de Caridad', 'Recogida de alimentos'];
-export const lugaresCampana = ['Mayordomía y Secretaría · Casa Hermandad', 'Iglesia de Nuestra Señora de Consolación · Los Terceros'];
+export const lugaresCampana = ['Mayordomía y Secretaría · Casa Hermandad', SEDE_CANONICA];
 export function nombreCampana(fecha: string, formato: Format) {
   return `${fecha}_Campana_${formato === '4-5' ? '01-publicacion' : '02-historia'}.png`;
 }

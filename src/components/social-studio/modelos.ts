@@ -1,7 +1,7 @@
 import { textoExterno } from './evento-externo';
 import { textoCampana } from './campana';
 import { textoDomingo } from './domingo-oracion';
-import { nombreDescarga, perfilesDestino, type PerfilDestino, emptyText, type FieldId, type Format, type StudioText, type TemplateId } from './model';
+import { SEDE_CANONICA, nombreDescarga, perfilesDestino, type PerfilDestino, emptyText, type FieldId, type Format, type StudioText, type TemplateId } from './model';
 import { nuevaSeccion, seccionesDeLineas, type Seccion } from './secciones';
 
 export type TextoModelo =
@@ -30,7 +30,7 @@ export type Modelo = {
 
 export const titularesCulto = ['Señor de la Sagrada Cena', 'Santísimo Cristo de la Humildad y Paciencia', 'Nuestra Señora del Subterráneo', 'Nuestra Señora de la Encarnación'];
 export const actosCulto = ['Reposición al culto', 'Devoto besapiés', 'Devoto besamanos', 'Solemne Triduo', 'Función Solemne', 'Solemne Veneración'];
-export const lugaresCulto = ['Iglesia de Nuestra Señora de Consolación · Los Terceros', 'Capilla Sacramental de Los Terceros', 'Santa Iglesia Catedral'];
+export const lugaresCulto = [SEDE_CANONICA, 'Capilla Sacramental de Los Terceros', 'Santa Iglesia Catedral'];
 export const etiquetasCulto: Partial<Record<FieldId, string>> = { eyebrow: 'Título del acto', title: 'Sagrado Titular', details: 'Fecha del acto (texto)', openingHours: 'Hora', body: 'Subtítulo de la advocación', rows: 'Actos por día', reference: 'Iglesia / lugar' };
 const textosCulto: LaminaModelo['textos'] = {
   body: { origen: 'fijo', valor: '' }, rows: { origen: 'fijo', valor: '' },
@@ -107,7 +107,7 @@ export const modelos: readonly Modelo[] = [{
 const dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
-export const lugaresConvocatoria = ['Casa Hermandad · Plaza Ponce de León', 'Iglesia de Nuestra Señora de Consolación', 'Capilla Sacramental de Los Terceros'];
+export const lugaresConvocatoria = ['Casa Hermandad · Plaza Ponce de León', SEDE_CANONICA, 'Capilla Sacramental de Los Terceros'];
 export const etiquetasConvocatoria: Partial<Record<FieldId, string>> = {
   eyebrow: 'Frase institucional', title: 'Título del acto', details: 'Fecha del acto (texto)',
   openingHours: 'Hora', reference: 'Lugar', body: 'Descripción breve del acto',

@@ -1,12 +1,12 @@
 import { dibujarFoto } from './encuadre';
 import { iniciarCajas, resultadoDibujo, type ResultadoDibujo } from './cajas';
-import { emptyText, geometriaPie, safeArea, type FieldId, type Format, type Problem } from './model';
+import { SEDE_CANONICA, emptyText, geometriaPie, safeArea, type FieldId, type Format, type Problem } from './model';
 import { divisorIdentidad, medirIdentidad, pintarIdentidad, resolverTema, type TextoIdentidad } from './identidad';
 import type { Assets, Composition, Fonts, Palette } from './render';
 
-export const textoExterno = { ...emptyText, eyebrow: 'Archidiócesis de Sevilla', title: 'Vigilia Diocesana de Adoración', details: 'Sábado 12 de diciembre', openingHours: '20:00 h', reference: 'Iglesia de Nuestra Señora de Consolación · Los Terceros', cta: 'Colabora' };
+export const textoExterno = { ...emptyText, eyebrow: 'Archidiócesis de Sevilla', title: 'Vigilia Diocesana de Adoración', details: 'Sábado 12 de diciembre', openingHours: '20:00 h', reference: SEDE_CANONICA, cta: 'Colabora' };
 export const camposExterno = { eyebrow: 'Entidad organizadora', title: 'Título del acto', details: 'Fecha del acto (texto)', openingHours: 'Hora del acto externo', reference: 'Lugar', body: 'Nota del acto externo', cta: 'Etiqueta del logotipo' };
-export const lugaresExterno = ['Iglesia de Nuestra Señora de Consolación · Los Terceros', 'Casa Hermandad · Plaza Ponce de León', 'Santa Iglesia Catedral'];
+export const lugaresExterno = [SEDE_CANONICA, 'Casa Hermandad · Plaza Ponce de León', 'Santa Iglesia Catedral'];
 export function nombreExterno(fecha: string, formato: Format) {
   return `${fecha}_Evento-externo_${formato === '4-5' ? '01-publicacion' : '02-historia'}.png`;
 }

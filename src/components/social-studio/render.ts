@@ -10,7 +10,7 @@ import { dibujarCulto } from './culto-titular';
 import { dibujarProgramaCulto, type ProgramaCulto } from './culto-programa';
 import { dibujarCronica } from './cronica';
 import { pintarFiligrana } from './filigrana';
-import { geometriaPie, medidasFormato, variantResources, type Problem, type FieldId, agendaGroups, agendaRows, contentWarnings, safeArea, validNumber, type Format, type StudioText, type TemplateId } from './model';
+import { SEDE_CANONICA, geometriaPie, medidasFormato, variantResources, type Problem, type FieldId, agendaGroups, agendaRows, contentWarnings, safeArea, validNumber, type Format, type StudioText, type TemplateId } from './model';
 import { parametrosVelo, type NivelVelo } from './velos';
 import { bloquesDiarios, lineaSeccion } from './secciones';
 
@@ -58,7 +58,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   limpiarZonaFoto(canvas);
   const warnings = contentWarnings(id, v, t);
   const safe = safeArea(format, id === 'M06');
-  const { footerY, footerLineY, contentEnd, creditoY } = geometriaPie(format);
+  const { footerY, footerLineY, contentEnd, creditoY, sede } = geometriaPie(format);
   const programaCulto = !!composition.cultoTitular && composition.cultoCarrusel?.pagina === 1 && !!composition.programaCulto;
   const number = composition.cultoCarrusel ? `${String(composition.cultoCarrusel.pagina + 1).padStart(2, '0')} | 02` : composition.domingo?.doble ? `${String(composition.domingo.pagina + 1).padStart(2, '0')} | 02` : composition.cronica ? composition.cronica.total > 1 ? `${String(composition.cronica.pagina + 1).padStart(2, '0')} | ${String(composition.cronica.total).padStart(2, '0')}` : '' : composition.evento?.carrusel ? `${String((composition.paginaEvento ?? 0) + 1).padStart(2, '0')} | 02` : id === 'M03' && validNumber(t.number) ? t.number.trim() : '';
   const tema = composition.tema ?? (composition.evento ? 'claro' : temaPlantilla(id, v));
@@ -284,6 +284,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     if (historia) firma();
     else {
       line(80, pie, 920);
+      sedeCanonica(pie);
       text('SAGRADA CENA | SEVILLA', 80, pie + 24, 920, 48, 32, { center: true, color: roles.firma, weight: '700', tracking: 3.84, min: 32 });
     }
     return resultadoDibujo(ctx, warnings);
@@ -568,10 +569,20 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   }
   }
   firma();
+  function sedeCanonica(fileteY = footerLineY) {
+    ctx!.save();
+    font(sede.tamano, fonts.text, '400');
+    ctx!.letterSpacing = '0px'; ctx!.textAlign = 'left'; ctx!.textBaseline = 'alphabetic';
+    ctx!.fillStyle = roles.secundario;
+    const medida = ctx!.measureText(SEDE_CANONICA);
+    ctx!.fillText(SEDE_CANONICA, sede.x, fileteY + sede.desplazamientoY + medida.actualBoundingBoxAscent);
+    ctx!.restore();
+  }
   function firma() {
     // Posición común por formato; el contenido nunca desplaza el pie.
     if (!composition.cronica || composition.cronica.pagina === 0) {
       line(80, footerLineY, 920);
+      sedeCanonica();
       if (format === '4-5' && ((id === 'M02' && v === 0) || id === 'M06')) {
         text('SAGRADA CENA | SEVILLA', 80, footerY + 24, 920, 48, 32, { center: true, color: heading, weight: '700', tracking: 3.84, min: 32 });
       } else {

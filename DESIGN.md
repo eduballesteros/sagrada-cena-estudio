@@ -1,5 +1,58 @@
 # Hermandad de la Sagrada Cena de Sevilla · Sistema de diseño
 
+## Pie con sede canónica y asistente de ilustración · bloque C · 4 de diciembre de 2026
+
+Esta norma añade a todas las firmas institucionales «Iglesia Ntra Sra de Consolación
+(Los Terceros)», sin mayúsculas forzadas. El nombre se centraliza en SEDE_CANONICA
+(model.ts), también para las listas de lugares. No cambia la Capilla Sacramental.
+
+La sede se dibuja en el bloque común de firma de render.ts: Lato 400 de 22 px,
+x=80, ancho reservado 620 px, tinta desde 36 px sobre el filete horizontal
+(y=1066 en 4:5, y=1604 en 9:16). En Convocatoria 4:5 acompaña su filete propio
+(tinta en y=1160). Se mide el ascenso real para alinear la tinta. Color secundario del tema:
+muted en claro y on-dark-muted en oscuro. Esta línea cabe encima del lockup sin
+mover escudo, filete vertical ni «Sagrada / Cena / Sevilla», horarios, paginación o
+crédito. El ancho termina en x=700, antes de la etiqueta del colaborador (x=720).
+Las fotos adicionales de Crónica continúan sin firma y sin sede. En historias se
+conserva la excepción del escudo en y=1664–1776 y el crédito en y=1788–1816.
+Esta adición sustituye la conservación de píxeles 4:5 de la norma anterior.
+El límite común de contenido queda en y=1054/1592, con 12 px de reserva antes
+de la sede. El filete horizontal y el lockup conservan sus coordenadas.
+La medición de cajas con Canvas en 118 composiciones, ambos temas y formatos,
+da un aire mínimo de **15 px en 4:5 y 14 px en 9:16** entre sede y elementos
+protegidos, incluido el filete y el escudo editorial grande de la diaria.
+Evidencia: `.orq/medidas-sede.json`; reproducción con
+`node .orq/medir-sede.mjs` (servidor 3103).
+
+Revisión del 4/12: hoja solicitada `.orq/pies.png` y cuatro hojas ampliadas
+`.orq/pies-completos-0.png` a `.orq/pies-completos-3.png`, con las 38 piezas.
+El recorte original de la hoja solicitada empieza en y=1090 en 4:5 y deja fuera
+la sede; las hojas ampliadas incluyen los últimos 440 px para revisarla completa.
+Referencia regenerada tras esta revisión por petición expresa del responsable.
+Cambian a propósito las 38 piezas con firma respecto a la referencia anterior:
+M01-0-4-5, M01-0-9-16, M01-1-4-5, M01-1-9-16,
+M02-0-4-5, M02-0-9-16, M02-1-4-5, M02-1-9-16, M02-2-4-5, M02-2-9-16,
+M02B-0-4-5, M02B-0-9-16, M03-0-4-5, M03-0-9-16, M03-1-4-5, M03-1-9-16,
+M03-2-4-5, M03-2-9-16, M03-3-4-5, M03-3-9-16, M04-0-4-5, M04-0-9-16,
+M05-0-4-5, M05-0-9-16, M05-1-4-5, M05-1-9-16, M05-2-4-5, M05-2-9-16,
+M06-0-9-16, agenda-portada, agenda-semana, diaria-1-lunes, diaria-2-martes,
+diaria-3-miércoles, diaria-4-jueves, diaria-5-viernes, diaria-6-sábado y diaria-7-domingo.
+
+Evento con inscripción y Campaña incluyen el desplegable «¿Necesitas una ilustración
+con IA? Copiar texto base». Ofrece plumilla o grabado sobre blanco, acuarela sobria
+sobre blanco y motivo u ornamento sobre burdeos (token burgundy-band, #800020).
+El motivo es editable. El mismo motor mide el hueco real de la imagen principal,
+según formato, textos, tamaño y número de imágenes; antes de cargar una imagen
+se mide con un recurso local de muestra que no se incorpora al lienzo visible.
+En Evento se mide siempre la portada. Si no cabe la composición, no se permite copiar.
+El texto exige fondo limpio, tono solemne, ausencia de texto, letras, escudos
+inventados y marcas de agua. En claro se recomienda «Integrar sobre papel» para
+plumilla en Evento; Campaña indica dónde está disponible esa casilla.
+«Copiar texto» anuncia el resultado con role="status" y conserva un texto
+seleccionable e instrucciones cuando falla el portapapeles. No llama a servicios
+externos ni sube imágenes; la ilustración se crea fuera y se abre como archivo local.
+
+
 ## Mejoras de convocatorias reales · bloque B · 4 de diciembre de 2026
 
 - **Portada de Culto con Titular, dos composiciones.** «Foto a sangre con velo» (la de siempre, por defecto)
