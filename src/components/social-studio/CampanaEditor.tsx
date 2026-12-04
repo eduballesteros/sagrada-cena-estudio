@@ -6,6 +6,7 @@ import { useCambioTrabajo } from './CambioTrabajo';
 /* Las imágenes locales permanecen en la memoria del navegador. */
 /* eslint-disable @next/next/no-img-element */
 import { LienzoFoto } from './LienzoFoto';
+import { useFiligrana } from './SelectorFiligrana';
 import { EspacioEdicion, SeleccionLienzo } from './EdicionLienzo';
 import type { CajaBloque } from './cajas';
 import { useEffect, useRef, useState } from 'react';
@@ -31,20 +32,21 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
   const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
   const canvas = useRef<HTMLCanvasElement>(null), solicitud = useRef(0);
   useImagenesLocales([foto, textura, ...extras]);
+  const filigrana = useFiligrana(base?.assets.crest, abrirFoto);
   const cambio = useCambioTrabajo(JSON.stringify([texto, fecha, foto?.src, extras.map(imagen => imagen.src), credito, modo, tamano, escudo, encuadres, textura?.src, liso, nivel, tema, cargando]));
-  const pieza: Composition = { template: 'M04', variant: 0, format: formato, text: texto, tema, fondoLiso: liso, nivelVelo: nivel, opacity: .88, credit: credito, ...encuadres[formato], campana: { modo, tamano, escudo } };
+  const pieza: Composition = { template: 'M04', variant: 0, format: formato, text: texto, tema, fondoLiso: liso, nivelVelo: nivel, opacity: .88, credit: credito, ...encuadres[formato], campana: { modo, tamano, escudo }, filigrana: filigrana.activa };
   const clave = JSON.stringify([pieza, version]);
   useEffect(() => {
     if (!base || !canvas.current) return;
     const frame = requestAnimationFrame(() => {
       try {
         const actual = JSON.parse(clave)[0] as Composition;
-        const avisos = renderComposition(canvas.current!, actual, { ...base.assets, photo: foto, fotosExtra: extras, texture: textura ?? base.assets.texture }, readPalette(canvas.current!), base.fonts);
+        const avisos = renderComposition(canvas.current!, actual, { ...base.assets, photo: foto, fotosExtra: extras, filigrana: filigrana.imagen, texture: textura ?? base.assets.texture }, readPalette(canvas.current!), base.fonts);
         setResultado({ clave, avisos, cajas: avisos.cajas });
       } catch { setError('No se puede dibujar la campaña. Revisa la imagen y vuelve a intentarlo.'); }
     });
     return () => cancelAnimationFrame(frame);
-  }, [clave, base, foto, textura, extras]);
+  }, [clave, base, foto, textura, extras, filigrana.imagen]);
   async function cargar(fuente: File | string, fondo = false, extra = false) {
     const id = ++solicitud.current; setCargando(true); setError('');
     try {
@@ -66,7 +68,7 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
       const archivos: { nombre: string; blob: Blob }[] = [];
       for (const formatoSalida of (todas ? ['4-5', '9-16'] as const : [formato])) {
       const destino = document.createElement('canvas');
-      const problemas = renderComposition(destino, { ...pieza, format: formatoSalida, ...encuadres[formatoSalida] }, { ...base.assets, photo: foto, fotosExtra: extras, texture: textura ?? base.assets.texture }, readPalette(canvas.current), base.fonts);
+      const problemas = renderComposition(destino, { ...pieza, format: formatoSalida, ...encuadres[formatoSalida] }, { ...base.assets, photo: foto, fotosExtra: extras, filigrana: filigrana.imagen, texture: textura ?? base.assets.texture }, readPalette(canvas.current), base.fonts);
       if (problemas.length) throw new Error(problemas.map(item => item.message).join(' '));
       const blob = await new Promise<Blob>((resolve, reject) => destino.toBlob(valor => valor ? resolve(valor) : reject(new Error('No se puede preparar el PNG.')), 'image/png'));
       archivos.push({ blob, nombre: nombreCampana(fecha, formatoSalida) });
@@ -86,6 +88,7 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
         <Etiqueta className={styles.field}>Variante visual<select id="campana-variante" value={tema} onChange={evento => setTema(evento.target.value as Tema)}><option value="oscuro">Burdeos institucional</option><option value="claro">Crema editorial</option></select></Etiqueta>
         <nav className={styles.slideSelector} aria-label="Láminas de Campaña"><button className={styles.secondary} aria-current={formato === '4-5' ? 'step' : undefined} onClick={() => setFormato('4-5')}>1 · Publicación 4:5</button><button className={styles.secondary} aria-current={formato === '9-16' ? 'step' : undefined} onClick={() => setFormato('9-16')}>2 · Historia 9:16</button></nav><p className={styles.help}>Las dos láminas comparten datos, imagen y tema. Cada formato conserva su zoom y posición. El navegador puede pedir permiso para descargar las dos.</p>
       </fieldset>
+      {filigrana.control}
       <fieldset className={styles.fieldset}><legend>Textos compartidos</legend>
         <Etiqueta obligatorio className={styles.field}>Fecha de la pieza<input type="date" max="9999-12-31" value={fecha} onChange={evento => setFecha(evento.target.value)} /></Etiqueta>
         {Object.entries(camposCampana).map(([claveCampo, etiqueta]) => { const campo = claveCampo as keyof typeof camposCampana, id = 'campana-' + campo; return <div key={campo}><Etiqueta obligatorio={campo === 'title'} className={styles.field}>{etiqueta}<input id={id} list={campo === 'eyebrow' ? 'campana-tipos' : campo === 'reference' ? 'campana-lugares' : undefined} value={texto[campo]} onChange={evento => setTexto({ ...texto, [campo]: evento.target.value })} /></Etiqueta>{texto[campo] !== '' && <button className={styles.secondary} aria-label={'Restaurar texto del modelo: ' + etiqueta} onClick={() => { setTexto({ ...texto, [campo]: '' }); document.getElementById(id)?.focus(); }}>Restaurar texto del modelo</button>}</div>; })}

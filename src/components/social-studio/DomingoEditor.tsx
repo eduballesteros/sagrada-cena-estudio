@@ -6,6 +6,7 @@ import { useCambioTrabajo } from './CambioTrabajo';
 /* Las miniaturas locales del catálogo se muestran sin transformación ni subida. */
 /* eslint-disable @next/next/no-img-element */
 import { LienzoFoto } from './LienzoFoto';
+import { useFiligrana } from './SelectorFiligrana';
 import { EspacioEdicion, SeleccionLienzo } from './EdicionLienzo';
 import type { CajaBloque } from './cajas';
 import { useEffect, useRef, useState } from 'react';
@@ -34,14 +35,15 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
   const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
   const solicitud = useRef(0), canvas = useRef<HTMLCanvasElement>(null);
   useImagenesLocales([imagen]);
+  const filigrana = useFiligrana(base?.assets.crest, abrirFoto);
   const cambio = useCambioTrabajo(JSON.stringify([texto, fecha, doble, liso, imagen?.src, nombreFondo, nivel, encuadres, tema, cargando]));
-  const pieza: Composition = { template: 'M05', variant: tema === 'claro' ? 1 : 0, format: formato, text: texto, tema, fondoLiso: liso, nivelVelo: nivel, opacity: parametrosVelo(nivel).foto, credit: '', ...encuadres[formato], domingo: { pagina, doble } };
+  const pieza: Composition = { template: 'M05', variant: tema === 'claro' ? 1 : 0, format: formato, text: texto, tema, fondoLiso: liso, nivelVelo: nivel, opacity: parametrosVelo(nivel).foto, credit: '', ...encuadres[formato], domingo: { pagina, doble }, filigrana: filigrana.activa };
   const clave = JSON.stringify([pieza, nombreFondo]);
   useEffect(() => {
     if (!base || !canvas.current) return;
     const frame = requestAnimationFrame(() => {
       const actual = JSON.parse(clave)[0] as Composition;
-      const recursos = { ...base.assets, texture: imagen ?? base.assets.texture };
+      const recursos = { ...base.assets, filigrana: filigrana.imagen, texture: imagen ?? base.assets.texture };
       const paleta = readPalette(canvas.current!);
       const avisos = renderComposition(canvas.current!, actual, recursos, paleta, base.fonts);
       if (actual.domingo!.doble) avisos.push(...renderComposition(document.createElement('canvas'), { ...actual, domingo: { doble: true, pagina: 1 - actual.domingo!.pagina } }, recursos, paleta, base.fonts));
@@ -49,7 +51,7 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
       setResultado({ clave, avisos, cajas: avisos.cajas });
     });
     return () => cancelAnimationFrame(frame);
-  }, [clave, base, imagen]);
+  }, [clave, base, imagen, filigrana.imagen]);
   async function cargar(fuente: File | string, nombre: string) {
     const id = ++solicitud.current; setCargando(true); setError('');
     try {
@@ -76,7 +78,7 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
       const archivos: { nombre: string; blob: Blob }[] = [];
       for (let indice = 0; indice < (doble ? 2 : 1); indice++) {
         const destino = document.createElement('canvas');
-        const problemas = renderComposition(destino, { ...pieza, domingo: { doble, pagina: indice } }, { ...base.assets, texture: imagen ?? base.assets.texture }, readPalette(canvas.current), base.fonts);
+        const problemas = renderComposition(destino, { ...pieza, domingo: { doble, pagina: indice } }, { ...base.assets, filigrana: filigrana.imagen, texture: imagen ?? base.assets.texture }, readPalette(canvas.current), base.fonts);
         if (problemas.length) throw new Error(problemas.map(item => item.message).join(' '));
         if (!todas && indice !== pagina) continue;
         const blob = await new Promise<Blob>((resolve, reject) => destino.toBlob(valor => valor ? resolve(valor) : reject(new Error('No se ha podido preparar el PNG.')), 'image/png'));
@@ -100,6 +102,7 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
         {doble && <nav className={styles.slideSelector} aria-label="Láminas">{['Cita', 'Oración'].map((nombre, i) => <button key={nombre} className={styles.secondary} aria-current={pagina === i ? 'step' : undefined} onClick={() => setPagina(i)}>{i + 1} · {nombre}</button>)}</nav>}
         <p className={styles.help}>Navidad y Pascua pueden usar papel en Claro. Los demás tiempos conservan la paleta corporativa y el filete oro; no se añaden colores litúrgicos.</p>
       </fieldset>
+      {filigrana.control}
       <fieldset className={styles.fieldset} disabled={exportando}><legend>Textos</legend>
         <Etiqueta obligatorio className={styles.field}>Fecha de la pieza<input type="date" max="9999-12-31" value={fecha} onChange={evento => setFecha(evento.target.value)} /></Etiqueta>
         <button className={styles.secondary} onClick={() => setFecha(fechaLocal(new Date()))}>Usar la fecha de hoy</button>

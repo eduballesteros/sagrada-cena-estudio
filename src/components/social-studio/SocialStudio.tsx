@@ -15,6 +15,8 @@ import DomingoEditor from './DomingoEditor';
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { medidasFormato, destinoPlantilla, etiquetaDestino, formatosPermitidos, type Destino, type PerfilDestino, variantResources, type Problem, contentWarnings, downloadName, emptyText, fields, safeArea, templates, visibleFields, type FieldId, type Format, type StudioText, type TemplateId } from './model';
 import { readPalette, renderComposition, type Assets, type Composition, type Fonts } from './render';
+import { useFiligrana } from './SelectorFiligrana';
+import { programaInicial, type ProgramaCulto } from './culto-programa';
 import { textosMuestra, etiquetasConvocatoria, lugaresConvocatoria, fechaConvocatoria, horarioDia, actualizarSemana, cabecerasSemana, filasSemana, lineasSemana, temporadas, temporadaInicial, type Temporada, fechaLocal, leerFecha, lunesDeSemana, modelos, nombreSerie, textosLamina } from './modelos';
 import { titularesCulto, actosCulto, lugaresCulto, etiquetasCulto } from './modelos';
 import { temaPlantilla } from './identidad';
@@ -115,6 +117,13 @@ export default function SocialStudio() {
   const textureCache = useRef(new Map<string, ImagenTrabajo>());
   const [credit, setCredit] = useState('');
   const [encuadresCulto, setEncuadresCulto] = useState<Record<Format, { zoom: number; positionX: number; positionY: number }>>({ '4-5': { zoom: 1, positionX: 50, positionY: 18 }, '9-16': { zoom: 1, positionX: 50, positionY: 18 } });
+  const [composicionCulto, setComposicionCulto] = useState<'sangre' | 'banda'>('sangre');
+  const [programaCulto, setProgramaCulto] = useState<ProgramaCulto | null>(null);
+  const [laminaCulto, setLaminaCulto] = useState(0);
+  const diaPrograma = useRef(1);
+  function cambiarDia(id: string, campo: 'dia' | 'actos', valor: string) {
+    setProgramaCulto(anterior => anterior && { ...anterior, dias: anterior.dias.map(item => item.id === id ? { ...item, [campo]: valor } : item) });
+  }
   const [zoom, setZoom] = useState(1);
   const [positionX, setPositionX] = useState(50);
   const [positionY, setPositionY] = useState(50);
@@ -126,6 +135,7 @@ export default function SocialStudio() {
   const [crop, setCrop] = useState(true);
   const [isTitular, setIsTitular] = useState(false);
   const [base, setBase] = useState<{ assets: Assets; fonts: Fonts } | null>(null);
+  const filigrana = useFiligrana(base?.assets.crest, localImage);
   const [rendered, setRendered] = useState<{ key: string; warnings: Problem[]; cajas?: CajaBloque[]; scope: string }>({ key: '', warnings: [], scope: '' });
   const [error, setError] = useState('');
   const [status, setStatus] = useState('Cargando las fuentes y el escudo…');
@@ -147,14 +157,15 @@ export default function SocialStudio() {
     if (culto) setEncuadresCulto(anterior => ({ ...anterior, [format]: valor }));
     else { setZoom(valor.zoom); (encuadreM04 ? setPosicionXM04 : setPositionX)(valor.positionX); (encuadreM04 ? setPosicionM04 : setPositionY)(valor.positionY); }
   }
-  const composition: Composition = { tema: temaActual, ...(culto ? { cultoTitular: true } : {}), template, variant, format, text, zoom: zoomFoto, positionX: posicionHorizontal, positionY: posicionFoto, opacity, credit, nivelVelo, ...(template === 'M08' || culto ? { fondoLiso } : {}) };
+  const composition: Composition = { tema: temaActual, ...(culto ? { cultoTitular: true, cultoComposicion: composicionCulto, ...(programaCulto ? { cultoCarrusel: { pagina: laminaCulto }, programaCulto } : {}) } : {}), ...((convocatoria || (culto && programaCulto && laminaCulto === 1)) && filigrana.activa ? { filigrana: true } : {}), template, variant, format, text, zoom: zoomFoto, positionX: posicionHorizontal, positionY: posicionFoto, opacity, credit: culto && programaCulto && laminaCulto === 1 ? '' : credit, nivelVelo, ...(template === 'M08' || culto ? { fondoLiso } : {}) };
   const renderKey = JSON.stringify([composition, assetVersion]);
   const sourceKey = JSON.stringify([week, season, dayDrafts, dayHeaders, weeklyTexts]);
   const seriesStale = seriesTexts.length > 0 && seriesSource !== sourceKey;
   const weeklySections = weeklyTexts[1]?.seccionesDias ?? dayDrafts.map((valor, indice) => seccionesDeLineas(valor.split('\n'), `dia-${indice}`));
   const seriesOriginals = (week ? diasDeSemana(week) : []).map(date => textosAgendaDiaria(date, season, { horarioConfirmado, semana: week, actos: dayDrafts, secciones: weeklySections }));
-  const filename = (convocatoria || culto) && model && activeSlide ? nombreSerie(model, { ...activeSlide, formato: format }, day) : seriesView ? nombreDiaria(seriesDates[slide]) : model && activeSlide ? nombreSerie(model, activeSlide, daily || culto ? day : week) : downloadName(template, format, variant, text.number);
-  const cambio = useCambioTrabajo(JSON.stringify([modelId, model ? weeklyTexts : text, seriesTexts, seriesDates, day, week, season, dayDrafts, dayHeaders, photo?.src, fondoId === 'propio' ? customTexture?.src : null, fondoId, credit, encuadresCulto, zoom, positionX, posicionXM04, positionY, posicionM04, nivelVelo, temaActual, fondoLiso, model ? null : format, isTitular, loadingPhoto, loadingTexture]));
+  const nombreBase = (convocatoria || culto) && model && activeSlide ? nombreSerie(model, { ...activeSlide, formato: format }, day) : seriesView ? nombreDiaria(seriesDates[slide]) : model && activeSlide ? nombreSerie(model, activeSlide, daily || culto ? day : week) : downloadName(template, format, variant, text.number);
+  const filename = culto && programaCulto && laminaCulto === 1 ? nombreBase.replace(/\.png$/, '_02-programa.png') : nombreBase;
+  const cambio = useCambioTrabajo(JSON.stringify([modelId, composicionCulto, programaCulto, laminaCulto, model ? weeklyTexts : text, seriesTexts, seriesDates, day, week, season, dayDrafts, dayHeaders, photo?.src, fondoId === 'propio' ? customTexture?.src : null, fondoId, credit, encuadresCulto, zoom, positionX, posicionXM04, positionY, posicionM04, nivelVelo, temaActual, fondoLiso, model ? null : format, isTitular, loadingPhoto, loadingTexture]));
   const selected = templates.find(item => item.id === template)!;
   const resources = variantResources[template][variant];
   const requiredPhoto = resources.photo;
@@ -229,12 +240,12 @@ export default function SocialStudio() {
     const frame = requestAnimationFrame(() => {
       try {
         const snapshot = JSON.parse(renderKey)[0] as Composition;
-        const warnings = renderComposition(canvas.current!, snapshot, { ...base.assets, photo, texture: customTexture ?? base.assets.texture }, readPalette(root.current!), base.fonts);
+        const warnings = renderComposition(canvas.current!, snapshot, { ...base.assets, photo, filigrana: filigrana.imagen, texture: customTexture ?? base.assets.texture }, readPalette(root.current!), base.fonts);
         setRendered({ key: renderKey, warnings, cajas: warnings.cajas, scope: snapshot.template + ':' + snapshot.variant });
       } catch { setError('No se ha podido dibujar la pieza. Prueba con una fotografía más pequeña o recarga la página.'); }
     });
     return () => cancelAnimationFrame(frame);
-  }, [renderKey, base, photo, customTexture, eventoActivo, cronicaActiva, domingoActivo, campanaActiva, externoActivo, vistaActual]);
+  }, [renderKey, base, photo, customTexture, filigrana.imagen, eventoActivo, cronicaActiva, domingoActivo, campanaActiva, externoActivo, vistaActual]);
 
   function startModel(id: string, abrirEditor = true) {
     cambio.establecerInicio(); setTemaInicialEditor(undefined);
@@ -267,6 +278,7 @@ export default function SocialStudio() {
     setWeeklyTexts(texts); setText(texts[0] ?? { ...emptyText });
     ajustarFormato(next?.destino ?? destinoPlantilla('M01'));
     setTemplate(next?.laminas[0].plantilla ?? 'M01'); setVariant(next?.laminas[0].variante ?? 0); setFormat(next?.laminas[0].formato ?? '4-5');
+    setComposicionCulto('sangre'); setProgramaCulto(null); setLaminaCulto(0);
     setVistaActual(abrirEditor ? 'editor' : 'inicio');
     setAssetVersion(previous => previous + 1);
     setStatus(id === 'culto-titular' ? 'Culto con Titular creado. Completa los datos confirmados y elige una fotografía.' : id === 'convocatoria' ? 'Convocatoria creada. Elige la fecha y revisa todos los datos del acto antes de descargar.' : id === 'agenda-diaria' ? 'Agenda diaria creada. Revisa el horario, la atención y los actos antes de descargar. Solo se incorporan atención y cultos de una semana coincidente disponible en esta sesión.' : next ? 'Agenda creada. Añade los actos confirmados de la semana.' : abrirEditor ? 'Composición libre preparada. Elige la plantilla oficial y completa el contenido aprobado.' : 'Estudio preparado. Los cambios se guardan solo mientras esta pestaña permanezca abierta.');
@@ -645,6 +657,9 @@ export default function SocialStudio() {
             <legend>Composición</legend>
             {<div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button type="button" className={styles.secondary} key={valor} aria-pressed={temaActual === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>}
             {(convocatoria || culto) && <label className={styles.field}>Fecha del acto (opcional)<input type="date" value={day} onChange={event => changeConvocatoriaDate(event.target.value)} /><span className={styles.help}>Genera la fecha en castellano. Si editas el texto a mano, se conserva hasta que lo restaures.</span></label>}
+            {culto && <label className={styles.field}>Composición de portada<select aria-label="Composición de portada" value={composicionCulto} onChange={event => setComposicionCulto(event.target.value as 'sangre' | 'banda')}><option value="sangre">Foto a sangre con velo (fotos verticales con aire)</option><option value="banda">Foto limpia arriba y banda con los datos (primeros planos)</option></select><span className={styles.help}>Si el velo tapa el rostro del Titular, elige la banda: la fotografía queda limpia y los datos van debajo.</span></label>}
+            {culto && <label className={styles.check}><input type="checkbox" checked={!!programaCulto} onChange={event => { setProgramaCulto(event.target.checked ? programaInicial() : null); setLaminaCulto(event.target.checked ? 1 : 0); }} />Añadir lámina 2 · Programa y horarios (cultos de varios días)</label>}
+            {culto && programaCulto && <div className={styles.slideSelector} role="group" aria-label="Lámina del carrusel">{['01 · Portada', '02 · Programa'].map((nombre, i) => <button type="button" className={styles.secondary} key={nombre} aria-pressed={laminaCulto === i} onClick={() => setLaminaCulto(i)}>{nombre}</button>)}</div>}
             {daily && !seriesView && <label className={styles.field}>Día de la agenda (obligatorio)<input type="date" value={day} onChange={event => changeDay(event.target.value)} /><span className={styles.help}>La fecha, el horario, la atención y los cultos se actualizan si no se han editado a mano. La atención solo se rellena desde una semana coincidente disponible en esta sesión.</span></label>}
             {!model && <>
               <label className={styles.field}>Plantilla oficial<select aria-label="Plantilla oficial" value={template} onChange={event => chooseTemplate(event.target.value as TemplateId, event.currentTarget)}>{templates.filter(item => item.id !== 'M07' && item.id !== 'M08').map(item => <option key={item.id} value={item.id}>{item.id} · {item.name} · {etiquetaDestino(item.destino)}</option>)}</select></label>
@@ -690,6 +705,17 @@ export default function SocialStudio() {
             {convocatoria && <datalist id="lugares-convocatoria">{lugaresConvocatoria.map(lugar => <option key={lugar} value={lugar} />)}</datalist>}
             {longStatement && <p className={styles.notice} role="status">Este comunicado es extenso. Conviene dividirlo en dos láminas para facilitar su lectura.</p>}
           </fieldset>
+          {(convocatoria || (culto && programaCulto)) && filigrana.control}
+          {culto && programaCulto && <fieldset className={styles.fieldset}><legend>Lámina 2 · Programa y horarios</legend>
+            <p className={styles.help}>Escribe cada día una sola vez y, debajo, un acto por línea empezando por la hora: «19:30 Misa solemne, oficiada por…». Las líneas sin hora ocupan todo el ancho. El acto y el Titular se toman de la portada.</p>
+            {programaCulto.dias.map((dia, i) => <fieldset className={styles.fieldset} key={dia.id}><legend>Día {i + 1}</legend>
+              <label className={styles.field}>Día (por ejemplo, «Lunes 7»)<input id={`programa-dia-${i}`} value={dia.dia} onChange={event => cambiarDia(dia.id, 'dia', event.target.value)} /></label>
+              <label className={styles.field}>Actos del día, uno por línea<textarea id={`programa-actos-${i}`} rows={4} value={dia.actos} onChange={event => cambiarDia(dia.id, 'actos', event.target.value)} /></label>
+              {programaCulto.dias.length > 1 && <button type="button" className={styles.secondary} onClick={() => setProgramaCulto({ ...programaCulto, dias: programaCulto.dias.filter(item => item.id !== dia.id) })}>Quitar día {i + 1}</button>}
+            </fieldset>)}
+            <button type="button" className={styles.secondary} onClick={() => setProgramaCulto({ ...programaCulto, dias: [...programaCulto.dias, { id: 'dia-' + ++diaPrograma.current, dia: '', actos: '' }] })}>Añadir día</button>
+            <label className={styles.field}>Lema o cierre (opcional)<input id="programa-lema" value={programaCulto.lema} onChange={event => setProgramaCulto({ ...programaCulto, lema: event.target.value })} /><span className={styles.help}>Por ejemplo, una invocación latina. Se pinta en cursiva al pie de la lámina.</span></label>
+          </fieldset>}
           {resources.photo ? <fieldset className={styles.fieldset}>
             <legend>Fotografía y encuadre</legend>
             {culto && <p className={styles.help}>Los datos, la fotografía y el crédito se comparten. Cada lámina conserva su propio zoom y posición horizontal y vertical.</p>}

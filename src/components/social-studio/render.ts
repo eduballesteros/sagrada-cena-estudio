@@ -7,7 +7,9 @@ import { dibujarDomingo } from './domingo-oracion';
 import { resolverTema, remateSuperior, microcabecera, divisorIdentidad, temaPlantilla, trazadoHornacina, remateInferior } from './identidad';
 import { dibujarEvento, type Evento } from './evento-inscripcion';
 import { dibujarCulto } from './culto-titular';
+import { dibujarProgramaCulto, type ProgramaCulto } from './culto-programa';
 import { dibujarCronica } from './cronica';
+import { pintarFiligrana } from './filigrana';
 import { geometriaPie, medidasFormato, variantResources, type Problem, type FieldId, agendaGroups, agendaRows, contentWarnings, safeArea, validNumber, type Format, type StudioText, type TemplateId } from './model';
 import { parametrosVelo, type NivelVelo } from './velos';
 import { bloquesDiarios, lineaSeccion } from './secciones';
@@ -26,12 +28,19 @@ export type Composition = {
   /** tamano: «protagonista» da a la imagen todo el aire libre; escudo: false omite el escudo superior. */
   campana?: { modo: 'encuadre' | 'entera'; tamano?: 'estandar' | 'protagonista'; escudo?: boolean };
   cultoTitular?: boolean;
+  /** Portada de Culto con Titular: foto a sangre con velo (por defecto) o foto limpia arriba con banda editorial. */
+  cultoComposicion?: 'sangre' | 'banda';
+  /** Carrusel de Culto con Titular: lámina 0 portada, lámina 1 programa por días. */
+  cultoCarrusel?: { pagina: number };
+  programaCulto?: ProgramaCulto;
+  /** Dibuja assets.filigrana como símbolo de fondo (modelos editoriales sin foto a sangre). */
+  filigrana?: boolean;
   evento?: Evento;
   paginaEvento?: number;
   domingo?: { pagina: number; doble: boolean };
   cronica?: { pagina: number; total: number };
 };
-export type Assets = { colaborador?: ImagenTrabajo | null; crest: ImagenTrabajo; texture: ImagenTrabajo; parish: ImagenTrabajo; photo: ImagenTrabajo | null; /** Imágenes apiladas bajo la principal (Campaña, hasta dos). */ fotosExtra?: ImagenTrabajo[] };
+export type Assets = { colaborador?: ImagenTrabajo | null; crest: ImagenTrabajo; texture: ImagenTrabajo; parish: ImagenTrabajo; photo: ImagenTrabajo | null; /** Imágenes apiladas bajo la principal (Campaña, hasta dos). */ fotosExtra?: ImagenTrabajo[]; filigrana?: ImagenTrabajo | null };
 
 export function readPalette(element: Element): Palette {
   const css = getComputedStyle(element);
@@ -50,7 +59,8 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   const warnings = contentWarnings(id, v, t);
   const safe = safeArea(format, id === 'M06');
   const { footerY, footerLineY, contentEnd, creditoY } = geometriaPie(format);
-  const number = composition.domingo?.doble ? `${String(composition.domingo.pagina + 1).padStart(2, '0')} | 02` : composition.cronica ? composition.cronica.total > 1 ? `${String(composition.cronica.pagina + 1).padStart(2, '0')} | ${String(composition.cronica.total).padStart(2, '0')}` : '' : composition.evento?.carrusel ? `${String((composition.paginaEvento ?? 0) + 1).padStart(2, '0')} | 02` : id === 'M03' && validNumber(t.number) ? t.number.trim() : '';
+  const programaCulto = !!composition.cultoTitular && composition.cultoCarrusel?.pagina === 1 && !!composition.programaCulto;
+  const number = composition.cultoCarrusel ? `${String(composition.cultoCarrusel.pagina + 1).padStart(2, '0')} | 02` : composition.domingo?.doble ? `${String(composition.domingo.pagina + 1).padStart(2, '0')} | 02` : composition.cronica ? composition.cronica.total > 1 ? `${String(composition.cronica.pagina + 1).padStart(2, '0')} | ${String(composition.cronica.total).padStart(2, '0')}` : '' : composition.evento?.carrusel ? `${String((composition.paginaEvento ?? 0) + 1).padStart(2, '0')} | 02` : id === 'M03' && validNumber(t.number) ? t.number.trim() : '';
   const tema = composition.tema ?? (composition.evento ? 'claro' : temaPlantilla(id, v));
   const roles = resolverTema(palette, tema);
   const light = tema ? tema === 'claro' : !!composition.cultoTitular || id === 'M02B' || id === 'M04' || (id === 'M03' && (v === 1 || v === 2)) || (id === 'M05' && v === 1);
@@ -82,6 +92,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     veil.addColorStop(0, palette['burgundy-band']); veil.addColorStop(1, palette['burgundy-deep']);
     ctx.save(); ctx.globalAlpha = parametros.veloPatrimonial; ctx.fillStyle = veil; ctx.fillRect(0, 0, 1080, height); ctx.restore();
   }
+  if (composition.filigrana && assets.filigrana) pintarFiligrana(ctx, assets.filigrana, tema === 'oscuro', height);
   function photograph(x: number, y: number, w: number, h: number, niche = false) {
     ctx!.save();
     if (niche) {
@@ -106,7 +117,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   }
   const fullPhoto = resources.veil && !composition.cultoTitular && !composition.cronica;
   const usesPhoto = resources.photo;
-  if (composition.cultoTitular) photograph(0, 0, 1080, height);
+  if (composition.cultoTitular && !programaCulto) photograph(0, 0, 1080, height);
   if (fullPhoto) {
     photograph(0, 0, 1080, height);
     const colorVelo = light ? palette.paper : palette['burgundy-deep'];
@@ -347,7 +358,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     return resultadoDibujo(ctx, warnings);
   }
   if (composition.cultoTitular) {
-    warnings.push(...dibujarCulto(ctx, composition, palette, fonts, contentEnd));
+    warnings.push(...(programaCulto ? dibujarProgramaCulto(ctx, composition, palette, fonts, contentEnd) : dibujarCulto(ctx, composition, palette, fonts, contentEnd, assets.photo)));
   } else {
   let y = safe.top + (micro ? 60 : 0);
   const title = t.title.trim();

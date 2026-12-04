@@ -1,5 +1,30 @@
 # Hermandad de la Sagrada Cena de Sevilla · Sistema de diseño
 
+## Mejoras de convocatorias reales · bloque B · 4 de diciembre de 2026
+
+- **Portada de Culto con Titular, dos composiciones.** «Foto a sangre con velo» (la de siempre, por defecto)
+  y «Foto limpia arriba y banda». La banda empieza 48 px (4:5) o 64 px (9:16) por encima del texto, lleva
+  filete oro de 2 px y un color liso: papel en claro, burdeos en oscuro. Ningún velo cruza el rostro. Se usa
+  en primeros planos, donde el velo tapaba la cara.
+- **Lámina 2 · Programa y horarios (opcional).** Es un carrusel 01 | 02 que comparte los datos de la portada.
+  - Lleva el antetítulo «PROGRAMA» en Lato 700 y el acto en Cinzel, con el Titular en Cormorant cursiva debajo.
+  - El nombre de cada día aparece una sola vez, en Cormorant 700 de 42/48 px, con un filete oro debajo.
+  - Cada acto ocupa una fila: la hora en Cormorant 700 en una columna de 156/176 px y la descripción en
+    Cormorant redonda de 34/38 px, que puede ocupar varias líneas.
+  - El lema es opcional, va en Cormorant cursiva y queda junto al pie.
+  - Si el programa no cabe ni al tamaño mínimo (26 px), la lámina avisa y no se puede descargar.
+- **Tipografía.** Los datos de la portada siguen en Lato, que se lee rápido de un vistazo. Cormorant
+  Garamond se usa solo en la lámina de programa: es redonda, de peso regular o bold, y nunca cursiva fina
+  en bloques densos.
+- **Símbolo de fondo (filigrana).** Disponible en Evento, Campaña, Domingo, Convocatoria y en la lámina de
+  programa. Puede ser el escudo o un símbolo oficial que suba la persona usuaria.
+  - Se centra con un lado de min(760 px, 56 % del alto).
+  - Va en gris, con opacidad 0,07 en claro y 0,10 en oscuro, y se aclara en el tema oscuro.
+- **Campaña.** Admite hasta tres imágenes apiladas, con tamaño «estándar» o «protagonista», y el escudo
+  superior se puede ocultar. Hay un fondo nuevo, «Damasco burdeos».
+- **Evento.** La imagen puede ir «entera», sin recortar; las ilustraciones pueden ir «sobre papel», con
+  multiplicar, solo en el tema claro.
+
 ## Firma inferior de historias · norma vigente · 4 de diciembre de 2026
 
 Aplica la decisión del usuario del **3 de diciembre de 2026** y sustituye las

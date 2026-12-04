@@ -17,7 +17,7 @@ export function EspacioEdicion({ children, acciones, tipo = 'texto' }: { childre
   const resaltado = useRef<HTMLElement | null>(null);
   useEffect(() => () => { if (temporizador.current) clearTimeout(temporizador.current); resaltado.current?.removeAttribute('data-salto-lienzo'); }, []);
   function resolver(campo: string) {
-    if (campo.startsWith('secciones-') || campo.startsWith('cabecera-') || campo.startsWith('evento-')) return campo;
+    if (campo.startsWith('secciones-') || campo.startsWith('cabecera-') || campo.startsWith('evento-') || campo.startsWith('programa-')) return campo;
     if (tipo === 'cronica') return ({ title: 'cronica-titulo', details: 'cronica-fecha', credit: 'cronica-credito' } as Record<string, string>)[campo] ?? campo;
     if (campo === 'credit') return tipo === 'texto' ? 'credit' : tipo + '-credito';
     return tipo + '-' + campo;

@@ -3,9 +3,11 @@ import { divisorIdentidad, medirIdentidad, microcabecera, pintarIdentidad, remat
 import { safeArea, type Problem } from './model';
 import type { Composition, Fonts, Palette } from './render';
 import { parametrosVelo } from './velos';
+import { dibujarFoto } from './encuadre';
+import type { ImagenTrabajo } from './imagenes-locales';
 
 /** Dirección A: el grupo crece hacia arriba y su velo acompaña la primera tinta. */
-function componerCulto(ctx: CanvasRenderingContext2D, pieza: Composition, p: Palette, fuentes: Fonts, fin: number): Problem[] {
+function componerCulto(ctx: CanvasRenderingContext2D, pieza: Composition, p: Palette, fuentes: Fonts, fin: number, foto: ImagenTrabajo | null = null): Problem[] {
   const tema = pieza.tema ?? 'oscuro', claro = tema === 'claro';
   const roles = resolverTema(p, tema), segura = safeArea(pieza.format);
   const historia = pieza.format === '9-16';
@@ -67,6 +69,16 @@ function componerCulto(ctx: CanvasRenderingContext2D, pieza: Composition, p: Pal
   const conAlfa = (tinta: string, valor: number) => tinta + Math.round(valor * 255).toString(16).padStart(2, '0');
   const alto = ctx.canvas.height, y0 = Math.max(historia ? 660 : 420, yTexto - (historia ? 280 : 240));
   const tramo = yTexto - 24 - y0, alfaTexto = claro ? Math.max(alfa, .90) : alfa;
+  if (pieza.cultoComposicion === 'banda') {
+    // Foto limpia arriba: ningún velo cruza el rostro; los datos van en una banda lisa con filete oro.
+    const yBanda = Math.round(yTexto - (historia ? 64 : 48));
+    ctx.fillStyle = p.chapel; ctx.fillRect(0, 0, 1080, yBanda);
+    if (foto) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 1080, yBanda); ctx.clip(); dibujarFoto(ctx, foto, pieza, 0, 0, 1080, yBanda); ctx.restore(); }
+    const banda = ctx.createLinearGradient(0, yBanda, 0, alto);
+    banda.addColorStop(0, color); banda.addColorStop(Math.min(1, Math.max(0, (fin - yBanda) / (alto - yBanda))), color); banda.addColorStop(1, pie);
+    ctx.fillStyle = banda; ctx.fillRect(0, yBanda, 1080, alto - yBanda);
+    ctx.fillStyle = p.gold; ctx.fillRect(0, yBanda, 1080, 2);
+  } else {
   const velo = ctx.createLinearGradient(0, y0, 0, alto);
   for (const [posicion, factor] of [[0, 0], [.30, .12], [.62, .48], [.85, .84], [1, 1]]) {
     velo.addColorStop(posicion * tramo / (alto - y0), conAlfa(color, alfaTexto * factor));
@@ -77,6 +89,7 @@ function componerCulto(ctx: CanvasRenderingContext2D, pieza: Composition, p: Pal
   velo.addColorStop((fin - y0) / (alto - y0), conAlfa(pie, Math.max(alfa, .96)));
   velo.addColorStop(1, conAlfa(pie, Math.max(alfa, .96)));
   ctx.fillStyle = velo; ctx.fillRect(0, y0, 1080, alto - y0);
+  }
   // El velo nace en el borde y se disuelve sin una banda sobre las potencias.
   const altoCabecera = historia ? 420 : 220;
   const cabecera = ctx.createLinearGradient(0, 0, 0, altoCabecera);

@@ -4,6 +4,7 @@ import { cancelarImagenesLocales, useImagenesLocales, liberarImagen, cargaCancel
 import Etiqueta from './Etiqueta';
 import { useCambioTrabajo } from './CambioTrabajo';
 import { LienzoFoto } from './LienzoFoto';
+import { useFiligrana } from './SelectorFiligrana';
 import { EspacioEdicion, SeleccionLienzo } from './EdicionLienzo';
 import type { CajaBloque } from './cajas';
 import { useEffect, useRef, useState } from 'react';
@@ -33,19 +34,20 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
   const grupo = useRef(1);
   const sellos = useRef<Record<string, string>>({});
   useImagenesLocales([foto]);
+  const filigrana = useFiligrana(base?.assets.crest, abrirFoto);
   const cambio = useCambioTrabajo(JSON.stringify([evento, foto?.src, credito, zoom, positionX, posicion, tema, cargando]));
-  const pieza: Composition = { tema, template: 'M04', variant: 0, format: formato, text: { ...emptyText }, evento, paginaEvento: evento.carrusel ? pagina : 0, zoom, positionX, positionY: posicion, opacity: .88, credit: foto && (!evento.carrusel || pagina === 0) ? credito : '' };
+  const pieza: Composition = { tema, template: 'M04', variant: 0, format: formato, text: { ...emptyText }, evento, paginaEvento: evento.carrusel ? pagina : 0, filigrana: filigrana.activa, zoom, positionX, positionY: posicion, opacity: .88, credit: foto && (!evento.carrusel || pagina === 0) ? credito : '' };
   const clave = JSON.stringify(pieza);
   useEffect(() => {
     if (!base || !canvas.current) return;
     const frame = requestAnimationFrame(() => {
       try {
-        const avisos = renderComposition(canvas.current!, JSON.parse(clave), { ...base.assets, photo: foto }, readPalette(canvas.current!), base.fonts);
+        const avisos = renderComposition(canvas.current!, JSON.parse(clave), { ...base.assets, photo: foto, filigrana: filigrana.imagen }, readPalette(canvas.current!), base.fonts);
         setResultado({ clave, avisos, cajas: avisos.cajas });
       } catch { setError('No se ha podido dibujar el evento. Revisa la fotografía.'); }
     });
     return () => cancelAnimationFrame(frame);
-  }, [clave, base, foto]);
+  }, [clave, base, foto, filigrana.imagen]);
   const entrada = evento.modalidad === 'entrada';
   const originales = eventoInicial(evento.fecha);
   originales.limiteTexto = limiteEvento(evento.limite);
@@ -74,7 +76,7 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
   async function descargar() {
     if (!base || !canvas.current || bloqueado) return;
     try {
-      const avisos = renderComposition(canvas.current, pieza, { ...base.assets, photo: foto }, readPalette(canvas.current), base.fonts);
+      const avisos = renderComposition(canvas.current, pieza, { ...base.assets, photo: foto, filigrana: filigrana.imagen }, readPalette(canvas.current), base.fonts);
       if (avisos.length) { setResultado({ clave, avisos, cajas: avisos.cajas }); return; }
       const blob = await new Promise<Blob>((resolve, reject) => canvas.current!.toBlob(valor => valor ? resolve(valor) : reject(), 'image/png'));
       const url = URL.createObjectURL(blob), enlace = document.createElement('a');
@@ -96,6 +98,7 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
         <Etiqueta className={styles.field}>Modo de composición<select aria-label="Modo de composición" value={evento.carrusel ? 'dos' : 'una'} onChange={event => { cambiar('carrusel', event.target.value === 'dos'); setPagina(0); }}><option value="una">Una lámina</option><option value="dos">Carrusel de dos láminas</option></select></Etiqueta>
         {evento.carrusel && <div className={styles.slideSelector}>{['01 · Evento y precios', '02 · Horarios e inscripción'].map((nombre, i) => <button className={styles.secondary} key={nombre} aria-pressed={pagina === i} onClick={() => setPagina(i)}>{nombre}</button>)}</div>}
       </fieldset>
+      {filigrana.control}
       <fieldset className={styles.fieldset}><legend>Evento</legend>
         {texto('antetitulo', 'Antetítulo opcional')}{texto('titulo', 'Título del evento')}{entrada && texto('lema', 'Lema del evento')}
         <Etiqueta className={styles.field}>Fecha del evento<input type="date" value={evento.fecha} onChange={event => fecha('fecha', event.target.value)} /></Etiqueta>
