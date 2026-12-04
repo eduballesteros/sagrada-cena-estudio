@@ -12,6 +12,20 @@ export default function ModelThumbnail({ composition, base }: { composition: Com
       renderComposition(canvas.current, pieza, { ...base.assets, photo: base.assets.texture }, readPalette(canvas.current), base.fonts);
       return;
     }
+    if (pieza.campana && pieza.fondoLiso === false) {
+      let vigente = true;
+      const damasco = new Image(); damasco.src = '/images/fondos/damasco-burdeos.webp';
+      void damasco.decode().then(() => {
+        if (vigente && canvas.current) renderComposition(canvas.current, pieza, { ...base.assets, texture: damasco }, readPalette(canvas.current), base.fonts);
+      }).catch(() => {
+        if (vigente && canvas.current) renderComposition(canvas.current, pieza, base.assets, readPalette(canvas.current), base.fonts);
+      });
+      return () => { vigente = false; };
+    }
+    if (pieza.evento) {
+      renderComposition(canvas.current, pieza, { ...base.assets, photo: base.assets.texture, filigrana: base.assets.crest }, readPalette(canvas.current), base.fonts);
+      return;
+    }
     if (!pieza.cultoTitular) {
       renderComposition(canvas.current, pieza, base.assets, readPalette(canvas.current), base.fonts);
       return;

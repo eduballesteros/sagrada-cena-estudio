@@ -126,9 +126,9 @@ export const medidasFormato = (formato: Format) => formato === '4-5' ? medidasPu
 /** Excepción editorial del 3/12/2026: el pie de historia ocupa la franja inferior. */
 export function geometriaPie(formato: Format) {
   const bottom = formato === '9-16' ? 1816 : medidasPublicacion.segura.bottom;
-  // La sede queda sobre el filete; se reserva aire antes de ella sin mover el lockup.
+  // La sede va debajo del escudo y «Sagrada Cena Sevilla», a la izquierda abajo (y el crédito a la derecha).
   return { bottom, footerY: bottom - 152, footerLineY: bottom - 176, contentEnd: bottom - 224, creditoY: bottom - 28,
-    sede: { x: 80, ancho: 620, desplazamientoY: -36, tamano: 22 } };
+    sede: { x: 80, ancho: 620, desplazamientoY: 148, tamano: 21 } };
 }
 export function safeArea(format: Format, reel = false): { left: number; right: number; top: number; bottom: number } {
   const segura = medidasFormato(format).segura;

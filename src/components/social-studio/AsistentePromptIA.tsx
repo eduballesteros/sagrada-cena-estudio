@@ -9,9 +9,26 @@ const estilos = {
   burdeos: 'Motivo u ornamento sobre burdeos',
 };
 
+function proporcionLegible(ancho: number, alto: number): string {
+  const w = Math.round(ancho), h = Math.round(alto);
+  if (!w || !h) return '';
+  const r = w / h;
+  const comunes: [string, number][] = [
+    ['1:1', 1], ['4:5', 0.8], ['3:4', 0.75], ['2:3', 2 / 3], ['9:16', 9 / 16],
+    ['5:4', 1.25], ['4:3', 4 / 3], ['3:2', 1.5], ['16:9', 16 / 9], ['2:1', 2], ['3:1', 3], ['4:1', 4],
+  ];
+  const cercana = comunes.find(([, valor]) => Math.abs(r - valor) / valor <= 0.05);
+  if (cercana) return cercana[0];
+  const mcd = (a: number, b: number): number => (b === 0 ? a : mcd(b, a % b));
+  const d = mcd(w, h);
+  if (w / d <= 20 && h / d <= 20) return `${w / d}:${h / d}`;
+  return r >= 1 ? `${Number(r.toFixed(1))}:1` : `1:${Number((1 / r).toFixed(1))}`;
+}
+
 export default function AsistentePromptIA({ pieza, recursos, fuentes, integrarPapel = false }: {
   pieza: Composition; recursos: Assets | null; fuentes?: Fonts; integrarPapel?: boolean;
 }) {
+  const [abierto, setAbierto] = useState(false);
   const [estilo, setEstilo] = useState<keyof typeof estilos>('plumilla');
   const [motivo, setMotivo] = useState('');
   const [medidas, setMedidas] = useState<{ clave: string; ancho: number; alto: number } | null>(null);
@@ -19,7 +36,7 @@ export default function AsistentePromptIA({ pieza, recursos, fuentes, integrarPa
   const detalle = useRef<HTMLDetailsElement>(null);
   const clave = JSON.stringify(pieza);
   useEffect(() => {
-    if (!recursos || !fuentes) return;
+    if (!abierto || !recursos || !fuentes) return;
     const frame = requestAnimationFrame(() => {
       const lienzo = document.createElement('canvas');
       const muestra = JSON.parse(clave) as Composition;
@@ -30,13 +47,13 @@ export default function AsistentePromptIA({ pieza, recursos, fuentes, integrarPa
       setMedidas(zona ? { clave, ancho: zona.ancho, alto: zona.alto } : null);
     });
     return () => cancelAnimationFrame(frame);
-  }, [clave, recursos, fuentes]);
+  }, [abierto, clave, recursos, fuentes]);
   const disponible = medidas?.clave === clave;
-  const proporcion = disponible ? `${Number(medidas.ancho.toFixed(2))}:${Number(medidas.alto.toFixed(2))}` : '';
+  const proporcion = disponible ? proporcionLegible(medidas.ancho, medidas.alto) : '';
   const tratamiento = estilo === 'plumilla' ? 'Ilustración a plumilla o grabado, con trazos finos y sobrios sobre blanco limpio (#FFFFFF).'
     : estilo === 'acuarela' ? 'Acuarela editorial sobria, con pigmentos contenidos sobre blanco limpio (#FFFFFF).'
       : 'Motivo u ornamento sobre fondo burdeos uniforme y limpio (#800020), pensado para una pieza de tema oscuro.';
-  const prompt = `Motivo: ${motivo.trim() || 'Fachada de Los Terceros'}. ${tratamiento} Proporción exacta del hueco de imagen (ancho:alto): ${proporcion}; lienzo de ${disponible ? `${medidas.ancho} × ${medidas.alto}` : ''} px. Composición centrada, motivo completo con aire alrededor y fondo limpio. Tono solemne, sobrio y respetuoso con el patrimonio sevillano. Sin texto, sin letras, sin escudos inventados y sin marcas de agua.`;
+  const prompt = `Motivo: ${motivo.trim() || 'Fachada de Los Terceros'}. ${tratamiento} Proporción del hueco de imagen (ancho:alto): ${proporcion} (${disponible ? `${Math.round(medidas.ancho)} × ${Math.round(medidas.alto)}` : ''} px). Composición centrada, motivo completo con aire alrededor y fondo limpio. Tono solemne, sobrio y respetuoso con el patrimonio sevillano. Sin texto, sin letras, sin escudos inventados y sin marcas de agua.`;
   const mensaje = estado?.prompt === prompt ? estado : null;
   async function copiar() {
     try {
@@ -46,7 +63,7 @@ export default function AsistentePromptIA({ pieza, recursos, fuentes, integrarPa
       setEstado({ texto: 'No se ha podido copiar. Selecciona el texto base de abajo y cópialo con el menú del dispositivo o con Ctrl+C (⌘C en Mac).', fallo: true, prompt });
     }
   }
-  return <details ref={detalle} className={styles.texture}>
+  return <details ref={detalle} className={styles.texture} onToggle={evento => setAbierto(evento.currentTarget.open)}>
     <summary>¿Necesitas una ilustración con IA? Copiar texto base</summary>
     <label className={styles.field}>Estilo de ilustración<select value={estilo} onChange={evento => setEstilo(evento.target.value as keyof typeof estilos)}>
       {Object.entries(estilos).map(([valor, etiqueta]) => <option key={valor} value={valor}>{etiqueta}</option>)}

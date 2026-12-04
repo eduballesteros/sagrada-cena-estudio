@@ -285,8 +285,8 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     if (historia) firma();
     else {
       line(80, pie, 920);
-      sedeCanonica(pie);
-      text('SAGRADA CENA | SEVILLA', 80, pie + 24, 920, 48, 32, { center: true, color: roles.firma, weight: '700', tracking: 3.84, min: 32 });
+      text('SAGRADA CENA | SEVILLA', 80, pie + 14, 920, 48, 32, { center: true, color: roles.firma, weight: '700', tracking: 3.84, min: 32 });
+      sedeCanonica(pie + 62, true);
     }
     return resultadoDibujo(ctx, warnings);
   }
@@ -570,27 +570,30 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   }
   }
   firma();
-  function sedeCanonica(fileteY = footerLineY) {
+  function sedeCanonica(yDirecto?: number, centrado = false) {
     ctx!.save();
     font(sede.tamano, fonts.text, '400');
-    ctx!.letterSpacing = '0px'; ctx!.textAlign = 'left'; ctx!.textBaseline = 'alphabetic';
+    ctx!.letterSpacing = '0px'; ctx!.textAlign = centrado ? 'center' : 'left'; ctx!.textBaseline = 'alphabetic';
     ctx!.fillStyle = roles.secundario;
     const medida = ctx!.measureText(SEDE_CANONICA);
-    ctx!.fillText(SEDE_CANONICA, sede.x, fileteY + sede.desplazamientoY + medida.actualBoundingBoxAscent);
+    const y = (yDirecto ?? (footerLineY + sede.desplazamientoY)) + medida.actualBoundingBoxAscent;
+    ctx!.fillText(SEDE_CANONICA, centrado ? 540 : sede.x, y);
     ctx!.restore();
   }
   function firma() {
     if (cultoBanda) return;
     // Posición común por formato; el contenido nunca desplaza el pie.
-    if (!composition.cronica || composition.cronica.pagina === 0) {
+    const conFirma = !composition.cronica || composition.cronica.pagina === 0;
+    if (conFirma) {
       line(80, footerLineY, 920);
-      sedeCanonica();
       if (format === '4-5' && ((id === 'M02' && v === 0) || id === 'M06')) {
         text('SAGRADA CENA | SEVILLA', 80, footerY + 24, 920, 48, 32, { center: true, color: heading, weight: '700', tracking: 3.84, min: 32 });
+        sedeCanonica(footerY + 86, true);
       } else {
         crest(126, footerY, 112);
         ctx!.fillStyle = palette.gold; ctx!.fillRect(198, footerY + 8, 1, 96);
         text('Sagrada\nCena\nSevilla', 225, footerY, 300, 120, 35, { family: fonts.editorial, italic: true, leading: 1.05, min: 35, color: heading });
+        sedeCanonica();
       }
     }
     if (number) {
@@ -601,7 +604,18 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
       textoConCaja(ctx!, !composition.domingo && !composition.cronica && !composition.evento ? 'number' : undefined, number, safe.right - metrics.actualBoundingBoxRight, baseline);
     }
     const credits = usesPhoto && assets.photo && composition.credit ? `Foto: ${composition.credit}` : '';
-    if (credits) text(credits, 80, creditoY, 920, 28, 20, { color: composition.cronica ? roles.texto : roles?.secundario ?? (light ? palette.muted : palette.white), min: 16, field: 'credit' as const, label: 'El crédito fotográfico' });
+    if (credits) {
+      if (conFirma) {
+        ctx!.save();
+        font(20, fonts.text, '400');
+        ctx!.fillStyle = composition.cronica ? roles.texto : roles?.secundario ?? (light ? palette.muted : palette.white);
+        ctx!.textAlign = 'right'; ctx!.textBaseline = 'top';
+        textoConCaja(ctx!, 'credit', credits, safe.right, creditoY);
+        ctx!.restore();
+      } else {
+        text(credits, 80, creditoY, 920, 28, 20, { color: composition.cronica ? roles.texto : roles?.secundario ?? (light ? palette.muted : palette.white), min: 16, field: 'credit' as const, label: 'El crédito fotográfico' });
+      }
+    }
   }
   return resultadoDibujo(ctx, warnings.filter((item, index) => warnings.findIndex(other => other.field === item.field && other.message === item.message && other.day === item.day) === index));
 }

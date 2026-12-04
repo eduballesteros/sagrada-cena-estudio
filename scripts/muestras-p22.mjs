@@ -18,6 +18,7 @@ try {
   const confirmar = async () => { if (await page.getByRole('dialog').count()) await page.getByRole('button', { name: /^Descartar y cambiar a / }).click(); };
   async function libre(id, variante) {
     await abrir();
+    await page.getByRole('button', { name: 'Abrir composición libre', exact: true }).click();
     await page.getByLabel('Plantilla oficial', { exact: true }).selectOption(id); await confirmar();
     await page.getByLabel('Variante', { exact: true }).selectOption(String(variante)); await confirmar();
   }

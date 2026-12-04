@@ -11,6 +11,13 @@ export function useCambioTrabajo(clave: string) {
   const [cambio, setCambio] = useState<Cambio | null>(null);
   // El nuevo estado se captura antes de aceptar otra interacción, sin esperar un fotograma.
   if (inicial === null) setInicial(clave);
+  const hayCambios = inicial !== null && clave !== inicial;
+  useEffect(() => {
+    if (!hayCambios) return;
+    const avisarSalida = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
+    window.addEventListener('beforeunload', avisarSalida);
+    return () => window.removeEventListener('beforeunload', avisarSalida);
+  }, [hayCambios]);
   function solicitar(nombre: string, ejecutar: () => void, disparador = document.activeElement as HTMLElement | null) {
     if (inicial === null || clave === inicial) { disparador?.focus({ preventScroll: true }); ejecutar(); return; }
     const rect = disparador?.getBoundingClientRect();

@@ -24,23 +24,17 @@ Esta norma añade a todas las firmas institucionales «Iglesia Ntra Sra de Conso
 (Los Terceros)», sin mayúsculas forzadas. El nombre se centraliza en SEDE_CANONICA
 (model.ts), también para las listas de lugares. No cambia la Capilla Sacramental.
 
-La sede se dibuja en el bloque común de firma de render.ts: Lato 400 de 22 px,
-x=80, ancho reservado 620 px, tinta desde 36 px sobre el filete horizontal
-(y=1066 en 4:5, y=1604 en 9:16). En Convocatoria 4:5 acompaña su filete propio
-(tinta en y=1160). Se mide el ascenso real para alinear la tinta. Color secundario del tema:
-muted en claro y on-dark-muted en oscuro. Esta línea cabe encima del lockup sin
-mover escudo, filete vertical ni «Sagrada / Cena / Sevilla», horarios, paginación o
-crédito. El ancho termina en x=700, antes de la etiqueta del colaborador (x=720).
-Las fotos adicionales de Crónica continúan sin firma y sin sede. En historias se
-conserva la excepción del escudo en y=1664–1776 y el crédito en y=1788–1816.
-Esta adición sustituye la conservación de píxeles 4:5 de la norma anterior.
-El límite común de contenido queda en y=1054/1592, con 12 px de reserva antes
-de la sede. El filete horizontal y el lockup conservan sus coordenadas.
-La medición de cajas con Canvas en 118 composiciones, ambos temas y formatos,
-da un aire mínimo de **15 px en 4:5 y 14 px en 9:16** entre sede y elementos
-protegidos, incluido el filete y el escudo editorial grande de la diaria.
-Evidencia: `.orq/medidas-sede.json`; reproducción con
-`node .orq/medir-sede.mjs` (servidor 3103).
+La sede se dibuja en el bloque común de firma de render.ts **debajo del escudo y de
+«Sagrada / Cena / Sevilla»**, alineada a la izquierda (`x=80`, Lato 400 de 21 px,
+`footerLineY + 148`, es decir, `y=1250` en 4:5 y `y=1788` en 9:16). En las piezas con
+firma centrada «SAGRADA CENA | SEVILLA» (Convocatoria 4:5, M02/0 y M06 en 4:5) va
+centrada justo debajo del texto. Color secundario del tema: `muted` en claro y
+`on-dark-muted` en oscuro. Cuando la pieza lleva firma y crédito fotográfico (`Foto: …`),
+el crédito se alinea a la derecha (`x=1000`) en la misma línea inferior (`creditoY`) para
+mantener un margen amplio y evitar solapamientos. Las fotos adicionales de Crónica
+continúan sin firma y sin sede (con el crédito a la izquierda). En historias se conserva
+la excepción del escudo en `y=1664–1776` y la línea inferior en `y=1788–1816`.
+Referencia de regresión regenerada tras confirmar el ajuste con el responsable (38/38).
 
 Revisión del 4/12: hoja solicitada `.orq/pies.png` y cuatro hojas ampliadas
 `.orq/pies-completos-0.png` a `.orq/pies-completos-3.png`, con las 38 piezas.

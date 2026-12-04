@@ -6,7 +6,9 @@ function enLinea(s) {
   return escapar(s)
     .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, texto, url) => `<a href="${ruta(url)}"><img src="${ruta(url)}" alt="${texto}" loading="lazy" width="1080" height="1350"></a>`)
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, texto, url) => `<a href="${ruta(url)}">${texto}</a>`)
-    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>');
 }
 const lineas = (await readFile('docs/guia-comunicacion.md', 'utf8')).split(/\r?\n/);
 const partes = [];
@@ -26,6 +28,11 @@ for (let i = 0; i < lineas.length;) {
     const elementos = [];
     while (/^\d+\. /.test(lineas[i] ?? '')) elementos.push(`<li>${enLinea(lineas[i++].replace(/^\d+\. /, ''))}</li>`);
     partes.push('<ol>' + elementos.join('') + '</ol>'); continue;
+  }
+  if (/^- /.test(linea)) {
+    const elementos = [];
+    while (/^- /.test(lineas[i] ?? '')) elementos.push(`<li>${enLinea(lineas[i++].replace(/^- /, ''))}</li>`);
+    partes.push('<ul>' + elementos.join('') + '</ul>'); continue;
   }
   const parrafo = [];
   while (i < lineas.length && lineas[i].trim()) parrafo.push(lineas[i++]);

@@ -42,6 +42,45 @@ Si necesitas una composición libre:
 | **M07** · Agenda diaria | reunir los actos de un día. | Historia; revisa cada acto y su fecha. |
 | **M08** · Convocatoria | convocar un acto sin fotografía. | Titular, fecha, hora, lugar y descripción breve. |
 
+## Casos reales de Instagram: cómo replicarlos en el estudio
+
+Esta tabla traduce seis publicaciones reales ya difundidas en el Instagram de la Hermandad a la configuración exacta dentro del estudio:
+
+| Publicación real (Instagram) | Modelo y variante | Tema y formato | Imagen y ajustes clave |
+|---|---|---|---|
+| **Zambomba / Certamen de Navidad** (p. ej. *Melismas* en Los Terceros) | **Evento con inscripción** → *Concierto / entrada* | Claro u Oscuro · 4:5 y 9:16 | Modo **Sin recortar** para no cortar cabezas ni logotipos de grupos musicales. |
+| **Veneración y Besamanos de varios días** (p. ej. *Ntra. Sra. del Subterráneo*, carrusel de 2 láminas) | **Culto con Titular** → portada + **Lámina 2 · Programa y horarios** | Claro u Oscuro · 4:5 y 9:16 | Composición **Foto limpia arriba y banda** en primeros planos (conserva rostro y corona sin velos). En la Lámina 2 agrupa los actos por día, añade lema opcional y activa la **filigrana** del escudo. |
+| **Convivencia o crónica fotográfica** de un acto ya celebrado | **Crónica** | Claro u Oscuro · 4:5 y 9:16 | Portada fotográfica con titular breve + hasta 4 fotografías adicionales en carrusel. |
+| **Convivencia o peregrinación con ilustración y precios** (p. ej. *Convivencia en El Rocío*) | **Evento con inscripción** → *Inscripción por grupos* | Claro · 4:5 | Modo **Sin recortar**, activar **«Integrar sobre papel (ilustración / IA)»** para fundir el fondo blanco del dibujo y activar la **filigrana** del escudo. |
+| **Lotería de Navidad** (cartel oscuro con varios décimos) | **Campaña** | Oscuro · 4:5 y 9:16 | Fondo **Damasco burdeos**, hasta **3 imágenes apiladas** en modo **Sin recortar**, tamaño **Protagonista** y desmarcar **«Mostrar escudo superior»** si los décimos ya llevan heráldica. |
+| **Lotería de Navidad sobre retablo** (p. ej. *Los Terceros*) | **Campaña** | Oscuro · 4:5 y 9:16 | Desmarcar *Fondo liso*, elegir fotografía patrimonial del retablo con velo adecuado y apilar los 3 décimos en modo **Sin recortar**. |
+
+## Cómo integrar ilustraciones generadas con IA
+
+El estudio permite combinar ilustraciones puntuales creadas con herramientas externas de IA (por ejemplo, un grabado a plumilla de una ermita o fachada, una acuarela sobria o un ornamento navideño) manteniendo la identidad visual de la Hermandad.
+
+### Cuándo usar IA y cuándo no
+
+- **Sí usar IA para:** grabados a plumilla de arquitectura o templos, acuarelas editoriales sobrias, detalles vegetales o motivos navideños decorativos.
+- **Nunca usar IA para:** sustituir fotografías reales de los Sagrados Titulares, recrear personas reales de la Hermandad ni generar escudos inventados (el estudio ya incluye el escudo oficial).
+
+### Paso a paso con el asistente integrado
+
+1. **Abre el modelo adecuado:** *Evento con inscripción* o *Campaña*. Rellena antes el tema (**Claro** u **Oscuro**), el formato y los textos principales para que el estudio calcule la proporción exacta del hueco de la imagen.
+2. **Despliega el asistente:** pulsa **«¿Necesitas una ilustración con IA? Copiar texto base»**.
+3. **Escribe el motivo** en una frase breve (por ejemplo, *«Ermita del Rocío»* o *«Fachada de Los Terceros»*) y elige el estilo acorde al tema del cartel.
+4. **Pulsa «Copiar texto»** y pégalo tal cual en tu herramienta externa de generación de imágenes. El texto ya incluye la proporción del hueco, el fondo limpio y la prohibición de añadir letras, textos o escudos inventados.
+5. **Revisa la imagen generada antes de cargarla:** descarta cualquier resultado que tenga letras deformadas, textos colados, marcas de agua o escudos falsos.
+6. **Cárgalo en local dentro del estudio:** descarga el archivo en tu equipo (JPG, PNG o WebP, máximo 20 MiB) y ábrelo en el editor en modo **Sin recortar**. Las imágenes nunca se suben a ningún servidor; todo ocurre en tu navegador.
+
+### Qué estilo elegir según el tema del cartel
+
+| Estilo en el asistente | Tema recomendado | Ajuste clave al cargarla en el estudio |
+|---|---|---|
+| **Plumilla o grabado sobre blanco** | **Claro** (papel crema) | En *Evento con inscripción*, marca **«Integrar sobre papel (ilustración / IA)»** para que el blanco puro desaparezca sobre el papel crema. |
+| **Acuarela sobria sobre blanco** | **Claro** (papel crema) | Usa modo **Sin recortar**; si tiene fondo blanco limpio, prueba también **«Integrar sobre papel»**. |
+| **Motivo u ornamento sobre burdeos (`#800020`)** | **Oscuro** (burdeos) | Usa modo **Sin recortar** sobre fondo liso burdeos o Damasco burdeos. |
+
 ## Bien resuelta / saturada o confusa
 
 Capturas del lienzo del editor vigente, dibujadas por su motor. También se conserva la captura del editor completo en la hoja de auditoría. Todo el contenido es de prueba; las imágenes de archivo usadas aquí no acreditan autorización para una publicación nueva. Pulsa una imagen para verla completa.
