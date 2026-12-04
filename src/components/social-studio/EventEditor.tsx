@@ -127,8 +127,11 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
       <fieldset className={styles.fieldset}><legend>Fotografía opcional</legend>
         <Etiqueta className={styles.field}>Elegir fotografía<input key={evento.modalidad} type="file" accept="image/jpeg,image/png,image/webp" onChange={event => void cargar(event.target.files?.[0])} /></Etiqueta>
         <button className={styles.secondary} onClick={() => { cancelarImagenesLocales(); ++solicitud.current; setCargando(false); setFoto(null); setError(''); }}>Quitar fotografía</button>
-        <Etiqueta className={styles.field}>Zoom<input type="range" min="1" max="3" step="0.01" value={zoom} onChange={event => setZoom(Number(event.target.value))} /></Etiqueta>
-        <Etiqueta className={styles.field}>Posición vertical<input type="range" min="0" max="100" value={posicion} onChange={event => setPosicion(Number(event.target.value))} /></Etiqueta>
+        <Etiqueta className={styles.field}>Modo de imagen<select aria-label="Modo de imagen" value={evento.modoImagen} onChange={event => cambiar('modoImagen', event.target.value as Evento['modoImagen'])}><option value="encuadre">Encuadre: rellena la franja y recorta</option><option value="entera">Sin recortar: imagen completa</option></select></Etiqueta>
+        <Etiqueta className={styles.field}>Zoom<input type="range" min="1" max="3" step="0.01" value={zoom} disabled={evento.modoImagen === 'entera'} onChange={event => setZoom(Number(event.target.value))} /></Etiqueta>
+        <Etiqueta className={styles.field}>Posición vertical<input type="range" min="0" max="100" value={posicion} disabled={evento.modoImagen === 'entera'} onChange={event => setPosicion(Number(event.target.value))} /></Etiqueta>
+        {tema === 'claro' && <label className={styles.check}><input type="checkbox" checked={evento.papel} onChange={event => cambiar('papel', event.target.checked)} />Integrar sobre papel (ilustración o grabado)</label>}
+        <p className={styles.help}>Usa «Sin recortar» si la franja corta cabezas, torres o letras: la imagen se ve entera, más pequeña. «Integrar sobre papel» funde el fondo blanco de un dibujo a plumilla, grabado o acuarela con el papel crema; no la uses con fotografías.</p>
         <Etiqueta className={styles.field}>Crédito fotográfico opcional<input id="evento-credito" value={credito} onChange={event => setCredito(event.target.value)} /></Etiqueta>
         {credito && <button className={styles.secondary} aria-label="Restaurar texto del modelo: crédito fotográfico" onClick={() => { setCredito(''); document.getElementById('evento-credito')?.focus(); }}>Restaurar texto del modelo</button>}
       </fieldset>
@@ -143,7 +146,7 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
     </section>
     <section className={styles.preview} id="lienzo" aria-label="Vista previa del evento" aria-busy={resultado.clave !== clave || cargando}>
       <h2>Vista previa</h2><p className={styles.dimensions}>1080 × {medidasFormato(formato).alto}</p><p className={styles.help}>En historia, el pie ocupa una franja inferior fuera de la zona segura. El sello aparece en ambas láminas.</p>
-      <LienzoFoto foto={!!foto && (!evento.carrusel || pagina === 0)} encuadre={{ zoom, positionX, positionY: posicion }} cambiar={valor => { setZoom(valor.zoom); setPositionX(valor.positionX); setPosicion(valor.positionY); }} className={styles.artboard}><canvas ref={canvas} className={styles.canvas} aria-label="Evento con inscripción" /><SeleccionLienzo cajas={resultado.clave === clave ? resultado.cajas : undefined} alto={medidasFormato(formato).alto} /><GuiaPieHistoria formato={formato} zonaSegura /></LienzoFoto>
+      <LienzoFoto foto={!!foto && evento.modoImagen === 'encuadre' && (!evento.carrusel || pagina === 0)} encuadre={{ zoom, positionX, positionY: posicion }} cambiar={valor => { setZoom(valor.zoom); setPositionX(valor.positionX); setPosicion(valor.positionY); }} className={styles.artboard}><canvas ref={canvas} className={styles.canvas} aria-label="Evento con inscripción" /><SeleccionLienzo cajas={resultado.clave === clave ? resultado.cajas : undefined} alto={medidasFormato(formato).alto} /><GuiaPieHistoria formato={formato} zonaSegura /></LienzoFoto>
     </section>
   </EspacioEdicion>;
 }

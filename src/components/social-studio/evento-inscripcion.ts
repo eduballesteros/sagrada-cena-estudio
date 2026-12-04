@@ -1,4 +1,5 @@
-import { dibujarFoto } from './encuadre';
+import { dibujarFoto, registrarFoto } from './encuadre';
+import type { ImagenTrabajo } from './imagenes-locales';
 import { iniciarCajas, resultadoDibujo, type ResultadoDibujo } from './cajas';
 import { textoConCaja } from './cajas';
 import { medirIdentidad, pintarIdentidad, resolverTema, remateSuperior, microcabecera, divisorIdentidad, type TextoIdentidad } from './identidad';
@@ -12,16 +13,34 @@ export type Evento = {
   antetitulo: string; titulo: string; fecha: string; fechaTexto: string; lugar: string;
   precios: PrecioEvento[]; salida: string; vuelta: string; pago: string;
   limite: string; limiteTexto: string; nota: string; estado: string; sello: string; carrusel: boolean;
+  /** «entera» muestra la imagen completa sin recortar; «papel» la funde con el papel crema (solo tema claro). */
+  modoImagen: 'encuadre' | 'entera'; papel: boolean;
 };
 export const limiteEvento = (fecha: string) => fecha ? 'Hasta el ' + fechaConvocatoria(fecha).toLocaleLowerCase('es') : '';
 export function eventoInicial(fecha = ''): Evento {
   return { modalidad: 'inscripcion', lema: '', hora: '', precio: '', venta: '', antetitulo: '', titulo: '', fecha, fechaTexto: fechaConvocatoria(fecha), lugar: '',
     precios: [{ id: 'grupo-1', grupo: 'Hermanos', con: '', sin: '' }], salida: '', vuelta: '', pago: '',
-    limite: '', limiteTexto: '', nota: '', estado: '', sello: '', carrusel: false };
+    limite: '', limiteTexto: '', nota: '', estado: '', sello: '', carrusel: false, modoImagen: 'encuadre', papel: false };
 }
 export function nombreEvento(evento: Evento, formato: Format, pagina: number) {
   const parte = evento.carrusel ? pagina === 0 ? '01-evento' : '02-inscripcion' : formato;
   return `${evento.fecha || 'sin-fecha'}_Evento-inscripcion_${parte}${evento.carrusel && formato !== '4-5' ? '_' + formato : ''}.png`;
+}
+
+/** Dibuja la imagen del evento en su caja: encuadrada (rellena y recorta) o entera (sin recortar, centrada).
+ *  Sobre papel claro, «papel» multiplica la imagen para que el blanco de un dibujo o grabado tome el tono crema. */
+function pintarImagenEvento(ctx: CanvasRenderingContext2D, foto: ImagenTrabajo, pieza: Composition, x: number, y: number, ancho: number, alto: number) {
+  const e = pieza.evento!;
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, ancho, alto); ctx.clip();
+  if (e.papel && (pieza.tema ?? 'claro') === 'claro') ctx.globalCompositeOperation = 'multiply';
+  if (e.modoImagen === 'entera') {
+    const escala = Math.min(ancho / foto.naturalWidth, alto / foto.naturalHeight);
+    const w = foto.naturalWidth * escala, h = foto.naturalHeight * escala;
+    ctx.drawImage(foto, x + (ancho - w) / 2, y + (alto - h) / 2, w, h);
+    const cubre = Math.max(ancho / foto.naturalWidth, alto / foto.naturalHeight);
+    registrarFoto(ctx, x, y, ancho, alto, foto.naturalWidth * cubre, foto.naturalHeight * cubre);
+  } else dibujarFoto(ctx, foto, pieza, x, y, ancho, alto);
+  ctx.restore();
 }
 
 /** Composición guiada clara; el motor común conserva la firma y la paginación. */
@@ -39,13 +58,7 @@ function componerEvento(ctx: CanvasRenderingContext2D, pieza: Composition, recur
   remateSuperior(ctx, tokens, tema);
   microcabecera(ctx, tokens, fuentes, tema, segura.top);
   const inicioFoto = segura.top + 60;
-  const altoFoto = foto ? entrada ? historia ? 520 : 430 : historia ? 288 : 230 : 0;
-  if (foto) {
-    ctx.save(); ctx.beginPath(); ctx.rect(0, inicioFoto, 1080, altoFoto); ctx.clip();
-    dibujarFoto(ctx, foto, pieza, 0, inicioFoto, 1080, altoFoto); ctx.restore();
-  }
-  // El sello activo conserva su reserva; sin sello el contenido aprovecha el aire.
-  const inicio = inicioFoto + altoFoto + (foto ? 18 : 0);
+  let altoFoto = foto ? entrada ? historia ? 520 : 430 : historia ? 288 : 230 : 0;
   const finDatos = e.estado && e.sello.trim() ? fin - 92 : fin;
   type Celda = { campo?: string; filas: string[]; x: number; ancho: number; tamano: number; familia: string; peso: string; color: string };
   type Bloque = { celdas: Celda[]; alto: number; fondo?: boolean; filete?: boolean; divisor?: boolean };
@@ -69,6 +82,7 @@ function componerEvento(ctx: CanvasRenderingContext2D, pieza: Composition, recur
       return { campo, filas, x, ancho, tamano, familia, peso, color };
     }
     const cuerpo = Math.max(historia ? 32 : 28, (historia ? 40 : 34) - reduccion);
+    const margenDivisor = historia ? 36 : 28;
     const hueco = Math.max(historia ? 14 : 10, (historia ? 24 : 18) - reduccion);
     function bloque(campo: string, valor: string, tamano = cuerpo, familia = fuentes.text, peso = '400', color = paleta.ink) {
       if (!valor.trim()) return;
@@ -77,7 +91,7 @@ function componerEvento(ctx: CanvasRenderingContext2D, pieza: Composition, recur
     }
     if (portada) bloque('antetitulo', e.antetitulo, cuerpo, fuentes.text, '700', paleta.burgundy);
     bloque('titulo', e.titulo.toLocaleUpperCase('es'), Math.max(historia ? 44 : 40, (historia ? portada ? 72 : 58 : portada ? 58 : 46) - reduccion), fuentes.display, '400', paleta.burgundy);
-    if (bloques.length) bloques[ bloques.length - 1 ].divisor = true;
+    if (bloques.length) { const ultimo = bloques[bloques.length - 1]; ultimo.divisor = true; ultimo.alto += margenDivisor; }
     if (portada) {
       if (entrada) bloque('lema', e.lema, cuerpo + 4, fuentes.editorial, 'italic 400', paleta.ink);
       bloque('fechaTexto', e.fechaTexto, cuerpo, fuentes.text, '700', paleta.burgundy);
@@ -107,6 +121,14 @@ function componerEvento(ctx: CanvasRenderingContext2D, pieza: Composition, recur
     }
     return { bloques, excede, alto: bloques.reduce((total, item) => total + item.alto, 0) };
   }
+  // Sin recortar, la franja crece con el aire sobrante para que una ilustración vertical no quede diminuta.
+  if (foto && e.modoImagen === 'entera') {
+    const libre = finDatos - (inicioFoto + altoFoto + 18) - componer(0).alto - 80;
+    if (libre > 0) altoFoto = Math.min(historia ? 640 : 460, altoFoto + libre);
+  }
+  if (foto) pintarImagenEvento(ctx, foto, pieza, 0, inicioFoto, 1080, altoFoto);
+  // El sello activo conserva su reserva; sin sello el contenido aprovecha el aire.
+  const inicio = inicioFoto + altoFoto + (foto ? 18 : 0);
   let reduccion = 0, plano = componer(0);
   while (reduccion < (historia ? 28 : 18) && (plano.excede || plano.alto > finDatos - inicio)) plano = componer(++reduccion);
   const avisos: Problem[] = [];
@@ -125,7 +147,8 @@ function componerEvento(ctx: CanvasRenderingContext2D, pieza: Composition, recur
         });
       }
       y += bloque.alto;
-      if (bloque.divisor) divisorIdentidad(ctx, tokens, y - 3 + aire / 2, 140);
+      // El rombo queda en el centro del margen reservado más el aire: nunca toca la línea siguiente.
+      if (bloque.divisor) divisorIdentidad(ctx, tokens, y - (historia ? 36 : 28) / 2 + aire / 2, 140);
       y += aire;
     }
   }
@@ -154,8 +177,7 @@ function conciertoConIdentidad(ctx: CanvasRenderingContext2D, pieza: Composition
   remateSuperior(ctx, paleta, tema);
   microcabecera(ctx, paleta, fuentes, tema, segura.top);
   if (foto) {
-    ctx.save(); ctx.beginPath(); ctx.rect(80, yFoto, 920, altoFoto); ctx.clip();
-    dibujarFoto(ctx, foto, pieza, 80, yFoto, 920, altoFoto); ctx.restore();
+    pintarImagenEvento(ctx, foto, pieza, 80, yFoto, 920, altoFoto);
     ctx.fillStyle = paleta.gold; ctx.fillRect(80, yFoto, 920, 2); ctx.fillRect(80, yFoto + altoFoto, 920, 2);
     if (tema === 'oscuro') { ctx.fillRect(80, yFoto, 1, altoFoto); ctx.fillRect(999, yFoto, 1, altoFoto); }
   }
