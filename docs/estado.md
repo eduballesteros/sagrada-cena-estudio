@@ -18,8 +18,8 @@ Lo mantiene Claude (director). Protocolo en docs/orquestacion.md. Máximo 30 lí
 9. ~~Culto con Titular · dirección A~~ hecho: foto a sangre, velo adaptativo, acto Cinzel protagonista, claro/oscuro y pareja 4:5 + 9:16; firma común intacta. Evidencias y hoja en %TEMP%/estudio-redes-audit/culto-a/.
 10. ~~Cambio de plantilla con trabajo en curso~~ resuelto: diálogo común visible, conservar/descartar, Escape y foco, cambio directo sin ediciones y reinicio persistente; escritorio y 390 px (3 de diciembre de 2026).
 11. ~~Encuadre manual~~ hecho: arrastre X/Y, rueda/pellizco, teclado y P04; actos de Culto sin viudas (24 casos). Hoja: %TEMP%/estudio-redes-audit/encuadre/hoja.html.
-
 12. ~~Firma inferior 9:16~~ hecho: filete 1640, escudo 1664–1776, crédito 1788; riesgo de «Enviar mensaje» aceptado (3/12). 4:5 idénticas. Referencia revisada y regenerada (4/12); 38/38.
+13. Encargo de convocatorias reales: ~~bloque A~~ hecho por Claude (Evento f229419, Campaña 96cb157; 38/38, revisado en navegador). ← Bloque B (puntos 2, 4, 5) y C (6, 7).
 ## Reparto
 - Codex: código, build, typecheck, lint y regresión (`npm run regresion`).
 - agy: solo lectura y revisión (sin terminal): contrasta diff y ficha.
@@ -27,4 +27,4 @@ Lo mantiene Claude (director). Protocolo en docs/orquestacion.md. Máximo 30 lí
 - Horarios de Cuaresma y Semana Santa día a día.
 - Foto del Cristo en alta resolución.
 - Emblema parroquial original (opcional).
-- Prueba real en móvil.
+- Prueba real en móvil · nombre oficial de la sede canónica (punto 6) · anagrama mariano y emblema eucarístico (punto 4).
