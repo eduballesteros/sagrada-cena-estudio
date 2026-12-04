@@ -1,13 +1,244 @@
-import { iniciarCajas, resultadoDibujo, type ResultadoDibujo } from './cajas';
+import { iniciarCajas, resultadoDibujo, textoConCaja, type ResultadoDibujo } from './cajas';
 import { divisorIdentidad, medirIdentidad, microcabecera, pintarIdentidad, remateInferior, remateSuperior, resolverTema, type TextoIdentidad } from './identidad';
-import { safeArea, type Problem } from './model';
+import { SEDE_CANONICA, safeArea, type Problem } from './model';
 import type { Composition, Fonts, Palette } from './render';
 import { parametrosVelo } from './velos';
 import { dibujarFoto } from './encuadre';
 import type { ImagenTrabajo } from './imagenes-locales';
 
+function dividirLineasEquilibradas(ctx: CanvasRenderingContext2D, texto: string, ancho: number): string[] {
+  const palabras = texto.trim().split(/\s+/).filter(Boolean);
+  if (!palabras.length) return [];
+  const lineas: string[] = [];
+  let actual = '';
+  for (const palabra of palabras) {
+    const prueba = actual ? `${actual} ${palabra}` : palabra;
+    if (ctx.measureText(prueba).width <= ancho || !actual) {
+      actual = prueba;
+    } else {
+      lineas.push(actual);
+      actual = palabra;
+    }
+  }
+  if (actual) lineas.push(actual);
+  // Si son 2 o 3 líneas, equilibrar para evitar una última palabra huérfana cuando quepa mejor.
+  if (lineas.length === 2) {
+    const total = palabras.length;
+    let mejor: [string, string] | null = null;
+    let mejorDif = Infinity;
+    for (let i = 1; i < total; i++) {
+      const a = palabras.slice(0, i).join(' '), b = palabras.slice(i).join(' ');
+      const wa = ctx.measureText(a).width, wb = ctx.measureText(b).width;
+      if (wa <= ancho && wb <= ancho && Math.abs(wa - wb) < mejorDif) {
+        mejorDif = Math.abs(wa - wb);
+        mejor = [a, b];
+      }
+    }
+    if (mejor) return mejor;
+  }
+  if (lineas.length === 3) {
+    const total = palabras.length;
+    let mejor: [string, string, string] | null = null;
+    let mejorScore = Infinity;
+    for (let i = 1; i < total - 1; i++) {
+      const a = palabras.slice(0, i).join(' ');
+      const wa = ctx.measureText(a).width;
+      if (wa > ancho) break;
+      for (let j = i + 1; j < total; j++) {
+        const b = palabras.slice(i, j).join(' '), c = palabras.slice(j).join(' ');
+        const wb = ctx.measureText(b).width, wc = ctx.measureText(c).width;
+        if (wb <= ancho && wc <= ancho) {
+          const media = (wa + wb + wc) / 3;
+          const score = (wa - media) ** 2 + (wb - media) ** 2 + (wc - media) ** 2;
+          if (score < mejorScore) {
+            mejorScore = score;
+            mejor = [a, b, c];
+          }
+        }
+      }
+    }
+    if (mejor) return mejor;
+  }
+  return lineas;
+}
+
+/** Composición editorial en banda: fotografía protagonista limpia arriba (~64 %) y banda serifa compacta con pie en 3 columnas. */
+function componerCultoBanda(
+  ctx: CanvasRenderingContext2D,
+  pieza: Composition,
+  p: Palette,
+  fuentes: Fonts,
+  foto: ImagenTrabajo | null,
+  escudo: ImagenTrabajo | null,
+  numero = '',
+): Problem[] {
+  const tema = pieza.tema ?? 'claro', claro = tema === 'claro';
+  const historia = pieza.format === '9-16';
+  const alto = ctx.canvas.height;
+  const margen = 72, ancho = 1080 - margen * 2;
+  const t = pieza.text;
+
+  const yFin = historia ? 1776 : alto - 28;
+  const altoPie = historia ? 132 : 114;
+  const yLinea = yFin - altoPie;
+
+  // 1. Titular devocional unificado (acto + Titular + advocación) en Cormorant Garamond caja alta/baja.
+  const acto = t.eyebrow.trim(), titular = t.title.trim(), advocacion = t.body.trim();
+  const enlace = acto && titular
+    ? /\b(a|al|de|del|en|por|con|para)$/i.test(acto) ? ' ' : /^(nuestr[ao]s?|santísim[ao]|señor|virgen|cristo|maría|jesús|sagrado|divin[ao])/i.test(titular) ? ' a ' : ' · '
+    : '';
+  const tituloCompleto = [[acto, titular].filter(Boolean).join(enlace), advocacion].filter(Boolean).join(', ');
+  const fechaTexto = [t.details.trim(), t.openingHours.trim()].filter(Boolean).join(' · ');
+
+  let tamTitulo = historia ? 60 : 54;
+  const minTitulo = historia ? 38 : 34;
+  let lineasTitulo: string[] = [];
+  if (tituloCompleto) {
+    ctx.save();
+    for (;;) {
+      ctx.font = `400 ${tamTitulo}px ${fuentes.editorial}`;
+      lineasTitulo = dividirLineasEquilibradas(ctx, tituloCompleto, ancho);
+      if ((lineasTitulo.length <= 3 && lineasTitulo.every(l => ctx.measureText(l).width <= ancho)) || tamTitulo <= minTitulo) break;
+      tamTitulo -= 2;
+    }
+    ctx.restore();
+  }
+
+  const interlineadoTitulo = Math.round(tamTitulo * 1.15);
+  const altoTitulo = lineasTitulo.length ? lineasTitulo.length * interlineadoTitulo : 0;
+  const tamCabecera = historia ? 34 : 30;
+  const tamFecha = historia ? 48 : 42;
+  const altoFecha = fechaTexto ? tamFecha + (historia ? 18 : 14) : 0;
+
+  const yFechaBase = yLinea - (historia ? 18 : 14);
+  const yTituloFin = yLinea - altoFecha - (fechaTexto ? (historia ? 20 : 14) : (historia ? 24 : 18));
+  const yTituloInicio = yTituloFin - altoTitulo;
+  const yCabecera = yTituloInicio - (historia ? 44 : 38);
+  const yBandaIdeal = yCabecera - (historia ? 36 : 30);
+  const yBandaMin = historia ? 980 : 620;
+  const yBandaMax = historia ? 1240 : 900;
+  const yBanda = Math.max(yBandaMin, Math.min(yBandaMax, Math.round(yBandaIdeal)));
+
+  if (yBandaIdeal < yBandaMin) {
+    return [{ field: 'title', message: 'El texto del culto no cabe en la banda editorial. Acórtalo antes de descargar.' }];
+  }
+
+  // 2. Fotografía protagonista limpia arriba (sin velo superior que lave la corona ni el rostro).
+  ctx.fillStyle = p.chapel;
+  ctx.fillRect(0, 0, 1080, yBanda);
+  if (foto) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, 1080, yBanda);
+    ctx.clip();
+    dibujarFoto(ctx, foto, pieza, 0, 0, 1080, yBanda);
+    ctx.restore();
+  }
+
+  // 3. Banda editorial inferior (papel crema en claro, burdeos institucional en oscuro).
+  const fondoBanda = claro ? p.paper : p['burgundy-deep'];
+  ctx.fillStyle = fondoBanda;
+  ctx.fillRect(0, yBanda, 1080, alto - yBanda);
+
+  // Cabecera de Hermandad en burdeos / oro claro.
+  ctx.save();
+  ctx.font = `700 ${tamCabecera}px ${fuentes.editorial}`;
+  ctx.fillStyle = claro ? p.burgundy : p['gold-light'];
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.fillText('Hermandad Sacramental de la Sagrada Cena', 540, yBanda + (historia ? 34 : 28));
+
+  // Titular devocional centrado en serifa clásica.
+  ctx.font = `400 ${tamTitulo}px ${fuentes.editorial}`;
+  ctx.fillStyle = claro ? p.ink : p.white;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  const yStartTitulo = yBanda + (historia ? 34 : 28) + tamCabecera + (historia ? 22 : 18);
+  lineasTitulo.forEach((linea, i) => {
+    textoConCaja(ctx, i === 0 && acto ? 'eyebrow' : 'title', linea, 540, yStartTitulo + i * interlineadoTitulo);
+  });
+
+  // Fecha alineada a la derecha justo sobre la línea divisoria.
+  if (fechaTexto) {
+    ctx.font = `400 ${tamFecha}px ${fuentes.editorial}`;
+    ctx.fillStyle = claro ? p.ink : p['gold-light'];
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'alphabetic';
+    textoConCaja(ctx, t.details.trim() ? 'details' : 'openingHours', fechaTexto, 1080 - margen, yFechaBase);
+  }
+
+  // Línea horizontal fina separadora del pie compacto.
+  ctx.fillStyle = claro ? p.ink : p.gold;
+  ctx.fillRect(margen, yLinea, ancho, 1.5);
+
+  // 4. Pie compacto de 3 columnas: horarios/actos a la izquierda · escudo centrado · sede y foto a la derecha.
+  const yPieContenido = yLinea + (historia ? 20 : 16);
+  const altoEscudo = historia ? 94 : 84;
+  if (escudo) {
+    const anchoEscudo = altoEscudo * escudo.naturalWidth / escudo.naturalHeight;
+    ctx.drawImage(escudo, 540 - anchoEscudo / 2, yPieContenido, anchoEscudo, altoEscudo);
+  }
+
+  // Columna izquierda: actos por día (rows) o lugar/referencia.
+  const textoIzquierda = (t.rows.trim() || t.reference.trim());
+  if (textoIzquierda) {
+    const anchoCol = 396;
+    let tamIzq = historia ? 30 : 27;
+    const filasRaw = textoIzquierda.split('\n').map(l => l.trim()).filter(Boolean);
+    let filasIzq: string[] = [];
+    for (;;) {
+      ctx.font = `400 ${tamIzq}px ${fuentes.editorial}`;
+      filasIzq = filasRaw.flatMap(f => dividirLineasEquilibradas(ctx, f, anchoCol));
+      if ((filasIzq.length <= 3 && filasIzq.every(l => ctx.measureText(l).width <= anchoCol)) || tamIzq <= 20) break;
+      tamIzq -= 1;
+    }
+    ctx.font = `400 ${tamIzq}px ${fuentes.editorial}`;
+    ctx.fillStyle = claro ? p.ink : p['on-dark'];
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    const pasoIzq = Math.round(tamIzq * 1.28);
+    const yIzq = yPieContenido + Math.max(0, Math.round((altoEscudo - filasIzq.length * pasoIzq) / 2));
+    filasIzq.slice(0, 3).forEach((fila, i) => {
+      textoConCaja(ctx, t.rows.trim() ? 'rows' : 'reference', fila, margen, yIzq + i * pasoIzq);
+    });
+  }
+
+  // Columna derecha: sede canónica + crédito fotográfico en cursiva (+ paginación si hay carrusel).
+  const lineasDerecha: { texto: string; campo?: string; cursiva: boolean; color: string }[] = [
+    { texto: SEDE_CANONICA, cursiva: true, color: claro ? p.ink : p['on-dark'] },
+  ];
+  if (foto && pieza.credit.trim()) {
+    lineasDerecha.push({ texto: `Fotografía: ${pieza.credit.trim()}`, campo: 'credit', cursiva: true, color: claro ? p.ink : p['on-dark-muted'] });
+  }
+  if (numero) {
+    lineasDerecha.push({ texto: numero, cursiva: false, color: claro ? p.burgundy : p['gold-light'] });
+  }
+  const anchoColDer = 410;
+  let tamDer = historia ? 26 : 24;
+  for (;;) {
+    ctx.font = `italic 400 ${tamDer}px ${fuentes.editorial}`;
+    if (lineasDerecha.every(l => ctx.measureText(l.texto).width <= anchoColDer) || tamDer <= 18) break;
+    tamDer -= 1;
+  }
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'top';
+  const pasoDer = Math.round(tamDer * 1.32);
+  const yDer = yPieContenido + Math.max(0, Math.round((altoEscudo - lineasDerecha.length * pasoDer) / 2));
+  lineasDerecha.forEach((item, i) => {
+    ctx.font = `${item.cursiva ? 'italic ' : ''}400 ${tamDer}px ${item.cursiva ? fuentes.editorial : fuentes.text}`;
+    ctx.fillStyle = item.color;
+    textoConCaja(ctx, item.campo, item.texto, 1080 - margen, yDer + i * pasoDer);
+  });
+
+  ctx.restore();
+  return [];
+}
+
 /** Dirección A: el grupo crece hacia arriba y su velo acompaña la primera tinta. */
-function componerCulto(ctx: CanvasRenderingContext2D, pieza: Composition, p: Palette, fuentes: Fonts, fin: number, foto: ImagenTrabajo | null = null): Problem[] {
+function componerCulto(ctx: CanvasRenderingContext2D, pieza: Composition, p: Palette, fuentes: Fonts, fin: number, foto: ImagenTrabajo | null = null, escudo: ImagenTrabajo | null = null, numero = ''): Problem[] {
+  if (pieza.cultoComposicion === 'banda') {
+    return componerCultoBanda(ctx, pieza, p, fuentes, foto, escudo, numero);
+  }
   const tema = pieza.tema ?? 'oscuro', claro = tema === 'claro';
   const roles = resolverTema(p, tema), segura = safeArea(pieza.format);
   const historia = pieza.format === '9-16';
@@ -69,16 +300,6 @@ function componerCulto(ctx: CanvasRenderingContext2D, pieza: Composition, p: Pal
   const conAlfa = (tinta: string, valor: number) => tinta + Math.round(valor * 255).toString(16).padStart(2, '0');
   const alto = ctx.canvas.height, y0 = Math.max(historia ? 660 : 420, yTexto - (historia ? 280 : 240));
   const tramo = yTexto - 24 - y0, alfaTexto = claro ? Math.max(alfa, .90) : alfa;
-  if (pieza.cultoComposicion === 'banda') {
-    // Foto limpia arriba: ningún velo cruza el rostro; los datos van en una banda lisa con filete oro.
-    const yBanda = Math.round(yTexto - (historia ? 64 : 48));
-    ctx.fillStyle = p.chapel; ctx.fillRect(0, 0, 1080, yBanda);
-    if (foto) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 1080, yBanda); ctx.clip(); dibujarFoto(ctx, foto, pieza, 0, 0, 1080, yBanda); ctx.restore(); }
-    const banda = ctx.createLinearGradient(0, yBanda, 0, alto);
-    banda.addColorStop(0, color); banda.addColorStop(Math.min(1, Math.max(0, (fin - yBanda) / (alto - yBanda))), color); banda.addColorStop(1, pie);
-    ctx.fillStyle = banda; ctx.fillRect(0, yBanda, 1080, alto - yBanda);
-    ctx.fillStyle = p.gold; ctx.fillRect(0, yBanda, 1080, 2);
-  } else {
   const velo = ctx.createLinearGradient(0, y0, 0, alto);
   for (const [posicion, factor] of [[0, 0], [.30, .12], [.62, .48], [.85, .84], [1, 1]]) {
     velo.addColorStop(posicion * tramo / (alto - y0), conAlfa(color, alfaTexto * factor));
@@ -89,7 +310,6 @@ function componerCulto(ctx: CanvasRenderingContext2D, pieza: Composition, p: Pal
   velo.addColorStop((fin - y0) / (alto - y0), conAlfa(pie, Math.max(alfa, .96)));
   velo.addColorStop(1, conAlfa(pie, Math.max(alfa, .96)));
   ctx.fillStyle = velo; ctx.fillRect(0, y0, 1080, alto - y0);
-  }
   // El velo nace en el borde y se disuelve sin una banda sobre las potencias.
   const altoCabecera = historia ? 420 : 220;
   const cabecera = ctx.createLinearGradient(0, 0, 0, altoCabecera);

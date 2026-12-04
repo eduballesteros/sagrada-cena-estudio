@@ -117,7 +117,8 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   }
   const fullPhoto = resources.veil && !composition.cultoTitular && !composition.cronica;
   const usesPhoto = resources.photo;
-  if (composition.cultoTitular && !programaCulto) photograph(0, 0, 1080, height);
+  const cultoBanda = !!composition.cultoTitular && !programaCulto && composition.cultoComposicion === 'banda';
+  if (composition.cultoTitular && !programaCulto && !cultoBanda) photograph(0, 0, 1080, height);
   if (fullPhoto) {
     photograph(0, 0, 1080, height);
     const colorVelo = light ? palette.paper : palette['burgundy-deep'];
@@ -359,7 +360,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     return resultadoDibujo(ctx, warnings);
   }
   if (composition.cultoTitular) {
-    warnings.push(...(programaCulto ? dibujarProgramaCulto(ctx, composition, palette, fonts, contentEnd) : dibujarCulto(ctx, composition, palette, fonts, contentEnd, assets.photo)));
+    warnings.push(...(programaCulto ? dibujarProgramaCulto(ctx, composition, palette, fonts, contentEnd) : dibujarCulto(ctx, composition, palette, fonts, contentEnd, assets.photo, assets.crest, number)));
   } else {
   let y = safe.top + (micro ? 60 : 0);
   const title = t.title.trim();
@@ -579,6 +580,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     ctx!.restore();
   }
   function firma() {
+    if (cultoBanda) return;
     // Posición común por formato; el contenido nunca desplaza el pie.
     if (!composition.cronica || composition.cronica.pagina === 0) {
       line(80, footerLineY, 920);

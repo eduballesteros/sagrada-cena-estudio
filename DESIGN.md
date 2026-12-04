@@ -1,5 +1,23 @@
 # Hermandad de la Sagrada Cena de Sevilla · Sistema de diseño
 
+## Culto con Titular · composición editorial en banda · 4 de diciembre de 2026
+
+Refina exclusivamente la composición «Foto limpia arriba y banda» (`cultoComposicion === 'banda'`,
+`culto-titular.ts`) tomando como referencia el cartel clásico de besamanos de la Hermandad.
+La composición «Foto a sangre con velo» (`sangre`) y el resto de modelos permanecen intactos.
+
+- **Fotografía protagonista sin velo superior:** ocupa el tramo superior limpio (`0..yBanda`,
+  ~60–66 % en 4:5), sin degradado ni microcabecera sobre la corona o el rostro.
+- **Banda editorial en serifa unificada (*Cormorant Garamond*):** cabecera centrada
+  «Hermandad Sacramental de la Sagrada Cena» en burdeos (claro) u oro claro (oscuro);
+  titular devocional en caja alta/baja (acto + Titular + advocación) en 2–3 líneas equilibradas;
+  fecha alineada a la derecha justo sobre una línea horizontal fina (`1,5 px`, `x=72..1008`).
+- **Excepción de pie compacto (3 columnas):** sustituye el bloque estándar de `firma()` en esta
+  composición para ganar presencia fotográfica y equilibrio editorial: actos por día a la izquierda,
+  escudo centrado (`84 px` en 4:5, `94 px` en 9:16) y sede canónica (`SEDE_CANONICA`) junto al
+  crédito fotográfico en cursiva (y paginación si hay carrusel) a la derecha, respetando
+  `y <= 1776` en 9:16.
+
 ## Pie con sede canónica y asistente de ilustración · bloque C · 4 de diciembre de 2026
 
 Esta norma añade a todas las firmas institucionales «Iglesia Ntra Sra de Consolación
