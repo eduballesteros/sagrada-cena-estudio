@@ -23,14 +23,15 @@ export type Composition = {
   nivelVelo?: NivelVelo;
   fondoLiso?: boolean;
   externo?: { blanco: boolean };
-  campana?: { modo: 'encuadre' | 'entera' };
+  /** tamano: «protagonista» da a la imagen todo el aire libre; escudo: false omite el escudo superior. */
+  campana?: { modo: 'encuadre' | 'entera'; tamano?: 'estandar' | 'protagonista'; escudo?: boolean };
   cultoTitular?: boolean;
   evento?: Evento;
   paginaEvento?: number;
   domingo?: { pagina: number; doble: boolean };
   cronica?: { pagina: number; total: number };
 };
-export type Assets = { colaborador?: ImagenTrabajo | null; crest: ImagenTrabajo; texture: ImagenTrabajo; parish: ImagenTrabajo; photo: ImagenTrabajo | null };
+export type Assets = { colaborador?: ImagenTrabajo | null; crest: ImagenTrabajo; texture: ImagenTrabajo; parish: ImagenTrabajo; photo: ImagenTrabajo | null; /** Imágenes apiladas bajo la principal (Campaña, hasta dos). */ fotosExtra?: ImagenTrabajo[] };
 
 export function readPalette(element: Element): Palette {
   const css = getComputedStyle(element);

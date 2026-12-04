@@ -5,6 +5,8 @@ export const fondos = [
   { id: 'cristo-humildad-paciencia-espalda', nombre: 'Cristo de la Humildad y Paciencia · de espaldas', ruta: '/images/fondos/cristo-humildad-paciencia-espalda.webp' },
   { id: 'paso-sagrada-cena-nazarenos', nombre: 'Paso de la Sagrada Cena entre nazarenos', ruta: '/images/fondos/paso-sagrada-cena-nazarenos.webp' },
   { id: 'senor-sagrada-cena-contraluz', nombre: 'Señor de la Sagrada Cena · contraluz', ruta: '/images/fondos/senor-sagrada-cena-contraluz.webp' },
+  // Textura sin fotografía (sin autoría que acreditar), generada con los burdeos de variables.css.
+  { id: 'damasco-burdeos', nombre: 'Damasco burdeos', ruta: '/images/fondos/damasco-burdeos.webp' },
 ] as const;
 
 export type Fondo = typeof fondos[number];
