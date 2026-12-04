@@ -63,6 +63,8 @@ export default function SocialStudio() {
   const [eventoActivo, setEventoActivo] = useState(false);
   const [domingoActivo, setDomingoActivo] = useState(false);
   const [cronicaActiva, setCronicaActiva] = useState(false);
+  const [vistaActual, setVistaActual] = useState<'inicio' | 'editor'>('inicio');
+  const ultimoOrigen = useRef<string>('composicion-libre');
   const [modelId, setModelId] = useState<string | null>(null);
   const [day, setDay] = useState('');
   const [weeklySession, setWeeklySession] = useState<SemanaEnSesion | null>(null);
@@ -232,15 +234,15 @@ export default function SocialStudio() {
       } catch { setError('No se ha podido dibujar la pieza. Prueba con una fotografía más pequeña o recarga la página.'); }
     });
     return () => cancelAnimationFrame(frame);
-  }, [renderKey, base, photo, customTexture, eventoActivo, cronicaActiva, domingoActivo, campanaActiva, externoActivo]);
+  }, [renderKey, base, photo, customTexture, eventoActivo, cronicaActiva, domingoActivo, campanaActiva, externoActivo, vistaActual]);
 
-  function startModel(id: string) {
+  function startModel(id: string, abrirEditor = true) {
     cambio.establecerInicio(); setTemaInicialEditor(undefined);
-    if (id === 'evento-externo') { startModel('blank'); setExternoActivo(true); return; }
-    if (id === 'campana') { startModel('blank'); setCampanaActiva(true); return; }
-    if (id === 'domingo-oracion') { startModel('blank'); setDomingoActivo(true); return; }
-    if (id === 'cronica') { startModel('blank'); setCronicaActiva(true); return; }
-    if (id === 'evento-inscripcion') { startModel('blank'); setEventoActivo(true); return; }
+    if (id === 'evento-externo') { startModel('blank', false); setExternoActivo(true); return; }
+    if (id === 'campana') { startModel('blank', false); setCampanaActiva(true); return; }
+    if (id === 'domingo-oracion') { startModel('blank', false); setDomingoActivo(true); return; }
+    if (id === 'cronica') { startModel('blank', false); setCronicaActiva(true); return; }
+    if (id === 'evento-inscripcion') { startModel('blank', false); setEventoActivo(true); return; }
     const next = modelos.find(item => item.id === id);
     const session = modelId === 'agenda-semanal' ? { horarioConfirmado, semana: week, actos: [...dayDrafts], secciones: weeklySections } : weeklySession;
     setWeeklySession(session);
@@ -265,13 +267,37 @@ export default function SocialStudio() {
     setWeeklyTexts(texts); setText(texts[0] ?? { ...emptyText });
     ajustarFormato(next?.destino ?? destinoPlantilla('M01'));
     setTemplate(next?.laminas[0].plantilla ?? 'M01'); setVariant(next?.laminas[0].variante ?? 0); setFormat(next?.laminas[0].formato ?? '4-5');
+    setVistaActual(abrirEditor ? 'editor' : 'inicio');
     setAssetVersion(previous => previous + 1);
-    setStatus(id === 'culto-titular' ? 'Culto con Titular creado. Completa los datos confirmados y elige una fotografía.' : id === 'convocatoria' ? 'Convocatoria creada. Elige la fecha y revisa todos los datos del acto antes de descargar.' : id === 'agenda-diaria' ? 'Agenda diaria creada. Revisa el horario, la atención y los actos antes de descargar. Solo se incorporan atención y cultos de una semana coincidente disponible en esta sesión.' : next ? 'Agenda creada. Añade los actos confirmados de la semana.' : 'Composición en blanco preparada.');
-    galleryTrigger.current?.focus();
+    setStatus(id === 'culto-titular' ? 'Culto con Titular creado. Completa los datos confirmados y elige una fotografía.' : id === 'convocatoria' ? 'Convocatoria creada. Elige la fecha y revisa todos los datos del acto antes de descargar.' : id === 'agenda-diaria' ? 'Agenda diaria creada. Revisa el horario, la atención y los actos antes de descargar. Solo se incorporan atención y cultos de una semana coincidente disponible en esta sesión.' : next ? 'Agenda creada. Añade los actos confirmados de la semana.' : abrirEditor ? 'Composición libre preparada. Elige la plantilla oficial y completa el contenido aprobado.' : 'Estudio preparado. Los cambios se guardan solo mientras esta pestaña permanezca abierta.');
+    if (abrirEditor) {
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: 0 });
+        document.getElementById('editor-title')?.focus();
+      });
+    }
   }
   function requestModel(id: string, trigger: HTMLButtonElement) {
     galleryTrigger.current = trigger;
-    cambio.solicitar(modelos.find(item => item.id === id)?.nombre ?? 'una composición en blanco', () => startModel(id), trigger);
+    ultimoOrigen.current = trigger.id || (id === 'blank' ? 'composicion-libre' : 'modelo-' + id);
+    cambio.solicitar(modelos.find(item => item.id === id)?.nombre ?? 'una composición libre', () => startModel(id, true), trigger);
+  }
+  function abrirLibre(plantillaInicial?: TemplateId, disparadorId = 'composicion-libre') {
+    ultimoOrigen.current = disparadorId;
+    startModel('blank', true);
+    if (plantillaInicial) {
+      setTemplate(plantillaInicial);
+      setVariant(0);
+      setTema(undefined);
+      setFormat(destinoPlantilla(plantillaInicial).recomendado);
+    }
+  }
+  function volverInicio() {
+    startModel('blank', false);
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: 0 });
+      document.getElementById(ultimoOrigen.current)?.focus();
+    });
   }
   function chooseSlide(index: number) {
     if (!model) return;
@@ -517,6 +543,65 @@ export default function SocialStudio() {
   if (cronicaActiva) return <div ref={root} className={styles.studio}><CronicaEditor key={editorVersion} temaInicial={temaInicialEditor} onRestart={reiniciarEditor} base={base} abrirFoto={localImage} onBack={() => { setCronicaActiva(false); requestAnimationFrame(() => document.getElementById('modelo-cronica')?.focus()); }} /></div>;
   if (eventoActivo) return <div ref={root} className={styles.studio}><EventEditor key={editorVersion} temaInicial={temaInicialEditor} onRestart={reiniciarEditor} base={base} abrirFoto={localImage} onBack={() => { setEventoActivo(false); requestAnimationFrame(() => document.getElementById('modelo-evento-inscripcion')?.focus()); }} /></div>;
   const marcas = rendered.key === renderKey ? rendered.warnings.flatMap(problem => problem.marca ? [problem.marca] : []) : [];
+  if (vistaActual === 'inicio') {
+    const modelosVisibles = modelos.filter(item => coincideDestino(item.destino));
+    const plantillasLibres = templates.filter(item => item.id !== 'M07' && item.id !== 'M08' && coincideDestino(item.destino));
+    return (
+      <div ref={root} className={styles.studio}>
+        <a className={styles.skip} href="#modelos-inicio">Saltar a los modelos</a>
+        <header className={styles.header}>
+          <div className={styles.brand}><span aria-hidden="true">SC <span className={styles.gold}>|</span></span><div><h1>Estudio de Redes</h1><p>@sagradacenadesevilla</p></div></div>
+          <div className={styles.headerNote}><span>COMUNICACIÓN · HERRAMIENTA INTERNA</span><p>Una identidad. Cada publicación.</p></div>
+        </header>
+        <main id="modelos-inicio" className={styles.inicio}>
+          <div className={styles.inicioCabecera}>
+            <div>
+              <div className={styles.sectionHeading}><span>01</span><h2>¿Qué vas a publicar?</h2></div>
+              <p className={styles.intro}>Elige un modelo editorial de la Hermandad para abrir su editor. Tus fotografías y textos permanecen siempre en esta pestaña.</p>
+            </div>
+            <div className={styles.inicioControles}>
+              <label className={styles.field}>Destino de modelos y plantillas<select aria-label="Destino de modelos y plantillas" value={filtroDestino} onChange={event => cambiarFiltro(event.target.value as Destino | 'todas')}><option value="todas">Todas</option><option value="publicacion">Publicación</option><option value="historia">Historia</option></select></label>
+              <a className={styles.quickGuide} href="/guia-comunicacion.html" target="_blank" rel="noreferrer" aria-label="Guía rápida (se abre en otra pestaña)">Guía rápida</a>
+            </div>
+          </div>
+          <p className={styles.help}>Las miniaturas son muestras orientativas sin validez editorial.</p>
+          <div className={styles.inicioGallery}>
+            {modelosVisibles.map(item => <button id={"modelo-" + item.id} key={item.id} type="button" className={styles.modelCard + (item.id === 'convocatoria' ? ' ' + styles.convocatoriaCard : '')} onClick={event => requestModel(item.id, event.currentTarget)}>
+              <ModelThumbnail base={base} composition={{ ...(item.id === 'evento-externo' ? { externo: { blanco: false }, fondoLiso: true } : {}), ...(item.id === 'campana' ? { campana: { modo: 'entera' as const }, fondoLiso: true } : {}), ...(item.id === 'domingo-oracion' ? { domingo: { pagina: 0, doble: false } } : {}), ...(item.id === 'cronica' ? { cronica: { pagina: 0, total: 1 } } : {}), ...(item.id === 'evento-inscripcion' ? { evento: { ...eventoInicial('2026-12-03'), titulo: 'Evento de muestra' } } : {}), tema: item.tema, cultoTitular: item.id === 'culto-titular', template: item.laminas[0].plantilla, variant: item.laminas[0].variante, format: (item.id === 'evento-externo' || item.id === 'campana' || item.id === 'convocatoria' || item.id === 'evento-inscripcion' || item.id === 'cronica' || item.id === 'domingo-oracion') && filtroDestino === 'historia' ? '9-16' : item.laminas[0].formato, text: item.id === 'campana' ? { ...textosMuestra(item.laminas[0], '2026-12-03'), title: 'Campaña' } : item.id === 'agenda-diaria' ? muestra('M07') : item.id === 'culto-titular' ? { ...textosMuestra(item.laminas[0], '2026-12-03'), title: titularesCulto[3] } : textosMuestra(item.laminas[0], '2026-12-03'), zoom: 1, positionY: item.id === 'culto-titular' ? 18 : 50, opacity: .88, credit: '' }} />
+              {item.id === 'convocatoria' && filtroDestino === 'todas' && <ModelThumbnail base={base} composition={{ template: 'M08', variant: 0, format: '9-16', text: textosMuestra(item.laminas[0], '2026-12-03'), zoom: 1, positionY: 50, opacity: .88, credit: '' }} />}
+              <strong>{item.nombre}</strong>
+              <span>Úsala para {usos[item.id]}</span>
+              <span className={styles.destinoTag}>{etiquetaDestino(item.destino)}</span>
+              <span>{item.descripcion}</span>
+            </button>)}
+          </div>
+          <section className={styles.libreSection} aria-labelledby="libre-titulo">
+            <div className={styles.libreCabecera}>
+              <div>
+                <h3 id="libre-titulo">Composición libre (M01–M06)</h3>
+                <p className={styles.help}>Para piezas fuera de catálogo: comunicados extensos (M02B), efemérides (M03), portadas de Reel (M06) o composiciones a medida.</p>
+              </div>
+              <button id="composicion-libre" type="button" className={styles.secondary} onClick={() => abrirLibre(undefined, 'composicion-libre')}>Abrir composición libre</button>
+            </div>
+            <details className={styles.libreDetails}>
+              <summary>Ver y elegir una plantilla oficial (M01–M06)</summary>
+              <div className={styles.libreGallery} role="group" aria-label="Plantillas oficiales de composición libre">
+                {plantillasLibres.map(item => <button id={'plantilla-libre-' + item.id} key={item.id} type="button" className={styles.modelCard} onClick={() => abrirLibre(item.id, 'plantilla-libre-' + item.id)}>
+                  <ModelThumbnail base={base} composition={{ template: item.id, variant: 0, format: item.destino.recomendado, text: muestra(item.id), zoom: 1, positionY: 50, opacity: .88, credit: '' }} />
+                  <strong>{item.id} · {item.name}</strong>
+                  <span>Úsala para {usos[item.id]}</span>
+                  <span className={styles.destinoTag}>{etiquetaDestino(item.destino)} · Recomendado: {item.destino.recomendado === '4-5' ? '4:5' : '9:16'}</span>
+                </button>)}
+              </div>
+            </details>
+          </section>
+          {error && <p role="alert" className={styles.notice}>{error}</p>}
+          <p role="status" className={styles.status}>{status}</p>
+        </main>
+        <footer className={styles.footer}><span>Hermandad de la Sagrada Cena de Sevilla</span><span>Uso interno · los borradores no se conservan al cerrar o recargar</span></footer>
+      </div>
+    );
+  }
   return (
     <div ref={root} className={styles.studio}>
       <a className={styles.skip} href="#lienzo">Saltar a la vista previa</a>
@@ -524,28 +609,21 @@ export default function SocialStudio() {
         <div className={styles.brand}><span aria-hidden="true">SC <span className={styles.gold}>|</span></span><div><h1>Estudio de Redes</h1><p>@sagradacenadesevilla</p></div></div>
         <div className={styles.headerNote}><span>COMUNICACIÓN · HERRAMIENTA INTERNA</span><p>Una identidad. Cada publicación.</p></div>
       </header>
-      <EspacioEdicion acciones={<> <button type="button" className={styles.secondary} onClick={event => cambio.solicitar(model?.nombre ?? selected.name, () => { if (model) startModel(modelId!); else { startModel('blank'); setTemplate(template); setVariant(variant); setTema(undefined); setFormat(destinoPlantilla(template, variant).recomendado); } }, event.currentTarget)}>Empezar de nuevo</button>{cambio.dialogo} </>} tipo="texto">
+      <EspacioEdicion acciones={<>
+        <button type="button" className={styles.secondary} onClick={event => cambio.solicitar('el inicio', volverInicio, event.currentTarget)}>← Cambiar modelo</button>
+        <span className={styles.activeModelBadge}>{model ? model.nombre : 'Composición libre'}</span>
+        <button type="button" id="empezar-nuevo" className={styles.secondary} onClick={event => cambio.solicitar(model?.nombre ?? selected.name, () => { if (model) startModel(modelId!); else { startModel('blank'); setTemplate(template); setVariant(variant); setTema(undefined); setFormat(destinoPlantilla(template, variant).recomendado); } }, event.currentTarget)}>Empezar de nuevo</button>
+        {cambio.dialogo}
+      </>} tipo="texto">
         <section className={styles.editor} aria-labelledby="editor-title">
-          <div className={styles.sectionHeading}><span>01</span><h2 id="editor-title">Prepara tu publicación</h2></div>
+          <div className={styles.sectionHeading}><span>01</span><h2 id="editor-title" tabIndex={-1}>{model ? model.nombre : 'Composición libre'}</h2></div>
 
-          <p className={styles.intro}>Elige una composición y añade el contenido aprobado. Tus fotos y textos permanecen en esta pestaña.</p>
+          <p className={styles.intro}>{model?.descripcion || 'Elige la plantilla oficial y su variante para componer una pieza a medida. Tus fotos y textos permanecen en esta pestaña.'}</p>
 
-          <fieldset className={styles.fieldset}>
-            <legend>Empieza con un modelo</legend>
-            <label className={styles.field}>Destino de modelos y plantillas<select aria-label="Destino de modelos y plantillas" value={filtroDestino} onChange={event => cambiarFiltro(event.target.value as Destino | 'todas')}><option value="todas">Todas</option><option value="publicacion">Publicación</option><option value="historia">Historia</option></select></label>
-            <div className={styles.gallery}>
-              {modelos.filter(item => coincideDestino(item.destino)).map(item => <button id={"modelo-" + item.id} key={item.id} type="button" className={styles.modelCard + (item.id === 'convocatoria' ? ' ' + styles.convocatoriaCard : '')} aria-pressed={modelId === item.id} onClick={event => requestModel(item.id, event.currentTarget)}>
-                <ModelThumbnail base={base} composition={{ ...(item.id === 'evento-externo' ? { externo: { blanco: false }, fondoLiso: true } : {}), ...(item.id === 'campana' ? { campana: { modo: 'entera' as const }, fondoLiso: true } : {}), ...(item.id === 'domingo-oracion' ? { domingo: { pagina: 0, doble: false } } : {}), ...(item.id === 'cronica' ? { cronica: { pagina: 0, total: 1 } } : {}), ...(item.id === 'evento-inscripcion' ? { evento: { ...eventoInicial('2026-12-03'), titulo: 'Evento de muestra' } } : {}), tema: item.tema, cultoTitular: item.id === 'culto-titular', template: item.laminas[0].plantilla, variant: item.laminas[0].variante, format: (item.id === 'evento-externo' || item.id === 'campana' || item.id === 'convocatoria' || item.id === 'evento-inscripcion' || item.id === 'cronica' || item.id === 'domingo-oracion') && filtroDestino === 'historia' ? '9-16' : item.laminas[0].formato, text: item.id === 'campana' ? { ...textosMuestra(item.laminas[0], '2026-12-03'), title: 'Campaña' } : item.id === 'agenda-diaria' ? muestra('M07') : item.id === 'culto-titular' ? { ...textosMuestra(item.laminas[0], '2026-12-03'), title: titularesCulto[3] } : textosMuestra(item.laminas[0], '2026-12-03'), zoom: 1, positionY: item.id === 'culto-titular' ? 18 : 50, opacity: .88, credit: '' }} />
-                {item.id === 'convocatoria' && filtroDestino === 'todas' && <ModelThumbnail base={base} composition={{ template: 'M08', variant: 0, format: '9-16', text: textosMuestra(item.laminas[0], '2026-12-03'), zoom: 1, positionY: 50, opacity: .88, credit: '' }} />}
-                <strong>{item.nombre}</strong><span>{[...new Set(item.laminas.map(lamina => lamina.plantilla))].join(' · ')}</span><span>Úsala para {usos[item.id]}</span><span>Muestra sin validez editorial</span><span>{etiquetaDestino(item.destino)}</span><span>{item.descripcion}</span>
-              </button>)}
-              <button type="button" className={styles.modelCard} aria-pressed={!model} onClick={event => requestModel('blank', event.currentTarget)}>
-                <ModelThumbnail base={base} composition={{ template: 'M01', variant: 0, format: '4-5', text: muestra('M01'), zoom: 1, positionY: 50, opacity: .88, credit: '' }} />
-                <strong>Empezar en blanco</strong><span>Úsala para {usos.blank}</span><span>{etiquetaDestino(destinoPlantilla('M01'))}</span><span>Elige una composición y escribe tu contenido aprobado.</span>
-              </button>
-            </div>
-            {model && !daily && !convocatoria && !culto && <label className={styles.field}>Semana que empieza el lunes… (obligatorio)<input id="fecha-semana" required type="date" value={week} onChange={event => changeWeek(event.target.value)} /><span className={styles.help}>Las fechas se calculan automáticamente. Al cambiar de semana se conservan las descripciones y tendrás que revisarlas de nuevo.</span></label>}
-          </fieldset>
+          {model && !daily && !convocatoria && !culto && <fieldset className={styles.fieldset}>
+            <legend>Semana de la agenda</legend>
+            <label className={styles.field}>Semana que empieza el lunes… (obligatorio)<input id="fecha-semana" required type="date" value={week} onChange={event => changeWeek(event.target.value)} /><span className={styles.help}>Las fechas se calculan automáticamente. Al cambiar de semana se conservan las descripciones y tendrás que revisarlas de nuevo.</span></label>
+          </fieldset>}
           {modelId === 'agenda-semanal' && <fieldset className={styles.fieldset}>
             <legend>Agendas diarias de esta semana</legend>
             <div className={styles.buttonRow}>
@@ -568,14 +646,13 @@ export default function SocialStudio() {
             {<div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button type="button" className={styles.secondary} key={valor} aria-pressed={temaActual === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>}
             {(convocatoria || culto) && <label className={styles.field}>Fecha del acto (opcional)<input type="date" value={day} onChange={event => changeConvocatoriaDate(event.target.value)} /><span className={styles.help}>Genera la fecha en castellano. Si editas el texto a mano, se conserva hasta que lo restaures.</span></label>}
             {daily && !seriesView && <label className={styles.field}>Día de la agenda (obligatorio)<input type="date" value={day} onChange={event => changeDay(event.target.value)} /><span className={styles.help}>La fecha, el horario, la atención y los cultos se actualizan si no se han editado a mano. La atención solo se rellena desde una semana coincidente disponible en esta sesión.</span></label>}
-            <div className={styles.gallery} role="group" aria-label="Plantillas por destino">
-              {templates.filter(item => item.id !== 'M07' && item.id !== 'M08' && coincideDestino(item.destino)).map(item => <button key={item.id} type="button" className={styles.modelCard} aria-pressed={template === item.id} onClick={event => chooseTemplate(item.id, event.currentTarget)}><ModelThumbnail base={base} composition={{ template: item.id, variant: 0, format: item.destino.recomendado, text: muestra(item.id), zoom: 1, positionY: 50, opacity: .88, credit: '' }} /><strong>{item.id} · {item.name}</strong><span>Úsala para {usos[item.id]}</span><span>Muestra sin validez editorial</span><span>{etiquetaDestino(item.destino)}</span><span>Recomendado: {item.destino.recomendado === '4-5' ? '4:5' : '9:16'}</span></button>)}
-            </div>
-            <label className={styles.field}>Plantilla oficial<select aria-label="Plantilla oficial" value={template} onChange={event => chooseTemplate(event.target.value as TemplateId, event.currentTarget)}>{templates.filter(item => (item.id !== 'M07' || daily) && (item.id !== 'M08' || convocatoria)).map(item => <option key={item.id} value={item.id}>{item.id} · {item.name} · {etiquetaDestino(item.destino)}</option>)}</select></label>
-            <label className={styles.field}>Variante<select aria-label="Variante" value={variant} onChange={event => cambiarVariante(Number(event.target.value), event.currentTarget)}>{selected.variants.map((name, index) => <option value={index} key={name}>{name} · {etiquetaDestino(destinoPlantilla(template, index))}</option>)}</select></label>
+            {!model && <>
+              <label className={styles.field}>Plantilla oficial<select aria-label="Plantilla oficial" value={template} onChange={event => chooseTemplate(event.target.value as TemplateId, event.currentTarget)}>{templates.filter(item => item.id !== 'M07' && item.id !== 'M08').map(item => <option key={item.id} value={item.id}>{item.id} · {item.name} · {etiquetaDestino(item.destino)}</option>)}</select></label>
+              <label className={styles.field}>Variante<select aria-label="Variante" value={variant} onChange={event => cambiarVariante(Number(event.target.value), event.currentTarget)}>{selected.variants.map((name, index) => <option value={index} key={name}>{name} · {etiquetaDestino(destinoPlantilla(template, index))}</option>)}</select></label>
+            </>}
             <p className={styles.help}>Destino: {etiquetaDestino(perfilActual)}. Formato recomendado: {perfilActual.recomendado === '4-5' ? '4:5' : '9:16'}.</p>
-            <label className={styles.field}>Formato<select aria-label="Formato" value={format} disabled={Boolean(model && !convocatoria) || formatosPermitidos(perfilActual).length === 1} onChange={event => { setFormat(event.target.value as Format); setAvisoFormato(''); }}>{formatosPermitidos(perfilActual).map(valor => <option key={valor} value={valor}>{valor === '4-5' ? 'Publicación 4:5 · 1080 × 1350' : 'Historia o Reel 9:16 · 1080 × 1920'}</option>)}</select></label>
-            <p role="status" className={styles.help}>{avisoFormato}</p>
+            {(!model || convocatoria) && <label className={styles.field}>Formato<select aria-label="Formato" value={format} disabled={formatosPermitidos(perfilActual).length === 1} onChange={event => { setFormat(event.target.value as Format); setAvisoFormato(''); }}>{formatosPermitidos(perfilActual).map(valor => <option key={valor} value={valor}>{valor === '4-5' ? 'Publicación 4:5 · 1080 × 1350' : 'Historia o Reel 9:16 · 1080 × 1920'}</option>)}</select></label>}
+            {avisoFormato && <p role="status" className={styles.help}>{avisoFormato}</p>}
             {template === 'M06' && <p className={styles.help}>La portada de Reel siempre usa el lienzo vertical 9:16.</p>}
           </fieldset>
           <fieldset className={styles.fieldset}>

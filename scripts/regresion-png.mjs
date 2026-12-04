@@ -86,6 +86,7 @@ try {
 
   // 1. Plantillas base con foto de prueba.
   if (PLANTILLAS.some(([id]) => incluye(id))) {
+    await pagina.getByRole('button', { name: 'Abrir composición libre', exact: true }).click();
     for (const [id, variantes] of PLANTILLAS) {
       await selector('Plantilla oficial').selectOption(id);
       if (await pagina.getByRole('dialog').count()) await pagina.getByRole('button', { name: /^Descartar y cambiar a / }).click();

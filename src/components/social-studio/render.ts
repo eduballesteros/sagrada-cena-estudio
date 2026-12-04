@@ -58,7 +58,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   ctx.fillStyle = roles?.fondo ?? (light ? palette.paper : palette['burgundy-band']);
   if (tema === 'oscuro') {
     const fondo = ctx.createLinearGradient(0, 0, 0, height);
-    fondo.addColorStop(0, palette['burgundy-deep']); fondo.addColorStop(1, palette['burgundy-darker']);
+    fondo.addColorStop(0, palette['burgundy-band']); fondo.addColorStop(1, palette['burgundy-deep']);
     ctx.fillStyle = fondo;
   }
   ctx.fillRect(0, 0, 1080, height);
