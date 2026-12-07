@@ -27,6 +27,11 @@ export function useFiligrana(escudo: ImagenTrabajo | undefined, abrirFoto: (arch
     }
   }
 
+  function reiniciar() {
+    ++solicitud.current;
+    setOpcion('ninguno'); setPropio(null); setError('');
+  }
+
   const control = <fieldset className={styles.fieldset}><legend>Símbolo de fondo (filigrana)</legend>
     <Etiqueta className={styles.field}>Símbolo<select aria-label="Símbolo de fondo" value={opcion} onChange={evento => setOpcion(evento.target.value as Opcion)}>
       <option value="ninguno">Ninguno</option>
@@ -39,5 +44,5 @@ export function useFiligrana(escudo: ImagenTrabajo | undefined, abrirFoto: (arch
     <p className={styles.help}>Se dibuja muy suave en el centro del fondo y no resta legibilidad. Usa solo símbolos oficiales de la Hermandad (por ejemplo, el anagrama mariano o el emblema eucarístico), mejor sobre fondo transparente.</p>
   </fieldset>;
 
-  return { imagen, activa: !!imagen, control };
+  return { imagen, activa: !!imagen, control, clave: JSON.stringify([opcion, propio?.src]), reiniciar };
 }

@@ -59,11 +59,6 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
     });
     return () => cancelAnimationFrame(frame);
   }, [clave, base, foto.imagen]);
-  useEffect(() => {
-    const avisar = (evento: BeforeUnloadEvent) => { evento.preventDefault(); };
-    window.addEventListener('beforeunload', avisar);
-    return () => window.removeEventListener('beforeunload', avisar);
-  }, []);
   function actualizar(id: number, cambios: Partial<Fotografia>) { setFotos(anteriores => anteriores.map(item => item.id === id ? { ...item, ...cambios } : item)); }
   function ajustar(cambios: Partial<Encuadre>) { actualizar(activa, { encuadres: { ...foto.encuadres, [formato]: { ...encuadre, ...cambios } } }); }
   async function cargar(archivo?: File) {

@@ -36,7 +36,7 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
   const canvas = useRef<HTMLCanvasElement>(null), solicitud = useRef(0);
   useImagenesLocales([foto, textura, ...extras]);
   const filigrana = useFiligrana(base?.assets.crest, abrirFoto);
-  const cambio = useCambioTrabajo(JSON.stringify([texto, fecha, foto?.src, extras.map(imagen => imagen.src), credito, modo, tamano, escudo, encuadres, textura?.src, liso, nivel, tema, cargando]));
+  const cambio = useCambioTrabajo(JSON.stringify([texto, fecha, foto?.src, extras.map(imagen => imagen.src), credito, modo, tamano, escudo, encuadres, textura?.src, liso, nivel, tema, cargando, filigrana.clave]));
   const pieza: Composition = { template: 'M04', variant: 0, format: formato, text: texto, tema, fondoLiso: liso, nivelVelo: nivel, opacity: .88, credit: credito, ...encuadres[formato], campana: { modo, tamano, escudo }, filigrana: filigrana.activa };
   const clave = JSON.stringify([pieza, version]);
   useEffect(() => {

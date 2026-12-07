@@ -164,9 +164,9 @@ export default function SocialStudio() {
   const seriesStale = seriesTexts.length > 0 && seriesSource !== sourceKey;
   const weeklySections = weeklyTexts[1]?.seccionesDias ?? dayDrafts.map((valor, indice) => seccionesDeLineas(valor.split('\n'), `dia-${indice}`));
   const seriesOriginals = (week ? diasDeSemana(week) : []).map(date => textosAgendaDiaria(date, season, { horarioConfirmado, semana: week, actos: dayDrafts, secciones: weeklySections }));
-  const nombreBase = (convocatoria || culto) && model && activeSlide ? nombreSerie(model, { ...activeSlide, formato: format }, day) : seriesView ? nombreDiaria(seriesDates[slide]) : model && activeSlide ? nombreSerie(model, activeSlide, daily || culto ? day : week) : downloadName(template, format, variant, text.number);
-  const filename = culto && programaCulto && laminaCulto === 1 ? nombreBase.replace(/\.png$/, '_02-programa.png') : nombreBase;
-  const cambio = useCambioTrabajo(JSON.stringify([modelId, composicionCulto, programaCulto, laminaCulto, model ? weeklyTexts : text, seriesTexts, seriesDates, day, week, season, dayDrafts, dayHeaders, photo?.src, fondoId === 'propio' ? customTexture?.src : null, fondoId, credit, encuadresCulto, zoom, positionX, posicionXM04, positionY, posicionM04, nivelVelo, temaActual, fondoLiso, model ? null : format, isTitular, loadingPhoto, loadingTexture]));
+  const nombreBase = (convocatoria || culto) && model && activeSlide ? nombreSerie(model, { ...activeSlide, formato: format, sufijo: culto && programaCulto && laminaCulto === 1 ? '02-programa' : activeSlide.sufijo }, day) : seriesView ? nombreDiaria(seriesDates[slide]) : model && activeSlide ? nombreSerie(model, activeSlide, daily || culto ? day : week) : downloadName(template, format, variant, text.number);
+  const filename = nombreBase;
+  const cambio = useCambioTrabajo(JSON.stringify([modelId, composicionCulto, programaCulto, laminaCulto, model ? weeklyTexts : text, seriesTexts, seriesDates, day, week, season, dayDrafts, dayHeaders, photo?.src, fondoId === 'propio' ? customTexture?.src : null, fondoId, credit, encuadresCulto, zoom, positionX, posicionXM04, positionY, posicionM04, nivelVelo, temaActual, fondoLiso, model ? null : format, isTitular, loadingPhoto, loadingTexture, filigrana.clave]));
   const selected = templates.find(item => item.id === template)!;
   const resources = variantResources[template][variant];
   const enProgramaCulto = culto && !!programaCulto && laminaCulto === 1;
@@ -250,7 +250,7 @@ export default function SocialStudio() {
   }, [renderKey, base, photo, customTexture, filigrana.imagen, eventoActivo, cronicaActiva, domingoActivo, campanaActiva, externoActivo, vistaActual]);
 
   function startModel(id: string, abrirEditor = true) {
-    cambio.establecerInicio(); setTemaInicialEditor(undefined);
+    cambio.establecerInicio(); filigrana.reiniciar(); setTemaInicialEditor(undefined);
     if (id === 'evento-externo') { startModel('blank', false); setExternoActivo(true); return; }
     if (id === 'campana') { startModel('blank', false); setCampanaActiva(true); return; }
     if (id === 'domingo-oracion') { startModel('blank', false); setDomingoActivo(true); return; }
@@ -404,6 +404,7 @@ export default function SocialStudio() {
     changeField('rows', filasSemana(week, dayDrafts.map(valor => valor.split('\n')), headers));
   }
   function changeSeason(value: Temporada) {
+    if (!daily && !week) { setStatus('Elige la semana antes de aplicar el horario de temporada. Se conserva el texto manual.'); return; }
     setHorarioConfirmado(true);
     setSeason(value);
     if (daily) {
@@ -669,7 +670,7 @@ export default function SocialStudio() {
           </fieldset>
           <fieldset className={styles.fieldset}>
             <legend>Contenido</legend>
-            {model && !seriesView && (daily || activeSlide?.variante === 2) && <label className={styles.field}>Horario aprobado de temporada (opcional)<select value={season} onChange={event => changeSeason(event.target.value as Temporada)}>{Object.keys(temporadas).map(nombre => <option key={nombre}>{nombre}</option>)}</select><button type="button" className={styles.secondary} onClick={() => changeSeason(season)}>Aplicar horario de temporada revisado</button><span className={styles.help}>Rellena el horario de apertura con el de la temporada elegida. No cambia solo con la fecha: en Semana Santa, en junio y en cualquier otro cambio, elige la temporada o edita el horario a mano.</span></label>}
+            {model && !seriesView && (daily || activeSlide?.variante === 2) && <label className={styles.field}>Horario aprobado de temporada (opcional)<select disabled={!daily && !week} value={season} onChange={event => changeSeason(event.target.value as Temporada)}>{Object.keys(temporadas).map(nombre => <option key={nombre}>{nombre}</option>)}</select><button type="button" className={styles.secondary} disabled={!daily && !week} onClick={() => changeSeason(season)}>Aplicar horario de temporada revisado</button><span className={styles.help}>{!daily && !week ? 'Elige la semana para aplicar el horario sin borrar el texto manual. ' : ''}Rellena el horario de apertura con el de la temporada elegida. No cambia solo con la fecha: en Semana Santa, en junio y en cualquier otro cambio, elige la temporada o edita el horario a mano.</span></label>}
             {daily && <SectionEditor nombre={text.details || 'este día'} prefijo="secciones-dia" descripcion={messages.length ? "resumen-problemas" : undefined} horario={horarioDia(seriesView ? seriesDates[slide] : day, season)} secciones={text.secciones ?? []} originales={(seriesView ? textosAgendaDiaria(seriesDates[slide], season, { horarioConfirmado, semana: week, actos: dayDrafts, secciones: weeklySections }) : textosAgendaDiaria(day, season, weeklySession)).secciones ?? []} onChange={secciones => changeSections(secciones)} />}
             {daily && (text.secciones ?? []).filter(item => item.texto.trim()).length >= 6 && <p className={styles.notice} role="status">{text.details}: una historia con más de seis bloques se lee mal; considera dividirla. Aviso orientativo desde seis secciones.</p>}
             {(culto ? ['eyebrow', 'title', 'body', 'details', 'openingHours', 'rows', 'reference'] as FieldId[] : visibleFields(template, variant)).filter(id => !daily || id === 'title' || id === 'details').map(id => {
@@ -713,7 +714,7 @@ export default function SocialStudio() {
             <button type="button" className={styles.secondary} onClick={() => setProgramaCulto({ ...programaCulto, dias: [...programaCulto.dias, { id: 'dia-' + ++diaPrograma.current, dia: '', actos: '' }] })}>Añadir día</button>
             <label className={styles.field}>Lema o cierre (opcional)<input id="programa-lema" value={programaCulto.lema} onChange={event => setProgramaCulto({ ...programaCulto, lema: event.target.value })} /><span className={styles.help}>Por ejemplo, una invocación latina. Se pinta en cursiva al pie de la lámina.</span></label>
           </fieldset>}
-          {resources.photo ? <fieldset className={styles.fieldset}>
+          {requiredPhoto ? <fieldset className={styles.fieldset}>
             <legend>Fotografía y encuadre</legend>
             {culto && <p className={styles.help}>Los datos, la fotografía y el crédito se comparten. Cada lámina conserva su propio zoom y posición horizontal y vertical.</p>}
             <div className={styles.dropzone} onDragOver={event => event.preventDefault()} onDrop={dropPhoto}>
@@ -731,7 +732,7 @@ export default function SocialStudio() {
             {photo && !credit.trim() && <p className={styles.notice}>Añade la autoría cuando la conozcas y comprueba la autorización antes de publicar.</p>}
             {niche && <label className={styles.check}><input id="titular" {...problemProps("titular")} type="checkbox" checked={isTitular} onChange={event => setIsTitular(event.target.checked)} />La fotografía muestra a uno de los Sagrados Titulares.{fieldProblems("titular")}</label>}
           </fieldset> : <p className={styles.notice}>Esta composición no usa fotografía.{photo ? ' La fotografía cargada se conserva para cuando vuelvas a una variante que la use.' : ''}</p>}
-          {(!culto && resources.texture) && <details className={styles.texture} open={galleryOpen} onToggle={event => setGalleryOpen(event.currentTarget.open)}>
+          {(!culto && resources.texture && temaActual === 'oscuro') && <details className={styles.texture} open={galleryOpen} onToggle={event => setGalleryOpen(event.currentTarget.open)}>
             <summary>Fondos patrimoniales</summary>
             <p className={styles.help}>El fondo se encuadra centrado, sin deformarse, y se conserva entre plantillas y láminas. Solo se abre la imagen completa al elegirla.</p>
             {(template === 'M08' || culto) && <label className={styles.check}><input type="checkbox" checked={fondoLiso} onChange={event => setFondoLiso(event.target.checked)} />Fondo burdeos liso</label>}
@@ -748,7 +749,7 @@ export default function SocialStudio() {
             <p className={styles.help}>Fondo actual: {textureName}</p>
             <button type="button" className={styles.secondary} onClick={() => void chooseBackground(fondoPredeterminado)}>Restaurar</button>
           </details>}
-          {(culto || resources.texture || resources.veil) && <fieldset className={styles.fieldset}>
+          {(culto ? composicionCulto === 'sangre' && !enProgramaCulto : resources.veil || (resources.texture && temaActual === 'oscuro' && !(template === 'M08' && fondoLiso))) && <fieldset className={styles.fieldset}>
             <legend>{culto ? 'Velo de la fotografía' : 'Velo burdeos'}</legend>
             <div className={styles.veilLevels} role="radiogroup" aria-label={culto ? 'Velo de la fotografía' : 'Velo burdeos'} aria-describedby="ayuda-velo">
               {velos.map(velo => <label key={velo.id} className={styles.veilOption}>
@@ -777,7 +778,7 @@ export default function SocialStudio() {
           <div className={styles.previewHeading}><div className={styles.sectionHeading}><span>02</span><h2 id="preview-title">Tu publicación</h2></div><span className={styles.dimensions}>1080 × {height} PX</span></div>
           {model && !convocatoria && <nav className={styles.slideSelector} aria-label="Láminas de la serie">{model.laminas.map((lamina, index) => <button key={lamina.id} type="button" className={styles.secondary} aria-current={slide === index ? 'step' : undefined} onClick={() => chooseSlide(index)}>{index + 1} · {lamina.nombre}</button>)}</nav>}
           <div className={styles.previewControls}><button type="button" aria-pressed={guides} onClick={() => setGuides(!guides)} className={styles.secondary}>{guides ? 'Ocultar zonas seguras' : 'Mostrar zonas seguras'}</button>{format === '9-16' && <button type="button" aria-pressed={crop} onClick={() => setCrop(!crop)} className={styles.secondary}>{crop ? 'Ocultar recorte 3:4' : 'Mostrar recorte 3:4'}</button>}</div>
-          <LienzoFoto foto={!!photo && resources.photo} encuadre={{ zoom: zoomFoto, positionX: posicionHorizontal, positionY: posicionFoto }} cambiar={cambiarEncuadre} className={styles.artboard} style={{ aspectRatio: `1080 / ${height}`, maxWidth: `min(520px, max(240px, calc((100dvh - 360px) * ${1080 / height})))` }} aria-busy={!ready}>
+          <LienzoFoto foto={!!photo && requiredPhoto} encuadre={{ zoom: zoomFoto, positionX: posicionHorizontal, positionY: posicionFoto }} cambiar={cambiarEncuadre} className={styles.artboard} style={{ aspectRatio: `1080 / ${height}`, maxWidth: `min(520px, max(240px, calc((100dvh - 360px) * ${1080 / height})))` }} aria-busy={!ready}>
             <canvas ref={canvas} className={styles.canvas} width="1080" height={height} role="img" aria-label={`${selected.name}. ${text.title || 'Titular pendiente'}. ${daily ? (text.secciones ?? []).map(item => item.titulo + '. ' + item.texto).join('. ') : visibleFields(template, variant).filter(id => id !== 'title').map(id => text[id]).filter(Boolean).join('. ')}. Firma de la Hermandad de la Sagrada Cena de Sevilla.`} />
             <SeleccionLienzo cajas={ready ? rendered.cajas : undefined} alto={height} />
             {guides && <div aria-hidden="true" className={styles.safeGuide} style={{ left: `${80 / 1080 * 100}%`, right: `${80 / 1080 * 100}%`, top: `${safe.top / height * 100}%`, bottom: `${(height - safe.bottom) / height * 100}%` }}><span>ZONA SEGURA · 80 PX</span></div>}
