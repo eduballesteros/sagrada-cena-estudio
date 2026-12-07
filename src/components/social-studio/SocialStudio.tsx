@@ -1,5 +1,6 @@
 'use client';
 
+import { descargarPNG } from './descargas';
 import { GuiaPieHistoria } from './GuiaPieHistoria';
 import type { ImagenTrabajo } from './imagenes-locales';
 
@@ -168,7 +169,8 @@ export default function SocialStudio() {
   const cambio = useCambioTrabajo(JSON.stringify([modelId, composicionCulto, programaCulto, laminaCulto, model ? weeklyTexts : text, seriesTexts, seriesDates, day, week, season, dayDrafts, dayHeaders, photo?.src, fondoId === 'propio' ? customTexture?.src : null, fondoId, credit, encuadresCulto, zoom, positionX, posicionXM04, positionY, posicionM04, nivelVelo, temaActual, fondoLiso, model ? null : format, isTitular, loadingPhoto, loadingTexture]));
   const selected = templates.find(item => item.id === template)!;
   const resources = variantResources[template][variant];
-  const requiredPhoto = resources.photo;
+  const enProgramaCulto = culto && !!programaCulto && laminaCulto === 1;
+  const requiredPhoto = resources.photo && !enProgramaCulto;
   const niche = template === 'M01' && variant === 1;
   const height = medidasFormato(format).alto;
   const perfilActual = model?.destino ?? destinoPlantilla(template, variant);
@@ -417,7 +419,7 @@ export default function SocialStudio() {
       return { ...item, openingHours: temporadas[value], seccionesDias, rows };
     });
     const agenda = texts.find((_, index) => model?.laminas[index].variante === 2);
-    if (agenda) setDayDrafts(lineasSemana(agenda.rows).map(lineas => lineas.join('\n')));
+    if (agenda) setDayDrafts((agenda.seccionesDias ?? []).map(secciones => secciones.map(lineaSeccion).join('\n')));
     setSlideTexts(texts); setText(texts[slide]);
   }
   function showWeekly() {
@@ -466,9 +468,7 @@ export default function SocialStudio() {
         files.push({ blob, name: nombreDiaria(seriesDates[index]) });
       }
       for (const file of files) {
-        const url = URL.createObjectURL(file.blob), link = document.createElement('a');
-        link.href = url; link.download = file.name; document.body.appendChild(link); link.click(); link.remove();
-        window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+        descargarPNG(file.blob, file.name);
       }
       setStatus('Siete PNG preparados. El navegador puede pedir permiso para varias descargas; comprueba que se han guardado los siete archivos.');
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'No se han podido preparar las siete descargas.'); }
@@ -540,10 +540,7 @@ export default function SocialStudio() {
       snapshot.getContext('2d')!.drawImage(canvas.current!, 0, 0);
       await document.fonts.ready;
       const blob = await new Promise<Blob>((resolve, reject) => snapshot.toBlob(value => value ? resolve(value) : reject(new Error('PNG vacío')), 'image/png'));
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a'); link.href = url; link.download = exportFilename;
-      document.body.appendChild(link); link.click(); link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      descargarPNG(blob, exportFilename);
       setStatus(`PNG preparado: ${exportFilename} · 1080 × ${height} px. Las guías no forman parte del archivo.`);
     } catch { setError('No se ha podido descargar el PNG. Prueba de nuevo con una foto más pequeña y permite las descargas de este sitio.'); }
     finally { setExporting(false); }

@@ -1,3 +1,4 @@
+import { descargarPNG } from './descargas';
 import AsistentePromptIA from './AsistentePromptIA';
 import { GuiaPieHistoria } from './GuiaPieHistoria';
 import type { ImagenTrabajo } from './imagenes-locales';
@@ -30,6 +31,7 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
   const [exportando, setExportando] = useState(false);
   const [cargando, setCargando] = useState(false), [error, setError] = useState(''), [estado, setEstado] = useState('Introduce el lema aprobado y la fecha de la pieza.');
   const [guias, setGuias] = useState(true), [version, setVersion] = useState(0);
+  const [avisosPareja, setAvisosPareja] = useState<string[]>([]);
   const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
   const canvas = useRef<HTMLCanvasElement>(null), solicitud = useRef(0);
   useImagenesLocales([foto, textura, ...extras]);
@@ -44,10 +46,13 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
         const actual = JSON.parse(clave)[0] as Composition;
         const avisos = renderComposition(canvas.current!, actual, { ...base.assets, photo: foto, fotosExtra: extras, filigrana: filigrana.imagen, texture: textura ?? base.assets.texture }, readPalette(canvas.current!), base.fonts);
         setResultado({ clave, avisos, cajas: avisos.cajas });
+        const otroFormato = actual.format === '4-5' ? '9-16' : '4-5';
+        const otra = renderComposition(document.createElement('canvas'), { ...actual, format: otroFormato, ...encuadres[otroFormato] }, { ...base.assets, photo: foto, fotosExtra: extras, filigrana: filigrana.imagen, texture: textura ?? base.assets.texture }, readPalette(canvas.current!), base.fonts);
+        setAvisosPareja(otra.map(item => otroFormato + ': ' + item.message));
       } catch { setError('No se puede dibujar la campaña. Revisa la imagen y vuelve a intentarlo.'); }
     });
     return () => cancelAnimationFrame(frame);
-  }, [clave, base, foto, textura, extras, filigrana.imagen]);
+  }, [clave, base, foto, textura, extras, filigrana.imagen, encuadres]);
   async function cargar(fuente: File | string, fondo = false, extra = false) {
     const id = ++solicitud.current; setCargando(true); setError('');
     try {
@@ -64,6 +69,7 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
   const bloqueado = !base || cargando || exportando || resultado.clave !== clave || avisos.length > 0;
   async function descargar(todas = false) {
     if (bloqueado || !base || !canvas.current) return;
+    setError('');
     setExportando(true);
     try {
       const archivos: { nombre: string; blob: Blob }[] = [];
@@ -74,7 +80,7 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
       const blob = await new Promise<Blob>((resolve, reject) => destino.toBlob(valor => valor ? resolve(valor) : reject(new Error('No se puede preparar el PNG.')), 'image/png'));
       archivos.push({ blob, nombre: nombreCampana(fecha, formatoSalida) });
       }
-      for (const archivo of archivos) { const url = URL.createObjectURL(archivo.blob), enlace = document.createElement('a'); enlace.href = url; enlace.download = archivo.nombre; enlace.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000); }
+      for (const archivo of archivos) { descargarPNG(archivo.blob, archivo.nombre); }
       setEstado('PNG preparado. Comprueba las descargas del navegador.');
     } catch (razon) { setError(razon instanceof Error ? razon.message : 'No se puede descargar el PNG.'); }
     finally { setExportando(false); }
@@ -116,8 +122,9 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
       </fieldset>}
       <AsistentePromptIA pieza={pieza} recursos={base ? { ...base.assets, photo: foto, fotosExtra: extras } : null} fuentes={base?.fonts} />
       <div className={styles.export}><div id="campana-avisos" aria-live="polite">{avisos.length > 0 && <ul className={styles.validation}>{avisos.map(aviso => <li key={aviso}>{aviso}</li>)}</ul>}</div>
+        {avisosPareja.length > 0 && <p className={styles.help}>La otra lámina no cabe: {avisosPareja.join(' ')}</p>}
         {error && <p role="alert" className={styles.notice}>{error}</p>}<p className={styles.help}>{fecha ? nombreCampana(fecha, formato) : 'Fecha pendiente'}</p>
-        <button className={styles.primary} aria-describedby="campana-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button><button className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true)}>Descargar las dos láminas</button><p role="status" className={styles.status}>{estado}</p>
+        <button className={styles.primary} aria-describedby="campana-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button><button className={styles.secondary} disabled={bloqueado || avisosPareja.length > 0} onClick={() => void descargar(true)}>Descargar las dos láminas</button><p role="status" className={styles.status}>{estado}</p>
       </div>
     </section>
     <section id="lienzo" className={styles.preview} aria-label="Vista previa de Campaña" aria-busy={resultado.clave !== clave || cargando}>

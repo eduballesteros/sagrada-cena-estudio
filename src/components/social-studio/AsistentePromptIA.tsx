@@ -42,9 +42,9 @@ export default function AsistentePromptIA({ pieza, recursos, fuentes, integrarPa
       const muestra = JSON.parse(clave) as Composition;
       // Se mide la portada con imagen, aunque aún no se haya cargado ninguna.
       if (muestra.evento) muestra.paginaEvento = 0;
-      renderComposition(lienzo, muestra, { ...recursos, photo: recursos.photo ?? recursos.crest }, readPalette(detalle.current!), fuentes);
+      const avisos = renderComposition(lienzo, muestra, { ...recursos, photo: recursos.photo ?? recursos.crest }, readPalette(detalle.current!), fuentes);
       const zona = zonaFoto(lienzo);
-      setMedidas(zona ? { clave, ancho: zona.ancho, alto: zona.alto } : null);
+      setMedidas(avisos.length === 0 && zona ? { clave, ancho: zona.ancho, alto: zona.alto } : null);
     });
     return () => cancelAnimationFrame(frame);
   }, [abierto, clave, recursos, fuentes]);

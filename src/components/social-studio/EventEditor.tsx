@@ -1,3 +1,4 @@
+import { descargarPNG } from './descargas';
 import AsistentePromptIA from './AsistentePromptIA';
 import { GuiaPieHistoria } from './GuiaPieHistoria';
 import type { ImagenTrabajo } from './imagenes-locales';
@@ -76,17 +77,17 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
   }
   async function descargar() {
     if (!base || !canvas.current || bloqueado) return;
+    setError('');
     try {
       const avisos = renderComposition(canvas.current, pieza, { ...base.assets, photo: foto, filigrana: filigrana.imagen }, readPalette(canvas.current), base.fonts);
       if (avisos.length) { setResultado({ clave, avisos, cajas: avisos.cajas }); return; }
       const blob = await new Promise<Blob>((resolve, reject) => canvas.current!.toBlob(valor => valor ? resolve(valor) : reject(), 'image/png'));
-      const url = URL.createObjectURL(blob), enlace = document.createElement('a');
-      enlace.href = url; enlace.download = nombreEvento(evento, formato, pagina); enlace.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setEstado('PNG descargado: ' + enlace.download);
+      const nombre = nombreEvento(evento, formato, pagina);
+      descargarPNG(blob, nombre);
+      setEstado('PNG preparado: ' + nombre);
     } catch { setError('No se ha podido descargar el PNG. Inténtalo de nuevo.'); }
   }
-  const bloqueado = !evento.titulo.trim() || !base || cargando || !!error || resultado.clave !== clave || resultado.avisos.length > 0;
+  const bloqueado = !evento.titulo.trim() || !base || cargando || resultado.clave !== clave || resultado.avisos.length > 0;
   return <EspacioEdicion acciones={<> <button type="button" className={styles.secondary} onClick={event => cambio.solicitar("la galería", onBack, event.currentTarget)}>Volver a la galería</button><button type="button" className={styles.secondary} id="empezar-nuevo" onClick={event => cambio.solicitar("un trabajo nuevo", () => onRestart(), event.currentTarget)}>Empezar de nuevo</button>{cambio.dialogo} </>} tipo="evento">
     <section className={styles.editor} aria-label="Editor de evento con inscripción">
       <h1>Evento con inscripción</h1>
@@ -129,7 +130,7 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
         {texto('sello', 'Texto del sello')}
       </fieldset>
       <fieldset className={styles.fieldset}><legend>Fotografía opcional</legend>
-        <Etiqueta className={styles.field}>Elegir fotografía<input key={evento.modalidad} type="file" accept="image/jpeg,image/png,image/webp" onChange={event => void cargar(event.target.files?.[0])} /></Etiqueta>
+        <Etiqueta className={styles.field}>Elegir fotografía<input key={evento.modalidad} type="file" accept="image/jpeg,image/png,image/webp" onChange={event => { void cargar(event.target.files?.[0]); event.target.value = ''; }} /></Etiqueta>
         <button className={styles.secondary} onClick={() => { cancelarImagenesLocales(); ++solicitud.current; setCargando(false); setFoto(null); setError(''); }}>Quitar fotografía</button>
         <Etiqueta className={styles.field}>Modo de imagen<select aria-label="Modo de imagen" value={evento.modoImagen} onChange={event => cambiar('modoImagen', event.target.value as Evento['modoImagen'])}><option value="encuadre">Encuadre: rellena la franja y recorta</option><option value="entera">Sin recortar: imagen completa</option></select></Etiqueta>
         <Etiqueta className={styles.field}>Zoom<input type="range" min="1" max="3" step="0.01" value={zoom} disabled={evento.modoImagen === 'entera'} onChange={event => setZoom(Number(event.target.value))} /></Etiqueta>

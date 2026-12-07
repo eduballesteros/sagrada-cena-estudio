@@ -1,3 +1,4 @@
+import { descargarPNG } from './descargas';
 import { GuiaPieHistoria } from './GuiaPieHistoria';
 import type { ImagenTrabajo } from './imagenes-locales';
 import { cancelarImagenesLocales, esperarImagenesLocales, useImagenesLocales, liberarImagen, cargaCancelada, imageError } from './imagenes-locales';
@@ -65,6 +66,7 @@ export default function ExternoEditor({ base, onBack, onRestart, temaInicial, ab
   const bloqueado = !base || cargando || exportando || resultado.clave !== clave || avisos.length > 0;
   async function descargar(todas = false) {
     if (bloqueado || !base || !canvas.current) return;
+    setError('');
     setExportando(true);
     try {
       const archivos: { nombre: string; blob: Blob }[] = [];
@@ -75,7 +77,7 @@ export default function ExternoEditor({ base, onBack, onRestart, temaInicial, ab
       const blob = await new Promise<Blob>((resolve, reject) => destino.toBlob(valor => valor ? resolve(valor) : reject(new Error('No se puede preparar el PNG.')), 'image/png'));
       archivos.push({ blob, nombre: nombreExterno(fecha, formatoSalida) });
       }
-      for (const archivo of archivos) { const url = URL.createObjectURL(archivo.blob), enlace = document.createElement('a'); enlace.href = url; enlace.download = archivo.nombre; enlace.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000); }
+      for (const archivo of archivos) { descargarPNG(archivo.blob, archivo.nombre); }
       setEstado('PNG preparado. Comprueba las descargas del navegador.');
     } catch (razon) { setError(razon instanceof Error ? razon.message : 'No se puede descargar el PNG.'); }
     finally { setExportando(false); }

@@ -1,3 +1,4 @@
+import { descargarPNG } from './descargas';
 import { GuiaPieHistoria } from './GuiaPieHistoria';
 import type { ImagenTrabajo } from './imagenes-locales';
 import { cancelarImagenesLocales, useImagenesLocales, liberarImagen, cargaCancelada, imageError } from './imagenes-locales';
@@ -103,8 +104,7 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
         archivos.push({ blob, nombre: nombreCronica(fecha, formato, indice, fotos.length) });
       }
       for (const archivo of archivos) {
-        const url = URL.createObjectURL(archivo.blob), enlace = document.createElement('a');
-        enlace.href = url; enlace.download = archivo.nombre; enlace.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        descargarPNG(archivo.blob, archivo.nombre);
       }
       setEstado(`${archivos.length} PNG preparados. Comprueba los archivos descargados; el navegador puede pedir permiso para varias descargas.`);
     } catch (razon) { setError(razon instanceof Error ? razon.message : 'No se ha podido descargar la crónica.'); }
