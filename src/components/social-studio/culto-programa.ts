@@ -23,7 +23,7 @@ function componerPrograma(ctx: CanvasRenderingContext2D, pieza: Composition, p: 
   microcabecera(ctx, p, fuentes, tema, segura.top);
   const inicio = segura.top + 70, limite = fin - 24, t = pieza.text;
   const dias = programa.dias
-    .map(d => ({ dia: d.dia.trim(), actos: d.actos.split('\n').map(linea => linea.trim()).filter(Boolean).map(separarActo) }))
+    .map((d, indiceOriginal) => ({ indiceOriginal, dia: d.dia.trim(), actos: d.actos.split('\n').map(linea => linea.trim()).filter(Boolean).map(separarActo) }))
     .filter(d => d.dia || d.actos.length);
   if (!dias.length) return [{ field: 'rows', message: 'Añade al menos un día con sus actos para la lámina de programa.' }];
   const anchoHora = historia ? 176 : 156, xTexto = 90 + anchoHora + 18, anchoTexto = 990 - xTexto;
@@ -35,13 +35,13 @@ function componerPrograma(ctx: CanvasRenderingContext2D, pieza: Composition, p: 
       { campo: 'eyebrow', valor: t.eyebrow.toLocaleUpperCase('es'), familia: fuentes.display, peso: '600', tracking: 2, tamano: historia ? 60 : 52, minimo: 34, color: roles.titulo },
       { campo: 'title', valor: t.title, familia: fuentes.editorial, cursiva: true, tamano: historia ? 44 : 38, minimo: 28, color: claro ? p.ink : p['gold-light'] },
     ] as TextoIdentidad[]).filter(b => b.valor.trim()).map(b => medir(b));
-    const bloques = dias.map((d, i) => {
-      const campo = `programa-dia-${i}`;
+    const bloques = dias.map(d => {
+      const campo = `programa-dia-${d.indiceOriginal}`;
       return {
         dia: d.dia ? medir({ campo, valor: d.dia, familia: fuentes.editorial, peso: '700', tamano: historia ? 48 : 42, minimo: 30, color: roles.acento }) : null,
         actos: d.actos.map(a => ({
-          hora: a.hora ? medir({ campo: `programa-actos-${i}`, valor: a.hora, familia: fuentes.editorial, peso: '700', tamano: historia ? 38 : 34, minimo: 26, color: roles.texto }, anchoHora + 12) : null,
-          texto: medir({ campo: `programa-actos-${i}`, valor: a.texto, familia: fuentes.editorial, tamano: historia ? 38 : 34, minimo: 26, color: roles.texto }, a.hora ? anchoTexto : 900),
+          hora: a.hora ? medir({ campo: `programa-actos-${d.indiceOriginal}`, valor: a.hora, familia: fuentes.editorial, peso: '700', tamano: historia ? 38 : 34, minimo: 26, color: roles.texto }, anchoHora + 12) : null,
+          texto: medir({ campo: `programa-actos-${d.indiceOriginal}`, valor: a.texto, familia: fuentes.editorial, tamano: historia ? 38 : 34, minimo: 26, color: roles.texto }, a.hora ? anchoTexto : 900),
         })),
       };
     });
