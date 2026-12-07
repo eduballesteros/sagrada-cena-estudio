@@ -98,12 +98,15 @@ La pantalla se divide en dos zonas: **Prepara tu publicación** (formulario de e
 ### 3.3. Cambiar el fondo y el nivel de velo (`Sutil`, `Medio`, `Marcado`)
 
 1. En cualquier composición que lleve fondo patrimonial, abre el desplegable **Fondos patrimoniales**.
-2. Elige una de las cinco imágenes oficiales del catálogo:
+2. Elige uno de los ocho fondos del catálogo:
    - **Capilla Sacramental de Los Terceros** (predeterminado).
    - **Nuestra Señora del Subterráneo · luto**.
    - **Cristo de la Humildad y Paciencia · de espaldas**.
    - **Paso de la Sagrada Cena entre nazarenos**.
    - **Señor de la Sagrada Cena · contraluz**.
+   - **Yeserías de Los Terceros**.
+   - **Monograma mariano · Los Terceros**.
+   - **Damasco burdeos** (textura sin fotografía).
 3. Si prefieres usar una imagen de tu equipo como fondo, pulsa **Subir uno propio**. Para volver al fondo inicial, pulsa **Restaurar**. El fondo elegido se mantiene entre láminas y al cambiar de plantilla o modelo.
 4. En **Velo burdeos** (disponible cuando la composición usa fondo patrimonial o foto a sangre), elige uno de los tres niveles:
    - **Sutil:** deja ver menos la imagen y da más presencia al burdeos.
@@ -178,7 +181,7 @@ En todos los casos, **la fotografía o el fondo anterior se conserva**; no pierd
 - **Solo contenido aprobado:** no publicar fechas, horarios ni actos de prueba o sin confirmar.
 - **Créditos y autorizaciones de fotografías** (referencia en `docs/creditos.md`):
   - Anota la autoría en **Crédito fotográfico (opcional)** cuando la conozcas y **comprueba siempre que existe autorización para publicar** antes de subir la imagen. Poner el nombre del autor no equivale a tener permiso, y nunca deben inventarse créditos.
-  - Los cinco fondos patrimoniales del catálogo y el retrato oficial del archivo proceden del archivo de la Hermandad; los fondos patrimoniales no llevan crédito impreso en el PNG, mientras que la fotografía principal sí imprime `Foto: …`.
+  - Los fondos fotográficos del catálogo y el retrato oficial del archivo proceden del archivo de la Hermandad; los fondos patrimoniales no llevan crédito impreso en el PNG, mientras que la fotografía principal sí imprime `Foto: …`.
   - El emblema de la Parroquia de San Román y Santa Catalina que aparece en la agenda semanal y diaria cuenta con autorización parroquial (versión provisional registrada en `docs/creditos.md`).
 
 ---

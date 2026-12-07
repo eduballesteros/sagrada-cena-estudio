@@ -22,6 +22,13 @@
     Sustituir por un original de mayor resolución cuando exista.
   - paso-sagrada-cena-nazarenos.webp: paso de la Sagrada Cena entre nazarenos.
   - senor-sagrada-cena-contraluz.webp: Señor de la Sagrada Cena a contraluz.
+  - yeserias-los-terceros.webp: yeserías de la iglesia de Los Terceros.
+    Original de 599×900 ampliado al doble con interpolación Lanczos y enfoque suave; sin detalle añadido.
+    Sustituir por un original de mayor resolución cuando exista.
+  - monograma-mariano-los-terceros.webp: yeserías con monograma mariano en la iglesia de Los Terceros.
+    Original de 1106×737 enderezado (-2,5°), centrado sobre el monograma y ampliado al doble con
+    interpolación Lanczos y enfoque suave; sin detalle añadido.
+    Sustituir por un original de mayor resolución cuando exista.
 - Fuentes: Cinzel, Lato y Cormorant Garamond. Licencias OFL en public/fonts.
 
 Las copias de references/auditoria proceden del repositorio de la web auditado el 2 de diciembre de 2026.
