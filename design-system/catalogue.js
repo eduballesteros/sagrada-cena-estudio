@@ -87,7 +87,7 @@ document.getElementById('state').addEventListener('change', (event) => {
   sample.classList.toggle('is-focus', mode === 'focus');
   document.getElementById('state-description').textContent = mode === 'focus'
     ? 'Representación del anillo de foco; usa Tab para comprobar el foco real.'
-    : mode === 'disabled' ? 'Botón nativo desactivado: opacidad 0,6 y cursor de espera.'
+    : mode === 'disabled' ? 'Botón nativo desactivado: superficie y texto secundarios con contraste, cursor de acción no disponible.'
       : mode === 'hover' ? 'Representación del fondo de hover; también puedes pasar el ratón.' : 'Estado de reposo. No hay un :active propio en el CSS auditado.';
 });
 document.getElementById('primary-sample').addEventListener('click', () => {
