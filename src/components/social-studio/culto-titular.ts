@@ -77,6 +77,7 @@ function componerCultoBanda(
   const alto = ctx.canvas.height;
   const margen = 72, ancho = 1080 - margen * 2;
   const t = pieza.text;
+  const avisos: Problem[] = [];
 
   const yFin = historia ? 1776 : alto - 28;
   const altoPie = historia ? 132 : 114;
@@ -101,13 +102,24 @@ function componerCultoBanda(
       if ((lineasTitulo.length <= 3 && lineasTitulo.every(l => ctx.measureText(l).width <= ancho)) || tamTitulo <= minTitulo) break;
       tamTitulo -= 2;
     }
+    if (lineasTitulo.length > 3 || lineasTitulo.some(l => ctx.measureText(l).width > ancho)) {
+      avisos.push({ field: 'title', message: 'El acto, Titular y advocación no caben en tres líneas de la banda. Acorta los textos antes de descargar.' });
+    }
     ctx.restore();
   }
 
   const interlineadoTitulo = Math.round(tamTitulo * 1.15);
   const altoTitulo = lineasTitulo.length ? lineasTitulo.length * interlineadoTitulo : 0;
   const tamCabecera = historia ? 34 : 30;
-  const tamFecha = historia ? 48 : 42;
+  let tamFecha = historia ? 48 : 42;
+  ctx.save();
+  for (;;) {
+    ctx.font = `400 ${tamFecha}px ${fuentes.editorial}`;
+    if (ctx.measureText(fechaTexto).width <= ancho || tamFecha <= 26) break;
+    tamFecha--;
+  }
+  if (ctx.measureText(fechaTexto).width > ancho) avisos.push({ field: 'details', message: 'La fecha y hora no caben en la banda al tamaño mínimo. Acórtalas antes de descargar.' });
+  ctx.restore();
   const altoFecha = fechaTexto ? tamFecha + (historia ? 18 : 14) : 0;
 
   const yFechaBase = yLinea - (historia ? 18 : 14);
@@ -192,6 +204,9 @@ function componerCultoBanda(
       if ((filasIzq.length <= 3 && filasIzq.every(l => ctx.measureText(l).width <= anchoCol)) || tamIzq <= 20) break;
       tamIzq -= 1;
     }
+    if (filasIzq.length > 3 || filasIzq.some(l => ctx.measureText(l).width > anchoCol)) {
+      avisos.push({ field: t.rows.trim() ? 'rows' : 'reference', message: 'Los actos o el lugar no caben en las tres líneas del pie de banda. Reduce el texto o utiliza la lámina de programa antes de descargar.' });
+    }
     ctx.font = `400 ${tamIzq}px ${fuentes.editorial}`;
     ctx.fillStyle = claro ? p.ink : p['on-dark'];
     ctx.textAlign = 'left';
@@ -207,6 +222,9 @@ function componerCultoBanda(
   const lineasDerecha: { texto: string; campo?: string; cursiva: boolean; color: string }[] = [
     { texto: SEDE_CANONICA, cursiva: true, color: claro ? p.ink : p['on-dark'] },
   ];
+  if (t.rows.trim() && t.reference.trim() && t.reference.trim() !== SEDE_CANONICA) {
+    lineasDerecha.unshift({ texto: t.reference.trim(), campo: 'reference', cursiva: true, color: claro ? p.ink : p['on-dark'] });
+  }
   if (foto && pieza.credit.trim()) {
     lineasDerecha.push({ texto: `Fotografía: ${pieza.credit.trim()}`, campo: 'credit', cursiva: true, color: claro ? p.ink : p['on-dark-muted'] });
   }
@@ -226,12 +244,15 @@ function componerCultoBanda(
   const yDer = yPieContenido + Math.max(0, Math.round((altoEscudo - lineasDerecha.length * pasoDer) / 2));
   lineasDerecha.forEach((item, i) => {
     ctx.font = `${item.cursiva ? 'italic ' : ''}400 ${tamDer}px ${item.cursiva ? fuentes.editorial : fuentes.text}`;
+    if (ctx.measureText(item.texto).width > anchoColDer || yDer + (i + 1) * pasoDer > yFin) {
+      avisos.push({ field: item.campo === 'credit' ? 'credit' : 'reference', message: 'El lugar, sede, crédito o paginación no caben en el pie de banda al tamaño mínimo. Acorta los textos antes de descargar.' });
+    }
     ctx.fillStyle = item.color;
     textoConCaja(ctx, item.campo, item.texto, 1080 - margen, yDer + i * pasoDer);
   });
 
   ctx.restore();
-  return [];
+  return avisos;
 }
 
 /** Dirección A: el grupo crece hacia arriba y su velo acompaña la primera tinta. */

@@ -607,10 +607,23 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     if (credits) {
       if (conFirma) {
         ctx!.save();
-        font(20, fonts.text, '400');
+        font(sede.tamano, fonts.text, '400');
+        ctx!.letterSpacing = '0px';
+        const anchoSede = ctx!.measureText(SEDE_CANONICA).width;
+        // Las firmas centradas sitúan la sede más arriba y dejan libre esta línea.
+        const sedeCentrada = format === '4-5' && ((id === 'M02' && v === 0) || id === 'M06');
+        const anchoCredito = sedeCentrada ? safe.right - safe.left : safe.right - (sede.x + anchoSede + 24);
+        let tamCredito = 20;
+        for (;;) {
+          font(tamCredito, fonts.text, '400');
+          if (ctx!.measureText(credits).width <= anchoCredito || tamCredito <= 16) break;
+          tamCredito--;
+        }
+        const cabe = ctx!.measureText(credits).width <= anchoCredito && !/[\r\n]/.test(credits);
+        if (!cabe) warnings.push({ field: 'credit', message: 'El crédito fotográfico no cabe junto a la sede canónica al tamaño mínimo. Acórtalo antes de descargar.' });
         ctx!.fillStyle = composition.cronica ? roles.texto : roles?.secundario ?? (light ? palette.muted : palette.white);
         ctx!.textAlign = 'right'; ctx!.textBaseline = 'top';
-        textoConCaja(ctx!, 'credit', credits, safe.right, creditoY);
+        if (cabe) textoConCaja(ctx!, 'credit', credits, safe.right, creditoY);
         ctx!.restore();
       } else {
         text(credits, 80, creditoY, 920, 28, 20, { color: composition.cronica ? roles.texto : roles?.secundario ?? (light ? palette.muted : palette.white), min: 16, field: 'credit' as const, label: 'El crédito fotográfico' });
