@@ -1,4 +1,58 @@
-# Culto con Titular · dirección A
+# Culto con Titular
+
+## Carrusel de Culto con Titular · norma vigente · 8 de diciembre de 2026
+
+Sustituye las reglas históricas de banda y programa descritas más abajo. Solo afecta
+la portada en banda y la lámina 02 del modelo guiado; dirección A a sangre,
+plantillas libres, agenda-culto y las 38 piezas de regresión se conservan.
+
+La banda mantiene foto limpia y pie en tres columnas. Cuando alcanza su inicio
+máximo, centra cabecera y títulos de una o dos líneas antes de la fecha. Usa el
+enlace «al» ante Señor / Santísimo Cristo, «a» ante Nuestra Señora / Virgen / María
+y conserva la preposición final del acto. Pie con filete line-strong / line-on-dark,
+un único templo (referencia o SEDE_CANONICA) y crédito «Fotografía: …».
+
+El programa usa fondo plano paper / burgundy-deep antes de la filigrana oficial
+seleccionada (Ninguno / Escudo / Propio), sin capas opacas posteriores. No lleva
+remates, microcabecera, antetítulo ni rombos. Toda su tipografía es Cormorant 400,
+con día en cursiva 400: no se sintetizan pesos. Tinta ink / on-dark, acento burgundy /
+gold-light y secundario muted / on-dark-muted. Filetes de 1,5 px line-strong /
+line-on-dark. Área x=80–1000; y=84–1304 / 250–1776.
+
+Cabecera izquierda acto / a(l) Titular, hasta tres líneas, 62→42 / 68→46 px,
+interlineado 1,14 y filete 30/36 px después. Tabla: día x=80–260, 34→26 / 38→26 px;
+hora x=280–490 y descripción x=514–1000, 36→26 / 40→26 px, interlineado 1,24.
+Las franjas se mantienen enteras; puntos se normalizan a dos puntos y guiones a
+raya corta «–», sin sufijo h forzado. Sin hora, texto desde x=280 hasta 1000.
+Día y primer acto comparten línea base; filetes entre días y huecos limitados
+(evitan dispersar programas cortos). El exceso al mínimo bloquea la exportación
+y omite el cuerpo; no invade el pie previamente reservado.
+
+**Excepción de pie compacto de la lámina 02:** sustituye firma() únicamente aquí.
+Tras el filete, a 24 px, escudo proporcionado de 96/108 px en x=80; a su derecha,
+24 px de separación y «Hermandad Sacramental / de la Sagrada Cena» en 36/40 px,
+centrado vertical. Paginación opcional derecha a 24 px, secundaria. Lema opcional
+26 px bajo el escudo, centrado, mayúsculas, tracking 2 px, hasta dos líneas,
+24→20 / 26→20 px y tinta secundaria. Sin lema se compacta la reserva del pie.
+
+Verificación: scripts/verificar-culto-carrusel.mjs; evidencias PNG y resultados
+en .orq/culto-carrusel/despues/. Las imágenes elegidas siguen en el navegador.
+
+
+### Verificación del carrusel · 8 de diciembre de 2026
+
+Build, tipos y lint correctos. Regresión antes y después: 38/38 idénticas,
+sin regenerar la referencia. Dirección A: 104 casos y 16 descargas sin regresiones.
+Carrusel: 22 PNG descargados iguales al lienzo, más las cuatro descargas conjuntas;
+ambos temas y formatos, con/sin lema, filigrana Escudo y Propio (escudo oficial local
+como recurso de prueba), cuatro días, líneas sin hora y bloqueo por exceso.
+Contraste de tinta sobre el fondo compuesto antes de dibujar cada texto: mínimo
+5,996:1; no incluye el suavizado de los bordes de letras. Se comprueban cajas
+interactivas de acto, Titular, día, actos y lema. Sin errores de navegador ni subidas.
+Evidencias y detalle: .orq/culto-carrusel/despues/resultados.json; reproducción
+con node scripts/verificar-culto-carrusel.mjs y servidor local 3103 existente.
+
+## Dirección A · foto a sangre
 
 Norma vigente del 3 de diciembre de 2026. Sustituye la hornacina y las bandas de
 fotografía anteriores exclusivamente en el modelo guiado. M01 libre no cambia.
