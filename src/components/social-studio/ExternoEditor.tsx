@@ -1,3 +1,5 @@
+import { useFichaTrabajo } from './useFichaTrabajo';
+import { fondoFicha, abrirFondoFicha } from './ficha-trabajo';
 import { useCargaImagen } from './useCargaImagen';
 import CampoImagen from './CampoImagen';
 import { SelectorFondo } from './SelectorFondo';
@@ -39,7 +41,23 @@ export default function ExternoEditor({ base, onBack, onRestart, temaInicial, ab
   const canvas = useRef<HTMLCanvasElement>(null);
   useImagenesLocales([foto, textura, logo]);
   const [versionBorrador, setVersionBorrador] = useState(0);
-  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, texto, fecha, foto?.src, credito, logo?.src, blanco, encuadres, textura?.src, liso, nivel, tema, cargando]));
+  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, formato, texto, fecha, foto?.src, credito, logo?.src, blanco, encuadres, textura?.src, liso, nivel, tema, cargando]));
+  const conservarEncuadreFicha = useRef(false);
+  const ficha = useFichaTrabajo('evento-externo', {
+    tema: [tema, setTema],
+    formato: [formato, setFormato],
+    texto: [texto, setTexto],
+    fecha: [fecha, setFecha],
+    credito: [credito, setCredito],
+    blanco: [blanco, setBlanco],
+    encuadres: [encuadres, setEncuadres],
+    liso: [liso, setLiso],
+    nivel: [nivel, setNivel],
+    fondo: [fondoFicha(textura), () => {}]
+  }, cambio, {
+    recargar: [...(foto ? ['Fotografía del evento externo'] : []), ...(logo ? ['Logotipo colaborador'] : []), ...(textura && !fondoFicha(textura) ? ['Fondo propio'] : [])],
+    preparar: async d => { const fondo = await abrirFondoFicha(d.fondo); return () => { conservarEncuadreFicha.current = true; cancelarCarga(); setFoto(null); setLogo(null); setTextura(fondo); }; },
+  });
   const pieza: Composition = { template: 'M04', variant: 0, format: formato, text: texto, tema, fondoLiso: liso, nivelVelo: nivel, opacity: .88, credit: credito, ...encuadres[formato], externo: { blanco } };
   const clave = JSON.stringify([pieza, version]);
   useEffect(() => {
@@ -58,7 +76,7 @@ export default function ExternoEditor({ base, onBack, onRestart, temaInicial, ab
   }, [clave, base, foto, textura, logo, encuadres]);
   async function cargar(fuente: File | string, fondo: boolean | 'logo' = false) {
     await cargarImagen(fuente, imagen => {
-      if (fondo === 'logo') setLogo(imagen); else if (fondo) { setTextura(imagen); setLiso(false); } else { setFoto(imagen); setEncuadres({ '4-5': { zoom: 1, positionX: 50, positionY: 50 }, '9-16': { zoom: 1, positionX: 50, positionY: 50 } }); }
+      if (fondo === 'logo') setLogo(imagen); else if (fondo) { setTextura(imagen); setLiso(false); } else { setFoto(imagen); if (!conservarEncuadreFicha.current) setEncuadres({ '4-5': { zoom: 1, positionX: 50, positionY: 50 }, '9-16': { zoom: 1, positionX: 50, positionY: 50 } }); conservarEncuadreFicha.current = false; }
       setVersion(valor => valor + 1); setEstado('Imagen abierta solo en este navegador. Revisa el encuadre y el crédito.');
     });
   }
@@ -78,7 +96,7 @@ export default function ExternoEditor({ base, onBack, onRestart, temaInicial, ab
       return { archivos, estado: 'PNG preparado. Comprueba las descargas del navegador.' };
     }, { mensajeError: 'No se puede descargar el PNG.', limpiarPrimero: true });
   }
-  return <MarcoEditor navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="externo">
+  return <MarcoEditor ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="externo">
     <section className={styles.editor} aria-label="Editor de Evento externo">
       <h1>Evento externo</h1><p className={styles.help}>Sagrada Cena · Datos y fotografías solo en esta pestaña.</p>
 

@@ -1,3 +1,4 @@
+import { ContextoPublicacion, type FichaEditor } from './useFichaTrabajo';
 import type { ComponentProps } from 'react';
 import { EspacioEdicion } from './EdicionLienzo';
 import type { useCambioTrabajo } from './CambioTrabajo';
@@ -11,12 +12,12 @@ type Navegacion = {
 };
 
 /** Reutiliza el espacio P04 sin añadir nodos ni alterar las vistas de cada modelo. */
-export function MarcoEditor({ navegacion, acciones, ...props }: ComponentProps<typeof EspacioEdicion> & { navegacion?: Navegacion }) {
-  return <EspacioEdicion {...props} acciones={navegacion ? <>
+export function MarcoEditor({ navegacion, acciones, ficha, ...props }: ComponentProps<typeof EspacioEdicion> & { navegacion?: Navegacion; ficha?: FichaEditor }) {
+  return <ContextoPublicacion.Provider value={ficha?.publicacion ?? null}><EspacioEdicion {...props} avisos={ficha?.avisos} acciones={<>{ficha?.acciones}{navegacion ? <>
     <button type="button" className={styles.secondary} onClick={event => navegacion.cambio.solicitar('la galería', navegacion.volver, event.currentTarget)}>Volver a la galería</button>
     <button type="button" className={styles.secondary} id="empezar-nuevo" onClick={event => navegacion.cambio.solicitar('un trabajo nuevo', navegacion.reiniciar, event.currentTarget)}>Empezar de nuevo</button>
     {navegacion.cambio.dialogo}
-  </> : acciones} />;
+  </> : acciones}</>} /></ContextoPublicacion.Provider>;
 }
 
 /** Cabecera común de la vista guiada, con el contenedor de controles propio de Crónica. */

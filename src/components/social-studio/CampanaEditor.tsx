@@ -1,3 +1,5 @@
+import { useFichaTrabajo } from './useFichaTrabajo';
+import { fondoFicha, abrirFondoFicha } from './ficha-trabajo';
 import { useCargaImagen } from './useCargaImagen';
 import CampoImagen from './CampoImagen';
 import { SelectorFondo } from './SelectorFondo';
@@ -43,7 +45,26 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
   useImagenesLocales([foto, textura, ...extras]);
   const filigrana = useFiligrana(base?.assets.crest, abrirFoto, !liso && (tema === 'oscuro' || tipoFondo((textura ?? base?.assets.texture)?.src ?? '') !== 'foto-oscura'));
   const [versionBorrador, setVersionBorrador] = useState(0);
-  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, texto, fecha, foto?.src, extras.map(imagen => imagen.src), credito, modo, tamano, escudo, encuadres, textura?.src, liso, nivel, tema, cargando, filigrana.clave]));
+  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, formato, texto, fecha, foto?.src, extras.map(imagen => imagen.src), credito, modo, tamano, escudo, encuadres, textura?.src, liso, nivel, tema, cargando, filigrana.clave]));
+  const conservarEncuadreFicha = useRef(false);
+  const ficha = useFichaTrabajo('campana', {
+    tema: [tema, setTema],
+    formato: [formato, setFormato],
+    texto: [texto, setTexto],
+    fecha: [fecha, setFecha],
+    credito: [credito, setCredito],
+    modo: [modo, setModo],
+    tamano: [tamano, setTamano],
+    escudo: [escudo, setEscudo],
+    encuadres: [encuadres, setEncuadres],
+    liso: [liso, setLiso],
+    nivel: [nivel, setNivel],
+    fondo: [fondoFicha(textura), () => {}],
+    simbolo: [filigrana.opcion, () => {}]
+  }, cambio, {
+    recargar: [...(foto ? ['Imagen principal de campaña'] : []), ...extras.map((_, i) => 'Imagen adicional de campaña ' + (i + 1)), ...(textura && !fondoFicha(textura) ? ['Fondo propio'] : []), ...(filigrana.opcion === 'propio' ? ['Símbolo de filigrana'] : [])],
+    preparar: async d => { const fondo = await abrirFondoFicha(d.fondo); return () => { conservarEncuadreFicha.current = true; cancelarCarga(); setFoto(null); setExtras([]); setTextura(fondo); filigrana.restaurar(d.simbolo); }; },
+  });
   const pieza: Composition = { template: 'M04', variant: 0, format: formato, text: texto, tema, fondoLiso: liso, nivelVelo: nivel, opacity: .88, credit: credito, ...encuadres[formato], campana: { modo, tamano, escudo }, filigrana: filigrana.activa };
   const clave = JSON.stringify([pieza, version]);
   useEffect(() => {
@@ -62,7 +83,7 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
   }, [clave, base, foto, textura, extras, filigrana.imagen, encuadres]);
   async function cargar(fuente: File | string, fondo = false, extra = false) {
     await cargarImagen(fuente, imagen => {
-      if (fondo) { setTextura(imagen); setLiso(false); } else if (extra) setExtras(anteriores => [...anteriores, imagen].slice(0, 2)); else { setFoto(imagen); setEncuadres({ '4-5': { zoom: 1, positionX: 50, positionY: 50 }, '9-16': { zoom: 1, positionX: 50, positionY: 50 } }); }
+      if (fondo) { setTextura(imagen); setLiso(false); } else if (extra) setExtras(anteriores => [...anteriores, imagen].slice(0, 2)); else { setFoto(imagen); if (!conservarEncuadreFicha.current) setEncuadres({ '4-5': { zoom: 1, positionX: 50, positionY: 50 }, '9-16': { zoom: 1, positionX: 50, positionY: 50 } }); conservarEncuadreFicha.current = false; }
       setVersion(valor => valor + 1); setEstado('Imagen abierta solo en este navegador. Revisa el encuadre y el crédito.');
     });
   }
@@ -82,7 +103,7 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
       return { archivos, estado: 'PNG preparado. Comprueba las descargas del navegador.' };
     }, { mensajeError: 'No se puede descargar el PNG.', limpiarPrimero: true });
   }
-  return <MarcoEditor navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="campana">
+  return <MarcoEditor ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="campana">
     <section className={styles.editor} aria-label="Editor de Campaña">
       <h1>Campaña</h1><p className={styles.help}>Sagrada Cena · Datos y fotografías solo en esta pestaña.</p>
 

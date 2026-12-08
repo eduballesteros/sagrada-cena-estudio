@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import styles from './SocialStudio.module.css';
 
-type Cambio = { nombre: string; ejecutar: () => void; disparador: HTMLElement | null; arriba: number; izquierda: number };
+type Cambio = { descripcion?: string; nombre: string; ejecutar: () => void; disparador: HTMLElement | null; arriba: number; izquierda: number };
 
 // La comparación incluye todo el contenido persistente en memoria, también las láminas ocultas.
 export function useCambioTrabajo(clave: string) {
@@ -11,6 +11,8 @@ export function useCambioTrabajo(clave: string) {
   const [cambio, setCambio] = useState<Cambio | null>(null);
   // El nuevo estado se captura antes de aceptar otra interacción, sin esperar un fotograma.
   if (inicial === null) setInicial(clave);
+  const vigente = useRef({ clave, inicial });
+  useLayoutEffect(() => { vigente.current = { clave, inicial }; }, [clave, inicial]);
   const hayCambios = inicial !== null && clave !== inicial;
   useEffect(() => {
     if (!hayCambios) return;
@@ -18,10 +20,10 @@ export function useCambioTrabajo(clave: string) {
     window.addEventListener('beforeunload', avisarSalida);
     return () => window.removeEventListener('beforeunload', avisarSalida);
   }, [hayCambios]);
-  function solicitar(nombre: string, ejecutar: () => void, disparador = document.activeElement as HTMLElement | null) {
-    if (inicial === null || clave === inicial) { disparador?.focus({ preventScroll: true }); ejecutar(); return; }
+  function solicitar(nombre: string, ejecutar: () => void, disparador = document.activeElement as HTMLElement | null, descripcion?: string) {
+    if (vigente.current.inicial === null || vigente.current.clave === vigente.current.inicial) { disparador?.focus({ preventScroll: true }); ejecutar(); return; }
     const rect = disparador?.getBoundingClientRect();
-    setCambio({ nombre, ejecutar, disparador, arriba: rect?.bottom ?? 24, izquierda: rect?.left ?? 24 });
+    setCambio({ nombre, ejecutar, disparador, descripcion, arriba: rect?.bottom ?? 24, izquierda: rect?.left ?? 24 });
   }
   return {
     solicitar,
@@ -60,7 +62,7 @@ function DialogoCambio({ cambio, cerrar }: { cambio: Cambio; cerrar: () => void 
   }
   return <dialog ref={dialogo} className={styles.changeDialog} aria-labelledby={titulo} aria-describedby={descripcion} onKeyDown={atraparFoco} onCancel={event => { event.preventDefault(); terminar(false); }}>
     <h2 id={titulo}>¿Cambiar el trabajo en curso?</h2>
-    <p id={descripcion}>Se descartarán los textos, fotografías y láminas de este trabajo. Descarga antes lo que quieras conservar. Las fotografías permanecen en tu navegador y no se suben al servidor.</p>
+    <p id={descripcion}>{cambio.descripcion ?? 'Se descartarán los textos, fotografías y láminas de este trabajo. Guarda una ficha o descarga los PNG que quieras conservar. Las fotografías permanecen en tu navegador y no se suben al servidor.'}</p>
     <div className={styles.buttonRow}>
       <button type="button" className={styles.secondary} autoFocus onClick={() => terminar(false)}>Conservar mi trabajo</button>
       <button type="button" className={styles.primary} onClick={() => terminar(true)}>Descartar y cambiar a {cambio.nombre}</button>

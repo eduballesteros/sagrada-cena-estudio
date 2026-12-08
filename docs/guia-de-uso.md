@@ -1,14 +1,30 @@
 # Guía de uso del Estudio de Redes · Sagrada Cena
 
-Guía para el equipo de Comunicación. Revisada el 8 de diciembre de 2026 tras F01–F16 y M01, M02, M08, M09 y M13. Complementa la [guía rápida](guia-comunicacion.md), disponible también desde «Guía rápida» en el editor.
+Guía para el equipo de Comunicación. Revisada el 8 de diciembre de 2026 tras F01–F16 y M01, M02, M06, M08, M09 y M13. Complementa la [guía rápida](guia-comunicacion.md), disponible también desde «Guía rápida» en el editor.
 
 ## 1. Abrir y conservar el trabajo
 
 Abre la dirección facilitada por mantenimiento (en local, http://127.0.0.1:3103). El estudio es independiente de la web y de su panel. Exporta PNG; no publica en Instagram ni genera vídeos.
 
-Las fotografías permanecen siempre en el navegador: no se suben a ningún servidor. Los textos, fotos y ajustes se conservan solo en la pestaña abierta. Cerrar o recargar pierde el borrador; guarda los PNG y el texto aprobado en la carpeta habitual de Comunicación.
+Las fotografías permanecen siempre en el navegador: no se suben a ningún servidor. Los textos, fotos y ajustes se conservan solo en la pestaña abierta. Cerrar o recargar pierde el borrador de la pestaña; usa «Guardar ficha» para retomarlo y guarda también los PNG aprobados en la carpeta habitual de Comunicación.
 
 Al cambiar de modelo, variante o empezar de nuevo, si hay cambios aparece una confirmación: «Conservar mi trabajo» cancela el cambio; «Descartar y cambiar a…» sustituye el trabajo. Una Crónica recién abierta sin editar no avisa de trabajo pendiente. Cambiar la filigrana también cuenta como edición y empezar de nuevo la reinicia.
+
+### Guardar y abrir una ficha
+
+En todos los modelos guiados y en la composición libre, «Guardar ficha» descarga un archivo llamado `sagrada-cena-modelo.json`. Guárdalo junto a los PNG en tu carpeta habitual. No hace falta terminar la pieza: puedes guardar un trabajo incompleto. Comprueba que la descarga aparece en tu dispositivo.
+
+La ficha conserva los textos de todas las láminas, los textos de publicación, tema, formato, modelo, variante, fondo del catálogo, velo, selección de filigrana, encuadres y demás ajustes. También conserva las siete diarias si las has preparado. El archivo lleva versión 1. No contiene fotografías, fondos propios, logotipos ni símbolos propios; tampoco se guarda automáticamente en el navegador.
+
+Para retomarla, abre primero el mismo modelo y pulsa «Abrir ficha». El selector del dispositivo permite elegir el archivo `.json`. Si tienes trabajo en curso, «Conservar mi trabajo» cancela la apertura; «Descartar y cambiar a la ficha seleccionada» la acepta. Después, el aviso «Vuelve a cargar…» enumera las imágenes que faltan. Abre otra vez los originales desde tu dispositivo: la primera recarga conserva los encuadres de la ficha. Revisa encuadres y créditos y comprueba todas las láminas antes de exportar. Los fondos del catálogo y el escudo de filigrana se recuperan sin aportar archivos.
+
+Si aparece un error, tu trabajo actual sigue intacto. Se comprueba que sea un JSON válido, su versión, el modelo, la estructura, los ajustes y los límites de texto. El máximo es 512 KiB. Una ficha de otro modelo requiere abrir primero ese modelo. No cambies el contenido del archivo a mano: corrige el trabajo en el estudio y vuelve a guardarlo. La ficha y las fotos permanecen en tu equipo: nada se sube a un servidor.
+
+### Plantillas voluntarias de actos frecuentes
+
+Culto con Titular y Evento con inscripción ofrecen «Plantilla de acto frecuente»: Triduo, Quinario, Besamanos, Función principal, Misa de Hermandad y Cabildo General. Puedes ignorar el selector y escribir todo a mano.
+
+Al elegir un acto se incorpora solo su nombre genérico y la estructura de campos del modelo. En Culto, Triduo prepara tres días de programa y Quinario cinco; cada día y sus actos empiezan vacíos. Las fechas, horas, predicadores, Titular y lugares quedan vacíos. Evento utiliza sus campos habituales, sin inventar precios ni datos de inscripción. Completa únicamente información confirmada. Si has escrito datos, el diálogo común pide confirmación antes de sustituirlos. Las imágenes y los ajustes visuales se conservan; revisa que correspondan al nuevo acto.
 
 ## 2. Elegir modelo y formato
 

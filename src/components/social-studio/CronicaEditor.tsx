@@ -1,3 +1,4 @@
+import { useFichaTrabajo } from './useFichaTrabajo';
 import CampoImagen from './CampoImagen';
 import { MarcoEditor, GuiaZonaSegura, VistaPreviaEditor } from './MarcoEditor';
 import { useExportarPNG, prepararPNG } from './useExportarPNG';
@@ -44,7 +45,21 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
   const encuadre = foto.encuadres[formato];
   useImagenesLocales([...fotos.map(f => f.imagen)]);
   const [versionBorrador, setVersionBorrador] = useState(0);
-  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, titulo, fecha, fechaTexto, fotos.map(f => [f.imagen?.src, f.credito, f.encuadres]), nivelVelo, tema, cargas]));
+  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, formato, titulo, fecha, fechaTexto, fotos.map(f => [f.imagen?.src, f.credito, f.encuadres]), nivelVelo, tema, cargas]));
+  const encuadresDeFicha = useRef(new Set<number>());
+  const ficha = useFichaTrabajo('cronica', {
+    tema: [tema, setTema],
+    formato: [formato, setFormato],
+    nivelVelo: [nivelVelo, setNivelVelo],
+    fecha: [fecha, setFecha],
+    fechaTexto: [fechaTexto, setFechaTexto],
+    titulo: [titulo, setTitulo],
+    activa: [activa, setActiva],
+    fotos: [fotos.map(({ id, credito, encuadres }) => ({ id, credito, encuadres })), (valor) => setFotos(valor.map(f => ({ ...nuevaFoto(f.id), ...f }))) ]
+  }, cambio, {
+    recargar: [...fotos.filter(f => f.imagen).map((f, i) => 'Fotografía de crónica ' + (i + 1) + ': ' + f.nombre.slice(0, 130))],
+    preparar: async d => { return () => { encuadresDeFicha.current = new Set(d.fotos.map(f => f.id)); solicitudes.current.clear(); cancelarImagenesLocales(); setCargas([]); secuencia.current = Math.max(...d.fotos.map(f => f.id)); }; },
+  });
   const pieza: Composition = { template: 'M01', variant: 0, format: formato, tema, nivelVelo, text: { ...emptyText, title: titulo, details: fechaTexto }, cronica: { pagina, total: fotos.length }, zoom: encuadre.zoom, positionX: encuadre.positionX, positionY: encuadre.posicion, credit: foto.credito, opacity: parametrosVelo(nivelVelo).foto };
   const clave = JSON.stringify([pieza, foto.id, foto.version]);
   useEffect(() => {
@@ -72,7 +87,8 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
     try {
       const imagen = await abrirFoto(archivo);
       if (solicitudes.current.get(id) !== solicitud) { liberarImagen(imagen); return; }
-      setFotos(anteriores => anteriores.map(item => item.id === id ? { ...item, imagen, nombre: archivo.name, encuadres: encuadresIniciales(), version: item.version + 1 } : item));
+      const conservar = encuadresDeFicha.current.delete(id);
+      setFotos(anteriores => anteriores.map(item => item.id === id ? { ...item, imagen, nombre: archivo.name, encuadres: conservar ? item.encuadres : encuadresIniciales(), version: item.version + 1 } : item));
       setEstado('Fotografía abierta solo en este navegador. Revisa el encuadre y el crédito conservado.');
     } catch (error) { if (solicitudes.current.get(id) === solicitud && !cargaCancelada(error)) setError(imageError(error) + ' La imagen anterior se conserva.'); }
     finally { if (solicitudes.current.get(id) === solicitud) setCargas(anteriores => anteriores.filter(item => item !== id)); }
@@ -104,7 +120,7 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
       return { archivos, estado: `${archivos.length} PNG preparados. Comprueba los archivos descargados; el navegador puede pedir permiso para varias descargas.` };
     }, { mensajeError: 'No se ha podido descargar la crónica.' });
   }
-  return <MarcoEditor navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="cronica">
+  return <MarcoEditor ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="cronica">
     <section className={styles.editor} aria-label="Editor de Crónica">
       <h1>Crónica</h1><p className={styles.help}>Fotografías de un acto celebrado, conservadas solo en esta pestaña.</p>
 

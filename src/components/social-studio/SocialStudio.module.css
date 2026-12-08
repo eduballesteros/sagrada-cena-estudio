@@ -174,3 +174,6 @@
   .inicioControles .field { width: 100%; }
   .activeModelBadge { border-left: 0; padding-left: 0; }
 }
+
+/* Los avisos de ficha no forman parte de la barra fija, para conservar espacio en móvil. */
+.fichaAvisos { grid-column: 1 / -1; padding: var(--space-4) var(--space-6); overflow-wrap: anywhere; }

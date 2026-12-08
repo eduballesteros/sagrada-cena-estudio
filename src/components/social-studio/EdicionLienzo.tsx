@@ -7,7 +7,7 @@ type Contexto = { activo: string; enfocar: (id: string) => void; resolver: (camp
 const ContextoLienzo = createContext<Contexto>({ activo: '', enfocar: () => {}, resolver: campo => campo });
 
 /** Conserva los nodos del formulario y del lienzo al alternar las dos vistas. */
-export function EspacioEdicion({ children, acciones, tipo = 'texto' }: { children: ReactNode; acciones?: ReactNode; tipo?: string }) {
+export function EspacioEdicion({ children, acciones, avisos, tipo = 'texto' }: { children: ReactNode; acciones?: ReactNode; avisos?: ReactNode; tipo?: string }) {
   const [vista, setVista] = useState<'editar' | 'revisar'>('editar');
   const [activo, setActivo] = useState('');
   const raiz = useRef<HTMLElement>(null);
@@ -66,6 +66,7 @@ export function EspacioEdicion({ children, acciones, tipo = 'texto' }: { childre
         <button type="button" className={styles.secondary} aria-pressed={vista === 'revisar'} onClick={() => cambiar('revisar')}>Revisar</button>
       </nav>
       <div data-barra-acciones className={styles.restartBar}>{acciones}<a className={styles.quickGuide} href="/guia-comunicacion.html" target="_blank" rel="noreferrer" aria-label="Guía rápida (se abre en otra pestaña)">Guía rápida</a></div>
+      {avisos && <div className={styles.fichaAvisos}>{avisos}</div>}
       {children}
     </main>
   </ContextoLienzo.Provider>;

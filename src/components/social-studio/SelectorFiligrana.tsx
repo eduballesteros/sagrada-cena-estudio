@@ -45,5 +45,5 @@ export function useFiligrana(escudo: ImagenTrabajo | undefined, abrirFoto: (arch
     <p className={styles.help}>Se dibuja muy suave en el centro del fondo y no resta legibilidad. Usa solo símbolos oficiales de la Hermandad (por ejemplo, el anagrama mariano o el emblema eucarístico), mejor sobre fondo transparente.</p>
   </fieldset>;
 
-  return { imagen, activa: !!imagen, control, clave: JSON.stringify([opcion, propio?.src]), reiniciar };
+  return { opcion, restaurar: (valor: Opcion) => { reiniciar(); setOpcion(valor); }, imagen, activa: !!imagen, control, clave: JSON.stringify([opcion, propio?.src]), reiniciar };
 }

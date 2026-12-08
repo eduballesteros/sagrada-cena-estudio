@@ -1,3 +1,5 @@
+import { useFichaTrabajo } from './useFichaTrabajo';
+import { fondoFicha, abrirFondoFicha } from './ficha-trabajo';
 import { useCargaImagen } from './useCargaImagen';
 import { SelectorFondo } from './SelectorFondo';
 import { MarcoEditor, GuiaZonaSegura, VistaPreviaEditor } from './MarcoEditor';
@@ -35,14 +37,32 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
   const [encuadres, setEncuadres] = useState<Record<Format, { zoom: number; positionX: number; positionY: number }>>({ '4-5': { zoom: 1, positionX: 50, positionY: 50 }, '9-16': { zoom: 1, positionX: 50, positionY: 50 } });
   const [error, setError] = useState(''), [estado, setEstado] = useState('Introduce la cita, la oración aprobada y la fecha.');
   const { exportando, exportar } = useExportarPNG(setError, setEstado);
-  const { cargando, cargarImagen } = useCargaImagen(abrirFoto, setError);
+  const { cargando, cargarImagen, cancelarCarga } = useCargaImagen(abrirFoto, setError);
   const [guias, setGuias] = useState(true);
   const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
   const canvas = useRef<HTMLCanvasElement>(null);
   useImagenesLocales([imagen]);
   const filigrana = useFiligrana(base?.assets.crest, abrirFoto, !liso && (tema === 'oscuro' || tipoFondo((imagen ?? base?.assets.texture)?.src ?? '') !== 'foto-oscura'));
   const [versionBorrador, setVersionBorrador] = useState(0);
-  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, texto, fecha, doble, liso, imagen?.src, nombreFondo, nivel, encuadres, tema, cargando, filigrana.clave]));
+  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, formato, texto, fecha, doble, liso, imagen?.src, nombreFondo, nivel, encuadres, tema, cargando, filigrana.clave]));
+  const conservarEncuadreFicha = useRef(false);
+  const ficha = useFichaTrabajo('domingo-oracion', {
+    tema: [tema, setTema],
+    formato: [formato, setFormato],
+    texto: [texto, setTexto],
+    fecha: [fecha, setFecha],
+    doble: [doble, setDoble],
+    pagina: [pagina, setPagina],
+    liso: [liso, setLiso],
+    nombreFondo: [nombreFondo, setNombreFondo],
+    nivel: [nivel, setNivel],
+    encuadres: [encuadres, setEncuadres],
+    fondo: [fondoFicha(imagen), () => {}],
+    simbolo: [filigrana.opcion, () => {}]
+  }, cambio, {
+    recargar: [...(imagen && !fondoFicha(imagen) ? ['Fondo propio de Domingo y oración'] : []), ...(filigrana.opcion === 'propio' ? ['Símbolo de filigrana'] : [])],
+    preparar: async d => { const fondo = await abrirFondoFicha(d.fondo); return () => { conservarEncuadreFicha.current = true; cancelarCarga(); setImagen(fondo); filigrana.restaurar(d.simbolo); }; },
+  });
   const pieza: Composition = { template: 'M05', variant: tema === 'claro' ? 1 : 0, format: formato, text: texto, tema, fondoLiso: liso, nivelVelo: nivel, opacity: parametrosVelo(nivel).foto, credit: '', ...encuadres[formato], domingo: { pagina, doble }, filigrana: filigrana.activa };
   const clave = JSON.stringify([pieza, nombreFondo]);
   useEffect(() => {
@@ -60,7 +80,7 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
   }, [clave, base, imagen, filigrana.imagen]);
   async function cargar(fuente: File | string, nombre: string) {
     await cargarImagen(fuente, imagen => {
-      setImagen(imagen); setEncuadres({ '4-5': { zoom: 1, positionX: 50, positionY: 50 }, '9-16': { zoom: 1, positionX: 50, positionY: 50 } }); setNombreFondo(nombre); setLiso(false); setEstado('Fondo abierto en este navegador. Revisa el encuadre de cada formato.');
+      setImagen(imagen); if (!conservarEncuadreFicha.current) setEncuadres({ '4-5': { zoom: 1, positionX: 50, positionY: 50 }, '9-16': { zoom: 1, positionX: 50, positionY: 50 } }); conservarEncuadreFicha.current = false; setNombreFondo(nombre); setLiso(false); setEstado('Fondo abierto en este navegador. Revisa el encuadre de cada formato.');
     });
   }
   const avisos = [
@@ -86,7 +106,7 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
       return { archivos, estado: `${archivos.length} PNG preparados. Comprueba las descargas del navegador.` };
     }, { mensajeError: 'No se ha podido descargar.' });
   }
-  return <MarcoEditor navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="domingo">
+  return <MarcoEditor ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="domingo">
     <section className={styles.editor} aria-label="Editor de Domingo y oración">
       <h1>Domingo y oración</h1><p className={styles.help}>Sagrada Cena · Textos y fotografías conservados solo en esta pestaña.</p>
 

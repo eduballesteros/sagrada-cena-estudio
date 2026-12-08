@@ -1,5 +1,9 @@
 'use client';
 
+import PlantillaActo, { estructuraActo } from './PlantillaActo';
+import { useFichaTrabajo } from './useFichaTrabajo';
+import { abrirFondoFicha } from './ficha-trabajo';
+
 import CampoImagen from './CampoImagen';
 
 import { GaleriaFondos } from './SelectorFondo';
@@ -178,7 +182,50 @@ export default function SocialStudio() {
   const nombreBase = (convocatoria || culto) && model && activeSlide ? nombreSerie(model, { ...activeSlide, formato: format, sufijo: culto && programaCulto && laminaCulto === 1 ? '02-programa' : activeSlide.sufijo }, day) : seriesView ? nombreDiaria(seriesDates[slide]) : model && activeSlide ? nombreSerie(model, activeSlide, daily || culto ? day : week) : downloadName(template, format, variant, text.number);
   const filename = nombreBase;
   const [versionBorrador, setVersionBorrador] = useState(0);
-  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, modelId, composicionCulto, programaCulto, laminaCulto, model ? weeklyTexts : text, seriesTexts, seriesDates, day, week, season, dayDrafts, dayHeaders, photo?.src, fondoId === 'propio' ? customTexture?.src : null, fondoId, credit, encuadresCulto, zoom, positionX, posicionXM04, positionY, posicionM04, nivelVelo, temaActual, fondoLiso, model ? null : format, isTitular, loadingPhoto, loadingTexture, filigrana.clave]));
+  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, modelId, composicionCulto, programaCulto, laminaCulto, model ? weeklyTexts : text, seriesTexts, seriesDates, day, week, season, dayDrafts, dayHeaders, photo?.src, fondoId === 'propio' ? customTexture?.src : null, fondoId, credit, encuadresCulto, zoom, positionX, posicionXM04, positionY, posicionM04, nivelVelo, temaActual, fondoLiso, format, isTitular, loadingPhoto, loadingTexture, filigrana.clave]));
+  const conservarEncuadreFicha = useRef(false);
+  const ficha = useFichaTrabajo(modelId ?? 'libre', {
+    modelId: [modelId, setModelId],
+    day: [day, setDay],
+    weeklySession: [weeklySession, setWeeklySession],
+    seriesView: [seriesView, setSeriesView],
+    seriesTexts: [seriesTexts, setSeriesTexts],
+    seriesDates: [seriesDates, setSeriesDates],
+    seriesSource: [seriesSource, setSeriesSource],
+    seriesSlide: [seriesSlide, setSeriesSlide],
+    fondoLiso: [fondoLiso, setFondoLiso],
+    horarioConfirmado: [horarioConfirmado, setHorarioConfirmado],
+    season: [season, setSeason],
+    dayDrafts: [dayDrafts, setDayDrafts],
+    dayHeaders: [dayHeaders, setDayHeaders],
+    week: [week, setWeek],
+    weeklySlide: [weeklySlide, setWeeklySlide],
+    weeklyTexts: [weeklyTexts, setWeeklyTexts],
+    reviewed: [reviewed, setReviewed],
+    template: [template, setTemplate],
+    variant: [variant, setVariant],
+    format: [format, setFormat],
+    text: [text, setText],
+    credit: [credit, setCredit],
+    encuadresCulto: [encuadresCulto, setEncuadresCulto],
+    composicionCulto: [composicionCulto, setComposicionCulto],
+    programaCulto: [programaCulto, setProgramaCulto],
+    laminaCulto: [laminaCulto, setLaminaCulto],
+    zoom: [zoom, setZoom],
+    positionX: [positionX, setPositionX],
+    positionY: [positionY, setPositionY],
+    posicionXM04: [posicionXM04, setPosicionXM04],
+    posicionM04: [posicionM04, setPosicionM04],
+    nivelVelo: [nivelVelo, setNivelVelo],
+    crop: [crop, setCrop],
+    isTitular: [isTitular, setIsTitular],
+    tema: [temaActual, setTema],
+    fondo: [fondoId === 'propio' ? '' : fondoId, () => {}],
+    simbolo: [filigrana.opcion, () => {}]
+  }, cambio, {
+    recargar: [...(photo ? ['Fotografía principal'] : []), ...(fondoId === 'propio' ? ['Fondo propio'] : []), ...(filigrana.opcion === 'propio' ? ['Símbolo de filigrana'] : [])],
+    preparar: async d => { const fondo = await abrirFondoFicha(d.fondo); return () => { conservarEncuadreFicha.current = true; cancelarImagenesLocales(); photoRequest.current++; textureRequest.current++; setLoadingPhoto(false); setLoadingTexture(false); setPhoto(null); setPhotoName('Ninguna fotografía seleccionada'); setCustomTexture(fondo); setFondoId(d.fondo || 'propio'); setTextureName(d.fondo || 'Fondo propio pendiente'); filigrana.restaurar(d.simbolo); diaPrograma.current = Math.max(1, ...(d.programaCulto?.dias.map(dia => Number(dia.id.replace('dia-', '')) || 1) ?? [])); setAssetVersion(v => v + 1); }; },
+  });
   const selected = templates.find(item => item.id === template)!;
   const resources = variantResources[template][variant];
   const enProgramaCulto = culto && !!programaCulto && laminaCulto === 1;
@@ -261,7 +308,7 @@ export default function SocialStudio() {
   }, [renderKey, base, photo, customTexture, filigrana.imagen, editorGuiado, vistaActual]);
 
   function startModel(id: string, abrirEditor = true) {
-    cambio.establecerInicio(); setVersionBorrador(0); filigrana.reiniciar(); setTemaInicialEditor(undefined);
+    cambio.establecerInicio(); conservarEncuadreFicha.current = false; ficha.reiniciar(); setVersionBorrador(0); filigrana.reiniciar(); setTemaInicialEditor(undefined);
     if (esEditorGuiado(id)) { startModel('blank', false); setEditorGuiado(id); return; }
     const next = modelos.find(item => item.id === id);
     setEditorVersion(valor => valor + 1);
@@ -498,7 +545,7 @@ export default function SocialStudio() {
       const image = await localImage(file);
       if (request !== (texture ? textureRequest.current : photoRequest.current)) { liberarImagen(image); return; }
       if (texture) { setCustomTexture(image); setTextureName(file.name); setFondoId('propio'); if (template === 'M08' || culto) setFondoLiso(false); }
-      else { setPhoto(image); setPhotoName(file.name); setEncuadresCulto({ '4-5': { zoom: 1, positionX: 50, positionY: 18 }, '9-16': { zoom: 1, positionX: 50, positionY: 18 } }); if (!culto) setCredit(''); setIsTitular(false); setZoom(1); setPositionX(50); setPosicionXM04(50); setPositionY(50); setPosicionM04(35); }
+      else { setPhoto(image); setPhotoName(file.name); if (!conservarEncuadreFicha.current) { setEncuadresCulto({ '4-5': { zoom: 1, positionX: 50, positionY: 18 }, '9-16': { zoom: 1, positionX: 50, positionY: 18 } }); if (!culto) setCredit(''); setIsTitular(false); setZoom(1); setPositionX(50); setPosicionXM04(50); setPositionY(50); setPosicionM04(35); } conservarEncuadreFicha.current = false; }
       setAssetVersion(previous => previous + 1);
       setStatus('Fotografía abierta en este dispositivo. No se ha enviado al servidor.');
     } catch (reason) {
@@ -537,8 +584,8 @@ export default function SocialStudio() {
       await esperarImagenesLocales();
       const image = await loadImage(defaultPhoto);
       if (request !== photoRequest.current) return;
-      setEncuadresCulto({ '4-5': { zoom: 1, positionX: 50, positionY: 18 }, '9-16': { zoom: 1, positionX: 50, positionY: 18 } });
-      setPhoto(image); setPhotoName('Nuestra Señora de la Encarnación · octubre de 2026'); setCredit(officialCredit); setIsTitular(true); setZoom(1); setPositionX(50); setPosicionXM04(50); setPositionY(15); setPosicionM04(35); setAssetVersion(previous => previous + 1);
+      if (!conservarEncuadreFicha.current) setEncuadresCulto({ '4-5': { zoom: 1, positionX: 50, positionY: 18 }, '9-16': { zoom: 1, positionX: 50, positionY: 18 } });
+      setPhoto(image); setPhotoName('Nuestra Señora de la Encarnación · octubre de 2026'); if (!conservarEncuadreFicha.current) { setCredit(officialCredit); setIsTitular(true); setZoom(1); setPositionX(50); setPosicionXM04(50); setPositionY(15); setPosicionM04(35); } conservarEncuadreFicha.current = false; setAssetVersion(previous => previous + 1);
     } catch { if (request === photoRequest.current) setError('No se ha podido abrir la fotografía del archivo. Prueba de nuevo o elige una fotografía local.' + (photo ? ' La fotografía anterior se conserva.' : '')); }
     finally { if (request === photoRequest.current) setLoadingPhoto(false); }
   }
@@ -652,7 +699,7 @@ export default function SocialStudio() {
         <div className={styles.brand}><span aria-hidden="true">SC <span className={styles.gold}>|</span></span><div><h1>Estudio de Redes</h1><p>@sagradacenadesevilla</p></div></div>
         <div className={styles.headerNote}><span>COMUNICACIÓN · HERRAMIENTA INTERNA</span><p>Una identidad. Cada publicación.</p></div>
       </header>
-      <MarcoEditor acciones={<>
+      <MarcoEditor ficha={ficha} acciones={<>
         <button type="button" className={styles.secondary} onClick={event => cambio.solicitar('el inicio', volverInicio, event.currentTarget)}>← Cambiar modelo</button>
         <span className={styles.activeModelBadge}>{model ? model.nombre : 'Composición libre'}</span>
         <button type="button" id="empezar-nuevo" className={styles.secondary} onClick={event => cambio.solicitar(model?.nombre ?? selected.name, () => { if (model) startModel(modelId!); else { startModel('blank'); setTemplate(template); setVariant(variant); setTema(undefined); setFormat(destinoPlantilla(template, variant).recomendado); } }, event.currentTarget)}>Empezar de nuevo</button>
@@ -663,6 +710,7 @@ export default function SocialStudio() {
 
           <p className={styles.intro}>{model?.descripcion || 'Elige la plantilla oficial y su variante para componer una pieza a medida. Tus fotos y textos permanecen en esta pestaña.'}</p>
 
+          {culto && <PlantillaActo cambio={cambio} aplicar={nombre => { const estructura = estructuraActo(nombre); setDay(''); setText(estructura.texto); setWeeklyTexts([estructura.texto, estructura.texto]); setProgramaCulto(estructura.programa); diaPrograma.current = estructura.programa?.dias.length ?? 1; ficha.reiniciar(); setLaminaCulto(0); }} />}
           {model && !daily && !convocatoria && !culto && <fieldset className={styles.fieldset}>
             <legend>Semana de la agenda</legend>
             <label className={styles.field}>Semana que empieza el lunes… (obligatorio)<input id="fecha-semana" required type="date" value={week} onChange={event => changeWeek(event.target.value)} /><span className={styles.help}>Las fechas se calculan automáticamente. Al cambiar de semana se conservan las descripciones y tendrás que revisarlas de nuevo.</span></label>
