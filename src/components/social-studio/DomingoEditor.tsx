@@ -1,3 +1,4 @@
+import { AvisoResolucion } from './AvisoResolucion';
 import { useFichaTrabajo } from './useFichaTrabajo';
 import { fondoFicha, abrirFondoFicha } from './ficha-trabajo';
 import { useCargaImagen } from './useCargaImagen';
@@ -94,7 +95,7 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
     ...(resultado.clave === clave ? resultado.avisos.map(item => item.message) : []),
   ];
   const bloqueado = !base || cargando || exportando || resultado.clave !== clave || avisos.length > 0;
-  async function descargar(todas = false) {
+  async function descargar(todas = false, jpg = false) {
     if (bloqueado || !base || !canvas.current) return;
     await exportar(async () => {
       const archivos: { nombre: string; blob: Blob }[] = [];
@@ -103,7 +104,7 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
         const problemas = renderComposition(destino, { ...pieza, domingo: { doble, pagina: indice } }, { ...base.assets, filigrana: filigrana.imagen, texture: imagen ?? base.assets.texture }, readPalette(canvas.current!), base.fonts);
         if (problemas.length) throw new Error(problemas.map(item => item.message).join(' '));
         if (!todas && indice !== pagina) continue;
-        const blob = await prepararPNG(destino, 'No se ha podido preparar el PNG.');
+        const blob = await prepararPNG(destino, 'No se ha podido preparar el PNG.', jpg ? 'image/jpeg' : 'image/png');
         archivos.push({ blob, nombre: nombreDomingo(fecha, formato, indice, doble) });
       }
       return { archivos, estado: `${archivos.length} PNG preparados. Comprueba las descargas del navegador.` };
@@ -135,6 +136,9 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
         <TextoPublicacion onEditar={() => setVersionBorrador(valor => valor + 1)} laminas={(doble ? [0, 1] : [0]).map(indice => ({ pieza: { ...pieza, domingo: { pagina: indice, doble } }, fecha }))} /><div id="domingo-avisos" aria-live="polite">{avisos.length > 0 && <ul className={styles.validation}>{[...new Set(avisos)].map(aviso => <li key={aviso}>{aviso}</li>)}</ul>}</div>
         {error && <p role="alert" className={styles.notice}>{error}</p>}<p className={styles.help}>{fecha ? nombreDomingo(fecha, formato, pagina, doble) : 'Fecha pendiente'}</p>
         <button type="button" className={styles.primary} aria-describedby="domingo-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>
+        <AvisoResolucion resultado={resultado.clave === clave ? resultado.avisos : undefined} />
+        <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, true)}>Descargar JPG para Instagram (alta calidad)</button>
+        <p className={styles.help}>Si compartes la imagen por mensajería, envíala como Documento o en HD para conservar la calidad.</p>
         {doble && <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true)}>Descargar las dos láminas</button>}
         <p role="status" className={styles.status}>{estado}</p>
       </div>

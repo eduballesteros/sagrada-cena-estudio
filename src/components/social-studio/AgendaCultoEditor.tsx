@@ -1,3 +1,4 @@
+import { AvisoResolucion } from './AvisoResolucion';
 import { useEffect, useRef, useState } from 'react';
 import { useFichaTrabajo } from './useFichaTrabajo';
 import CampoImagen from './CampoImagen';
@@ -57,13 +58,13 @@ export default function AgendaCultoEditor({ base, onBack, onRestart, temaInicial
   }
   const avisos = resultado?.clave === clave ? resultado.avisos : [];
   const bloqueado = !base || cargando || exportando || resultado?.clave !== clave || avisos.length > 0;
-  async function descargar() {
+  async function descargar(jpg = false) {
     if (bloqueado || !base || !canvas.current) return;
     await exportar(async () => {
       const salida = document.createElement('canvas');
       const problemas = renderComposition(salida, pieza, { ...base.assets, photo: foto }, readPalette(canvas.current!), base.fonts);
       if (problemas.length) throw new Error(problemas.map(p => p.message).join(' '));
-      return { archivos: [{ nombre: nombreAgendaCulto(fecha, formato), blob: await prepararPNG(salida, 'No se puede preparar el PNG.') }], estado: 'PNG preparado. Comprueba las descargas del navegador.' };
+      return { archivos: [{ nombre: nombreAgendaCulto(fecha, formato), blob: await prepararPNG(salida, 'No se puede preparar el PNG.', jpg ? 'image/jpeg' : 'image/png') }], estado: 'PNG preparado. Comprueba las descargas del navegador.' };
     }, { mensajeError: 'No se puede descargar la agenda.', limpiarPrimero: true });
   }
   return <MarcoEditor ficha={ficha} tipo="agenda-culto" navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }}>
@@ -98,6 +99,9 @@ export default function AgendaCultoEditor({ base, onBack, onRestart, temaInicial
         <div id="agenda-culto-avisos" aria-live="polite">{avisos.length > 0 && <ul className={styles.validation}>{avisos.map((a, i) => <li key={i}>{a.message}</li>)}</ul>}</div>
         <p className={styles.help}>{nombreAgendaCulto(fecha, formato)}</p>
         <button type="button" className={styles.primary} aria-describedby="agenda-culto-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>
+        <AvisoResolucion resultado={resultado?.clave === clave ? resultado.avisos : undefined} />
+        <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true)}>Descargar JPG para Instagram (alta calidad)</button>
+        <p className={styles.help}>Si compartes la imagen por mensajería, envíala como Documento o en HD para conservar la calidad.</p>
         {error && <p role="alert" className={styles.notice}>{error}</p>}<p role="status" className={styles.status}>{estado}</p>
       </div>
     </section>

@@ -1,3 +1,4 @@
+import { AvisoResolucion } from './AvisoResolucion';
 import { useFichaTrabajo } from './useFichaTrabajo';
 import CampoImagen from './CampoImagen';
 import { MarcoEditor, GuiaZonaSegura, VistaPreviaEditor } from './MarcoEditor';
@@ -107,7 +108,7 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
   const faltan = fotos.flatMap((item, i) => item.imagen ? [] : [`Lámina ${i + 1}: falta la fotografía.`]);
   const avisos = [...faltan, ...(!titulo.trim() ? ['Escribe el título de la crónica.'] : []), ...(!fecha ? ['Elige la fecha del acto.'] : []), ...(!fechaTexto.trim() ? ['Escribe la fecha visible del acto.'] : []), ...(resultado.clave === clave ? resultado.avisos.map(item => item.message) : [])];
   const bloqueado = !base || cargas.length > 0 || exportando || resultado.clave !== clave || avisos.length > 0;
-  async function descargar(todas = false) {
+  async function descargar(todas = false, jpg = false) {
     if (bloqueado || !base || !canvas.current) return;
     await exportar(async () => {
       const archivos: { blob: Blob; nombre: string }[] = [];
@@ -117,7 +118,7 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
         const problemas = renderComposition(destino, { ...pieza, cronica: { pagina: indice, total: fotos.length }, zoom: item.encuadres[formato].zoom, positionX: item.encuadres[formato].positionX, positionY: item.encuadres[formato].posicion, credit: item.credito }, { ...base.assets, photo: item.imagen }, readPalette(canvas.current!), base.fonts);
         if (!item.imagen || problemas.length) throw new Error(`Lámina ${indice + 1}: ${problemas.map(item => item.message).join(' ') || 'falta la fotografía.'}`);
         if (!todas && indice !== pagina) continue;
-        const blob = await prepararPNG(destino, 'No se ha podido preparar el PNG.');
+        const blob = await prepararPNG(destino, 'No se ha podido preparar el PNG.', jpg ? 'image/jpeg' : 'image/png');
         archivos.push({ blob, nombre: nombreCronica(fecha, formato, indice, fotos.length) });
       }
       return { archivos, estado: `${archivos.length} PNG preparados. Comprueba los archivos descargados; el navegador puede pedir permiso para varias descargas.` };
@@ -157,6 +158,9 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
         {error && <p role="alert" className={styles.notice}>{error}</p>}
         <p className={styles.help}>{nombreCronica(fecha, formato, pagina, fotos.length)}</p>
         <button type="button" className={styles.primary} aria-describedby="cronica-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>
+        <AvisoResolucion resultado={resultado.clave === clave ? resultado.avisos : undefined} />
+        <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, true)}>Descargar JPG para Instagram (alta calidad)</button>
+        <p className={styles.help}>Si compartes la imagen por mensajería, envíala como Documento o en HD para conservar la calidad.</p>
         {fotos.length > 1 && <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true)}>Descargar carrusel completo</button>}
         <p role="status" className={styles.status}>{estado}</p>
       </div>

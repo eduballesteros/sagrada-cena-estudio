@@ -1,3 +1,4 @@
+import { AvisoResolucion } from './AvisoResolucion';
 import { useFichaTrabajo } from './useFichaTrabajo';
 import { fondoFicha, abrirFondoFicha } from './ficha-trabajo';
 import { useCargaImagen } from './useCargaImagen';
@@ -92,7 +93,7 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
   }
   const avisos = [...(!texto.title.trim() ? ['Introduce el lema aprobado.'] : []), ...(!fecha ? ['Elige la fecha de la pieza para nombrar la descarga.'] : []), ...(resultado.clave === clave ? resultado.avisos.map(item => item.message) : [])];
   const bloqueado = !base || cargando || exportando || resultado.clave !== clave || avisos.length > 0;
-  async function descargar(todas = false) {
+  async function descargar(todas = false, jpg = false) {
     if (bloqueado || !base || !canvas.current) return;
     await exportar(async () => {
       const archivos: { nombre: string; blob: Blob }[] = [];
@@ -100,7 +101,7 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
       const destino = document.createElement('canvas');
       const problemas = renderComposition(destino, { ...pieza, format: formatoSalida, ...encuadres[formatoSalida] }, { ...base.assets, photo: foto, fotosExtra: extras, filigrana: filigrana.imagen, texture: textura ?? base.assets.texture }, readPalette(canvas.current!), base.fonts);
       if (problemas.length) throw new Error(problemas.map(item => item.message).join(' '));
-      const blob = await prepararPNG(destino, 'No se puede preparar el PNG.');
+      const blob = await prepararPNG(destino, 'No se puede preparar el PNG.', jpg ? 'image/jpeg' : 'image/png');
       archivos.push({ blob, nombre: nombreCampana(fecha, formatoSalida) });
       }
       return { archivos, estado: 'PNG preparado. Comprueba las descargas del navegador.' };
@@ -140,7 +141,10 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
         <TextoPublicacion onEditar={() => setVersionBorrador(valor => valor + 1)} laminas={(["4-5", "9-16"] as const).map(format => ({ pieza: { ...pieza, format }, foto: !!foto || extras.length > 0, fecha }))} /><div id="campana-avisos" aria-live="polite">{avisos.length > 0 && <ul className={styles.validation}>{avisos.map(aviso => <li key={aviso}>{aviso}</li>)}</ul>}</div>
         {avisosPareja.length > 0 && <p className={styles.help}>La otra lámina no cabe: {avisosPareja.join(' ')}</p>}
         {error && <p role="alert" className={styles.notice}>{error}</p>}<p className={styles.help}>{fecha ? nombreCampana(fecha, formato) : 'Fecha pendiente'}</p>
-        <button type="button" className={styles.primary} aria-describedby="campana-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button><button type="button" className={styles.secondary} disabled={bloqueado || avisosPareja.length > 0} onClick={() => void descargar(true)}>Descargar las dos láminas</button><p role="status" className={styles.status}>{estado}</p>
+        <button type="button" className={styles.primary} aria-describedby="campana-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>
+        <AvisoResolucion resultado={resultado.clave === clave ? resultado.avisos : undefined} />
+        <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, true)}>Descargar JPG para Instagram (alta calidad)</button>
+        <p className={styles.help}>Si compartes la imagen por mensajería, envíala como Documento o en HD para conservar la calidad.</p><button type="button" className={styles.secondary} disabled={bloqueado || avisosPareja.length > 0} onClick={() => void descargar(true)}>Descargar las dos láminas</button><p role="status" className={styles.status}>{estado}</p>
       </div>
     </section>
     <VistaPreviaEditor formato={formato} guias={guias} alternarGuias={() => setGuias(!guias)} aria-label="Vista previa de Campaña" aria-busy={resultado.clave !== clave || cargando}>

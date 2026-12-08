@@ -1,3 +1,4 @@
+import { AvisoResolucion } from './AvisoResolucion';
 import PlantillaActo from './PlantillaActo';
 import { useFichaTrabajo } from './useFichaTrabajo';
 import { useCargaImagen } from './useCargaImagen';
@@ -99,7 +100,7 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
       setFoto(imagen); if (!conservarEncuadreFicha.current) { setZoom(1); setPositionX(50); setPosicion(50); } conservarEncuadreFicha.current = false; setEstado('Fotografía cargada solo en este navegador.');
     });
   }
-  async function descargar(todas = false) {
+  async function descargar(todas = false, jpg = false) {
     if (!base || !canvas.current || bloqueado) return;
     await exportar(async () => {
       const archivos: { blob: Blob; nombre: string }[] = [];
@@ -107,7 +108,7 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
         const destino = document.createElement('canvas');
         const avisos = renderComposition(destino, { ...pieza, paginaEvento: indice, credit: foto && indice === 0 ? credito : '' }, { ...base.assets, photo: foto, filigrana: filigrana.imagen }, readPalette(canvas.current!), base.fonts);
         if (avisos.length) throw new Error(`Lámina ${indice + 1}: ` + avisos.map(aviso => aviso.message).join(' '));
-        const blob = await prepararPNG(destino, 'PNG vacío');
+        const blob = await prepararPNG(destino, 'PNG vacío', jpg ? 'image/jpeg' : 'image/png');
         archivos.push({ blob, nombre: nombreEvento(evento, formato, indice) });
       }
       return { archivos, estado: 'PNG preparados. El navegador puede pedir permiso para varias descargas; comprueba todos los archivos.' };
@@ -176,6 +177,9 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
         {error && <p role="alert">{error}</p>}
         <p className={styles.help}>{nombreEvento(evento, formato, pagina)}</p>
         <button type="button" className={styles.primary} disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>
+        <AvisoResolucion resultado={resultado.clave === clave ? resultado.avisos : undefined} />
+        <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, true)}>Descargar JPG para Instagram (alta calidad)</button>
+        <p className={styles.help}>Si compartes la imagen por mensajería, envíala como Documento o en HD para conservar la calidad.</p>
         {evento.carrusel && <><button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true)}>Descargar todas las láminas</button><p className={styles.help}>El navegador puede pedir permiso para varias descargas. Comprueba los dos archivos.</p></>}
         <p role="status" className={styles.status}>{estado}</p>
       </div>
