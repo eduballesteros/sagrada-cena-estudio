@@ -1,5 +1,76 @@
 # Hermandad de la Sagrada Cena de Sevilla · Sistema de diseño
 
+## Exportación · calidad y nitidez · 8 de diciembre de 2026
+
+La pieza conserva sus medidas exactas (1080 × 1350 / 1080 × 1920), composición,
+firma, textos, zonas seguras, paleta y fuentes. La mejora afecta al muestreo del
+bitmap, sin ampliar el lienzo ni introducir enfoque artificial o colores nuevos.
+
+`remuestreo.ts` centraliza fotos, patrimonio, escudo, emblema, logotipo y filigrana.
+Usa suavizado alto y recorte en coordenadas del original; las reducciones grandes
+reutilizan una pirámide por imagen, con pasos de mitad de tamaño hasta el nivel
+anterior al destino. Arrastrar cambia solo el recorte, sin crear otra pirámide.
+Las claves débiles permiten liberar los niveles con la imagen. Los auxiliares
+usan rasterización estable (`willReadFrequently`) para que guardar y reabrir
+conserve los mismos píxeles. El lienzo de entrega mantiene aceleración normal.
+Orígenes y medidas de imágenes y rectángulos se redondean al pintar; se conservan
+los filetes editoriales de 1,5 px y el contorno de hornacina de 1 px, este último
+alineado a medio píxel. Las métricas editoriales y las posiciones del texto no cambian.
+
+Todos los editores esperan `document.fonts.ready` antes de preparar las descargas.
+El editor principal también vuelve a renderizar en un lienzo de salida; no copia
+el bitmap de la vista previa. La precarga comprueba la familia principal con una
+muestra castellana. Los contextos de composición son opacos y sRGB explícitos.
+La carga local conserva el original para «Mis trabajos»: `decode()` respeta EXIF
+en imágenes sin reducción y el decodificador de las grandes declara
+`imageOrientation: 'from-image'` y `colorSpaceConversion: 'default'`. Se han comprobado
+EXIF 6 y 8, también en la ruta reducida. Todo permanece en el navegador.
+
+«Descargar PNG» sigue siendo la acción principal sin pérdida. La acción secundaria
+«Descargar JPG para Instagram (alta calidad)» codifica JPEG a 0,94 y usa `.jpg`,
+con idénticas dimensiones y validaciones. Se aconseja compartir como Documento o
+en HD. El tamaño depende de la imagen: no se promete un peso fijo ni un resultado
+determinado en la recompresión de Instagram. Chromium puede codificar el PNG de
+`toDataURL` como RGBA y el de `toBlob` como RGB aun con contexto opaco: las
+comprobaciones de descarga comparan los píxeles decodificados.
+
+`ResultadoDibujo.resoluciones` registra ampliación y píxeles disponibles/recomendados
+de fotos (incluidas las adicionales), logotipo y filigrana. A partir de 1,25× se
+muestra un aviso informativo en castellano; por encima de 1,6× se refuerza el texto.
+Recomienda reducir zoom o elegir el original sin comprimir y permite descargar.
+No forma parte de las incidencias bloqueantes ni del PNG/JPG.
+
+En motores sin `ctx.filter`, `filtros.ts` calcula luminancia y brillo en un auxiliar,
+conserva alfa y cachea el resultado; los motores que admiten filtros siguen la ruta
+nativa. `textRendering` **no se activa**: la prueba aislada de Cinzel y Cormorant con
+tracking de 2 px no mostró cambios de píxeles con `geometricPrecision` en este Chrome.
+No se justifica alterar la configuración tipográfica ni asumir una mejora universal.
+El contexto opaco de Chrome sí activa suavizado RGB en letras: `texto-lienzo.ts`
+conserva tinta con suavizado en escala de grises mediante pequeños bitmaps
+transparentes antes de componerla en RGB. Mantiene fuente, tracking, línea base,
+coordenadas fraccionarias y recorte; la caché compartida se limita a 128 entradas
+y cuatro millones de píxeles para mantener fluido el encuadre sin acumular texto.
+
+Los dos recursos heráldicos disponibles son WebP **sin pérdida** (`VP8L`): escudo
+340 × 452 y emblema 480 × 440. Se descarta atribuirles artefactos de compresión con
+pérdida por su extensión; sí limita el detalle su resolución, especialmente en la
+filigrana grande. No hay un maestro mejor en public, references ni recursos de diseño.
+Se mantienen los originales y se remuestrean; solicitar a la Hermandad ambos maestros
+oficiales en SVG con dimensiones intrínsecas o PNG transparente sin pérdida de al
+menos 1600 px de alto. No se redibuja ni reconstruye heráldica.
+
+Verificación: referencia inicial propia y segunda pasada 38/38 idénticas antes de
+editar. Después cambian las 38 piezas por el nuevo muestreo y la alineación de
+primitivas, con dimensiones 38/38 conservadas. La referencia inicial no se regenera.
+`scripts/verificar-calidad-descarga.mjs` comprueba JPG reales, avisos con foto pequeña,
+PNG frente a vista previa, arrastre, caché, filtros, EXIF y geometría tipográfica.
+`scripts/comparar-calidad-descarga.mjs` produce métricas por pieza, correlación de
+traslación y cinco parejas completas con veinte recortes al 300 %; en piezas sin
+foto principal el recorte «foto» muestra el patrimonio de fondo.
+Evidencias locales: `.orq/calidad-descarga/indice.html`, `metricas.json` y
+`verificacion.json`. Los resultados solo cubren el navegador probado; no sustituyen
+una revisión en Safari/iOS, móvil físico ni en Instagram.
+
 ## Mis trabajos · proyectos locales · 8 de diciembre de 2026
 
 «Trabajos guardados» abre la pantalla de inicio con tarjetas editoriales, miniatura,
