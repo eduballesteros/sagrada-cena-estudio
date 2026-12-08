@@ -1,5 +1,6 @@
 'use client';
 
+import { AvisoResolucion } from './AvisoResolucion';
 import { ContextoProyectos, ProveedorProyectos } from './ContextoProyectos';
 import TrabajosGuardados from './TrabajosGuardados';
 import PlantillaActo, { estructuraActo } from './PlantillaActo';
@@ -298,9 +299,9 @@ function Estudio() {
         const css = getComputedStyle(root.current!);
         const fonts = { display: css.getPropertyValue('--font-serif').trim(), text: css.getPropertyValue('--font-sans').trim(), editorial: css.getPropertyValue('--font-editorial').trim() };
         const specs = [`400 78px ${fonts.display}`, `600 62px ${fonts.display}`, `400 37px ${fonts.text}`, `700 26px ${fonts.text}`, `italic 300 40px ${fonts.text}`, `italic 400 34px ${fonts.text}`, `italic 700 24px ${fonts.text}`, `400 42px ${fonts.editorial}`, `700 42px ${fonts.editorial}`, `italic 400 35px ${fonts.editorial}`];
-        const [crest, texture, parish] = await Promise.all([loadImage('/images/institucional/escudo.webp'), loadImage(defaultTexture), loadImage('/images/institucional/emblema-parroquia-san-roman.webp'), ...specs.map(spec => document.fonts.load(spec))]);
+        const [crest, texture, parish] = await Promise.all([loadImage('/images/institucional/escudo.webp'), loadImage(defaultTexture), loadImage('/images/institucional/emblema-parroquia-san-roman.webp'), ...specs.map(spec => document.fonts.load(spec.replace(/,.*$/, ''), 'ÁÉÍÓÚÑáéíóúñü€·–|0123456789'))]);
         await document.fonts.ready;
-        if (specs.some(spec => !document.fonts.check(spec))) throw new Error('No se han podido cargar todas las fuentes. Recarga la página antes de descargar.');
+        if (specs.some(spec => !document.fonts.check(spec.replace(/,.*$/, ''), 'ÁÉÍÓÚÑáéíóúñü€·–|0123456789'))) throw new Error('No se han podido cargar todas las fuentes. Recarga la página antes de descargar.');
         if (active) { textureCache.current.set(fondoPredeterminado.id, texture); setBase({ assets: { crest, texture, parish, photo: null }, fonts }); setStatus('Estudio preparado. Guarda el proyecto para conservarlo en este navegador entre sesiones.'); }
       } catch { if (active) setError('No se han podido cargar las fuentes o las imágenes oficiales. Comprueba la conexión y recarga la página.'); }
     }
@@ -604,15 +605,14 @@ function Estudio() {
   }
   function dropPhoto(event: DragEvent) { event.preventDefault(); void chooseImage(event.dataTransfer.files[0]); }
 
-  async function download() {
-    if (!canvas.current || !ready || validation.length || rendered.warnings.length || exporting) return;
-    const exportFilename = filename;
+  async function download(jpg = false) {
+    if (!base || !canvas.current || !ready || validation.length || rendered.warnings.length || exporting) return;
+    const exportFilename = jpg ? filename.replace(/\.png$/i, '.jpg') : filename;
     await exportar(async () => {
       const snapshot = document.createElement('canvas');
-      snapshot.width = 1080; snapshot.height = height;
-      snapshot.getContext('2d')!.drawImage(canvas.current!, 0, 0);
-      await document.fonts.ready;
-      const blob = await prepararPNG(snapshot, 'PNG vacío');
+      const avisos = renderComposition(snapshot, composition, { ...base.assets, photo, filigrana: filigrana.imagen, texture: customTexture ?? base.assets.texture }, readPalette(root.current!), base.fonts);
+      if (avisos.length) throw new Error('Revisa los textos antes de descargar.');
+      const blob = await prepararPNG(snapshot, 'No se puede preparar la imagen.', jpg ? 'image/jpeg' : 'image/png');
 
       return { archivos: [{ blob, nombre: exportFilename }], estado: `PNG preparado: ${exportFilename} · 1080 × ${height} px. Las guías no forman parte del archivo.` };
     }, { mensajeError: 'No se ha podido descargar el PNG. Prueba de nuevo con una foto más pequeña y permite las descargas de este sitio.', detalleError: false });
@@ -856,6 +856,9 @@ function Estudio() {
               <p className={styles.srOnly} aria-live="polite" aria-atomic="true">{announcement}</p>
             </div>
             <button type="button" className={styles.primary} aria-describedby="resumen-problemas" onClick={() => void download()} disabled={!ready || exporting || validation.length > 0 || rendered.warnings.length > 0}>{exporting ? 'Preparando PNG…' : `Descargar PNG · 1080 × ${height}`}</button>
+              <AvisoResolucion resultado={ready ? rendered.warnings : undefined} />
+              <button type="button" className={styles.secondary} disabled={!ready || exporting || validation.length > 0 || rendered.warnings.length > 0} onClick={() => void download(true)}>Descargar JPG para Instagram (alta calidad)</button>
+              <p className={styles.help}>Si compartes la imagen por mensajería, envíala como Documento o en HD para conservar la calidad.</p>
             {seriesView && <>
               {seriesProblems.length > 0 && <ul className={styles.validation}>{seriesProblems.map((problem, index) => <li key={index}><button type="button" className={styles.textButton} onClick={() => showSeries(problem.index)}>{problem.message}</button></li>)}</ul>}
               <button type="button" className={styles.secondary} disabled={!ready || exporting || seriesProblems.length > 0} onClick={() => void downloadSeries()}>Descargar las siete</button>
