@@ -71,7 +71,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   const ink = roles?.texto ?? (light ? palette.ink : palette.white);
   const heading = roles?.firma ?? (light ? palette.burgundy : palette.white);
   ctx.fillStyle = roles?.fondo ?? (light ? palette.paper : palette['burgundy-band']);
-  if (tema === 'oscuro') {
+  if (tema === 'oscuro' && !programaCulto) {
     const fondo = ctx.createLinearGradient(0, 0, 0, height);
     fondo.addColorStop(0, palette['burgundy-band']); fondo.addColorStop(1, palette['burgundy-deep']);
     ctx.fillStyle = fondo;
@@ -144,7 +144,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     ctx.fillStyle = cabecera; ctx.fillRect(0, safe.top - 64, 1080, 164);
   }
 
-  remateInferior(ctx, palette, tema, height, format === '9-16' && !composition.cultoTitular && !fullPhoto && (!composition.evento || composition.evento.modalidad === 'entrada' || !assets.photo) && (!!composition.externo || !!composition.campana || !!composition.evento || id !== 'M04' && !(id === 'M03' && v === 1)));
+  if (!programaCulto) remateInferior(ctx, palette, tema, height, format === '9-16' && !composition.cultoTitular && !fullPhoto && (!composition.evento || composition.evento.modalidad === 'entrada' || !assets.photo) && (!!composition.externo || !!composition.campana || !!composition.evento || id !== 'M04' && !(id === 'M03' && v === 1)));
 
   const heraldicaSuperior = id === 'M07' || id === 'M08' || id === 'M06' || (id === 'M02' && (v === 0 || v === 2));
   const micro = !composition.evento && !composition.cultoTitular && !heraldicaSuperior;
@@ -368,7 +368,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     return resultadoDibujo(ctx, warnings);
   }
   if (composition.cultoTitular) {
-    warnings.push(...(programaCulto ? dibujarProgramaCulto(ctx, composition, palette, fonts, contentEnd) : dibujarCulto(ctx, composition, palette, fonts, contentEnd, assets.photo, assets.crest, number)));
+    warnings.push(...(programaCulto ? dibujarProgramaCulto(ctx, composition, palette, fonts, assets.crest, number) : dibujarCulto(ctx, composition, palette, fonts, contentEnd, assets.photo, assets.crest, number)));
   } else {
   let y = safe.top + (micro ? 60 : 0);
   const title = t.title.trim();
@@ -589,7 +589,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     ctx!.restore();
   }
   function firma() {
-    if (cultoBanda) return;
+    if (cultoBanda || programaCulto) return;
     // Posición común por formato; el contenido nunca desplaza el pie.
     const conFirma = !composition.cronica || composition.cronica.pagina === 0;
     if (conFirma) {

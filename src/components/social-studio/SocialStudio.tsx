@@ -793,14 +793,14 @@ export default function SocialStudio() {
           </fieldset>
           {(convocatoria || (culto && programaCulto)) && filigrana.control}
           {culto && programaCulto && <fieldset className={styles.fieldset}><legend>Lámina 2 · Programa y horarios</legend>
-            <p className={styles.help}>Escribe cada día una sola vez y, debajo, un acto por línea empezando por la hora: «19:30 Misa solemne, oficiada por…». Las líneas sin hora ocupan todo el ancho. El acto y el Titular se toman de la portada.</p>
+            <p className={styles.help}>Escribe cada día una sola vez y, debajo, un acto por línea empezando por la hora: «19:30 Misa solemne, oficiada por…» o una franja como «10:30–13:30 Veneración». Las líneas sin hora ocupan las columnas de hora y descripción. El acto y el Titular se toman de la portada.</p>
             {programaCulto.dias.map((dia, i) => <fieldset className={styles.fieldset} key={dia.id}><legend>Día {i + 1}</legend>
               <label className={styles.field}>Día (por ejemplo, «Lunes 7»)<input id={`programa-dia-${i}`} value={dia.dia} onChange={event => cambiarDia(dia.id, 'dia', event.target.value)} /></label>
               <label className={styles.field}>Actos del día, uno por línea<textarea id={`programa-actos-${i}`} rows={4} value={dia.actos} onChange={event => cambiarDia(dia.id, 'actos', event.target.value)} /></label>
               {programaCulto.dias.length > 1 && <button type="button" className={styles.secondary} onClick={() => setProgramaCulto({ ...programaCulto, dias: programaCulto.dias.filter(item => item.id !== dia.id) })}>Quitar día {i + 1}</button>}
             </fieldset>)}
             <button type="button" className={styles.secondary} onClick={() => setProgramaCulto({ ...programaCulto, dias: [...programaCulto.dias, { id: 'dia-' + ++diaPrograma.current, dia: '', actos: '' }] })}>Añadir día</button>
-            <label className={styles.field}>Lema o cierre (opcional)<input id="programa-lema" value={programaCulto.lema} onChange={event => setProgramaCulto({ ...programaCulto, lema: event.target.value })} /><span className={styles.help}>Por ejemplo, una invocación latina. Se pinta en cursiva al pie de la lámina.</span></label>
+            <label className={styles.field}>Lema o cierre (opcional)<input id="programa-lema" value={programaCulto.lema} onChange={event => setProgramaCulto({ ...programaCulto, lema: event.target.value })} /><span className={styles.help}>Por ejemplo, una invocación latina. Se pinta en mayúsculas en el pie de la lámina, hasta dos líneas.</span></label>
           </fieldset>}
           {requiredPhoto ? <fieldset className={styles.fieldset}>
             <legend>Fotografía y encuadre</legend>

@@ -62,6 +62,15 @@ function dividirLineasEquilibradas(ctx: CanvasRenderingContext2D, texto: string,
   return lineas;
 }
 
+/** Enlace devocional compartido por la banda y el programa. */
+export function enlaceCulto(acto: string, titular: string): string {
+  if (!acto || !titular) return '';
+  if (/\b(a|al|de|del|en|por|con|para)$/i.test(acto)) return ' ';
+  if (/^(señor|santísimo cristo)\b/i.test(titular)) return ' al ';
+  if (/^(nuestra señora|virgen|maría)\b/i.test(titular)) return ' a ';
+  return ' · ';
+}
+
 /** Composición editorial en banda: fotografía protagonista limpia arriba (~64 %) y banda serifa compacta con pie en 3 columnas. */
 function componerCultoBanda(
   ctx: CanvasRenderingContext2D,
@@ -85,9 +94,7 @@ function componerCultoBanda(
 
   // 1. Titular devocional unificado (acto + Titular + advocación) en Cormorant Garamond caja alta/baja.
   const acto = t.eyebrow.trim(), titular = t.title.trim(), advocacion = t.body.trim();
-  const enlace = acto && titular
-    ? /\b(a|al|de|del|en|por|con|para)$/i.test(acto) ? ' ' : /^(nuestr[ao]s?|santísim[ao]|señor|virgen|cristo|maría|jesús|sagrado|divin[ao])/i.test(titular) ? ' a ' : ' · '
-    : '';
+  const enlace = enlaceCulto(acto, titular);
   const tituloCompleto = [[acto, titular].filter(Boolean).join(enlace), advocacion].filter(Boolean).join(', ');
   const fechaTexto = [t.details.trim(), t.openingHours.trim()].filter(Boolean).join(' · ');
 
@@ -158,14 +165,18 @@ function componerCultoBanda(
   ctx.fillStyle = claro ? p.burgundy : p['gold-light'];
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
-  ctx.fillText('Hermandad Sacramental de la Sagrada Cena', 540, yBanda + (historia ? 34 : 28));
+  const altoGrupo = tamCabecera + (historia ? 22 : 18) + altoTitulo;
+  const yGrupo = yBanda === yBandaMax && lineasTitulo.length <= 2
+    ? yBanda + Math.max(0, (yTituloFin - yBanda - altoGrupo) / 2)
+    : yBanda + (historia ? 34 : 28);
+  ctx.fillText('Hermandad Sacramental de la Sagrada Cena', 540, yGrupo);
 
   // Titular devocional centrado en serifa clásica.
   ctx.font = `400 ${tamTitulo}px ${fuentes.editorial}`;
-  ctx.fillStyle = claro ? p.ink : p.white;
+  ctx.fillStyle = claro ? p.ink : p['on-dark'];
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
-  const yStartTitulo = yBanda + (historia ? 34 : 28) + tamCabecera + (historia ? 22 : 18);
+  const yStartTitulo = yGrupo + tamCabecera + (historia ? 22 : 18);
   lineasTitulo.forEach((linea, i) => {
     textoConCaja(ctx, i === 0 && acto ? 'eyebrow' : 'title', linea, 540, yStartTitulo + i * interlineadoTitulo);
   });
@@ -180,7 +191,7 @@ function componerCultoBanda(
   }
 
   // Línea horizontal fina separadora del pie compacto.
-  ctx.fillStyle = p.gold;
+  ctx.fillStyle = claro ? p['line-strong'] : p['line-on-dark'];
   ctx.fillRect(margen, yLinea, ancho, 1.5);
 
   // 4. Pie compacto de 3 columnas: horarios/actos a la izquierda · escudo centrado · sede y foto a la derecha.
@@ -191,8 +202,8 @@ function componerCultoBanda(
     ctx.drawImage(escudo, 540 - anchoEscudo / 2, yPieContenido, anchoEscudo, altoEscudo);
   }
 
-  // Columna izquierda: actos por día (rows) o lugar/referencia.
-  const textoIzquierda = (t.rows.trim() || t.reference.trim());
+  // Columna izquierda: resumen de actos por día (rows).
+  const textoIzquierda = t.rows.trim();
   if (textoIzquierda) {
     const anchoCol = 396;
     let tamIzq = historia ? 30 : 27;
@@ -220,13 +231,10 @@ function componerCultoBanda(
 
   // Columna derecha: sede canónica + crédito fotográfico en cursiva (+ paginación si hay carrusel).
   const lineasDerecha: { texto: string; campo?: string; cursiva: boolean; color: string }[] = [
-    { texto: SEDE_CANONICA, cursiva: true, color: claro ? p.ink : p['on-dark'] },
+    { texto: t.reference.trim() || SEDE_CANONICA, campo: 'reference', cursiva: true, color: claro ? p.ink : p['on-dark'] },
   ];
-  if (t.rows.trim() && t.reference.trim() && t.reference.trim() !== SEDE_CANONICA) {
-    lineasDerecha.unshift({ texto: t.reference.trim(), campo: 'reference', cursiva: true, color: claro ? p.ink : p['on-dark'] });
-  }
   if (foto && pieza.credit.trim()) {
-    lineasDerecha.push({ texto: `Foto: ${pieza.credit.trim()}`, campo: 'credit', cursiva: true, color: claro ? p.ink : p['on-dark-muted'] });
+    lineasDerecha.push({ texto: `Fotografía: ${pieza.credit.trim()}`, campo: 'credit', cursiva: true, color: claro ? p.ink : p['on-dark-muted'] });
   }
   if (numero) {
     lineasDerecha.push({ texto: numero, cursiva: false, color: claro ? p.burgundy : p['gold-light'] });
@@ -243,7 +251,7 @@ function componerCultoBanda(
   const pasoDer = Math.round(tamDer * 1.32);
   const yDer = yPieContenido + Math.max(0, Math.round((altoEscudo - lineasDerecha.length * pasoDer) / 2));
   lineasDerecha.forEach((item, i) => {
-    ctx.font = `${item.cursiva ? 'italic ' : ''}400 ${tamDer}px ${item.cursiva ? fuentes.editorial : fuentes.text}`;
+    ctx.font = `${item.cursiva ? 'italic ' : ''}400 ${tamDer}px ${fuentes.editorial}`;
     if (ctx.measureText(item.texto).width > anchoColDer || yDer + (i + 1) * pasoDer > yFin) {
       avisos.push({ field: item.campo === 'credit' ? 'credit' : 'reference', message: 'El lugar, sede, crédito o paginación no caben en el pie de banda al tamaño mínimo. Acorta los textos antes de descargar.' });
     }
