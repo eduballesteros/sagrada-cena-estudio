@@ -1,4 +1,5 @@
 import { descargarPNG } from './descargas';
+import TextoPublicacion from './TextoPublicacion';
 import AsistentePromptIA from './AsistentePromptIA';
 import { GuiaPieHistoria } from './GuiaPieHistoria';
 import type { ImagenTrabajo } from './imagenes-locales';
@@ -29,6 +30,7 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
   const [positionX, setPositionX] = useState(50);
   const [posicion, setPosicion] = useState(50);
   const [cargando, setCargando] = useState(false);
+  const [exportando, setExportando] = useState(false);
   const [error, setError] = useState('');
   const [estado, setEstado] = useState('Revisa todos los datos antes de descargar. Completa los datos confirmados del evento.');
   const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
@@ -38,7 +40,8 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
   const sellos = useRef<Record<string, string>>({});
   useImagenesLocales([foto]);
   const filigrana = useFiligrana(base?.assets.crest, abrirFoto);
-  const cambio = useCambioTrabajo(JSON.stringify([evento, foto?.src, credito, zoom, positionX, posicion, tema, cargando, filigrana.clave]));
+  const [versionBorrador, setVersionBorrador] = useState(0);
+  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, evento, foto?.src, credito, zoom, positionX, posicion, tema, cargando, filigrana.clave]));
   const pieza: Composition = { tema, template: 'M04', variant: 0, format: formato, text: { ...emptyText }, evento, paginaEvento: evento.carrusel ? pagina : 0, filigrana: filigrana.activa, zoom, positionX, positionY: posicion, opacity: .88, credit: foto && (!evento.carrusel || pagina === 0) ? credito : '' };
   const clave = JSON.stringify(pieza);
   useEffect(() => {
@@ -76,20 +79,26 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
     catch (error) { if (numero === solicitud.current && !cargaCancelada(error)) setError(imageError(error) + ' La imagen anterior se conserva.'); }
     finally { if (numero === solicitud.current) setCargando(false); }
   }
-  async function descargar() {
+  async function descargar(todas = false) {
     if (!base || !canvas.current || bloqueado) return;
     setError('');
+    setExportando(true);
     try {
-      const avisos = renderComposition(canvas.current, pieza, { ...base.assets, photo: foto, filigrana: filigrana.imagen }, readPalette(canvas.current), base.fonts);
-      if (avisos.length) { setResultado({ clave, avisos, cajas: avisos.cajas }); return; }
-      const blob = await new Promise<Blob>((resolve, reject) => canvas.current!.toBlob(valor => valor ? resolve(valor) : reject(), 'image/png'));
-      const nombre = nombreEvento(evento, formato, pagina);
-      descargarPNG(blob, nombre);
-      setEstado('PNG preparado: ' + nombre);
-    } catch { setError('No se ha podido descargar el PNG. Inténtalo de nuevo.'); }
+      const archivos: { blob: Blob; nombre: string }[] = [];
+      for (const indice of todas && evento.carrusel ? [0, 1] : [pagina]) {
+        const destino = document.createElement('canvas');
+        const avisos = renderComposition(destino, { ...pieza, paginaEvento: indice, credit: foto && indice === 0 ? credito : '' }, { ...base.assets, photo: foto, filigrana: filigrana.imagen }, readPalette(canvas.current), base.fonts);
+        if (avisos.length) throw new Error(`Lámina ${indice + 1}: ` + avisos.map(aviso => aviso.message).join(' '));
+        const blob = await new Promise<Blob>((resolve, reject) => destino.toBlob(valor => valor ? resolve(valor) : reject(new Error('PNG vacío')), 'image/png'));
+        archivos.push({ blob, nombre: nombreEvento(evento, formato, indice) });
+      }
+      for (const archivo of archivos) descargarPNG(archivo.blob, archivo.nombre);
+      setEstado('PNG preparados. El navegador puede pedir permiso para varias descargas; comprueba todos los archivos.');
+    } catch (razon) { setError(razon instanceof Error ? razon.message : 'No se ha podido descargar el PNG. Inténtalo de nuevo.'); }
+    finally { setExportando(false); }
   }
   const alto = medidasFormato(formato).alto, segura = safeArea(formato);
-  const bloqueado = !evento.titulo.trim() || !base || cargando || resultado.clave !== clave || resultado.avisos.length > 0;
+  const bloqueado = !evento.titulo.trim() || !base || cargando || exportando || resultado.clave !== clave || resultado.avisos.length > 0;
   return <EspacioEdicion acciones={<> <button type="button" className={styles.secondary} onClick={event => cambio.solicitar("la galería", onBack, event.currentTarget)}>Volver a la galería</button><button type="button" className={styles.secondary} id="empezar-nuevo" onClick={event => cambio.solicitar("un trabajo nuevo", () => onRestart(), event.currentTarget)}>Empezar de nuevo</button>{cambio.dialogo} </>} tipo="evento">
     <section className={styles.editor} aria-label="Editor de evento con inscripción">
       <h1>Evento con inscripción</h1>
@@ -145,11 +154,13 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
       </fieldset>
       <AsistentePromptIA pieza={pieza} recursos={base ? { ...base.assets, photo: foto } : null} fuentes={base?.fonts} integrarPapel />
       <div className={styles.export}>
+        <TextoPublicacion onEditar={() => setVersionBorrador(valor => valor + 1)} key={evento.modalidad} laminas={(evento.carrusel ? [0, 1] : [0]).map(indice => ({ pieza: { ...pieza, paginaEvento: indice, credit: indice ? "" : credito }, foto: !indice && !!foto }))} />
         {!evento.titulo.trim() && <p className={styles.notice}>Escribe el título del evento antes de descargar.</p>}
         {resultado.clave === clave && resultado.avisos.length > 0 && <div role="alert" className={styles.notice}>{resultado.avisos.map((aviso, i) => <p key={i}>{aviso.message}</p>)}{!evento.carrusel && <button type="button" className={styles.secondary} onClick={() => { cambiar('carrusel', true); setPagina(0); }}>Activar Carrusel de dos láminas</button>}</div>}
         {error && <p role="alert">{error}</p>}
         <p className={styles.help}>{nombreEvento(evento, formato, pagina)}</p>
         <button type="button" className={styles.primary} disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>
+        {evento.carrusel && <><button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true)}>Descargar todas las láminas</button><p className={styles.help}>El navegador puede pedir permiso para varias descargas. Comprueba los dos archivos.</p></>}
         <p role="status" className={styles.status}>{estado}</p>
       </div>
     </section>

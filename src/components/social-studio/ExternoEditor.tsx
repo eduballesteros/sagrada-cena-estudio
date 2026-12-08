@@ -1,4 +1,5 @@
 import { descargarPNG } from './descargas';
+import TextoPublicacion from './TextoPublicacion';
 import { GuiaPieHistoria } from './GuiaPieHistoria';
 import type { ImagenTrabajo } from './imagenes-locales';
 import { cancelarImagenesLocales, esperarImagenesLocales, useImagenesLocales, liberarImagen, cargaCancelada, imageError } from './imagenes-locales';
@@ -33,7 +34,8 @@ export default function ExternoEditor({ base, onBack, onRestart, temaInicial, ab
   const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
   const canvas = useRef<HTMLCanvasElement>(null), solicitud = useRef(0);
   useImagenesLocales([foto, textura, logo]);
-  const cambio = useCambioTrabajo(JSON.stringify([texto, fecha, foto?.src, credito, logo?.src, blanco, encuadres, textura?.src, liso, nivel, tema, cargando]));
+  const [versionBorrador, setVersionBorrador] = useState(0);
+  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, texto, fecha, foto?.src, credito, logo?.src, blanco, encuadres, textura?.src, liso, nivel, tema, cargando]));
   const pieza: Composition = { template: 'M04', variant: 0, format: formato, text: texto, tema, fondoLiso: liso, nivelVelo: nivel, opacity: .88, credit: credito, ...encuadres[formato], externo: { blanco } };
   const clave = JSON.stringify([pieza, version]);
   useEffect(() => {
@@ -110,13 +112,14 @@ export default function ExternoEditor({ base, onBack, onRestart, temaInicial, ab
         {tema === 'oscuro' && <label className={styles.check}><input type="checkbox" checked={blanco} onChange={evento => setBlanco(evento.target.checked)} />Colocar el logotipo sobre fondo blanco</label>}
         <p className={styles.help}>Un solo logotipo, hasta 280 × 84 px, con proporción natural. Comprueba su contraste; en oscuro puedes activar el fondo blanco. No se envía al servidor.</p>
       </fieldset>
-      {tema === 'oscuro' && <fieldset className={styles.fieldset} disabled={cargando}><legend>Fondo patrimonial</legend>
+      <fieldset className={styles.fieldset} disabled={cargando}><legend>Fondo patrimonial</legend><p className={styles.help}>En claro, Yeserías, Monograma mariano y Damasco se integran como textura suave sobre papel. Los demás fondos y archivos propios se dibujan solo en oscuro.</p>
         <label className={styles.check}><input type="checkbox" checked={liso} onChange={evento => setLiso(evento.target.checked)} />Fondo liso</label>
-        {!liso && <><button type="button" className={styles.secondary} aria-expanded={galeria} onClick={() => setGaleria(!galeria)}>Galería de fondos</button>{galeria && <div className={styles.gallery}>{fondos.map(fondo => <button type="button" key={fondo.id} className={styles.modelCard} onClick={() => void cargar(fondo.ruta, true)}><img src={miniaturaFondo(fondo)} alt="" width={120} height={150} /><span>{fondo.nombre}</span></button>)}</div>}
+        {!liso && <><button type="button" className={styles.secondary} aria-expanded={galeria} onClick={() => setGaleria(!galeria)}>Galería de fondos</button>{galeria && <div className={styles.gallery}>{fondos.filter(fondo => tema === 'oscuro' || fondo.tipo !== 'foto-oscura').map(fondo => <button type="button" key={fondo.id} className={styles.modelCard} onClick={() => void cargar(fondo.ruta, true)}><img src={miniaturaFondo(fondo)} alt="" width={120} height={150} /><span>{fondo.nombre}</span></button>)}</div>}
           <Etiqueta className={styles.field}>Fondo propio local<input type="file" accept="image/jpeg,image/png,image/webp" onChange={evento => { const archivo = evento.target.files?.[0]; if (archivo) void cargar(archivo, true); evento.target.value = ''; }} /></Etiqueta>
           <Etiqueta className={styles.field}>Velo<select aria-label="Velo" value={nivel} onChange={evento => setNivel(evento.target.value as NivelVelo)}>{velos.map(item => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select></Etiqueta></>}
-      </fieldset>}
-      <div className={styles.export}><div id="externo-avisos" aria-live="polite">{avisos.length > 0 && <ul className={styles.validation}>{avisos.map(aviso => <li key={aviso}>{aviso}</li>)}</ul>}</div>
+      </fieldset>
+<div className={styles.export}>
+        <TextoPublicacion onEditar={() => setVersionBorrador(valor => valor + 1)} laminas={(["4-5", "9-16"] as const).map(format => ({ pieza: { ...pieza, format }, foto: !!foto }))} /><div id="externo-avisos" aria-live="polite">{avisos.length > 0 && <ul className={styles.validation}>{avisos.map(aviso => <li key={aviso}>{aviso}</li>)}</ul>}</div>
         {avisosPareja.length > 0 && <p className={styles.help}>La otra lámina no cabe: {avisosPareja.join(' ')}</p>}{error && <p role="alert" className={styles.notice}>{error}</p>}<p className={styles.help}>{fecha ? nombreExterno(fecha, formato) : 'Fecha pendiente'}</p>
         <button type="button" className={styles.primary} aria-describedby="externo-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button><button type="button" className={styles.secondary} disabled={bloqueado || avisosPareja.length > 0} onClick={() => void descargar(true)}>Descargar las dos láminas</button><p role="status" className={styles.status}>{estado}</p>
       </div>

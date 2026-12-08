@@ -1,4 +1,5 @@
 import { descargarPNG } from './descargas';
+import TextoPublicacion from './TextoPublicacion';
 import { GuiaPieHistoria } from './GuiaPieHistoria';
 import type { ImagenTrabajo } from './imagenes-locales';
 import { cancelarImagenesLocales, esperarImagenesLocales, useImagenesLocales, liberarImagen, cargaCancelada, imageError } from './imagenes-locales';
@@ -12,7 +13,7 @@ import { EspacioEdicion, SeleccionLienzo } from './EdicionLienzo';
 import type { CajaBloque } from './cajas';
 import { useEffect, useRef, useState } from 'react';
 import { camposDomingo, nombreDomingo, tiemposLiturgicos } from './domingo-oracion';
-import { fondos, miniaturaFondo } from './fondos';
+import { tipoFondo, fondos, miniaturaFondo } from './fondos';
 import { fechaLocal } from './modelos';
 import { emptyText, medidasFormato, safeArea, type Format, type Problem } from './model';
 import { readPalette, renderComposition, type Assets, type Composition, type Fonts, type Tema } from './render';
@@ -36,8 +37,9 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
   const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
   const solicitud = useRef(0), canvas = useRef<HTMLCanvasElement>(null);
   useImagenesLocales([imagen]);
-  const filigrana = useFiligrana(base?.assets.crest, abrirFoto);
-  const cambio = useCambioTrabajo(JSON.stringify([texto, fecha, doble, liso, imagen?.src, nombreFondo, nivel, encuadres, tema, cargando, filigrana.clave]));
+  const filigrana = useFiligrana(base?.assets.crest, abrirFoto, !liso && (tema === 'oscuro' || tipoFondo((imagen ?? base?.assets.texture)?.src ?? '') !== 'foto-oscura'));
+  const [versionBorrador, setVersionBorrador] = useState(0);
+  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, texto, fecha, doble, liso, imagen?.src, nombreFondo, nivel, encuadres, tema, cargando, filigrana.clave]));
   const pieza: Composition = { template: 'M05', variant: tema === 'claro' ? 1 : 0, format: formato, text: texto, tema, fondoLiso: liso, nivelVelo: nivel, opacity: parametrosVelo(nivel).foto, credit: '', ...encuadres[formato], domingo: { pagina, doble }, filigrana: filigrana.activa };
   const clave = JSON.stringify([pieza, nombreFondo]);
   useEffect(() => {
@@ -109,16 +111,17 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
         <Etiqueta className={styles.field}>Tiempo litúrgico sugerido<select value={tiemposLiturgicos.includes(texto.eyebrow) ? texto.eyebrow : ''} onChange={evento => setTexto({ ...texto, eyebrow: evento.target.value })}><option value="" disabled>Texto personalizado</option>{tiemposLiturgicos.map(valor => <option key={valor}>{valor}</option>)}</select></Etiqueta>
         {Object.entries(camposDomingo).map(([claveCampo, etiqueta]) => { const campo = claveCampo as keyof typeof camposDomingo, id = 'domingo-' + campo; return <div key={campo}><Etiqueta obligatorio={campo === 'title' || campo === 'body' || campo === 'rows' && doble} className={styles.field}>{etiqueta}<textarea id={id} aria-label={etiqueta} value={texto[campo]} onChange={evento => setTexto({ ...texto, [campo]: evento.target.value })} /></Etiqueta>{texto[campo] !== '' && <button type="button" className={styles.secondary} aria-label={'Restaurar texto del modelo: ' + etiqueta} onClick={() => { setTexto({ ...texto, [campo]: '' }); document.getElementById(id)?.focus(); }}>Restaurar texto del modelo</button>}</div>; })}
       </fieldset>
-      {tema === 'oscuro' && <fieldset className={styles.fieldset} disabled={exportando || cargando}><legend>Fondo patrimonial</legend>
+      <fieldset className={styles.fieldset} disabled={exportando || cargando}><legend>Fondo patrimonial</legend><p className={styles.help}>En claro, Yeserías, Monograma mariano y Damasco se integran como textura suave sobre papel. Los demás fondos y archivos propios se dibujan solo en oscuro.</p>
         <label className={styles.check}><input type="checkbox" checked={liso} onChange={evento => setLiso(evento.target.checked)} />Fondo liso</label>
         {!liso && <><button type="button" className={styles.secondary} aria-expanded={galeria} onClick={() => setGaleria(!galeria)}>Galería de fondos</button>
-          {galeria && <div className={styles.gallery}>{fondos.map(fondo => <button type="button" key={fondo.id} className={styles.modelCard} onClick={() => void cargar(fondo.ruta, fondo.nombre)}><img src={miniaturaFondo(fondo)} alt="" width={120} height={150} /><span>{fondo.nombre}</span></button>)}</div>}
+          {galeria && <div className={styles.gallery}>{fondos.filter(fondo => tema === 'oscuro' || fondo.tipo !== 'foto-oscura').map(fondo => <button type="button" key={fondo.id} className={styles.modelCard} onClick={() => void cargar(fondo.ruta, fondo.nombre)}><img src={miniaturaFondo(fondo)} alt="" width={120} height={150} /><span>{fondo.nombre}</span></button>)}</div>}
           <Etiqueta className={styles.field}>Fondo propio local<input type="file" accept="image/jpeg,image/png,image/webp" onChange={evento => { const archivo = evento.target.files?.[0]; if (archivo) void cargar(archivo, archivo.name); evento.target.value = ''; }} /></Etiqueta>
           <p className={styles.help}>{nombreFondo}. Cada formato conserva su encuadre.</p>
           {(['zoom', 'positionY'] as const).map(campo => <label key={campo} className={styles.field}>{campo === 'zoom' ? 'Zoom del fondo' : 'Posición vertical del fondo'}<input type="range" min={campo === 'zoom' ? 1 : 0} max={campo === 'zoom' ? 3 : 100} step={campo === 'zoom' ? .01 : 1} value={encuadres[formato][campo]} onChange={evento => setEncuadres({ ...encuadres, [formato]: { ...encuadres[formato], [campo]: Number(evento.target.value) } })} /></label>)}
           <Etiqueta className={styles.field}>Velo<select aria-label="Velo" value={nivel} onChange={evento => setNivel(evento.target.value as NivelVelo)}>{velos.map(item => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select></Etiqueta></>}
-      </fieldset>}
-      <div className={styles.export}><div id="domingo-avisos" aria-live="polite">{avisos.length > 0 && <ul className={styles.validation}>{[...new Set(avisos)].map(aviso => <li key={aviso}>{aviso}</li>)}</ul>}</div>
+      </fieldset>
+<div className={styles.export}>
+        <TextoPublicacion onEditar={() => setVersionBorrador(valor => valor + 1)} laminas={(doble ? [0, 1] : [0]).map(indice => ({ pieza: { ...pieza, domingo: { pagina: indice, doble } }, fecha }))} /><div id="domingo-avisos" aria-live="polite">{avisos.length > 0 && <ul className={styles.validation}>{[...new Set(avisos)].map(aviso => <li key={aviso}>{aviso}</li>)}</ul>}</div>
         {error && <p role="alert" className={styles.notice}>{error}</p>}<p className={styles.help}>{fecha ? nombreDomingo(fecha, formato, pagina, doble) : 'Fecha pendiente'}</p>
         <button type="button" className={styles.primary} aria-describedby="domingo-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>
         {doble && <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true)}>Descargar las dos láminas</button>}

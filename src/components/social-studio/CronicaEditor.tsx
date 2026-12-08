@@ -1,4 +1,5 @@
 import { descargarPNG } from './descargas';
+import TextoPublicacion from './TextoPublicacion';
 import { GuiaPieHistoria } from './GuiaPieHistoria';
 import type { ImagenTrabajo } from './imagenes-locales';
 import { cancelarImagenesLocales, useImagenesLocales, liberarImagen, cargaCancelada, imageError } from './imagenes-locales';
@@ -40,7 +41,8 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
   const pagina = fotos.findIndex(foto => foto.id === activa), foto = fotos[pagina];
   const encuadre = foto.encuadres[formato];
   useImagenesLocales([...fotos.map(f => f.imagen)]);
-  const cambio = useCambioTrabajo(JSON.stringify([titulo, fecha, fechaTexto, fotos.map(f => [f.imagen?.src, f.credito, f.encuadres]), nivelVelo, tema, cargas]));
+  const [versionBorrador, setVersionBorrador] = useState(0);
+  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, titulo, fecha, fechaTexto, fotos.map(f => [f.imagen?.src, f.credito, f.encuadres]), nivelVelo, tema, cargas]));
   const pieza: Composition = { template: 'M01', variant: 0, format: formato, tema, nivelVelo, text: { ...emptyText, title: titulo, details: fechaTexto }, cronica: { pagina, total: fotos.length }, zoom: encuadre.zoom, positionX: encuadre.positionX, positionY: encuadre.posicion, credit: foto.credito, opacity: parametrosVelo(nivelVelo).foto };
   const clave = JSON.stringify([pieza, foto.id, foto.version]);
   useEffect(() => {
@@ -135,6 +137,7 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
         <button type="button" className={styles.secondary} onClick={() => { setFotos(anteriores => anteriores.map(item => ({ ...item, credito: foto.credito }))); setEstado('Crédito aplicado a todas las fotografías; puedes editar cada uno por separado.'); }}>Aplicar este crédito a todas</button>
       </fieldset>
       <div className={styles.export}>
+        <TextoPublicacion onEditar={() => setVersionBorrador(valor => valor + 1)} laminas={fotos.map((item, indice) => ({ pieza: { ...pieza, cronica: { pagina: indice, total: fotos.length }, credit: item.credito }, foto: !!item.imagen }))} />
         <div id="cronica-avisos" aria-live="polite">{avisos.length > 0 && <ul className={styles.validation}>{avisos.map((aviso, i) => <li key={i}>{aviso}</li>)}</ul>}</div>
         {error && <p role="alert" className={styles.notice}>{error}</p>}
         <p className={styles.help}>{nombreCronica(fecha, formato, pagina, fotos.length)}</p>

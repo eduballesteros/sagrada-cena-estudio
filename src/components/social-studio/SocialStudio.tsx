@@ -1,6 +1,7 @@
 'use client';
 
 import { descargarPNG } from './descargas';
+import TextoPublicacion from './TextoPublicacion';
 import { GuiaPieHistoria } from './GuiaPieHistoria';
 import type { ImagenTrabajo } from './imagenes-locales';
 
@@ -30,7 +31,7 @@ import { eventoInicial } from './evento-inscripcion';
 import SectionEditor from './SectionEditor';
 import { lineaSeccion, seccionesDeLineas, type Seccion } from './secciones';
 import { diasDeSemana, modeloDiarias, nombreDiaria, etiquetasDiarias, textosAgendaDiaria, type SemanaEnSesion } from './modelos';
-import { fondos, fondoPredeterminado, miniaturaFondo, type Fondo } from './fondos';
+import { tipoFondo, fondos, fondoPredeterminado, miniaturaFondo, type Fondo } from './fondos';
 import { velos, parametrosVelo, type NivelVelo } from './velos';
 import styles from './SocialStudio.module.css';
 
@@ -136,7 +137,7 @@ export default function SocialStudio() {
   const [crop, setCrop] = useState(true);
   const [isTitular, setIsTitular] = useState(false);
   const [base, setBase] = useState<{ assets: Assets; fonts: Fonts } | null>(null);
-  const filigrana = useFiligrana(base?.assets.crest, localImage);
+  const filigrana = useFiligrana(base?.assets.crest, localImage, convocatoria && !fondoLiso && ((tema ?? model?.tema ?? temaPlantilla(template, variant)) === 'oscuro' || tipoFondo((customTexture ?? base?.assets.texture)?.src ?? '') !== 'foto-oscura'));
   const [rendered, setRendered] = useState<{ key: string; warnings: Problem[]; cajas?: CajaBloque[]; scope: string }>({ key: '', warnings: [], scope: '' });
   const [error, setError] = useState('');
   const [status, setStatus] = useState('Cargando las fuentes y el escudo…');
@@ -166,7 +167,8 @@ export default function SocialStudio() {
   const seriesOriginals = (week ? diasDeSemana(week) : []).map(date => textosAgendaDiaria(date, season, { horarioConfirmado, semana: week, actos: dayDrafts, secciones: weeklySections }));
   const nombreBase = (convocatoria || culto) && model && activeSlide ? nombreSerie(model, { ...activeSlide, formato: format, sufijo: culto && programaCulto && laminaCulto === 1 ? '02-programa' : activeSlide.sufijo }, day) : seriesView ? nombreDiaria(seriesDates[slide]) : model && activeSlide ? nombreSerie(model, activeSlide, daily || culto ? day : week) : downloadName(template, format, variant, text.number);
   const filename = nombreBase;
-  const cambio = useCambioTrabajo(JSON.stringify([modelId, composicionCulto, programaCulto, laminaCulto, model ? weeklyTexts : text, seriesTexts, seriesDates, day, week, season, dayDrafts, dayHeaders, photo?.src, fondoId === 'propio' ? customTexture?.src : null, fondoId, credit, encuadresCulto, zoom, positionX, posicionXM04, positionY, posicionM04, nivelVelo, temaActual, fondoLiso, model ? null : format, isTitular, loadingPhoto, loadingTexture, filigrana.clave]));
+  const [versionBorrador, setVersionBorrador] = useState(0);
+  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, modelId, composicionCulto, programaCulto, laminaCulto, model ? weeklyTexts : text, seriesTexts, seriesDates, day, week, season, dayDrafts, dayHeaders, photo?.src, fondoId === 'propio' ? customTexture?.src : null, fondoId, credit, encuadresCulto, zoom, positionX, posicionXM04, positionY, posicionM04, nivelVelo, temaActual, fondoLiso, model ? null : format, isTitular, loadingPhoto, loadingTexture, filigrana.clave]));
   const selected = templates.find(item => item.id === template)!;
   const resources = variantResources[template][variant];
   const enProgramaCulto = culto && !!programaCulto && laminaCulto === 1;
@@ -250,13 +252,14 @@ export default function SocialStudio() {
   }, [renderKey, base, photo, customTexture, filigrana.imagen, eventoActivo, cronicaActiva, domingoActivo, campanaActiva, externoActivo, vistaActual]);
 
   function startModel(id: string, abrirEditor = true) {
-    cambio.establecerInicio(); filigrana.reiniciar(); setTemaInicialEditor(undefined);
+    cambio.establecerInicio(); setVersionBorrador(0); filigrana.reiniciar(); setTemaInicialEditor(undefined);
     if (id === 'evento-externo') { startModel('blank', false); setExternoActivo(true); return; }
     if (id === 'campana') { startModel('blank', false); setCampanaActiva(true); return; }
     if (id === 'domingo-oracion') { startModel('blank', false); setDomingoActivo(true); return; }
     if (id === 'cronica') { startModel('blank', false); setCronicaActiva(true); return; }
     if (id === 'evento-inscripcion') { startModel('blank', false); setEventoActivo(true); return; }
     const next = modelos.find(item => item.id === id);
+    setEditorVersion(valor => valor + 1);
     const session = modelId === 'agenda-semanal' ? { horarioConfirmado, semana: week, actos: [...dayDrafts], secciones: weeklySections } : weeklySession;
     setWeeklySession(session);
     setSeriesView(false); setSeriesTexts([]); setSeriesDates([]); setSeriesSource(''); setConfirmSeries(false);
@@ -558,6 +561,32 @@ export default function SocialStudio() {
     finally { setExporting(false); }
   }
 
+  async function descargarConjunto() {
+    if (!model || !base || !root.current || !ready || exporting || validation.length || rendered.warnings.length) return;
+    setExporting(true); setError('');
+    try {
+      if (modelId === 'agenda-semanal' && !reviewed) throw new Error('Revisa los actos de la semana y marca la casilla de revisión antes de descargar el conjunto.');
+      if (culto && !photo) throw new Error('La portada necesita una fotografía antes de descargar el conjunto.');
+      const archivos: { blob: Blob; nombre: string }[] = [];
+      const piezas: { pieza: Composition; nombre: string }[] = culto
+        ? (['4-5', '9-16'] as const).flatMap(formato => (programaCulto ? [0, 1] : [0]).map(pagina => ({
+          pieza: { ...composition, format: formato, ...encuadresCulto[formato], filigrana: !!pagina && filigrana.activa, credit: pagina ? '' : credit, ...(programaCulto ? { cultoCarrusel: { pagina } } : {}) },
+          nombre: nombreSerie(model, { ...model.laminas[0], formato, sufijo: pagina ? '02-programa' : model.laminas[0].sufijo }, day),
+        })))
+        : model.laminas.map((lamina, indice) => ({ pieza: { ...composition, template: lamina.plantilla, variant: lamina.variante, format: lamina.formato, text: weeklyTexts[indice] }, nombre: nombreSerie(model, lamina, week) }));
+      for (const { pieza, nombre } of piezas) {
+        const destino = document.createElement('canvas');
+        const avisos = renderComposition(destino, pieza, { ...base.assets, photo, texture: customTexture ?? base.assets.texture, filigrana: filigrana.imagen }, readPalette(root.current), base.fonts);
+        if (avisos.length || !pieza.text.title.trim()) throw new Error(nombre + ': ' + (avisos.map(aviso => aviso.message).join(' ') || 'Escribe el titular aprobado.'));
+        const blob = await new Promise<Blob>((resolve, reject) => destino.toBlob(valor => valor ? resolve(valor) : reject(new Error('PNG vacío')), 'image/png'));
+        archivos.push({ blob, nombre });
+      }
+      for (const archivo of archivos) descargarPNG(archivo.blob, archivo.nombre);
+      setStatus(`${archivos.length} PNG preparados. El navegador puede pedir permiso para varias descargas; comprueba todos los archivos.`);
+    } catch (razon) { setError(razon instanceof Error ? razon.message : 'No se puede preparar la descarga conjunta.'); }
+    finally { setExporting(false); }
+  }
+
   if (externoActivo) return <div ref={root} className={styles.studio}><ExternoEditor key={editorVersion} temaInicial={temaInicialEditor} onRestart={reiniciarEditor} base={base} abrirFoto={localImage} onBack={() => { setExternoActivo(false); requestAnimationFrame(() => document.getElementById('modelo-evento-externo')?.focus()); }} /></div>;
   if (campanaActiva) return <div ref={root} className={styles.studio}><CampanaEditor key={editorVersion} temaInicial={temaInicialEditor} onRestart={reiniciarEditor} base={base} abrirFoto={localImage} onBack={() => { setCampanaActiva(false); requestAnimationFrame(() => document.getElementById('modelo-campana')?.focus()); }} /></div>;
   if (domingoActivo) return <div ref={root} className={styles.studio}><DomingoEditor key={editorVersion} temaInicial={temaInicialEditor} onRestart={reiniciarEditor} base={base} abrirFoto={localImage} onBack={() => { setDomingoActivo(false); requestAnimationFrame(() => document.getElementById('modelo-domingo-oracion')?.focus()); }} /></div>;
@@ -747,12 +776,12 @@ export default function SocialStudio() {
             {photo && !credit.trim() && <p className={styles.notice}>Añade la autoría cuando la conozcas y comprueba la autorización antes de publicar.</p>}
             {niche && <label className={styles.check}><input id="titular" {...problemProps("titular")} type="checkbox" checked={isTitular} onChange={event => setIsTitular(event.target.checked)} />La fotografía muestra a uno de los Sagrados Titulares.{fieldProblems("titular")}</label>}
           </fieldset> : <p className={styles.notice}>Esta composición no usa fotografía.{photo ? ' La fotografía cargada se conserva para cuando vuelvas a una variante que la use.' : ''}</p>}
-          {(!culto && resources.texture && temaActual === 'oscuro') && <details className={styles.texture} open={galleryOpen} onToggle={event => setGalleryOpen(event.currentTarget.open)}>
-            <summary>Fondos patrimoniales</summary>
+          {(!culto && resources.texture) && <details className={styles.texture} open={galleryOpen} onToggle={event => setGalleryOpen(event.currentTarget.open)}>
+            <summary>Fondos patrimoniales</summary><p className={styles.help}>En claro, Yeserías, Monograma mariano y Damasco se integran como textura suave sobre papel; los demás fondos se dibujan solo en oscuro.</p>
             <p className={styles.help}>El fondo se encuadra centrado, sin deformarse, y se conserva entre plantillas y láminas. Solo se abre la imagen completa al elegirla.</p>
             {(template === 'M08' || culto) && <label className={styles.check}><input type="checkbox" checked={fondoLiso} onChange={event => setFondoLiso(event.target.checked)} />Fondo burdeos liso</label>}
             {galleryOpen && <div className={styles.backgroundGallery} role="group" aria-label="Fondos patrimoniales">
-              {fondos.map(fondo => <button key={fondo.id} type="button" className={styles.backgroundCard} aria-pressed={fondoId === fondo.id} onClick={() => void chooseBackground(fondo)}>
+              {fondos.filter(fondo => temaActual === 'oscuro' || fondo.tipo !== 'foto-oscura').map(fondo => <button key={fondo.id} type="button" className={styles.backgroundCard} aria-pressed={fondoId === fondo.id} onClick={() => void chooseBackground(fondo)}>
                 {/* Las miniaturas son recursos ligeros; el original se carga solo al elegirlo. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={miniaturaFondo(fondo)} alt="" width={240} height={300} />
@@ -764,7 +793,7 @@ export default function SocialStudio() {
             <p className={styles.help}>Fondo actual: {textureName}</p>
             <button type="button" className={styles.secondary} onClick={() => void chooseBackground(fondoPredeterminado)}>Restaurar</button>
           </details>}
-          {(culto ? composicionCulto === 'sangre' && !enProgramaCulto : resources.veil || (resources.texture && temaActual === 'oscuro' && !(template === 'M08' && fondoLiso))) && <fieldset className={styles.fieldset}>
+          {(culto ? composicionCulto === 'sangre' && !enProgramaCulto : resources.veil || (resources.texture && (temaActual === 'oscuro' || tipoFondo((customTexture ?? base?.assets.texture)?.src ?? '') !== 'foto-oscura') && !(template === 'M08' && fondoLiso))) && <fieldset className={styles.fieldset}>
             <legend>{culto ? 'Velo de la fotografía' : 'Velo burdeos'}</legend>
             <div className={styles.veilLevels} role="radiogroup" aria-label={culto ? 'Velo de la fotografía' : 'Velo burdeos'} aria-describedby="ayuda-velo">
               {velos.map(velo => <label key={velo.id} className={styles.veilOption}>
@@ -774,6 +803,7 @@ export default function SocialStudio() {
             <p id="ayuda-velo" className={styles.help}>Foto discreta da más presencia al fondo; Foto más visible muestra más detalle. Equilibrado conserva el aspecto original. Los tres protegen la lectura del texto.</p>
           </fieldset>}
           <div className={styles.export}>
+        {model && <TextoPublicacion onEditar={() => setVersionBorrador(valor => valor + 1)} key={`${modelId}-${editorVersion}`} laminas={culto ? (programaCulto ? [0, 1] : [0]).map(indice => ({ pieza: { ...composition, text, credit: indice ? '' : credit, ...(programaCulto ? { cultoCarrusel: { pagina: indice } } : {}) }, foto: !indice && !!photo })) : modelId === 'agenda-semanal' || seriesView ? slideTexts.map((item, indice) => ({ pieza: { ...composition, template: model.laminas[indice].plantilla, variant: model.laminas[indice].variante, text: item } })) : [{ pieza: composition }]} />}
             <div id="resumen-problemas">{messages.length > 0 && <ul className={styles.validation}>{messages.map((problem, index) => <li key={index}><a href={'#' + controls(problem)[0]} onClick={event => { event.preventDefault(); document.getElementById(controls(problem)[0])?.focus(); }}>{seriesView ? modeloDiarias.laminas[slide].nombre + ': ' : ''}{problem.message}</a></li>)}</ul>}
               <p className={styles.srOnly} aria-live="polite" aria-atomic="true">{announcement}</p>
             </div>
@@ -783,6 +813,7 @@ export default function SocialStudio() {
               <button type="button" className={styles.secondary} disabled={!ready || exporting || seriesProblems.length > 0} onClick={() => void downloadSeries()}>Descargar las siete</button>
               <p className={styles.help}>Se descargan siete archivos PNG. El navegador puede pedir permiso para varias descargas.</p>
             </>}
+            {!seriesView && (culto || modelId === 'agenda-semanal') && <><button type="button" className={styles.secondary} disabled={!ready || exporting || validation.length > 0 || rendered.warnings.length > 0} onClick={() => void descargarConjunto()}>Descargar todas las láminas</button><p className={styles.help}>{culto ? 'Incluye Publicación e Historia, con el programa si está activado.' : 'Incluye portada y semana.'} El navegador puede pedir permiso para varias descargas.</p></>}
             <p className={styles.help}>Archivo: {filename}</p>
             <p className={styles.help}>Sin guías, sin compresión de calidad y con las fuentes oficiales.</p>
             {error && <p role="alert" className={styles.notice}>{error}</p>}
