@@ -10,6 +10,7 @@ const encuadre = { zoom: 1, positionX: 50, positionY: 50 };
 const encuadreCronica = { zoom: 1, positionX: 50, posicion: 50 };
 const seccion = { id: '', tipo: '', titulo: '', texto: '', destacado: false, historica: { linea: '', titulo: '', texto: '', grupo: '' } };
 const especiales: Record<string, Esquema> = {
+  tramos: [{ id: '', hora: '', descripcion: '', nota: '' }],
   precios: [{ id: '', grupo: '', con: '', sin: '' }],
   fotos: [{ id: 1, credito: '', encuadres: { '4-5': encuadreCronica, '9-16': encuadreCronica } }],
   encuadres: { '4-5': encuadre, '9-16': encuadre }, encuadresCulto: { '4-5': encuadre, '9-16': encuadre },

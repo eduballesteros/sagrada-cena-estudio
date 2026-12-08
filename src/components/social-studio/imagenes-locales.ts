@@ -104,6 +104,8 @@ let turno = Promise.resolve();
 let generacion = 0;
 let cancelarDecode: (() => void) | undefined;
 const propias = new WeakSet<ImagenTrabajo>();
+const originales = new WeakMap<ImagenTrabajo, File>();
+export const archivoImagen = (imagen: ImagenTrabajo) => originales.get(imagen);
 export function cancelarImagenesLocales() { generacion++; cancelarDecode?.(); }
 export const esperarImagenesLocales = () => turno;
 export function liberarImagen(imagen: ImagenTrabajo | null) {
@@ -149,6 +151,7 @@ export function localImage(archivo: File): Promise<ImagenTrabajo> {
         if (bitmap) {
           const trabajo = Object.assign(bitmap, { naturalWidth: bitmap.width, naturalHeight: bitmap.height, src: `local:${id}` });
           propias.add(trabajo); bitmap = undefined;
+          originales.set(trabajo, archivo);
           return trabajo;
         }
         lienzo = document.createElement('canvas');
@@ -167,6 +170,7 @@ export function localImage(archivo: File): Promise<ImagenTrabajo> {
       }
       comprobar();
       propias.add(imagen!);
+      originales.set(imagen!, archivo);
       return imagen!;
     } catch (error) {
       imagen?.removeAttribute('src');
