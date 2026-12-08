@@ -1,5 +1,7 @@
 'use client';
 
+import { ContextoProyectos, ProveedorProyectos } from './ContextoProyectos';
+import TrabajosGuardados from './TrabajosGuardados';
 import PlantillaActo, { estructuraActo } from './PlantillaActo';
 import { useFichaTrabajo } from './useFichaTrabajo';
 import { abrirFondoFicha } from './ficha-trabajo';
@@ -24,7 +26,7 @@ import { muestraAgendaCulto, tramosMuestraAgenda } from './agenda-culto';
 import CampanaEditor from './CampanaEditor';
 import DomingoEditor from './DomingoEditor';
 
-import { useEffect, useRef, useState, type DragEvent } from 'react';
+import { useContext, useEffect, useRef, useState, type DragEvent } from 'react';
 import { medidasFormato, destinoPlantilla, etiquetaDestino, formatosPermitidos, type Destino, type PerfilDestino, variantResources, type Problem, contentWarnings, downloadName, emptyText, fields, templates, visibleFields, type FieldId, type Format, type StudioText, type TemplateId } from './model';
 import { readPalette, renderComposition, type Assets, type Composition, type Fonts } from './render';
 import { useFiligrana } from './SelectorFiligrana';
@@ -67,6 +69,11 @@ async function loadImage(src: string) {
 }
 
 export default function SocialStudio() {
+  return <ProveedorProyectos><Estudio /></ProveedorProyectos>;
+}
+
+function Estudio() {
+  const proyectos = useContext(ContextoProyectos);
   const [filtroDestino, setFiltroDestino] = useState<Destino | 'todas'>('todas');
   const [avisoFormato, setAvisoFormato] = useState('');
   useEffect(() => {
@@ -226,6 +233,9 @@ export default function SocialStudio() {
     fondo: [fondoId === 'propio' ? '' : fondoId, () => {}],
     simbolo: [filigrana.opcion, () => {}]
   }, cambio, {
+    recursos: { foto: photo, fondo: fondoId === 'propio' ? customTexture : null, filigrana: filigrana.propio },
+    cargando: loadingPhoto || loadingTexture || filigrana.cargando,
+    restaurarRecursos: r => { setPhoto(r.foto?.imagen ?? null); setPhotoName(r.foto?.nombre ?? 'Ninguna fotografía seleccionada'); if (r.fondo) { setCustomTexture(r.fondo.imagen); setTextureName(r.fondo.nombre); setFondoId('propio'); } filigrana.recuperarPropio(r.filigrana?.imagen ?? null); setAssetVersion(v => v + 1); conservarEncuadreFicha.current = false; },
     recargar: [...(photo ? ['Fotografía principal'] : []), ...(fondoId === 'propio' ? ['Fondo propio'] : []), ...(filigrana.opcion === 'propio' ? ['Símbolo de filigrana'] : [])],
     preparar: async d => { const fondo = await abrirFondoFicha(d.fondo); return () => { conservarEncuadreFicha.current = true; cancelarImagenesLocales(); photoRequest.current++; textureRequest.current++; setLoadingPhoto(false); setLoadingTexture(false); setPhoto(null); setPhotoName('Ninguna fotografía seleccionada'); setCustomTexture(fondo); setFondoId(d.fondo || 'propio'); setTextureName(d.fondo || 'Fondo propio pendiente'); filigrana.restaurar(d.simbolo); diaPrograma.current = Math.max(1, ...(d.programaCulto?.dias.map(dia => Number(dia.id.replace('dia-', '')) || 1) ?? [])); setAssetVersion(v => v + 1); }; },
   });
@@ -291,7 +301,7 @@ export default function SocialStudio() {
         const [crest, texture, parish] = await Promise.all([loadImage('/images/institucional/escudo.webp'), loadImage(defaultTexture), loadImage('/images/institucional/emblema-parroquia-san-roman.webp'), ...specs.map(spec => document.fonts.load(spec))]);
         await document.fonts.ready;
         if (specs.some(spec => !document.fonts.check(spec))) throw new Error('No se han podido cargar todas las fuentes. Recarga la página antes de descargar.');
-        if (active) { textureCache.current.set(fondoPredeterminado.id, texture); setBase({ assets: { crest, texture, parish, photo: null }, fonts }); setStatus('Estudio preparado. Los cambios se guardan solo mientras esta pestaña permanezca abierta.'); }
+        if (active) { textureCache.current.set(fondoPredeterminado.id, texture); setBase({ assets: { crest, texture, parish, photo: null }, fonts }); setStatus('Estudio preparado. Guarda el proyecto para conservarlo en este navegador entre sesiones.'); }
       } catch { if (active) setError('No se han podido cargar las fuentes o las imágenes oficiales. Comprueba la conexión y recarga la página.'); }
     }
     void prepare();
@@ -341,7 +351,7 @@ export default function SocialStudio() {
     setComposicionCulto('sangre'); setProgramaCulto(null); setLaminaCulto(0);
     setVistaActual(abrirEditor ? 'editor' : 'inicio');
     setAssetVersion(previous => previous + 1);
-    setStatus(id === 'culto-titular' ? 'Culto con Titular creado. Completa los datos confirmados y elige una fotografía.' : id === 'convocatoria' ? 'Convocatoria creada. Elige la fecha y revisa todos los datos del acto antes de descargar.' : id === 'agenda-diaria' ? 'Agenda diaria creada. Revisa el horario, la atención y los actos antes de descargar. Solo se incorporan atención y cultos de una semana coincidente disponible en esta sesión.' : next ? 'Agenda creada. Añade los actos confirmados de la semana.' : abrirEditor ? 'Composición libre preparada. Elige la plantilla oficial y completa el contenido aprobado.' : 'Estudio preparado. Los cambios se guardan solo mientras esta pestaña permanezca abierta.');
+    setStatus(id === 'culto-titular' ? 'Culto con Titular creado. Completa los datos confirmados y elige una fotografía.' : id === 'convocatoria' ? 'Convocatoria creada. Elige la fecha y revisa todos los datos del acto antes de descargar.' : id === 'agenda-diaria' ? 'Agenda diaria creada. Revisa el horario, la atención y los actos antes de descargar. Solo se incorporan atención y cultos de una semana coincidente disponible en esta sesión.' : next ? 'Agenda creada. Añade los actos confirmados de la semana.' : abrirEditor ? 'Composición libre preparada. Elige la plantilla oficial y completa el contenido aprobado.' : 'Estudio preparado. Guarda el proyecto para conservarlo en este navegador entre sesiones.');
     if (abrirEditor) {
       requestAnimationFrame(() => {
         window.scrollTo({ top: 0 });
@@ -647,10 +657,11 @@ export default function SocialStudio() {
           <div className={styles.headerNote}><span>COMUNICACIÓN · HERRAMIENTA INTERNA</span><p>Una identidad. Cada publicación.</p></div>
         </header>
         <main id="modelos-inicio" className={styles.inicio}>
+          <TrabajosGuardados abrir={proyecto => cambio.solicitar(proyecto.nombre, () => { startModel(proyecto.modelo === 'libre' ? 'blank' : proyecto.modelo); proyectos.abrir(proyecto); })} />
           <div className={styles.inicioCabecera}>
             <div>
               <div className={styles.sectionHeading}><span>01</span><h2>¿Qué vas a publicar?</h2></div>
-              <p className={styles.intro}>Elige un modelo editorial de la Hermandad para abrir su editor. Tus fotografías y textos permanecen siempre en esta pestaña.</p>
+              <p className={styles.intro}>Elige un modelo editorial de la Hermandad para abrir su editor. Tus fotografías y textos permanecen en este navegador. Guarda el proyecto para retomarlo otro día.</p>
             </div>
             <div className={styles.inicioControles}>
               <label className={styles.field}>Destino de modelos y plantillas<select aria-label="Destino de modelos y plantillas" value={filtroDestino} onChange={event => cambiarFiltro(event.target.value as Destino | 'todas')}><option value="todas">Todas</option><option value="publicacion">Publicación</option><option value="historia">Historia</option></select></label>
@@ -691,7 +702,7 @@ export default function SocialStudio() {
           {error && <p role="alert" className={styles.notice}>{error}</p>}
           <p role="status" className={styles.status}>{status}</p>
         </main>
-        <footer className={styles.footer}><span>Hermandad de la Sagrada Cena de Sevilla</span><span>Uso interno · los borradores no se conservan al cerrar o recargar</span></footer>
+        <footer className={styles.footer}><span>Hermandad de la Sagrada Cena de Sevilla</span><span>Uso interno · los proyectos guardados permanecen en este navegador</span></footer>
       </div>
     );
   }
@@ -711,7 +722,7 @@ export default function SocialStudio() {
         <section className={styles.editor} aria-labelledby="editor-title">
           <div className={styles.sectionHeading}><span>01</span><h2 id="editor-title" tabIndex={-1}>{model ? model.nombre : 'Composición libre'}</h2></div>
 
-          <p className={styles.intro}>{model?.descripcion || 'Elige la plantilla oficial y su variante para componer una pieza a medida. Tus fotos y textos permanecen en esta pestaña.'}</p>
+          <p className={styles.intro}>{model?.descripcion || 'Elige la plantilla oficial y su variante para componer una pieza a medida. Guarda el proyecto para conservar tus fotos y textos en este navegador.'}</p>
 
           {culto && <PlantillaActo cambio={cambio} aplicar={nombre => { const estructura = estructuraActo(nombre); setDay(''); setText(estructura.texto); setWeeklyTexts([estructura.texto, estructura.texto]); setProgramaCulto(estructura.programa); diaPrograma.current = estructura.programa?.dias.length ?? 1; ficha.reiniciar(); setLaminaCulto(0); }} />}
           {model && !daily && !convocatoria && !culto && <fieldset className={styles.fieldset}>
@@ -874,7 +885,7 @@ export default function SocialStudio() {
           <div className={styles.principle}><span aria-hidden="true">◆</span><p>El espacio también comunica.<br /><em>Patrimonio, sobriedad y claridad.</em></p></div>
         </section>
       </MarcoEditor>
-      <footer className={styles.footer}><span>Hermandad de la Sagrada Cena de Sevilla</span><span>Uso interno · los borradores no se conservan al cerrar o recargar</span></footer>
+      <footer className={styles.footer}><span>Hermandad de la Sagrada Cena de Sevilla</span><span>Uso interno · los proyectos guardados permanecen en este navegador</span></footer>
     </div>
   );
 }
