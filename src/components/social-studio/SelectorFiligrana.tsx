@@ -7,7 +7,7 @@ type Opcion = 'ninguno' | 'escudo' | 'propio';
 
 /** Control común del símbolo de fondo: devuelve la imagen elegida y el bloque del formulario.
  *  El símbolo propio se abre solo en este navegador, como las fotografías. */
-export function useFiligrana(escudo: ImagenTrabajo | undefined, abrirFoto: (archivo: File) => Promise<ImagenTrabajo>) {
+export function useFiligrana(escudo: ImagenTrabajo | undefined, abrirFoto: (archivo: File) => Promise<ImagenTrabajo>, patrimonio = false) {
   const [opcion, setOpcion] = useState<Opcion>('ninguno');
   const [propio, setPropio] = useState<ImagenTrabajo | null>(null);
   const [error, setError] = useState('');
@@ -33,6 +33,7 @@ export function useFiligrana(escudo: ImagenTrabajo | undefined, abrirFoto: (arch
   }
 
   const control = <fieldset className={styles.fieldset}><legend>Símbolo de fondo (filigrana)</legend>
+    {patrimonio && <p className={styles.help}>Con fondo patrimonial se omite la filigrana para evitar solapes. La selección se conserva y vuelve a verse al elegir fondo liso.</p>}
     <Etiqueta className={styles.field}>Símbolo<select aria-label="Símbolo de fondo" value={opcion} onChange={evento => setOpcion(evento.target.value as Opcion)}>
       <option value="ninguno">Ninguno</option>
       <option value="escudo">Escudo de la Hermandad</option>

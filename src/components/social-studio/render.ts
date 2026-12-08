@@ -12,6 +12,7 @@ import { dibujarCronica } from './cronica';
 import { pintarFiligrana } from './filigrana';
 import { SEDE_CANONICA, geometriaPie, medidasFormato, variantResources, type Problem, type FieldId, agendaGroups, agendaRows, contentWarnings, safeArea, validNumber, type Format, type StudioText, type TemplateId } from './model';
 import { parametrosVelo, type NivelVelo } from './velos';
+import { tipoFondo } from './fondos';
 import { bloquesDiarios, lineaSeccion } from './secciones';
 
 const colores = ["paper","white","wash","burgundy","burgundy-band","burgundy-deep","burgundy-darker","gold","gold-light","gold-text","ink","muted","chapel","line","line-strong","line-on-dark","dark-2","on-dark","on-dark-muted","accent","accent-strong","dark","accent-on-dark","focus","focus-on-dark"] as const;
@@ -84,15 +85,19 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   }
   const resources = variantResources[id][v];
   const usesTexture = composition.externo ? composition.fondoLiso === false : composition.campana ? composition.fondoLiso === false : composition.domingo ? composition.fondoLiso === false : composition.cultoTitular ? false : resources.texture && !(id === 'M08' && composition.fondoLiso !== false);
-  if (usesTexture && tema === 'oscuro') {
-    ctx.fillStyle = palette['burgundy-band']; ctx.fillRect(0, 0, 1080, height);
+  const tipoPatrimonio = tipoFondo(assets.texture.src);
+  const patrimonioVisible = usesTexture && (tema === 'oscuro' || tipoPatrimonio !== 'foto-oscura');
+  if (patrimonioVisible) {
+    ctx.fillStyle = light ? palette.paper : palette['burgundy-band']; ctx.fillRect(0, 0, 1080, height);
     const parametros = parametrosVelo(composition.nivelVelo);
-    ctx.save(); ctx.globalAlpha = parametros.imagenPatrimonial; ctx.filter = 'grayscale(1)'; cover(assets.texture, 0, 0, 1080, height, !!composition.domingo); ctx.restore();
+    ctx.save(); ctx.globalAlpha = parametros.imagenPatrimonial; ctx.filter = tipoPatrimonio === 'textura' ? 'none' : 'grayscale(1)'; cover(assets.texture, 0, 0, 1080, height, !!composition.domingo); ctx.restore();
     const veil = ctx.createLinearGradient(0, 0, 0, height);
-    veil.addColorStop(0, palette['burgundy-band']); veil.addColorStop(1, palette['burgundy-deep']);
-    ctx.save(); ctx.globalAlpha = parametros.veloPatrimonial; ctx.fillStyle = veil; ctx.fillRect(0, 0, 1080, height); ctx.restore();
+    veil.addColorStop(0, light ? palette.paper : palette['burgundy-band']); veil.addColorStop(1, light ? palette.paper : palette['burgundy-deep']);
+    // Los fondos claros reciben un mínimo común; nunca se añade una caja bajo el texto.
+    const minimo = light ? .90 : tipoPatrimonio === 'foto-clara' ? .78 : parametros.veloPatrimonial;
+    ctx.save(); ctx.globalAlpha = Math.max(parametros.veloPatrimonial, minimo); ctx.fillStyle = veil; ctx.fillRect(0, 0, 1080, height); ctx.restore();
   }
-  if (composition.filigrana && assets.filigrana) pintarFiligrana(ctx, assets.filigrana, tema === 'oscuro', height);
+  if (composition.filigrana && assets.filigrana && !patrimonioVisible) pintarFiligrana(ctx, assets.filigrana, tema === 'oscuro', height);
   function photograph(x: number, y: number, w: number, h: number, niche = false) {
     ctx!.save();
     if (niche) {
