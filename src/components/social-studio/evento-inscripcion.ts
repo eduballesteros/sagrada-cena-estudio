@@ -173,15 +173,12 @@ function conciertoConIdentidad(ctx: CanvasRenderingContext2D, pieza: Composition
   const historia = pieza.format === '9-16', segura = safeArea(pieza.format);
   const portada = !e.carrusel || !pieza.paginaEvento, venta = !e.carrusel || !!pieza.paginaEvento;
   const foto = portada && recursos.photo;
-  const yFoto = historia ? 300 : 124, altoFoto = historia ? 460 : 380;
+  const yFoto = historia ? 300 : 124;
+  let altoFoto = historia ? 460 : 380;
   remateSuperior(ctx, paleta, tema);
   microcabecera(ctx, paleta, fuentes, tema, segura.top);
-  if (foto) {
-    pintarImagenEvento(ctx, foto, pieza, 80, yFoto, 920, altoFoto);
-    ctx.fillStyle = paleta.gold; ctx.fillRect(80, yFoto, 920, 2); ctx.fillRect(80, yFoto + altoFoto, 920, 2);
-    if (tema === 'oscuro') { ctx.fillRect(80, yFoto, 1, altoFoto); ctx.fillRect(999, yFoto, 1, altoFoto); }
-  }
-  const inicio = foto ? historia ? 792 : 530 : segura.top + 60, finDatos = e.estado && e.sello.trim() ? fin - 92 : fin;
+  let inicio = foto ? historia ? 792 : 530 : segura.top + 60;
+  const finDatos = e.estado && e.sello.trim() ? fin - 92 : fin;
   const cartel: TextoIdentidad[] = [
     { campo: 'evento-antetitulo', valor: portada ? e.antetitulo.toLocaleUpperCase('es') : '', familia: fuentes.text, tamano: 22, minimo: 22, peso: '700', tracking: 3.96, color: roles.acento },
     { campo: 'evento-titulo', valor: e.titulo.toLocaleUpperCase('es'), familia: fuentes.display, tamano: historia ? 68 : 58, minimo: 40, peso: '600', color: roles.titulo },
@@ -205,6 +202,18 @@ function conciertoConIdentidad(ctx: CanvasRenderingContext2D, pieza: Composition
       return { bloques, alto, hueco, banda: indice === 1 };
     }).filter(g => g.bloques.length);
     return { grupos, alto: grupos.reduce((total, g) => total + g.alto, 0) + Math.max(0, grupos.length - 1) * 20 };
+  }
+  // Solo la imagen entera aprovecha el aire libre, sin reducir los textos ni invadir el sello.
+  if (foto && e.modoImagen === 'entera') {
+    const aumento = Math.max(0, Math.min((historia ? 640 : 460) - altoFoto, finDatos - inicio - medir(0).alto - 80));
+    altoFoto += aumento; inicio += aumento;
+  }
+  if (foto) {
+    pintarImagenEvento(ctx, foto, pieza, 80, yFoto, 920, altoFoto);
+    if (e.modoImagen !== 'entera') {
+      ctx.fillStyle = paleta.gold; ctx.fillRect(80, yFoto, 920, 2); ctx.fillRect(80, yFoto + altoFoto, 920, 2);
+      if (tema === 'oscuro') { ctx.fillRect(80, yFoto, 1, altoFoto); ctx.fillRect(999, yFoto, 1, altoFoto); }
+    }
   }
   let reduccion = 0, plano = medir(0);
   const excede = () => plano.alto > finDatos - inicio || plano.grupos.some(g => g.bloques.some(b => b.excede));

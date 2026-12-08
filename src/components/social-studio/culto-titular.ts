@@ -180,7 +180,7 @@ function componerCultoBanda(
   }
 
   // Línea horizontal fina separadora del pie compacto.
-  ctx.fillStyle = claro ? p.ink : p.gold;
+  ctx.fillStyle = p.gold;
   ctx.fillRect(margen, yLinea, ancho, 1.5);
 
   // 4. Pie compacto de 3 columnas: horarios/actos a la izquierda · escudo centrado · sede y foto a la derecha.
@@ -226,7 +226,7 @@ function componerCultoBanda(
     lineasDerecha.unshift({ texto: t.reference.trim(), campo: 'reference', cursiva: true, color: claro ? p.ink : p['on-dark'] });
   }
   if (foto && pieza.credit.trim()) {
-    lineasDerecha.push({ texto: `Fotografía: ${pieza.credit.trim()}`, campo: 'credit', cursiva: true, color: claro ? p.ink : p['on-dark-muted'] });
+    lineasDerecha.push({ texto: `Foto: ${pieza.credit.trim()}`, campo: 'credit', cursiva: true, color: claro ? p.ink : p['on-dark-muted'] });
   }
   if (numero) {
     lineasDerecha.push({ texto: numero, cursiva: false, color: claro ? p.burgundy : p['gold-light'] });
