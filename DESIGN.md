@@ -1,5 +1,27 @@
 # Hermandad de la Sagrada Cena de Sevilla · Sistema de diseño
 
+## Mis trabajos · proyectos locales · 8 de diciembre de 2026
+
+«Trabajos guardados» abre la pantalla de inicio con tarjetas editoriales, miniatura,
+nombre, modelo y fecha/hora de última modificación. Búsqueda por nombre o modelo,
+sin distinguir tildes; orden de modificación descendente. Abrir, Duplicar, Renombrar
+y Eliminar reutilizan controles y filetes existentes. Renombrar y eliminar usan un
+diálogo modal nativo con nombre accesible, cancelación y devolución del foco.
+Cinzel/Lato, esquinas rectas y colores de variables.css; no cambia el motor de PNG.
+
+Todos los editores ofrecen nombre, Guardar proyecto, Guardar copia y estado de
+cambios. Guardar actualiza la identidad abierta; una copia pasa a tener identidad
+propia. El estado incluye textos, encuadres, recursos y ediciones de publicación.
+IndexedDB conserva la ficha validada, originales locales como Blob y miniatura WebP
+reducida. Nunca se envían fotografías ni borradores al servidor. Guardar ficha y
+Abrir ficha siguen siendo copias JSON portátiles sin imágenes. También se incorpora
+Agenda especial de culto al contrato común de fichas.
+
+El guardado es explícito. Borrar datos del navegador elimina los proyectos; otro
+navegador, dispositivo u origen tiene un almacén independiente. Si IndexedDB está
+bloqueado o falta cuota, se informa sin cerrar el editor y sigue disponible el JSON.
+Detalles y reproducción: [proyectos locales](docs/proyectos-locales.md).
+
 ## Carrusel de Culto con Titular · norma vigente · 8 de diciembre de 2026
 
 Sustituye las reglas históricas de banda y programa descritas más abajo. Solo afecta
