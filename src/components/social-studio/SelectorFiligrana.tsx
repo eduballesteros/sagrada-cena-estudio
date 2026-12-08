@@ -11,6 +11,7 @@ export function useFiligrana(escudo: ImagenTrabajo | undefined, abrirFoto: (arch
   const [opcion, setOpcion] = useState<Opcion>('ninguno');
   const [propio, setPropio] = useState<ImagenTrabajo | null>(null);
   const [error, setError] = useState('');
+  const [cargando, setCargando] = useState(false);
   const solicitud = useRef(0);
   useImagenesLocales([propio]);
   const imagen = opcion === 'escudo' ? escudo ?? null : opcion === 'propio' ? propio : null;
@@ -18,18 +19,19 @@ export function useFiligrana(escudo: ImagenTrabajo | undefined, abrirFoto: (arch
   async function cargar(archivo?: File) {
     if (!archivo) return;
     const numero = ++solicitud.current;
+    setCargando(true);
     setError('');
     try {
       const nueva = await abrirFoto(archivo);
       if (numero === solicitud.current) setPropio(nueva); else liberarImagen(nueva);
     } catch (razon) {
       if (numero === solicitud.current && !cargaCancelada(razon)) setError(imageError(razon) + ' Se conserva el símbolo anterior.');
-    }
+    } finally { if (numero === solicitud.current) setCargando(false); }
   }
 
   function reiniciar() {
     ++solicitud.current;
-    setOpcion('ninguno'); setPropio(null); setError('');
+    setOpcion('ninguno'); setPropio(null); setError(''); setCargando(false);
   }
 
   const control = <fieldset className={styles.fieldset}><legend>Símbolo de fondo (filigrana)</legend>
@@ -45,5 +47,5 @@ export function useFiligrana(escudo: ImagenTrabajo | undefined, abrirFoto: (arch
     <p className={styles.help}>Se dibuja muy suave en el centro del fondo y no resta legibilidad. Usa solo símbolos oficiales de la Hermandad (por ejemplo, el anagrama mariano o el emblema eucarístico), mejor sobre fondo transparente.</p>
   </fieldset>;
 
-  return { opcion, restaurar: (valor: Opcion) => { reiniciar(); setOpcion(valor); }, imagen, activa: !!imagen, control, clave: JSON.stringify([opcion, propio?.src]), reiniciar };
+  return { cargando, propio, recuperarPropio: (imagen: ImagenTrabajo | null) => setPropio(imagen), opcion, restaurar: (valor: Opcion) => { reiniciar(); setOpcion(valor); }, imagen, activa: !!imagen, control, clave: JSON.stringify([opcion, propio?.src]), reiniciar };
 }

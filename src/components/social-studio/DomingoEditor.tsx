@@ -60,6 +60,9 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
     fondo: [fondoFicha(imagen), () => {}],
     simbolo: [filigrana.opcion, () => {}]
   }, cambio, {
+    recursos: { fondo: fondoFicha(imagen) ? null : imagen, filigrana: filigrana.propio },
+    cargando: cargando || filigrana.cargando,
+    restaurarRecursos: r => { if (r.fondo) setImagen(r.fondo.imagen); filigrana.recuperarPropio(r.filigrana?.imagen ?? null); conservarEncuadreFicha.current = false; },
     recargar: [...(imagen && !fondoFicha(imagen) ? ['Fondo propio de Domingo y oración'] : []), ...(filigrana.opcion === 'propio' ? ['Símbolo de filigrana'] : [])],
     preparar: async d => { const fondo = await abrirFondoFicha(d.fondo); return () => { conservarEncuadreFicha.current = true; cancelarCarga(); setImagen(fondo); filigrana.restaurar(d.simbolo); }; },
   });
@@ -108,7 +111,7 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
   }
   return <MarcoEditor ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="domingo">
     <section className={styles.editor} aria-label="Editor de Domingo y oración">
-      <h1>Domingo y oración</h1><p className={styles.help}>Sagrada Cena · Textos y fotografías conservados solo en esta pestaña.</p>
+      <h1>Domingo y oración</h1><p className={styles.help}>Sagrada Cena · Textos y fotografías conservados en este navegador; guarda el proyecto para conservarlos entre sesiones.</p>
 
       <fieldset className={styles.fieldset} disabled={exportando}><legend>Composición</legend>
         <div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button type="button" key={valor} id={`domingo-tema-${valor}`} className={styles.secondary} aria-pressed={tema === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>

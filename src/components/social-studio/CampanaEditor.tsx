@@ -62,6 +62,9 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
     fondo: [fondoFicha(textura), () => {}],
     simbolo: [filigrana.opcion, () => {}]
   }, cambio, {
+    recursos: { foto, ...Object.fromEntries(extras.map((imagen, i) => ['extra-' + i, imagen])), textura: fondoFicha(textura) ? null : textura, filigrana: filigrana.propio },
+    cargando: cargando || filigrana.cargando,
+    restaurarRecursos: r => { setFoto(r.foto?.imagen ?? null); setExtras(Object.entries(r).filter(([k]) => k.startsWith('extra-')).map(([, v]) => v.imagen)); if (r.textura) setTextura(r.textura.imagen); filigrana.recuperarPropio(r.filigrana?.imagen ?? null); setVersion(v => v + 1); conservarEncuadreFicha.current = false; },
     recargar: [...(foto ? ['Imagen principal de campaña'] : []), ...extras.map((_, i) => 'Imagen adicional de campaña ' + (i + 1)), ...(textura && !fondoFicha(textura) ? ['Fondo propio'] : []), ...(filigrana.opcion === 'propio' ? ['Símbolo de filigrana'] : [])],
     preparar: async d => { const fondo = await abrirFondoFicha(d.fondo); return () => { conservarEncuadreFicha.current = true; cancelarCarga(); setFoto(null); setExtras([]); setTextura(fondo); filigrana.restaurar(d.simbolo); }; },
   });
@@ -105,7 +108,7 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
   }
   return <MarcoEditor ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="campana">
     <section className={styles.editor} aria-label="Editor de Campaña">
-      <h1>Campaña</h1><p className={styles.help}>Sagrada Cena · Datos y fotografías solo en esta pestaña.</p>
+      <h1>Campaña</h1><p className={styles.help}>Sagrada Cena · Datos y fotografías en este navegador; guarda el proyecto para conservarlos entre sesiones.</p>
 
       <fieldset className={styles.fieldset}><legend>Composición</legend>
         <div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button type="button" key={valor} id={`campana-tema-${valor}`} className={styles.secondary} aria-pressed={tema === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>

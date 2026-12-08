@@ -57,6 +57,9 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
     activa: [activa, setActiva],
     fotos: [fotos.map(({ id, credito, encuadres }) => ({ id, credito, encuadres })), (valor) => setFotos(valor.map(f => ({ ...nuevaFoto(f.id), ...f }))) ]
   }, cambio, {
+    recursos: Object.fromEntries(fotos.map(f => ['foto-' + f.id, f.imagen])),
+    cargando: cargas.length > 0,
+    restaurarRecursos: (recursos, d) => { setFotos(d.fotos.map(f => ({ ...nuevaFoto(f.id), ...f, imagen: recursos['foto-' + f.id]?.imagen ?? null, nombre: recursos['foto-' + f.id]?.nombre ?? 'Sin fotografía', version: 1 }))); encuadresDeFicha.current.clear(); },
     recargar: [...fotos.filter(f => f.imagen).map((f, i) => 'Fotografía de crónica ' + (i + 1) + ': ' + f.nombre.slice(0, 130))],
     preparar: async d => { return () => { encuadresDeFicha.current = new Set(d.fotos.map(f => f.id)); solicitudes.current.clear(); cancelarImagenesLocales(); setCargas([]); secuencia.current = Math.max(...d.fotos.map(f => f.id)); }; },
   });
@@ -122,7 +125,7 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
   }
   return <MarcoEditor ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="cronica">
     <section className={styles.editor} aria-label="Editor de Crónica">
-      <h1>Crónica</h1><p className={styles.help}>Fotografías de un acto celebrado, conservadas solo en esta pestaña.</p>
+      <h1>Crónica</h1><p className={styles.help}>Fotografías de un acto celebrado, conservadas en este navegador; guarda el proyecto para conservarlos entre sesiones.</p>
 
       <fieldset className={styles.fieldset} disabled={exportando}><legend>Composición</legend>
         <div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button type="button" className={styles.secondary} key={valor} aria-pressed={tema === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>

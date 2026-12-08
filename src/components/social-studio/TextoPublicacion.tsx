@@ -24,7 +24,7 @@ export default function TextoPublicacion({ laminas, onEditar }: { laminas: Lamin
       }}>Copiar {etiqueta.toLocaleLowerCase('es')}</button></div>;
   }
   return <details className={styles.texture}><summary>Texto para Instagram (pie y texto alternativo)</summary>
-    <p className={styles.help}>Borrador local con los datos del formulario. Revisa y edita antes de publicar. No se guarda al cerrar ni se envía a ningún servicio. Completa la descripción de cada fotografía.</p>
+    <p className={styles.help}>Borrador local con los datos del formulario. Revisa y edita antes de publicar. Se conserva al guardar el proyecto y no se envía a ningún servicio. Completa la descripción de cada fotografía.</p>
     {cambiado && <p role="status" className={styles.notice}>Han cambiado los datos o las láminas. Se conservan tus ediciones; revísalas o regenera el borrador.</p>}
     {campo('pie', 'Pie de publicación', generado.pie)}
     {generado.alternativos.map((valor, indice) => campo('alt-' + indice, `Texto alternativo · lámina ${indice + 1}`, valor))}

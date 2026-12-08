@@ -62,7 +62,7 @@ function DialogoCambio({ cambio, cerrar }: { cambio: Cambio; cerrar: () => void 
   }
   return <dialog ref={dialogo} className={styles.changeDialog} aria-labelledby={titulo} aria-describedby={descripcion} onKeyDown={atraparFoco} onCancel={event => { event.preventDefault(); terminar(false); }}>
     <h2 id={titulo}>¿Cambiar el trabajo en curso?</h2>
-    <p id={descripcion}>{cambio.descripcion ?? 'Se descartarán los textos, fotografías y láminas de este trabajo. Guarda una ficha o descarga los PNG que quieras conservar. Las fotografías permanecen en tu navegador y no se suben al servidor.'}</p>
+    <p id={descripcion}>{cambio.descripcion ?? 'Se descartarán los textos, fotografías y láminas de este trabajo. Guarda el proyecto para conservarlo con sus fotos en este navegador, o guarda una ficha JSON y los originales como copia. Los proyectos ya guardados se conservan. Las fotografías permanecen en tu navegador y no se suben al servidor.'}</p>
     <div className={styles.buttonRow}>
       <button type="button" className={styles.secondary} autoFocus onClick={() => terminar(false)}>Conservar mi trabajo</button>
       <button type="button" className={styles.primary} onClick={() => terminar(true)}>Descartar y cambiar a {cambio.nombre}</button>

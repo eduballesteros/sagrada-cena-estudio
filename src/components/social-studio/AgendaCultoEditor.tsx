@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useFichaTrabajo } from './useFichaTrabajo';
 import CampoImagen from './CampoImagen';
 import { MarcoEditor, VistaPreviaEditor } from './MarcoEditor';
 import { useCambioTrabajo } from './CambioTrabajo';
@@ -32,6 +33,14 @@ export default function AgendaCultoEditor({ base, onBack, onRestart, temaInicial
   const pieza: Composition = { template: 'M01', variant: 0, format: formato, text: texto, tema, agendaCulto: { tramos }, ...encuadres[formato], opacity: 1, credit: credito };
   const clave = JSON.stringify(pieza);
   const cambio = useCambioTrabajo(JSON.stringify([pieza, fecha, foto?.src, encuadres, versionTexto, cargando]));
+  const ficha = useFichaTrabajo('agenda-culto', {
+    tema: [tema, setTema], formato: [formato, setFormato], texto: [texto, setTexto], fecha: [fecha, setFecha],
+    tramos: [tramos, setTramos], credito: [credito, setCredito], encuadres: [encuadres, setEncuadres],
+  }, cambio, {
+    recargar: foto ? ['Fotografía de agenda especial de culto'] : [], recursos: { foto }, cargando,
+    preparar: async d => () => { cancelarCarga(); setFoto(null); secuencia.current = Math.max(0, ...d.tramos.map(t => Number(t.id.replace('tramo-', '')) || 0)); },
+    restaurarRecursos: r => setFoto(r.foto?.imagen ?? null),
+  });
   useEffect(() => {
     if (!base || !canvas.current) return;
     const frame = requestAnimationFrame(() => {
@@ -57,7 +66,7 @@ export default function AgendaCultoEditor({ base, onBack, onRestart, temaInicial
       return { archivos: [{ nombre: nombreAgendaCulto(fecha, formato), blob: await prepararPNG(salida, 'No se puede preparar el PNG.') }], estado: 'PNG preparado. Comprueba las descargas del navegador.' };
     }, { mensajeError: 'No se puede descargar la agenda.', limpiarPrimero: true });
   }
-  return <MarcoEditor tipo="agenda-culto" navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }}>
+  return <MarcoEditor ficha={ficha} tipo="agenda-culto" navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }}>
     <section className={styles.editor} aria-label="Editor de Agenda especial de culto">
       <h1>Agenda especial de culto</h1><p className={styles.help}>Datos compartidos y fotografía local. Cada formato conserva su encuadre.</p>
       <fieldset className={styles.fieldset}><legend>Composición</legend>

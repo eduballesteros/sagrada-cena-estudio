@@ -58,6 +58,9 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
     posicion: [posicion, setPosicion],
     simbolo: [filigrana.opcion, () => {}]
   }, cambio, {
+    recursos: { foto, filigrana: filigrana.propio },
+    cargando: cargando || filigrana.cargando,
+    restaurarRecursos: r => { setFoto(r.foto?.imagen ?? null); filigrana.recuperarPropio(r.filigrana?.imagen ?? null); conservarEncuadreFicha.current = false; },
     recargar: [...(foto ? ['Fotografía del evento'] : []), ...(filigrana.opcion === 'propio' ? ['Símbolo de filigrana'] : [])],
     preparar: async d => { return () => { conservarEncuadreFicha.current = true; cancelarCarga(); setFoto(null); filigrana.restaurar(d.simbolo); grupo.current = Math.max(1, ...d.evento.precios.map(f => Number(f.id.replace('grupo-', '')) || 1)); sellos.current = {}; }; },
   });
@@ -114,7 +117,7 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
   return <MarcoEditor ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="evento">
     <section className={styles.editor} aria-label="Editor de evento con inscripción">
       <h1>Evento con inscripción</h1>
-      <p className={styles.help}>{formato === '4-5' ? 'Publicación · 1080 × 1350' : 'Historia · 1080 × 1920'}. Todos los datos permanecen en esta pestaña.</p>
+      <p className={styles.help}>{formato === '4-5' ? 'Publicación · 1080 × 1350' : 'Historia · 1080 × 1920'}. Guarda el proyecto para conservar los datos en este navegador.</p>
 
       <PlantillaActo cambio={cambio} aplicar={nombre => { setEvento({ ...eventoInicial(), titulo: nombre, precios: [] }); grupo.current = 1; sellos.current = {}; setPagina(0); ficha.reiniciar(); }} />
       <fieldset className={styles.fieldset}><legend>Composición</legend>

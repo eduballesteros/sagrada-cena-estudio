@@ -55,6 +55,9 @@ export default function ExternoEditor({ base, onBack, onRestart, temaInicial, ab
     nivel: [nivel, setNivel],
     fondo: [fondoFicha(textura), () => {}]
   }, cambio, {
+    recursos: { foto, logo, textura: fondoFicha(textura) ? null : textura },
+    cargando,
+    restaurarRecursos: r => { setFoto(r.foto?.imagen ?? null); setLogo(r.logo?.imagen ?? null); if (r.textura) setTextura(r.textura.imagen); setVersion(v => v + 1); conservarEncuadreFicha.current = false; },
     recargar: [...(foto ? ['Fotografía del evento externo'] : []), ...(logo ? ['Logotipo colaborador'] : []), ...(textura && !fondoFicha(textura) ? ['Fondo propio'] : [])],
     preparar: async d => { const fondo = await abrirFondoFicha(d.fondo); return () => { conservarEncuadreFicha.current = true; cancelarCarga(); setFoto(null); setLogo(null); setTextura(fondo); }; },
   });
@@ -98,7 +101,7 @@ export default function ExternoEditor({ base, onBack, onRestart, temaInicial, ab
   }
   return <MarcoEditor ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="externo">
     <section className={styles.editor} aria-label="Editor de Evento externo">
-      <h1>Evento externo</h1><p className={styles.help}>Sagrada Cena · Datos y fotografías solo en esta pestaña.</p>
+      <h1>Evento externo</h1><p className={styles.help}>Sagrada Cena · Datos y fotografías en este navegador; guarda el proyecto para conservarlos entre sesiones.</p>
 
       <fieldset className={styles.fieldset}><legend>Composición</legend>
         <div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button type="button" key={valor} id={`externo-tema-${valor}`} className={styles.secondary} aria-pressed={tema === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>
