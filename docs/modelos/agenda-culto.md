@@ -39,13 +39,18 @@ manuales. Los párrafos de dos o tres líneas se equilibran por anchura medida.
 
 El cuerpo de horarios parte de 34 px en 4:5 y 38 px en 9:16, reduce de uno en uno
 hasta 26 px, con hora cuatro píxeles mayor y nota un píxel menor. Interlineado
-1,12 y huecos entre tramos 20→12 / 24→12 px. La medición y el dibujo usan las
-mismas filas y fuentes. Una palabra indivisible que exceda el ancho también bloquea.
+1,12 y huecos base entre tramos 20→12 / 24→12 px. Tras la hora se avanza por
+su altura real de tinta (ascenso + descenso; con interlineado entre filas) más
+6 / 8 px. El sobrante hasta 24 px antes del pie se reparte entre tramos con tope
+de 36 / 48 px por hueco. Si aún sobra, la lista baja min(40, round(sobrante × 0,35))
+px. La medición y el dibujo usan las mismas filas y fuentes. Una palabra indivisible
+que exceda el ancho también bloquea; el autoajuste y el bloqueo conservan sus límites.
 
 El pie compacto es una excepción explícita en `DESIGN.md`: escudo proporcionado
-de 64 px a la izquierda, sede de 24 px y crédito de 22 px a su derecha, ambos
-multilínea dentro del espacio reservado. No se fuerza la sede cuando está vacía.
-Filete inferior y=1186 / 1664; fin editorial y=1298 / 1776. Historia empieza
+de 72 / 78 px a la izquierda, centrado verticalmente respecto al bloque de sede
+de 26 px y crédito de 24 px. Los textos empiezan en x=692, con 346 px de ancho,
+ambos multilínea dentro del espacio reservado. No se fuerza la sede cuando está vacía.
+Filete inferior y=1180 / 1652 (fin − 118 / 124); fin editorial y=1298 / 1776. Historia empieza
 en y=250. El pie nunca se desplaza para hacer sitio a la lista. Su exceso avisa
 y bloquea; el exceso de horarios omite la lista completa, conserva el pie y
 bloquea el botón y la función de descarga mediante `Problem`.

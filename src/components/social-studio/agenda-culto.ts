@@ -63,20 +63,25 @@ export function dibujarAgendaCulto(ctx: CanvasRenderingContext2D, c: Composition
     const fuente = `${cursiva ? 'italic ' : ''}400 ${tamano}px ${f.editorial}`;
     ctx.font = fuente;
     const filas = lineas(ctx, valor, w), paso = tamano * 1.12;
-    return { filas, fuente, paso, alto: filas.length * paso, campo, color, excede: filas.some(l => ctx.measureText(l).width > w) };
+    const ultima = filas.length ? ctx.measureText(filas[filas.length - 1]) : null;
+    const altoTinta = ultima ? (filas.length - 1) * paso + ultima.actualBoundingBoxAscent + ultima.actualBoundingBoxDescent : 0;
+    return { filas, fuente, paso, alto: filas.length * paso, altoTinta, campo, color, excede: filas.some(l => ctx.measureText(l).width > w) };
   }
   function pintar(b: ReturnType<typeof medir>, y: number, izquierda = x) {
     ctx.font = b.fuente; ctx.fillStyle = b.color;
     b.filas.forEach((fila, i) => { const m = ctx.measureText(fila); textoConCaja(ctx, b.campo || undefined, fila, izquierda, y + i * b.paso + m.actualBoundingBoxAscent); });
   }
-  const pieY = fin - 112;
-  const sede = medir(c.text.reference, 24, false, 'reference', secundario, ancho - 76);
-  const credito = medir(c.credit.trim() ? `Fotografía: ${c.credit.trim()}` : '', 22, true, 'credit', secundario, ancho - 76);
-  if (Math.max(64, sede.alto + credito.alto + (credito.alto ? 6 : 0)) > 96 || sede.excede || credito.excede) avisos.push({ field: credito.alto > 50 || credito.excede ? 'credit' : 'reference', message: 'La sede o el crédito no caben en el pie compacto. Acorta el texto antes de descargar.' });
+  const pieY = fin - (historia ? 124 : 118);
+  const sede = medir(c.text.reference, 26, false, 'reference', secundario, ancho - 82);
+  const credito = medir(c.credit.trim() ? `Fotografía: ${c.credit.trim()}` : '', 24, true, 'credit', secundario, ancho - 82);
+  const altoTextoPie = sede.alto + credito.alto + (credito.alto ? 6 : 0);
+  const escudoH = historia ? 78 : 72, escudoW = escudoH * a.crest.naturalWidth / a.crest.naturalHeight;
+  const altoPie = Math.max(escudoH, altoTextoPie);
+  if (altoPie > fin - pieY - 16 || sede.excede || credito.excede) avisos.push({ field: credito.alto > 50 || credito.excede ? 'credit' : 'reference', message: 'La sede o el crédito no caben en el pie compacto. Acorta el texto antes de descargar.' });
   ctx.fillStyle = filete; ctx.fillRect(x, pieY, ancho, 1.5);
-  const escudoH = 64, escudoW = escudoH * a.crest.naturalWidth / a.crest.naturalHeight;
-  ctx.drawImage(a.crest, x, pieY + 16, escudoW, escudoH);
-  if (!avisos.length) { pintar(sede, pieY + 16, x + 76); pintar(credito, pieY + 16 + sede.alto + 6, x + 76); }
+  ctx.drawImage(a.crest, x, pieY + 16 + (avisos.length ? 0 : (altoPie - escudoH) / 2), escudoW, escudoH);
+  const textoPieY = pieY + 16 + (altoPie - altoTextoPie) / 2;
+  if (!avisos.length) { pintar(sede, textoPieY, x + 82); pintar(credito, textoPieY + sede.alto + 6, x + 82); }
   // Incluso una edición manual excesiva queda fuera del pie reservado.
   ctx.save(); ctx.beginPath(); ctx.rect(x, inicio, ancho, pieY - 24 - inicio); ctx.clip();
   const cabecera = medir('Hermandad Sacramental\nde la Sagrada Cena', 30, true, '', acento);
@@ -94,13 +99,24 @@ export function dibujarAgendaCulto(ctx: CanvasRenderingContext2D, c: Composition
   if (listaY <= pieY - 32) { pintar(titulo, tituloY); ctx.fillStyle = filete; ctx.fillRect(x, listaY - 22, ancho, 1.5); }
   function plano(tamano: number) {
     const hueco = Math.max(12, tamano - 14);
+    const huecoHora = historia ? 8 : 6;
     const bloques = tramos.map(t => [medir(t.hora, tamano + 4, false, `programa-agenda-${t.id}-hora`, acento), medir(t.descripcion, tamano, false, `programa-agenda-${t.id}-descripcion`), medir(t.nota, tamano - 1, true, `programa-agenda-${t.id}-nota`, secundario)]);
-    return { bloques, hueco, alto: bloques.reduce((total, b) => total + b.reduce((suma, item) => suma + item.alto, 0) + 4 + hueco, -hueco) };
+    return { bloques, hueco, huecoHora, alto: bloques.reduce((total, b) => total + b[0].altoTinta + huecoHora + b[1].alto + b[2].alto, 0) + Math.max(0, bloques.length - 1) * hueco };
   }
   let lista = plano(historia ? 38 : 34);
   for (let tamano = (historia ? 38 : 34) - 1; tamano >= 26 && (lista.alto > pieY - 24 - listaY || lista.bloques.flat().some(b => b.excede)); tamano--) lista = plano(tamano);
   if (lista.alto > pieY - 24 - listaY || lista.bloques.flat().some(b => b.excede)) avisos.push({ field: 'rows', message: 'Los horarios no caben al tamaño mínimo. Acorta o divide la jornada antes de descargar; el pie permanece protegido.' });
-  else { let y = listaY; for (const bloque of lista.bloques) { for (const [i, b] of bloque.entries()) { pintar(b, y); y += b.alto + (i === 0 ? 4 : 0); } y += lista.hueco; } }
+  else {
+    const sobrante = (pieY - 24 - listaY) - lista.alto;
+    const huecos = Math.max(0, lista.bloques.length - 1);
+    const extraHueco = huecos ? Math.min((historia ? 48 : 36) - lista.hueco, sobrante / huecos) : 0;
+    const sobranteRestante = sobrante - extraHueco * huecos;
+    let y = listaY + Math.min(40, Math.round(sobranteRestante * 0.35));
+    for (const bloque of lista.bloques) {
+      for (const [i, b] of bloque.entries()) { pintar(b, y); y += i === 0 ? b.altoTinta + lista.huecoHora : b.alto; }
+      y += lista.hueco + extraHueco;
+    }
+  }
   tramos.forEach((t, i) => { if (!t.hora.trim() || !t.descripcion.trim()) avisos.push({ field: 'rows', row: i + 1, message: `Tramo ${i + 1}: completa la hora y la descripción.` }); });
   if (!tramos.length) avisos.push({ field: 'rows', message: 'Añade al menos un tramo horario.' });
   if (!c.text.details.trim() || !c.text.eyebrow.trim()) avisos.push({ field: 'details', message: 'Completa las dos líneas de fecha.' });
