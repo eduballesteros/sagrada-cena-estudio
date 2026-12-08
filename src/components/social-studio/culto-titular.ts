@@ -1,3 +1,5 @@
+import { dibujarRecurso, rectanguloNitido } from './remuestreo';
+import { pintarTexto } from './texto-lienzo';
 import { iniciarCajas, resultadoDibujo, textoConCaja, type ResultadoDibujo } from './cajas';
 import { divisorIdentidad, medirIdentidad, microcabecera, pintarIdentidad, remateInferior, remateSuperior, resolverTema, type TextoIdentidad } from './identidad';
 import { SEDE_CANONICA, safeArea, type Problem } from './model';
@@ -144,7 +146,7 @@ function componerCultoBanda(
 
   // 2. Fotografía protagonista limpia arriba (sin velo superior que lave la corona ni el rostro).
   ctx.fillStyle = p.chapel;
-  ctx.fillRect(0, 0, 1080, yBanda);
+  rectanguloNitido(ctx, 0, 0, 1080, yBanda);
   if (foto) {
     ctx.save();
     ctx.beginPath();
@@ -157,7 +159,7 @@ function componerCultoBanda(
   // 3. Banda editorial inferior (papel crema en claro, burdeos institucional en oscuro).
   const fondoBanda = claro ? p.paper : p['burgundy-deep'];
   ctx.fillStyle = fondoBanda;
-  ctx.fillRect(0, yBanda, 1080, alto - yBanda);
+  rectanguloNitido(ctx, 0, yBanda, 1080, alto - yBanda);
 
   // Cabecera de Hermandad en burdeos / oro claro.
   ctx.save();
@@ -169,7 +171,7 @@ function componerCultoBanda(
   const yGrupo = yBanda === yBandaMax && lineasTitulo.length <= 2
     ? yBanda + Math.max(0, (yTituloFin - yBanda - altoGrupo) / 2)
     : yBanda + (historia ? 34 : 28);
-  ctx.fillText('Hermandad Sacramental de la Sagrada Cena', 540, yGrupo);
+  pintarTexto(ctx, 'Hermandad Sacramental de la Sagrada Cena', 540, yGrupo);
 
   // Titular devocional centrado en serifa clásica.
   ctx.font = `400 ${tamTitulo}px ${fuentes.editorial}`;
@@ -192,14 +194,14 @@ function componerCultoBanda(
 
   // Línea horizontal fina separadora del pie compacto.
   ctx.fillStyle = claro ? p['line-strong'] : p['line-on-dark'];
-  ctx.fillRect(margen, yLinea, ancho, 1.5);
+  rectanguloNitido(ctx, margen, yLinea, ancho, 1.5);
 
   // 4. Pie compacto de 3 columnas: horarios/actos a la izquierda · escudo centrado · sede y foto a la derecha.
   const yPieContenido = yLinea + (historia ? 20 : 16);
   const altoEscudo = historia ? 94 : 84;
   if (escudo) {
     const anchoEscudo = altoEscudo * escudo.naturalWidth / escudo.naturalHeight;
-    ctx.drawImage(escudo, 540 - anchoEscudo / 2, yPieContenido, anchoEscudo, altoEscudo);
+    dibujarRecurso(ctx, escudo, 540 - anchoEscudo / 2, yPieContenido, anchoEscudo, altoEscudo);
   }
 
   // Columna izquierda: resumen de actos por día (rows).
@@ -338,7 +340,7 @@ function componerCulto(ctx: CanvasRenderingContext2D, pieza: Composition, p: Pal
   if (!excede && plano.inferior.length) velo.addColorStop((yDatos - 24 - y0) / (alto - y0), conAlfa(color, Math.max(alfa, claro ? .96 : .92)));
   velo.addColorStop((fin - y0) / (alto - y0), conAlfa(pie, Math.max(alfa, .96)));
   velo.addColorStop(1, conAlfa(pie, Math.max(alfa, .96)));
-  ctx.fillStyle = velo; ctx.fillRect(0, y0, 1080, alto - y0);
+  ctx.fillStyle = velo; rectanguloNitido(ctx, 0, y0, 1080, alto - y0);
   // El velo nace en el borde y se disuelve sin una banda sobre las potencias.
   const altoCabecera = historia ? 420 : 220;
   const cabecera = ctx.createLinearGradient(0, 0, 0, altoCabecera);
@@ -346,7 +348,7 @@ function componerCulto(ctx: CanvasRenderingContext2D, pieza: Composition, p: Pal
     ? [[0, .65], [.55, 1], [.67, 1], [.80, .38], [.91, .10], [1, 0]]
     : [[0, 1], [.42, 1], [.68, .42], [.86, .12], [1, 0]];
   for (const [posicion, factor] of paradas) cabecera.addColorStop(posicion, conAlfa(color, alfa * factor));
-  ctx.fillStyle = cabecera; ctx.fillRect(0, 0, 1080, altoCabecera);
+  ctx.fillStyle = cabecera; rectanguloNitido(ctx, 0, 0, 1080, altoCabecera);
   microcabecera(ctx, p, fuentes, tema, segura.top, Number.NaN);
   remateSuperior(ctx, p, tema, true); remateInferior(ctx, p, tema, alto, false);
   if (excede) return [{ field: 'rows', message: 'Los datos del culto no caben al tamaño mínimo en la zona segura. Acorta los textos antes de descargar.' }];

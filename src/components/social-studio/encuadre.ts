@@ -1,3 +1,4 @@
+import { dibujarRecorte } from './remuestreo';
 import type { ImagenTrabajo } from './imagenes-locales';
 import type { Composition } from './render';
 
@@ -16,5 +17,5 @@ export function dibujarFoto(ctx: CanvasRenderingContext2D, imagen: ImagenTrabajo
   const escala = Math.max(ancho / imagen.naturalWidth, alto / imagen.naturalHeight) * limitar(pieza.zoom, 1, 3);
   const w = imagen.naturalWidth * escala, h = imagen.naturalHeight * escala;
   registrarFoto(ctx, x, y, ancho, alto, w, h);
-  ctx.drawImage(imagen, x + (ancho - w) * limitar(pieza.positionX ?? 50) / 100, y + (alto - h) * limitar(pieza.positionY) / 100, w, h);
+  dibujarRecorte(ctx, imagen, x, y, ancho, alto, escala, limitar(pieza.positionX ?? 50) / 100, limitar(pieza.positionY) / 100);
 }

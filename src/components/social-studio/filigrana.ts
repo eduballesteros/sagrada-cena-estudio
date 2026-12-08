@@ -1,3 +1,5 @@
+import { imagenFiltrada } from './filtros';
+import { registrarResolucion, dibujarRecurso } from './remuestreo';
 import type { ImagenTrabajo } from './imagenes-locales';
 
 /** Símbolo de fondo (filigrana): centrado, en gris y casi transparente.
@@ -8,7 +10,8 @@ export function pintarFiligrana(ctx: CanvasRenderingContext2D, imagen: ImagenTra
   const w = imagen.naturalWidth * escala, h = imagen.naturalHeight * escala;
   ctx.save();
   ctx.globalAlpha = oscuro ? .10 : .07;
-  ctx.filter = oscuro ? 'grayscale(1) brightness(1.8)' : 'grayscale(1)';
-  ctx.drawImage(imagen, 540 - w / 2, alto / 2 - h / 2, w, h);
+  registrarResolucion(ctx, imagen, escala, 'filigrana');
+  const fuente = imagenFiltrada(ctx, imagen, oscuro ? 1.8 : 1);
+  dibujarRecurso(ctx, fuente, 540 - w / 2, alto / 2 - h / 2, w, h);
   ctx.restore();
 }

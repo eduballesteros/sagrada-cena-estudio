@@ -1,3 +1,6 @@
+import { imagenFiltrada } from './filtros';
+import { pintarTexto } from './texto-lienzo';
+import { dibujarImagenNitida, iniciarResoluciones, registrarResolucion, dibujarRecurso, rectanguloNitido } from './remuestreo';
 import { dibujarAgendaCulto } from './agenda-culto';
 import type { ImagenTrabajo } from './imagenes-locales';
 import { limpiarZonaFoto, registrarFoto, limitar } from './encuadre';
@@ -55,8 +58,10 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   const { template: id, variant: v, format, text: t } = composition;
   const height = medidasFormato(format).alto;
   canvas.width = 1080; canvas.height = height;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { alpha: false, colorSpace: 'srgb' });
   if (!ctx) throw new Error('Este navegador no permite dibujar el lienzo. Prueba con Chrome, Edge o Firefox actualizado.');
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  iniciarResoluciones(canvas);
   iniciarCajas(ctx);
   limpiarZonaFoto(canvas);
   if (composition.agendaCulto) return dibujarAgendaCulto(ctx, composition, assets, palette, fonts);
@@ -76,13 +81,17 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     fondo.addColorStop(0, palette['burgundy-band']); fondo.addColorStop(1, palette['burgundy-deep']);
     ctx.fillStyle = fondo;
   }
-  ctx.fillRect(0, 0, 1080, height);
+  rectanguloNitido(ctx, 0, 0, 1080, height);
 
-  function cover(image: ImagenTrabajo, x: number, y: number, width: number, h: number, framing = false) {
+  function cover(image: ImagenTrabajo, x: number, y: number, width: number, h: number, framing = false, fuente: ImagenTrabajo | HTMLCanvasElement = image) {
     const scale = Math.max(width / image.naturalWidth, h / image.naturalHeight) * (framing ? limitar(composition.zoom, 1, 3) : 1);
     const dw = image.naturalWidth * scale, dh = image.naturalHeight * scale;
     ctx!.save(); ctx!.beginPath(); ctx!.rect(x, y, width, h); ctx!.clip();
-    ctx!.drawImage(image, x + (width - dw) * (framing ? limitar(composition.positionX ?? 50) / 100 : .5), y + (h - dh) * (framing ? limitar(composition.positionY) / 100 : .5), dw, dh);
+    const sw = width / scale, sh = h / scale;
+    const sx = (image.naturalWidth - sw) * (framing ? limitar(composition.positionX ?? 50) / 100 : .5);
+    const sy = (image.naturalHeight - sh) * (framing ? limitar(composition.positionY) / 100 : .5);
+    dibujarImagenNitida(ctx!, fuente, sx, sy, sw, sh, x, y, width, h);
+    if (framing) registrarResolucion(ctx!, image, scale);
     if (framing) registrarFoto(ctx!, x, y, width, h, dw, dh);
     ctx!.restore();
   }
@@ -91,14 +100,14 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   const tipoPatrimonio = tipoFondo(assets.texture.src);
   const patrimonioVisible = usesTexture && (tema === 'oscuro' || tipoPatrimonio !== 'foto-oscura');
   if (patrimonioVisible) {
-    ctx.fillStyle = light ? palette.paper : palette['burgundy-band']; ctx.fillRect(0, 0, 1080, height);
+    ctx.fillStyle = light ? palette.paper : palette['burgundy-band']; rectanguloNitido(ctx, 0, 0, 1080, height);
     const parametros = parametrosVelo(composition.nivelVelo);
-    ctx.save(); ctx.globalAlpha = parametros.imagenPatrimonial; ctx.filter = tipoPatrimonio === 'textura' ? 'none' : 'grayscale(1)'; cover(assets.texture, 0, 0, 1080, height, !!composition.domingo); ctx.restore();
+    ctx.save(); ctx.globalAlpha = parametros.imagenPatrimonial; const fuente = tipoPatrimonio === 'textura' ? assets.texture : imagenFiltrada(ctx, assets.texture); cover(assets.texture, 0, 0, 1080, height, !!composition.domingo, fuente); ctx.restore();
     const veil = ctx.createLinearGradient(0, 0, 0, height);
     veil.addColorStop(0, light ? palette.paper : palette['burgundy-band']); veil.addColorStop(1, light ? palette.paper : palette['burgundy-deep']);
     // Los fondos claros reciben un mínimo común; nunca se añade una caja bajo el texto.
     const minimo = light ? .90 : tipoPatrimonio === 'foto-clara' ? .78 : parametros.veloPatrimonial;
-    ctx.save(); ctx.globalAlpha = Math.max(parametros.veloPatrimonial, minimo); ctx.fillStyle = veil; ctx.fillRect(0, 0, 1080, height); ctx.restore();
+    ctx.save(); ctx.globalAlpha = Math.max(parametros.veloPatrimonial, minimo); ctx.fillStyle = veil; rectanguloNitido(ctx, 0, 0, 1080, height); ctx.restore();
   }
   if (composition.filigrana && assets.filigrana && !patrimonioVisible) pintarFiligrana(ctx, assets.filigrana, tema === 'oscuro', height);
   function photograph(x: number, y: number, w: number, h: number, niche = false) {
@@ -107,7 +116,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
       trazadoHornacina(ctx!, x, y, w, h);
       ctx!.clip();
     }
-    ctx!.fillStyle = palette.chapel; ctx!.fillRect(x, y, w, h);
+    ctx!.fillStyle = palette.chapel; rectanguloNitido(ctx!, x, y, w, h);
     if (assets.photo) cover(assets.photo, x, y, w, h, true);
     if (niche && assets.photo) {
       const contorno = new Path2D(), rx = w / 2, ry = h * .42;
@@ -120,7 +129,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     ctx!.restore();
     if (niche) {
       ctx!.strokeStyle = palette.gold; ctx!.lineWidth = 1; ctx!.beginPath();
-      trazadoHornacina(ctx!, x - 5, y - 5, w + 10, h + 10); ctx!.stroke();
+      trazadoHornacina(ctx!, Math.floor(x - 5) + .5, Math.floor(y - 5) + .5, Math.round(w + 10), Math.round(h + 10)); ctx!.stroke();
     }
   }
   const fullPhoto = resources.veil && !composition.cultoTitular && !composition.cronica;
@@ -135,13 +144,13 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     veil.addColorStop(0, `${colorVelo}22`);
     veil.addColorStop(.3, `${colorVelo}${Math.round(composition.opacity * 255).toString(16).padStart(2, '0')}`);
     veil.addColorStop(.62, colorVelo); veil.addColorStop(1, colorVelo);
-    ctx.fillStyle = veil; ctx.fillRect(0, 0, 1080, height);
+    ctx.fillStyle = veil; rectanguloNitido(ctx, 0, 0, 1080, height);
     // Velo local suave para leer la microcabecera directamente sobre la fotografía.
     const cabecera = ctx.createLinearGradient(0, safe.top - 64, 0, safe.top + 100);
     const alfa = Math.round(parametrosVelo(composition.nivelVelo).foto * 255).toString(16).padStart(2, '0');
     cabecera.addColorStop(0, `${colorVelo}00`); cabecera.addColorStop(.38, colorVelo + alfa);
     cabecera.addColorStop(.55, colorVelo + alfa); cabecera.addColorStop(1, `${colorVelo}00`);
-    ctx.fillStyle = cabecera; ctx.fillRect(0, safe.top - 64, 1080, 164);
+    ctx.fillStyle = cabecera; rectanguloNitido(ctx, 0, safe.top - 64, 1080, 164);
   }
 
   if (!programaCulto) remateInferior(ctx, palette, tema, height, format === '9-16' && !composition.cultoTitular && !fullPhoto && (!composition.evento || composition.evento.modalidad === 'entrada' || !assets.photo) && (!!composition.externo || !!composition.campana || !!composition.evento || id !== 'M04' && !(id === 'M03' && v === 1)));
@@ -196,11 +205,11 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   // Los separadores repetidos de filas se sustituyen por espacio; la firma es inalterable.
   function line(x: number, y: number, width: number) {
     if (y !== footerLineY && !(id === 'M07' && y === 1490) && !(id === 'M08' && y === safe.bottom - 82)) return;
-    ctx!.fillStyle = palette.gold; ctx!.fillRect(x, y, width, 1);
+    ctx!.fillStyle = palette.gold; rectanguloNitido(ctx!, x, y, width, 1);
   }
   function crest(x: number, y: number, h: number) {
     const w = h * assets.crest.naturalWidth / assets.crest.naturalHeight;
-    ctx!.drawImage(assets.crest, x - w / 2, y, w, h);
+    dibujarRecurso(ctx!, assets.crest, x - w / 2, y, w, h);
   }
   function diamond(y: number) {
     divisorIdentidad(ctx!, palette, y);
@@ -216,7 +225,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     const ultima = ctx!.measureText(filas.at(-1) ?? '');
     const alto = Math.max(0, (filas.length - 1) * tamano * 1.4 + ultima.actualBoundingBoxDescent + primera.actualBoundingBoxAscent) + 52;
     if (!medir) {
-      ctx!.fillStyle = roles.banda; ctx!.fillRect(80, posicion, 920, alto);
+      ctx!.fillStyle = roles.banda; rectanguloNitido(ctx!, 80, posicion, 920, alto);
       text(t.details, 108, posicion + 26 + primera.actualBoundingBoxAscent, 864, 101, tamano, { italic: true, min: tamano, field: 'details', label: 'Los datos prácticos', color: roles.texto });
     }
     return alto + 20;
@@ -307,7 +316,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     const anchoEscudo = altoSigno * assets.crest.naturalWidth / assets.crest.naturalHeight;
     const anchoParroquia = altoSigno * assets.parish.naturalWidth / assets.parish.naturalHeight;
     crest(80 + anchoEscudo / 2, 250, altoSigno);
-    ctx.drawImage(assets.parish, 1000 - anchoParroquia, 250, anchoParroquia, altoSigno);
+    dibujarRecurso(ctx, assets.parish, 1000 - anchoParroquia, 250, anchoParroquia, altoSigno);
     const inicioTitulo = 80 + anchoEscudo + 36;
     const anchoHueco = 1000 - anchoParroquia - 36 - inicioTitulo;
     text(t.title.trim(), inicioTitulo, 276, anchoHueco, 102, reducirCabecera ? 72 : 80, { family: fonts.display, center: true, caps: true, leading: 1.12, min: 32, field: 'title', label: 'El titular' });
@@ -434,7 +443,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
       font(24, fonts.text, '700'); ctx.textBaseline = 'top';
       const tinta = ctx.measureText(t.eyebrow.toLocaleUpperCase('es'));
       const altoBanda = tinta.actualBoundingBoxDescent + tinta.actualBoundingBoxAscent + 52;
-      ctx.fillStyle = roles.sello; ctx.fillRect(80, y, 920, altoBanda);
+      ctx.fillStyle = roles.sello; rectanguloNitido(ctx, 80, y, 920, altoBanda);
       text(t.eyebrow, 100, y + 26 + tinta.actualBoundingBoxAscent, 880, 34, 24, { field: 'eyebrow', color: palette.white, weight: '700', caps: true, min: 24, tracking: 3 }); y += altoBanda + 32;
     } else y += text(t.eyebrow, 80, y, 920, 70, 26, { field: 'eyebrow', weight: '700', color: roles.acento, center, caps: true, tracking: 4, min: 22 }) + 26;
   }
@@ -449,7 +458,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     const anchoEscudo = altoSigno * assets.crest.naturalWidth / assets.crest.naturalHeight;
     crest(80 + anchoEscudo / 2, safe.top, altoSigno);
     const anchoEmblema = altoSigno * assets.parish.naturalWidth / assets.parish.naturalHeight;
-    ctx.drawImage(assets.parish, 1000 - anchoEmblema, safe.top, anchoEmblema, altoSigno);
+    dibujarRecurso(ctx, assets.parish, 1000 - anchoEmblema, safe.top, anchoEmblema, altoSigno);
     const margenTitulo = Math.max(anchoEscudo, anchoEmblema) + 22;
     text(title, 80 + margenTitulo, safe.top + 16, 920 - 2 * margenTitulo, 62, 46, { family: fonts.display, center: true, caps: true, min: 32, leading: 1.12, field: 'title' as const, label: 'El titular' });
     divisorIdentidad(ctx, palette, safe.top + 94);
@@ -536,7 +545,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
       if (horario.length > 5) warnings.push({ field: 'openingHours', message: 'El horario de apertura no cabe junto a la firma. Acorta el horario a cinco renglones.', marca: { inicio: footerY, fin: safe.bottom, etiqueta: 'No cabe: horario de apertura' } });
       {
         ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillStyle = ink;
-        font(24, fonts.editorial, '700'); ctx.fillText('Horario de apertura', 1000 - Math.max(0, ctx.measureText('Horario de apertura').actualBoundingBoxRight), footerY - 2);
+        font(24, fonts.editorial, '700'); pintarTexto(ctx, 'Horario de apertura', 1000 - Math.max(0, ctx.measureText('Horario de apertura').actualBoundingBoxRight), footerY - 2);
         font(23, fonts.text);
         horario.slice(0, 5).forEach((fila, i) => textoConCaja(ctx!, 'openingHours', fila, 1000 - Math.max(0, ctx!.measureText(fila).actualBoundingBoxRight), footerY + 26 + i * 25));
       }
@@ -571,7 +580,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   if (t.reference && !heraldica && !semanal && !citaPapel) text(t.reference, 80, y, 920, Math.max(0, contentEnd - y), 32, { family: fonts.editorial, italic: true, color: roles.secundario, center, field: 'reference' as const, label: 'La referencia', min: 28 });
   if (id === 'M03' && v === 3 && t.cta.trim()) {
     const buttonY = contentEnd - 80;
-    ctx.fillStyle = roles.banda; ctx.fillRect(80, buttonY, 920, 72);
+    ctx.fillStyle = roles.banda; rectanguloNitido(ctx, 80, buttonY, 920, 72);
     text(t.cta.trim(), 104, buttonY + 18, 872, 40, 28, { center: true, weight: '700', min: 24, field: 'cta' as const, label: 'La dirección web' });
   }
   if (id === 'M02B') line(80, safe.top - 20, 920);
@@ -585,7 +594,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     ctx!.fillStyle = roles.secundario;
     const medida = ctx!.measureText(SEDE_CANONICA);
     const y = (yDirecto ?? (footerLineY + sede.desplazamientoY)) + medida.actualBoundingBoxAscent;
-    ctx!.fillText(SEDE_CANONICA, centrado ? 540 : sede.x, y);
+    pintarTexto(ctx!, SEDE_CANONICA, centrado ? 540 : sede.x, y);
     ctx!.restore();
   }
   function firma() {
@@ -599,7 +608,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
         sedeCanonica(footerY + 86, true);
       } else {
         crest(126, footerY, 112);
-        ctx!.fillStyle = palette.gold; ctx!.fillRect(198, footerY + 8, 1, 96);
+        ctx!.fillStyle = palette.gold; rectanguloNitido(ctx!, 198, footerY + 8, 1, 96);
         text('Sagrada\nCena\nSevilla', 225, footerY, 300, 120, 35, { family: fonts.editorial, italic: true, leading: 1.05, min: 35, color: heading });
         sedeCanonica();
       }

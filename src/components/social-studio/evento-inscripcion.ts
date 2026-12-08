@@ -1,3 +1,4 @@
+import { dibujarRecurso, rectanguloNitido } from './remuestreo';
 import { dibujarFoto, registrarFoto } from './encuadre';
 import { nombreDescarga } from './model';
 import type { ImagenTrabajo } from './imagenes-locales';
@@ -36,7 +37,7 @@ function pintarImagenEvento(ctx: CanvasRenderingContext2D, foto: ImagenTrabajo, 
   if (e.modoImagen === 'entera') {
     const escala = Math.min(ancho / foto.naturalWidth, alto / foto.naturalHeight);
     const w = foto.naturalWidth * escala, h = foto.naturalHeight * escala;
-    ctx.drawImage(foto, x + (ancho - w) / 2, y + (alto - h) / 2, w, h);
+    dibujarRecurso(ctx, foto, x + (ancho - w) / 2, y + (alto - h) / 2, w, h, 'fotografía');
     const cubre = Math.max(ancho / foto.naturalWidth, alto / foto.naturalHeight);
     registrarFoto(ctx, x, y, ancho, alto, foto.naturalWidth * cubre, foto.naturalHeight * cubre);
   } else dibujarFoto(ctx, foto, pieza, x, y, ancho, alto);
@@ -138,7 +139,7 @@ function componerEvento(ctx: CanvasRenderingContext2D, pieza: Composition, recur
     const aire = Math.max(0, finDatos - inicio - plano.alto) / (plano.bloques.length + 1);
     let y = inicio + aire;
     for (const bloque of plano.bloques) {
-      if (bloque.fondo) { ctx.fillStyle = paleta.wash; ctx.fillRect(80, y, 920, bloque.alto); }
+      if (bloque.fondo) { ctx.fillStyle = paleta.wash; rectanguloNitido(ctx, 80, y, 920, bloque.alto); }
       for (const celda of bloque.celdas) {
         ctx.font = `${celda.peso} ${celda.tamano}px ${celda.familia}`; ctx.fillStyle = celda.color; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
         celda.filas.forEach((fila, i) => {
@@ -159,7 +160,7 @@ function componerEvento(ctx: CanvasRenderingContext2D, pieza: Composition, recur
     while (tamano > 28 && ctx.measureText(valor).width > 860) ctx.font = `700 ${--tamano}px ${fuentes.text}`;
     if (ctx.measureText(valor).width > 860 || /\n/.test(valor)) avisos.push({ field: 'body', message: 'El sello no cabe. Acorta su texto antes de descargar.' });
     else {
-      ctx.fillStyle = paleta['burgundy-band']; ctx.fillRect(80, fin - 72, 920, 64);
+      ctx.fillStyle = paleta['burgundy-band']; rectanguloNitido(ctx, 80, fin - 72, 920, 64);
       ctx.strokeStyle = paleta.gold; ctx.lineWidth = 1; ctx.strokeRect(80.5, fin - 71.5, 919, 63);
       ctx.fillStyle = paleta.white; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; textoConCaja(ctx, 'evento-sello', valor, 540, fin - 40);
     }
@@ -211,8 +212,8 @@ function conciertoConIdentidad(ctx: CanvasRenderingContext2D, pieza: Composition
   if (foto) {
     pintarImagenEvento(ctx, foto, pieza, 80, yFoto, 920, altoFoto);
     if (e.modoImagen !== 'entera') {
-      ctx.fillStyle = paleta.gold; ctx.fillRect(80, yFoto, 920, 2); ctx.fillRect(80, yFoto + altoFoto, 920, 2);
-      if (tema === 'oscuro') { ctx.fillRect(80, yFoto, 1, altoFoto); ctx.fillRect(999, yFoto, 1, altoFoto); }
+      ctx.fillStyle = paleta.gold; rectanguloNitido(ctx, 80, yFoto, 920, 2); rectanguloNitido(ctx, 80, yFoto + altoFoto, 920, 2);
+      if (tema === 'oscuro') { rectanguloNitido(ctx, 80, yFoto, 1, altoFoto); rectanguloNitido(ctx, 999, yFoto, 1, altoFoto); }
     }
   }
   let reduccion = 0, plano = medir(0);
@@ -224,8 +225,8 @@ function conciertoConIdentidad(ctx: CanvasRenderingContext2D, pieza: Composition
     let y = inicio + (finDatos - inicio - plano.alto) / 2;
     for (const grupo of plano.grupos) {
       if (grupo.banda) {
-        ctx.fillStyle = roles.banda; ctx.fillRect(80, y, 920, grupo.alto);
-        ctx.fillStyle = paleta.gold; ctx.fillRect(80, y, 3, grupo.alto); y += 22;
+        ctx.fillStyle = roles.banda; rectanguloNitido(ctx, 80, y, 920, grupo.alto);
+        ctx.fillStyle = paleta.gold; rectanguloNitido(ctx, 80, y, 3, grupo.alto); y += 22;
       }
       for (const bloque of grupo.bloques) { pintarIdentidad(ctx, bloque, grupo.banda ? 102 : 80, y, grupo.banda ? 864 : 908); y += bloque.alto + grupo.hueco; }
       y += (grupo.banda ? 22 : 0) + 20 - grupo.hueco;
@@ -237,7 +238,7 @@ function conciertoConIdentidad(ctx: CanvasRenderingContext2D, pieza: Composition
     while (reduccionSello < 8 && (bloque.excede || bloque.filas.length > 1)) bloque = medirIdentidad(ctx, sello, 860, ++reduccionSello);
     if (bloque.excede || bloque.filas.length > 1 || /\n/.test(e.sello)) avisos.push({ field: 'body', message: 'El sello no cabe. Acorta su texto antes de descargar.' });
     else {
-      ctx.fillStyle = roles.sello; ctx.fillRect(80, fin - 72, 920, 64);
+      ctx.fillStyle = roles.sello; rectanguloNitido(ctx, 80, fin - 72, 920, 64);
       ctx.strokeStyle = paleta.gold; ctx.lineWidth = 1; ctx.strokeRect(80.5, fin - 71.5, 919, 63);
       pintarIdentidad(ctx, bloque, 110, fin - 72 + (64 - bloque.alto) / 2, 860, true);
     }

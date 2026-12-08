@@ -1,3 +1,4 @@
+import { rectanguloNitido } from './remuestreo';
 import { iniciarCajas, resultadoDibujo, type ResultadoDibujo } from './cajas';
 import { divisorIdentidad, medirIdentidad, microcabecera, pintarIdentidad, remateInferior, remateSuperior, resolverTema } from './identidad';
 import { nombreDescarga, geometriaPie, safeArea, type Format, type Problem } from './model';
@@ -25,7 +26,7 @@ function componerCronica(ctx: CanvasRenderingContext2D, pieza: Composition, p: P
       degradado.addColorStop(.38, color + alfa); degradado.addColorStop(.65, color + alfa);
       degradado.addColorStop(1, color + '00');
     } else { degradado.addColorStop(1, color + alfa); }
-    ctx.fillStyle = degradado; ctx.fillRect(0, desde, 1080, cabecera ? hasta - desde : alto - desde);
+    ctx.fillStyle = degradado; rectanguloNitido(ctx, 0, desde, 1080, cabecera ? hasta - desde : alto - desde);
   }
   // El mínimo alfa se alcanza antes de toda tinta, incluso en fotos blancas o negras.
   velo(portada ? inicio - 170 : geometriaPie(pieza.format).bottom - 260, portada ? inicio - 24 : geometriaPie(pieza.format).bottom - 190);

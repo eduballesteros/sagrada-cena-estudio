@@ -145,7 +145,7 @@ export function localImage(archivo: File): Promise<ImagenTrabajo> {
       if (escala === 1) await abrir(archivo);
       else {
         // El decodificador puede necesitar memoria nativa transitoria; nunca se solapa con otro.
-        if (typeof createImageBitmap === 'function') bitmap = await createImageBitmap(archivo, { resizeWidth: Math.round(ancho * escala), resizeHeight: Math.round(alto * escala), resizeQuality: 'high' });
+        if (typeof createImageBitmap === 'function') bitmap = await createImageBitmap(archivo, { imageOrientation: 'from-image', colorSpaceConversion: 'default', resizeWidth: Math.round(ancho * escala), resizeHeight: Math.round(alto * escala), resizeQuality: 'high' });
         else await abrir(archivo);
         comprobar();
         if (bitmap) {

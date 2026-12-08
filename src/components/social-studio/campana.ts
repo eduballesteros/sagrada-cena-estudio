@@ -1,3 +1,4 @@
+import { dibujarRecurso } from './remuestreo';
 import { dibujarFoto, registrarFoto } from './encuadre';
 import { iniciarCajas, resultadoDibujo, type ResultadoDibujo } from './cajas';
 import { nombreDescarga, SEDE_CANONICA, emptyText, geometriaPie, safeArea, type FieldId, type Format, type Problem } from './model';
@@ -43,7 +44,7 @@ function componerCampana(ctx: CanvasRenderingContext2D, c: Composition, assets: 
   }
   const aire = Math.min(42, Math.max(0, (fin - inicio - altura()) / (bloques.length + 2)));
   let y = inicio + aire;
-  if (conEscudo) { ctx.drawImage(assets.crest, 540 - anchoEscudo / 2, y, anchoEscudo, altoEscudo); y += altoEscudo + aireEscudo + aire; }
+  if (conEscudo) { dibujarRecurso(ctx, assets.crest, 540 - anchoEscudo / 2, y, anchoEscudo, altoEscudo); y += altoEscudo + aireEscudo + aire; }
   bloques.slice(0, cabecera.length).forEach(item => { pintarIdentidad(ctx, item, 80, y, 920, true); y += item.alto + 18 + aire; });
   if (imagenes.length) {
     // Varias imágenes se apilan sin recortar, con separación uniforme; una sola respeta el modo elegido.
@@ -55,7 +56,7 @@ function componerCampana(ctx: CanvasRenderingContext2D, c: Composition, assets: 
       if (entero) {
         const escala = Math.min(920 / imagen.naturalWidth, alto / imagen.naturalHeight);
         const w = imagen.naturalWidth * escala, h = imagen.naturalHeight * escala;
-        ctx.drawImage(imagen, 80 + (920 - w) / 2, yi + (alto - h) / 2, w, h);
+        dibujarRecurso(ctx, imagen, 80 + (920 - w) / 2, yi + (alto - h) / 2, w, h, 'fotografía');
         if (i === 0) { const cover = Math.max(920 / imagen.naturalWidth, alto / imagen.naturalHeight); registrarFoto(ctx, 80, yi, 920, alto, imagen.naturalWidth * cover, imagen.naturalHeight * cover); }
       } else dibujarFoto(ctx, imagen, c, 80, yi, 920, alto);
       ctx.restore();

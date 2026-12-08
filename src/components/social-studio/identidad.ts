@@ -1,4 +1,6 @@
+import { rectanguloNitido } from './remuestreo';
 import { textoConCaja } from './cajas';
+import { pintarTexto } from './texto-lienzo';
 import type { Fonts, Palette, Tema } from './render';
 import type { TemplateId } from './model';
 
@@ -23,8 +25,8 @@ export function resolverTema(p: Palette, tema: Tema) {
 export function remateSuperior(ctx: CanvasRenderingContext2D, p: Palette, tema: Tema, culto = false) {
   ctx.save();
   ctx.fillStyle = tema === 'claro' ? p['burgundy-band'] : p.gold;
-  ctx.fillRect(0, 0, 1080, tema === 'claro' ? culto ? 12 : 8 : 4);
-  if (tema === 'claro') { ctx.fillStyle = p.gold; ctx.fillRect(0, culto ? 12 : 8, 1080, culto ? 2 : 1); }
+  rectanguloNitido(ctx, 0, 0, 1080, tema === 'claro' ? culto ? 12 : 8 : 4);
+  if (tema === 'claro') { ctx.fillStyle = p.gold; rectanguloNitido(ctx, 0, culto ? 12 : 8, 1080, culto ? 2 : 1); }
   ctx.restore();
 }
 
@@ -32,15 +34,15 @@ export function remateSuperior(ctx: CanvasRenderingContext2D, p: Palette, tema: 
 export function microcabecera(ctx: CanvasRenderingContext2D, p: Palette, fuentes: Fonts, tema: Tema, y: number, fileteY = y + 36) {
   ctx.save(); ctx.font = `700 22px ${fuentes.text}`; ctx.letterSpacing = '3.96px';
   ctx.fillStyle = resolverTema(p, tema).acento; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-  ctx.fillText('SAGRADA CENA · SEVILLA', 80, y + ctx.measureText('SAGRADA CENA · SEVILLA').actualBoundingBoxAscent);
-  ctx.save(); ctx.fillStyle = p.gold; ctx.translate(996, y + 10); ctx.rotate(Math.PI / 4); ctx.fillRect(-4, -4, 8, 8); ctx.restore();
-  if (Number.isFinite(fileteY)) { ctx.fillStyle = p.gold; ctx.fillRect(80, fileteY, 920, 1); }
+  pintarTexto(ctx, 'SAGRADA CENA · SEVILLA', 80, y + ctx.measureText('SAGRADA CENA · SEVILLA').actualBoundingBoxAscent);
+  ctx.save(); ctx.fillStyle = p.gold; ctx.translate(996, y + 10); ctx.rotate(Math.PI / 4); rectanguloNitido(ctx, -4, -4, 8, 8); ctx.restore();
+  if (Number.isFinite(fileteY)) { ctx.fillStyle = p.gold; rectanguloNitido(ctx, 80, fileteY, 920, 1); }
   ctx.restore();
 }
 
 export function divisorIdentidad(ctx: CanvasRenderingContext2D, p: Palette, y: number, centro = 540) {
-  ctx.save(); ctx.fillStyle = p.gold; ctx.fillRect(centro - 60, y, 120, 1);
-  ctx.translate(centro, y); ctx.rotate(Math.PI / 4); ctx.fillRect(-5, -5, 10, 10); ctx.restore();
+  ctx.save(); ctx.fillStyle = p.gold; rectanguloNitido(ctx, centro - 60, y, 120, 1);
+  ctx.translate(centro, y); ctx.rotate(Math.PI / 4); rectanguloNitido(ctx, -5, -5, 10, 10); ctx.restore();
 }
 
 type Tramo = { texto: string; peso?: string; color?: string };
@@ -116,8 +118,8 @@ export function trazadoHornacina(ctx: CanvasRenderingContext2D, x: number, y: nu
 /** Cierre fuera de zona segura; perímetro exclusivo de historias sin foto a sangre. */
 export function remateInferior(ctx: CanvasRenderingContext2D, p: Palette, tema: Tema, alto: number, perimetro: boolean) {
   ctx.save(); ctx.fillStyle = tema === 'claro' ? p['burgundy-band'] : p.gold;
-  ctx.fillRect(0, alto - (tema === 'claro' ? 8 : 4), 1080, tema === 'claro' ? 8 : 4);
-  if (tema === 'claro') { ctx.fillStyle = p.gold; ctx.fillRect(0, alto - 9, 1080, 1); }
+  rectanguloNitido(ctx, 0, alto - (tema === 'claro' ? 8 : 4), 1080, tema === 'claro' ? 8 : 4);
+  if (tema === 'claro') { ctx.fillStyle = p.gold; rectanguloNitido(ctx, 0, alto - 9, 1080, 1); }
   if (perimetro) { ctx.strokeStyle = resolverTema(p, tema).borde; ctx.lineWidth = 1; ctx.strokeRect(40.5, 40.5, 999, alto - 81); }
   ctx.restore();
 }

@@ -1,3 +1,4 @@
+import { dibujarRecurso, rectanguloNitido } from './remuestreo';
 import { resultadoDibujo, textoConCaja } from './cajas';
 import { dibujarFoto } from './encuadre';
 import { SEDE_CANONICA, type Problem, type TramoAgendaCulto } from './model';
@@ -55,9 +56,9 @@ export function dibujarAgendaCulto(ctx: CanvasRenderingContext2D, c: Composition
   const tinta = oscuro ? p['on-dark'] : p.ink, acento = oscuro ? p['gold-light'] : p.burgundy;
   const secundario = oscuro ? p['on-dark-muted'] : p.muted, filete = oscuro ? p['line-on-dark'] : p['line-strong'];
   const avisos: Problem[] = [], tramos = c.agendaCulto!.tramos;
-  ctx.save(); ctx.fillStyle = p.chapel; ctx.fillRect(0, 0, 568, alto);
+  ctx.save(); ctx.fillStyle = p.chapel; rectanguloNitido(ctx, 0, 0, 568, alto);
   if (a.photo) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 568, alto); ctx.clip(); dibujarFoto(ctx, a.photo, c, 0, 0, 568, alto); ctx.restore(); }
-  ctx.fillStyle = oscuro ? p['burgundy-deep'] : p.paper; ctx.fillRect(568, 0, 512, alto);
+  ctx.fillStyle = oscuro ? p['burgundy-deep'] : p.paper; rectanguloNitido(ctx, 568, 0, 512, alto);
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.letterSpacing = '0px';
   function medir(valor: string, tamano: number, cursiva = false, campo = '', color = tinta, w = ancho) {
     const fuente = `${cursiva ? 'italic ' : ''}400 ${tamano}px ${f.editorial}`;
@@ -78,8 +79,8 @@ export function dibujarAgendaCulto(ctx: CanvasRenderingContext2D, c: Composition
   const escudoH = historia ? 78 : 72, escudoW = escudoH * a.crest.naturalWidth / a.crest.naturalHeight;
   const altoPie = Math.max(escudoH, altoTextoPie);
   if (altoPie > fin - pieY - 16 || sede.excede || credito.excede) avisos.push({ field: credito.alto > 50 || credito.excede ? 'credit' : 'reference', message: 'La sede o el crédito no caben en el pie compacto. Acorta el texto antes de descargar.' });
-  ctx.fillStyle = filete; ctx.fillRect(x, pieY, ancho, 1.5);
-  ctx.drawImage(a.crest, x, pieY + 16 + (avisos.length ? 0 : (altoPie - escudoH) / 2), escudoW, escudoH);
+  ctx.fillStyle = filete; rectanguloNitido(ctx, x, pieY, ancho, 1.5);
+  dibujarRecurso(ctx, a.crest, x, pieY + 16 + (avisos.length ? 0 : (altoPie - escudoH) / 2), escudoW, escudoH);
   const textoPieY = pieY + 16 + (altoPie - altoTextoPie) / 2;
   if (!avisos.length) { pintar(sede, textoPieY, x + 82); pintar(credito, textoPieY + sede.alto + 6, x + 82); }
   // Incluso una edición manual excesiva queda fuera del pie reservado.
@@ -96,7 +97,7 @@ export function dibujarAgendaCulto(ctx: CanvasRenderingContext2D, c: Composition
   const tituloY = fechaY + fecha.alto + mes.alto + 28;
   const listaY = tituloY + titulo.alto + (titulo.alto ? 26 : 0) + 22;
   if (listaY > pieY - 32) avisos.push({ field: 'title', message: 'La cabecera invade el espacio de horarios. Acorta los textos.' });
-  if (listaY <= pieY - 32) { pintar(titulo, tituloY); ctx.fillStyle = filete; ctx.fillRect(x, listaY - 22, ancho, 1.5); }
+  if (listaY <= pieY - 32) { pintar(titulo, tituloY); ctx.fillStyle = filete; rectanguloNitido(ctx, x, listaY - 22, ancho, 1.5); }
   function plano(tamano: number) {
     const hueco = Math.max(12, tamano - 14);
     const huecoHora = historia ? 8 : 6;

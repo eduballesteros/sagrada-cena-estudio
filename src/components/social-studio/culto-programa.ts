@@ -1,3 +1,4 @@
+import { dibujarRecurso, rectanguloNitido } from './remuestreo';
 import { iniciarCajas, resultadoDibujo, textoConCaja, type ResultadoDibujo } from './cajas';
 import { enlaceCulto } from './culto-titular';
 import type { ImagenTrabajo } from './imagenes-locales';
@@ -84,7 +85,7 @@ function componerPrograma(ctx: CanvasRenderingContext2D, pieza: Composition, p: 
   const excede = plan.excede || plan.tablaY + plan.alto > plan.pieY - 28;
   if (!dias.length) avisos.push({ field: 'rows', message: 'Añade al menos un día con sus actos para la lámina de programa.' });
   if (excede) avisos.push({ field: 'rows', message: 'El programa no cabe en la lámina al tamaño mínimo legible. Acorta las descripciones o reparte los días en otra pieza antes de descargar.' });
-  const linea = (y: number) => { ctx.fillStyle = filete; ctx.fillRect(80, y, 920, 1.5); };
+  const linea = (y: number) => { ctx.fillStyle = filete; rectanguloNitido(ctx, 80, y, 920, 1.5); };
   // En exceso no se dibuja contenido parcial ni se permite invadir el pie.
   if (!excede) {
     const lineasActo = medir(acto, Math.max(historia ? 46 : 42, (historia ? 68 : 62) - r), 920).filas.length;
@@ -107,7 +108,7 @@ function componerPrograma(ctx: CanvasRenderingContext2D, pieza: Composition, p: 
   }
   linea(plan.pieY);
   const yEscudo = plan.pieY + 24;
-  ctx.drawImage(escudo, 80, yEscudo, plan.escudoW, plan.escudoH);
+  dibujarRecurso(ctx, escudo, 80, yEscudo, plan.escudoW, plan.escudoH);
   pintar(plan.identidad, 80 + plan.escudoW + 24, yEscudo + (plan.escudoH - plan.identidad.alto) / 2);
   if (numero) { const paginacion = medir(numero, 24, 120, '', secundario); pintar(paginacion, 1000 - ctx.measureText(numero).width, yEscudo + (plan.escudoH - paginacion.alto) / 2); }
   if (!plan.lema.excede && plan.lema.filas.length <= 2) pintar(plan.lema, 540, yEscudo + plan.escudoH + 26, true);

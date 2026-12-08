@@ -1,3 +1,4 @@
+import { dibujarRecurso, rectanguloNitido } from './remuestreo';
 import { dibujarFoto } from './encuadre';
 import { iniciarCajas, resultadoDibujo, type ResultadoDibujo } from './cajas';
 import { nombreDescarga, SEDE_CANONICA, emptyText, geometriaPie, safeArea, type FieldId, type Format, type Problem } from './model';
@@ -61,8 +62,8 @@ function componerExterno(ctx: CanvasRenderingContext2D, c: Composition, assets: 
       if (bloque.excede || bloque.filas.length > 1) avisos.push({ field: 'cta', message: 'La etiqueta del logotipo no cabe. Acórtala o déjala vacía.' });
       else pintarIdentidad(ctx, bloque, 720, caja.y - 24 - bloque.alto, 280, true);
     }
-    if (blanco) { ctx.fillStyle = p.white; ctx.fillRect(caja.x, caja.y, caja.ancho, caja.alto); }
-    ctx.drawImage(logo, caja.x + caja.relleno, caja.y + caja.relleno, caja.imagenAncho, caja.imagenAlto);
+    if (blanco) { ctx.fillStyle = p.white; rectanguloNitido(ctx, caja.x, caja.y, caja.ancho, caja.alto); }
+    dibujarRecurso(ctx, logo, caja.x + caja.relleno, caja.y + caja.relleno, caja.imagenAncho, caja.imagenAlto, 'logotipo');
   }
   return avisos;
 }
