@@ -1,3 +1,4 @@
+import { nombreCampo } from './apoyo-verificacion.mjs';
 // Verificación funcional con un único Chrome headless; evidencias fuera del repositorio.
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -12,7 +13,7 @@ const navegador = await chromium.launch({ channel: 'chrome', headless: true });
 const pagina = await navegador.newPage({ viewport: { width: 1440, height: 1100 } });
 const casos = [], imagenes = [], errores = [];
 pagina.on('pageerror', error => errores.push(String(error)));
-const campo = nombre => pagina.getByLabel(nombre, { exact: true });
+const campo = nombre => pagina.getByLabel(nombreCampo(nombre));
 const quieto = async () => { await pagina.waitForFunction(() => document.querySelector('#lienzo')?.getAttribute('aria-busy') === 'false'); };
 const comprobar = (nombre, resultado) => { assert.ok(resultado, nombre); casos.push({ nombre, resultado: 'Cumplido' }); };
 async function descargar(nombre) {
@@ -32,7 +33,7 @@ try {
   await pagina.goto(process.env.ESTUDIO_URL || 'http://127.0.0.1:3103');
   await pagina.getByRole('status').filter({ hasText: 'Estudio preparado' }).waitFor({ timeout: 60000 });
   const tarjeta = pagina.getByRole('button', { name: /^Evento con inscripción / });
-  comprobar('Miniatura Canvas y destino visibles', await tarjeta.locator('canvas').count() === 1 && (await tarjeta.innerText()).includes('Publicación'));
+  comprobar('Miniatura Canvas y destino visibles', await tarjeta.locator('canvas').count() === 1 && /publicación/i.test(await tarjeta.innerText()));
   await tarjeta.click();
   await campo('Fecha del evento').fill('2026-11-14');
   await campo('Fecha límite de inscripción').fill('2026-11-10');

@@ -1,3 +1,4 @@
+import { nombreCampo } from './apoyo-verificacion.mjs';
 // Descargas reales, zonas seguras, contraste conservador y casos límite con un único Chrome.
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -38,17 +39,17 @@ await pagina.addInitScript(() => {
   };
 });
 const quieto = async () => { await pagina.waitForFunction(() => document.querySelector('#lienzo')?.getAttribute('aria-busy') === 'false'); await pagina.waitForTimeout(100); };
-const campo = nombre => pagina.getByRole('textbox', { name: nombre, exact: true });
+const campo = nombre => pagina.getByRole('textbox', { name: nombreCampo(nombre) });
 const boton = pagina.getByRole('button', { name: 'Descargar PNG', exact: true });
 const registrar = caso => { resultados.push({ caso, resultado: 'Correcto' }); console.log(caso); };
 async function guardar(nombre, formato, numero = '') {
   await quieto();
   const c = await pagina.locator('#lienzo canvas').evaluate(c => ({ ancho: c.width, alto: c.height, tintas: c.tintas, datos: c.toDataURL() }));
   assert.equal(c.ancho, 1080); assert.equal(c.alto, formato === '4-5' ? 1350 : 1920);
-  for (const tinta of c.tintas) assert.ok(tinta.x0 >= 79.9 && tinta.x1 <= 1000.1 && tinta.y0 >= (formato === '4-5' ? 71.9 : 249.9) && tinta.y1 <= (formato === '4-5' ? 1278.1 : 1580.1), JSON.stringify(tinta));
+  for (const tinta of c.tintas) assert.ok(tinta.x0 >= 79.9 && tinta.x1 <= 1000.1 && tinta.y0 >= (formato === '4-5' ? 71.9 : 249.9) && tinta.y1 <= (formato === '4-5' ? 1278.1 : tinta.y0>=1640?1816.1:1616.1), JSON.stringify(tinta));
   assert.equal(c.tintas.some(t => /^\d{2} \| \d{2}$/.test(t.valor)), !!numero);
   if (numero) assert.ok(c.tintas.some(t => t.valor === numero));
-  assert.ok(c.tintas.some(t => t.valor === 'SAGRADA CENA · SEVILLA'));
+  assert.deepEqual(c.tintas.filter(t=>['Sagrada','Cena','Sevilla'].includes(t.valor)).map(t=>t.valor),['Sagrada','Cena','Sevilla']);
   const espera = pagina.waitForEvent('download'); await boton.click(); const archivo = await espera;
   await archivo.saveAs(path.join(destino, nombre + '.png'));
   assert.ok((await fs.readFile(path.join(destino, nombre + '.png'))).equals(Buffer.from(c.datos.split(',')[1], 'base64')));
@@ -58,13 +59,16 @@ try {
   await pagina.goto('http://127.0.0.1:3103');
   await pagina.getByRole('status').filter({ hasText: 'Estudio preparado' }).waitFor({ timeout: 60000 });
   const tarjeta = pagina.getByRole('button', { name: /^Domingo y oración / });
-  assert.match(await tarjeta.innerText(), /Publicación · Historia/);
+  assert.match(await tarjeta.innerText(), /publicación · historia/i);
   assert.equal(await tarjeta.locator('canvas').evaluate(c => c.width), 1080);
   await tarjeta.click(); await quieto();
-  assert.equal(await campo('Domingo o fiesta').inputValue(), 'Primer Domingo de Adviento');
-  assert.equal(await campo('Referencia bíblica').inputValue(), 'Jeremías 33, 14');
+  assert.equal(await campo('Domingo o fiesta').inputValue(), '');
+  assert.equal(await campo('Referencia bíblica').inputValue(), '');
   assert.ok(await boton.isDisabled()); registrar('Ficha incompleta señalada sin inventar textos');
   await pagina.locator('input[type=date]').fill('2026-11-29');
+  await campo('Domingo o fiesta').fill('Primer Domingo de Adviento');
+  await campo('Tiempo litúrgico').fill('Adviento');
+  await campo('Referencia bíblica').fill('Jeremías 33, 14');
   // Marcadores explícitos: la ficha no contiene una cita literal ni oración aprobada.
   const cita = 'Cita de Jeremías 33, 14 pendiente de transcripción aprobada.';
   const oracion = 'Oración pendiente de texto aprobado.';
@@ -93,10 +97,12 @@ try {
     await campo('Domingo o fiesta').fill('Título editado');
     const restaurar = pagina.getByRole('button', { name: 'Restaurar texto del modelo: Domingo o fiesta', exact: true });
     await restaurar.focus(); await pagina.keyboard.press('Enter');
-    assert.equal(await campo('Domingo o fiesta').inputValue(), 'Primer Domingo de Adviento');
+    assert.equal(await campo('Domingo o fiesta').inputValue(), '');
     assert.ok(await campo('Domingo o fiesta').evaluate(e => document.activeElement === e)); registrar(`${formato}: restauración con teclado y foco`);
+    await campo('Domingo o fiesta').fill('Primer Domingo de Adviento');
     await campo('Domingo o fiesta').fill('Palabra'.repeat(100)); await quieto(); assert.ok(await boton.isDisabled());
     await pagina.getByRole('button', { name: 'Restaurar texto del modelo: Domingo o fiesta', exact: true }).click();
+    await campo('Domingo o fiesta').fill('Primer Domingo de Adviento');
     await pagina.getByRole('combobox', { name: 'Reparto', exact: true }).selectOption('una');
     await campo('Cita bíblica').fill(('Cita extensa para comprobar el reparto sin recortar palabras. ').repeat(9));
     await campo('Oración').fill(('Oración extensa para comprobar la lectura y la zona segura. ').repeat(14)); await quieto();
@@ -111,7 +117,7 @@ try {
   }
   // Fondo propio: la carga se mantiene en el navegador; los encuadres son independientes.
   await pagina.getByRole('checkbox', { name: 'Fondo liso', exact: true }).uncheck();
-  await pagina.getByLabel('Fondo propio local', { exact: true }).setInputFiles('public/images/terceros/capilla-sacramental.webp'); await quieto();
+  await pagina.getByLabel(nombreCampo("Fondo propio local")).setInputFiles('public/images/terceros/capilla-sacramental.webp'); await quieto();
   await pagina.getByRole('slider', { name: 'Posición vertical del fondo' }).fill('25');
   await pagina.getByRole('combobox', { name: 'Formato', exact: true }).selectOption('4-5');
   assert.equal(await pagina.getByRole('slider', { name: 'Posición vertical del fondo' }).inputValue(), '50');

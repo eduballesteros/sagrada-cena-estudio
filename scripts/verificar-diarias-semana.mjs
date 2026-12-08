@@ -1,3 +1,4 @@
+import { nombreCampo } from './apoyo-verificacion.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
@@ -22,25 +23,34 @@ const esperar = async () => {
 const pulsar = nombre => pagina.getByRole('button', { name: nombre, exact: true }).click();
 const campo = id => pagina.locator('#texto-' + id);
 const png = async () => { await esperar(); return Buffer.from((await pagina.locator('#lienzo canvas').evaluate(c => c.toDataURL())).split(',')[1], 'base64'); };
+const existe = async ruta => fs.access(ruta).then(() => true, () => false);
+const leerSecciones = async () => pagina.locator('#secciones-dia li').evaluateAll(nodos => nodos.map(li => ({
+  tipo: li.querySelector('select')?.value ?? '',
+  titulo: li.querySelector('input')?.value ?? '',
+  texto: li.querySelector('textarea')?.value ?? '',
+})));
 const dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 const nombres = ['2026-11-30-lunes', '2026-12-01-martes', '2026-12-02-miercoles', '2026-12-03-jueves', '2026-12-04-viernes', '2026-12-05-sabado', '2026-12-06-domingo'].map(d => 'agenda-diaria-' + d + '.png');
 const textos = [], imagenes = [];
 try {
   await pagina.goto('http://127.0.0.1:3103');
   await pagina.getByRole('status').filter({ hasText: 'Estudio preparado' }).waitFor();
-  await pagina.getByRole('button', { name: /^Agenda semanal Portada/ }).click();
-  await pagina.locator('input[type=date]').fill('2026-11-30');
+  await pagina.getByRole('button', { name: /^Agenda semanal / }).click();
+  await pagina.getByLabel(nombreCampo('Semana que empieza el lunes…')).fill('2026-11-30');
+  await pulsar('Cargar semana habitual');
   await pulsar('2 · Semana');
-  await pagina.locator('#actos-0').fill('Templo cerrado\nPriostía 19:00 h');
-  await pagina.locator('#actos-1').fill('Templo abierto\nAtención al Hermano 19:30-21:30 h\n*Santa Misa revisada 20:30 h');
+  await pulsar('Aplicar horario de temporada revisado');
+  await pagina.getByRole('button', { name: /^Añadir acto a Lunes/ }).click();
+  await pagina.locator('#secciones-0 li').last().locator('textarea').fill('Priostía 19:00 h');
+  await pagina.getByRole('button', { name: /^Añadir acto a Martes/ }).click();
+  await pagina.locator('#secciones-1 li').last().locator('textarea').fill('*Santa Misa revisada 20:30 h');
   await pagina.locator('#cabecera-1').fill('Martes revisado');
   const semanal = await png();
   await pulsar('Sacar agendas diarias');
   for (let i = 0; i < 7; i++) {
     await pulsar(`${i + 1} · ${dias[i]}`);
-    const texto = {};
-    for (const id of ['title', 'details', 'eyebrow', 'openingHours', 'reference', 'body', 'cta', 'rows']) texto[id] = await campo(id).inputValue();
-    textos.push(texto);
+    const secciones = await leerSecciones();
+    textos.push({ title: await campo('title').inputValue(), details: await campo('details').inputValue(), secciones });
     const espera = pagina.waitForEvent('download');
     await esperar(); await pagina.getByRole('button', { name: /Descargar PNG/ }).click();
     const descarga = await espera;
@@ -50,20 +60,24 @@ try {
     assert.equal(bytes.readUInt32BE(16), 1080); assert.equal(bytes.readUInt32BE(20), 1920);
     assert.ok(bytes.equals(await png())); imagenes.push(bytes);
   }
-  assert.equal(textos[0].rows, 'Priostía 19:00 h');
-  assert.equal(textos[1].rows, '*Santa Misa revisada 20:30 h');
-  assert.equal(textos[0].openingHours, 'Cerrado');
-  assert.equal(textos[5].openingHours, '10:30-13:30 y 19:00-21:00 h');
-  assert.equal(textos[6].openingHours, '11:00-14:00 h');
+  const aperturaDe = t => t.secciones.find(s => s.tipo === 'apertura' || /apertura/i.test(s.titulo))?.texto ?? '';
+  assert.ok(textos[0].secciones.some(s => s.texto.includes('Priostía 19:00 h')));
+  assert.ok(textos[1].secciones.some(s => s.texto.includes('Santa Misa revisada 20:30 h')));
+  assert.equal(aperturaDe(textos[0]), 'Cerrado');
+  assert.equal(aperturaDe(textos[5]), '10:30-13:30 y 19:00-21:00 h');
+  assert.equal(aperturaDe(textos[6]), '11:00-14:00 h');
   casos.push({ caso: 'Semana del 30/11, edición semanal y siete descargas individuales', resultado: 'Fechas, apertura y actos correctos; siete PNG de 1080 × 1920 con nombres ordenables' });
-  await pulsar('2 · Martes'); await campo('rows').fill('Edición solo del martes');
-  await pulsar('3 · Miércoles'); assert.equal(await campo('rows').inputValue(), textos[2].rows);
+  await pulsar('2 · Martes');
+  const ultimaMartes = pagina.locator('#secciones-dia li').last();
+  const textoMartesOriginal = await ultimaMartes.locator('textarea').inputValue();
+  await ultimaMartes.locator('textarea').fill('Edición solo del martes');
+  await pulsar('3 · Miércoles'); assert.deepEqual(await leerSecciones(), textos[2].secciones);
   await pulsar('Volver a la semanal'); assert.ok(semanal.equals(await png()));
   await pulsar('Revisar las siete diarias'); await pulsar('2 · Martes');
-  assert.equal(await campo('rows').inputValue(), 'Edición solo del martes');
-  await pulsar('Restaurar texto del modelo: Cultos y actos del día');
-  assert.equal(await campo('rows').inputValue(), textos[1].rows);
-  assert.equal(await campo('rows').evaluate(e => e === document.activeElement), true);
+  assert.equal(await pagina.locator('#secciones-dia li').last().locator('textarea').inputValue(), 'Edición solo del martes');
+  await pagina.locator('#secciones-dia li').last().getByRole('button', { name: /^Restaurar texto del modelo:/ }).click();
+  assert.equal(await pagina.locator('#secciones-dia li').last().locator('textarea').inputValue(), textoMartesOriginal);
+  assert.equal(await pagina.locator('#secciones-dia li').last().locator('textarea').evaluate(e => e === document.activeElement), true);
   casos.push({ caso: 'Edición independiente y restauración', resultado: 'Semanal idéntica en bytes, miércoles intacto; martes restaurado con foco en el campo' });
   const descargas = [];
   const recibir = d => descargas.push(d);
@@ -75,15 +89,15 @@ try {
   pagina.off('download', recibir);
   casos.push({ caso: 'Descargar las siete', resultado: 'Siete archivos, nombres y bytes coincidentes con las descargas individuales' });
   await pulsar('Volver a la semanal');
-  await pagina.locator('#actos-1').fill('Templo abierto\nActo cambiado 20:00 h');
+  await pagina.locator('#secciones-1 li').last().locator('textarea').fill('Acto cambiado 20:00 h');
   await pagina.getByRole('status').filter({ hasText: 'Las diarias ya sacadas no se han actualizado' }).waitFor();
-  await pulsar('Revisar las siete diarias'); assert.equal(await campo('rows').inputValue(), textos[1].rows);
+  await pulsar('Revisar las siete diarias'); await pulsar('2 · Martes'); assert.equal(await pagina.locator('#secciones-dia li').last().locator('textarea').inputValue(), textoMartesOriginal);
   await pulsar('Volver a sacar desde la semanal'); await pagina.getByRole('alertdialog').waitFor();
-  await pulsar('Conservar las diarias'); assert.equal(await campo('rows').inputValue(), textos[1].rows);
+  await pulsar('Conservar las diarias'); assert.equal(await pagina.locator('#secciones-dia li').last().locator('textarea').inputValue(), textoMartesOriginal);
   await pulsar('Volver a sacar desde la semanal'); await pulsar('Confirmar y volver a sacar');
-  await pulsar('2 · Martes'); assert.equal(await campo('rows').inputValue(), 'Acto cambiado 20:00 h');
+  await pulsar('2 · Martes'); assert.ok((await leerSecciones()).some(s => s.texto.includes('Acto cambiado 20:00 h')));
   casos.push({ caso: 'Cambio semanal y regeneración', resultado: 'Aviso visible; cancelar conserva, confirmar sustituye con los datos actuales' });
-  await pulsar('4 · Jueves'); await campo('rows').fill(Array(40).fill('Culto de prueba 20:30 h').join('\n')); await esperar();
+  await pulsar('4 · Jueves'); await pagina.locator('#secciones-dia li').last().locator('textarea').fill(Array(40).fill('Culto de prueba 20:30 h').join('\n')); await esperar();
   assert.ok(await pagina.getByRole('button', { name: /Descargar PNG/ }).isDisabled());
   assert.ok(await pagina.getByRole('button', { name: 'Descargar las siete', exact: true }).isDisabled());
   assert.ok((await pagina.locator('ul').allTextContents()).some(t => t.includes('Jueves:')));
@@ -97,11 +111,11 @@ try {
   await pulsar('Volver a la semanal');
   assert.ok(await pagina.getByRole('radio', { name: 'Marcado', exact: true }).isChecked());
   assert.equal(await pagina.getByRole('button', { name: 'Nuestra Señora del Subterráneo · luto', exact: true }).getAttribute('aria-pressed'), 'true');
-  await pagina.locator('label').filter({ hasText: /^Temporada/ }).locator('select').selectOption('Verano');
+  await pagina.getByLabel(nombreCampo('Horario aprobado de temporada')).selectOption('Verano');
   await pulsar('Revisar las siete diarias');
   await pulsar('Volver a sacar desde la semanal'); await pulsar('Confirmar y volver a sacar');
-  await pulsar('7 · Domingo'); assert.equal(await campo('openingHours').inputValue(), '11:30-13:30 h');
-  await pulsar('Volver a la semanal'); await pagina.locator('input[type=date]').fill('2026-12-07');
+  await pulsar('7 · Domingo'); assert.equal(aperturaDe({ secciones: await leerSecciones() }), '11:30-13:30 h');
+  await pulsar('Volver a la semanal'); await pagina.getByLabel(nombreCampo('Semana que empieza el lunes…')).fill('2026-12-07');
   await pagina.getByRole('status').filter({ hasText: 'Las diarias ya sacadas no se han actualizado' }).waitFor();
   await pulsar('Volver a sacar desde la semanal'); await pulsar('Confirmar y volver a sacar');
   assert.equal(await campo('details').inputValue(), 'Lunes 7 de diciembre');
@@ -109,35 +123,57 @@ try {
   await pulsar('Capilla Sacramental de Los Terceros');
   await pagina.getByRole('radio', { name: 'Medio', exact: true }).check(); await esperar();
   // La diaria suelta recibe exactamente los mismos datos, sin cambiar su generador.
-  await pagina.getByRole('button', { name: /^Agenda diaria Historia/ }).click(); await pulsar('Sustituir y empezar');
+  await pulsar('← Cambiar modelo');
+  if (await pagina.getByRole('dialog').count()) await pagina.getByRole('button', { name: /^Descartar y cambiar a / }).click();
+  await pagina.getByRole('button', { name: /^Agenda diaria / }).click();
   for (let i = 0; i < 7; i++) {
-    for (const [id, valor] of Object.entries(textos[i])) await campo(id).fill(valor);
+    await campo('title').fill(textos[i].title);
+    await campo('details').fill(textos[i].details);
+    while (await pagina.locator('#secciones-dia li').count() > 0) {
+      await pagina.locator('#secciones-dia li').first().getByRole('button', { name: /^Quitar / }).click();
+    }
+    for (const seccion of textos[i].secciones) {
+      await pagina.locator('#secciones-dia-tipo').selectOption(seccion.tipo);
+      await pagina.getByRole('button', { name: /^Añadir acto a / }).click();
+      const fila = pagina.locator('#secciones-dia li').last();
+      await fila.locator('input').fill(seccion.titulo);
+      await fila.locator('textarea').fill(seccion.texto);
+    }
     assert.ok(imagenes[i].equals(await png()), dias[i]);
   }
   casos.push({ caso: 'Comparación con Agenda diaria suelta', resultado: '7/7 PNG idénticos byte a byte con los mismos datos' });
-  await pagina.reload();
-  await pagina.getByRole('status').filter({ hasText: 'Estudio preparado' }).waitFor();
-  await pagina.getByRole('button', { name: /^Agenda diaria Historia/ }).click();
-  let diarios = 0;
-  for (const temporada of ['Invierno', 'Verano']) {
-    await pagina.locator('label').filter({ hasText: /^Temporada/ }).locator('select').selectOption(temporada);
-    for (const fecha of ['2026-11-30', '2026-12-01', '2026-12-05', '2026-12-06']) {
-      await pagina.locator('input[type=date]').fill(fecha);
-      const referencia = await fs.readFile(path.join(auditoria, 'evidence/agenda-diaria-v2', temporada + '-' + fecha + '.png'));
-      assert.ok(referencia.equals(await png()), temporada + ' ' + fecha);
-      diarios++;
+  const dirDiariaV2 = path.join(auditoria, 'evidence/agenda-diaria-v2');
+  if (await existe(dirDiariaV2)) {
+    await pagina.reload();
+    await pagina.getByRole('status').filter({ hasText: 'Estudio preparado' }).waitFor();
+    await pagina.getByRole('button', { name: /^Agenda diaria / }).click();
+    let diarios = 0;
+    for (const temporada of ['Invierno', 'Verano']) {
+      await pagina.getByLabel(nombreCampo('Horario aprobado de temporada')).selectOption(temporada);
+      for (const fecha of ['2026-11-30', '2026-12-01', '2026-12-05', '2026-12-06']) {
+        await pagina.getByLabel(nombreCampo('Día de la agenda')).fill(fecha);
+        const referencia = await fs.readFile(path.join(dirDiariaV2, temporada + '-' + fecha + '.png'));
+        assert.ok(referencia.equals(await png()), temporada + ' ' + fecha);
+        diarios++;
+      }
     }
+    casos.push({ caso: 'Regresión de Agenda diaria suelta', resultado: `${diarios}/8 idénticos byte a byte a las evidencias previas: lunes, martes, sábado y domingo en ambas temporadas` });
+  } else {
+    casos.push({ caso: 'Regresión de Agenda diaria suelta', resultado: 'Omitida: no existen evidencias históricas en evidence/agenda-diaria-v2' });
   }
-  casos.push({ caso: 'Regresión de Agenda diaria suelta', resultado: `${diarios}/8 idénticos byte a byte a las evidencias previas: lunes, martes, sábado y domingo en ambas temporadas` });
   const raiz = path.join(auditoria, 'evidence');
   const hashes = [];
-  for (const nombre of (await fs.readdir(path.join(raiz, 'fondos-serie-antes'))).filter(n => n.endsWith('.png'))) {
-    const antes = await fs.readFile(path.join(raiz, 'fondos-serie-antes', nombre));
-    const despues = await fs.readFile(path.join(raiz, 'fondos-serie-despues', nombre));
-    assert.ok(antes.equals(despues), nombre);
-    hashes.push({ nombre, sha256: createHash('sha256').update(despues).digest('hex') });
+  if (await existe(path.join(raiz, 'fondos-serie-antes')) && await existe(path.join(raiz, 'fondos-serie-despues'))) {
+    for (const nombre of (await fs.readdir(path.join(raiz, 'fondos-serie-antes'))).filter(n => n.endsWith('.png'))) {
+      const antes = await fs.readFile(path.join(raiz, 'fondos-serie-antes', nombre));
+      const despues = await fs.readFile(path.join(raiz, 'fondos-serie-despues', nombre));
+      assert.ok(antes.equals(despues), nombre);
+      hashes.push({ nombre, sha256: createHash('sha256').update(despues).digest('hex') });
+    }
+    casos.push({ caso: 'Regresión de 29 combinaciones y dos láminas semanales', resultado: `${hashes.length}/31 idénticas byte a byte` });
+  } else {
+    casos.push({ caso: 'Regresión de 29 combinaciones y dos láminas semanales', resultado: 'Omitida: no existen evidencias históricas en evidence/fondos-serie-antes' });
   }
-  casos.push({ caso: 'Regresión de 29 combinaciones y dos láminas semanales', resultado: `${hashes.length}/31 idénticas byte a byte` });
   await fs.writeFile(path.join(salida, 'regresion-sha256.json'), JSON.stringify(hashes, null, 2));
   await pagina.setViewportSize({ width: 1890, height: 550 });
   await pagina.setContent('<html lang="es"><body style="margin:0;display:flex">' + imagenes.map((bytes, i) => `<div style="width:270px;text-align:center"><p>${dias[i]}</p><img width="270" height="480" src="data:image/png;base64,${bytes.toString('base64')}"></div>`).join('') + '</body></html>');

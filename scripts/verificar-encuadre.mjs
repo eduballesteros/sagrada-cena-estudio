@@ -41,6 +41,7 @@ const abrir = async id => {
   await pagina.goto('http://127.0.0.1:3103');
   await pagina.getByRole('status').filter({ hasText: 'Estudio preparado' }).waitFor({ timeout: 60000 });
   if (id) await pagina.locator('#modelo-' + id).click();
+  else await pagina.getByRole('button', { name: 'Abrir composición libre', exact: true }).click();
 };
 const control = nombre => pagina.locator('label').filter({ hasText: new RegExp('^' + nombre) }).locator('input[type=range]');
 const x = () => control('Posición horizontal');

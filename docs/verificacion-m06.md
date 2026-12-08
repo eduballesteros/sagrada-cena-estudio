@@ -30,16 +30,16 @@ Se ejecutaron los quince scripts existentes. Cuatro pasan; once fallan también 
 | `agy-08.mjs` | Correcto | Semana voluntaria, accesos Hoy y foco móvil. |
 | `cuarta-tanda.mjs` | Correcto | Borradores, reinicio y lotes. |
 | `m05.mjs` | Correcto | Matriz patrimonial y contraste; mínimo de los fondos medidos: 5,4425:1. |
-| `cambio-plantilla.mjs` | Falla | También HEAD: busca una tarjeta de la galería desde un editor abierto. |
-| `correccion-culto-evento.mjs` | Falla | También HEAD: etiqueta exacta de grupo que no encuentra. |
-| `cronica.mjs` | Falla | También HEAD: etiqueta exacta de fecha que no encuentra. |
-| `culto-a.mjs` | Falla | También HEAD: espera mayúsculas/minúsculas distintas en la tarjeta. |
-| `diarias-semana.mjs` | Falla | También HEAD: nombre antiguo de la tarjeta semanal. |
-| `domingo-oracion.mjs` | Falla | También HEAD: espera mayúsculas/minúsculas distintas en la tarjeta. |
-| `encuadre.mjs` | Falla | También HEAD: busca el selector libre desde la galería (línea 196). Selector de imágenes adaptado al JSON. |
-| `evento-externo.mjs` | Falla | También HEAD: espera mayúsculas/minúsculas distintas en la tarjeta. |
-| `evento.mjs` | Falla | También HEAD: comprobación de texto de destino en la tarjeta. |
-| `firma-916.mjs` | Falla | También HEAD: sede de Crónica clara 9:16 con contraste medido de 3,72135:1. No se modifica la pieza en M06. |
-| `m07.mjs` | Falla | También HEAD: su referencia DOM/geometría ya diverge. M06 añade además los controles solicitados. No se sobrescribe esa referencia. |
+| `cambio-plantilla.mjs` | Correcto (8/12) | Salida mediante `Volver a la galería` / `← Cambiar modelo` sin buscar tarjetas desde un editor abierto; eliminada referencia residual a `especial`. |
+| `correccion-culto-evento.mjs` | Falla (8/12) | Etiquetas con `nombreCampo` y generación automática de fotos PNG de prueba en `os.tmpdir()` si faltan `zambomba-foto.png` o `besamanos-foto.png`. Pendiente: no aparece el botón «Descartar y cambiar a…». |
+| `cronica.mjs` | Falla (8/12) | Etiquetas de fecha y campos adaptadas con `nombreCampo`. Pendiente: la descarga no llega en 30 s (línea 136). |
+| `culto-a.mjs` | Correcto (8/12) | Comprobación de destino insensible a mayúsculas y datos explícitos de prueba tras M01. |
+| `diarias-semana.mjs` | Falla (8/12) | Tarjetas `Agenda semanal` / `Agenda diaria`, carga habitual, editor por secciones, temporada y salida de editor actualizados. Pendiente: no encuentra el campo «Semana que empieza el lunes…». |
+| `domingo-oracion.mjs` | Falla (8/12) | Etiquetas con `nombreCampo` y comprobación de destino insensible a mayúsculas. Pendiente: no encuentra el desplegable «Formato». |
+| `encuadre.mjs` | Correcto (8/12) | Apertura de composición libre desde inicio y selector de imágenes excluido del JSON. |
+| `evento-externo.mjs` | Falla (8/12) | Comprobación de destino insensible a mayúsculas y datos explícitos de prueba tras M01. Pendiente: posición del pie distinta de la esperada (¿anterior a la firma 9:16?). |
+| `evento.mjs` | Falla (8/12) | Etiquetas con `nombreCampo` y comprobación de destino insensible a mayúsculas. Pendiente: descarga no habilitada en sello-aplazado-4-5; revisar si es fallo de la aplicación. |
+| `firma-916.mjs` | Falla (8/12), probable fallo real sin confirmar | Sin modificar ni rebajar umbrales: sede de Crónica clara 9:16 con contraste medido de 3,72135:1 (< 4,5:1). Reproducir con `node scripts/verificar-firma-916.mjs` contra `http://127.0.0.1:3103`. |
+| `m07.mjs` | Falla (8/12), probable fallo real sin confirmar | Sin modificar ni sobrescribir referencia: el DOM/geometría actual diverge respecto a la referencia previa (también en HEAD, más los controles de M06). Reproducir con `node scripts/verificar-m07.mjs`. |
 
 Las evidencias y registros permanecen fuera del repositorio, en `%TEMP%/estudio-redes-audit/m06/`: `resultados.json`, fichas, capturas, `verificaciones/` y `comparacion-original/`. Las imágenes de regresión están en `%TEMP%/estudio-redes-audit/regresion/`.

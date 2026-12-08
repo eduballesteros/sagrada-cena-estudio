@@ -34,7 +34,7 @@ await pagina.addInitScript(() => {
     return pintar.apply(this, arguments);
   };
 });
-const quieto = async () => { await pagina.waitForFunction(() => document.querySelector('#lienzo [aria-busy]')?.getAttribute('aria-busy') === 'false'); await pagina.waitForTimeout(70); };
+const quieto = async () => { await pagina.waitForFunction(() => document.querySelector('#lienzo[aria-busy], #lienzo [aria-busy]')?.getAttribute('aria-busy') === 'false'); await pagina.waitForTimeout(70); };
 const campo = id => pagina.locator('#texto-' + id);
 const boton = () => pagina.getByRole('button', { name: /^Descargar PNG/ });
 const lamina = async f => { await pagina.getByRole('button', { name: f === '4-5' ? '1 · Publicación 4:5' : '2 · Historia 9:16', exact: true }).click(); await quieto(); };
@@ -77,7 +77,7 @@ const cargar = tipo => pagina.locator('input[type=file][accept*=image]').first()
 try {
   await pagina.goto('http://127.0.0.1:3103');
   await pagina.getByRole('status').filter({ hasText: 'Estudio preparado' }).waitFor({ timeout: 60000 });
-  assert.match(await pagina.locator('#modelo-culto-titular').innerText(), /Publicación.*Historia/s);
+  assert.match(await pagina.locator('#modelo-culto-titular').innerText(), /publicación.*historia/is);
   await pagina.locator('#modelo-culto-titular').click();
   await pagina.locator('input[type=date]').fill('2026-12-07');
   for (const [id, valor] of Object.entries({eyebrow:actos[0], title:titulares[1], openingHours:'18:00 h', reference:'Iglesia de Nuestra Señora de Consolación · Los Terceros'})) await campo(id).fill(valor);
@@ -144,7 +144,7 @@ try {
   await campo('rows').fill('Programa de culto extraordinariamente extenso. '.repeat(300));
   for (const f of ['4-5', '9-16']) { await lamina(f); assert.ok(await boton().isDisabled()); }
   resultados.push({ caso: 'Exceso extremo bloquea descarga en ambos formatos' });
-  await pagina.locator('#modelo-campana').click();
+  await pagina.getByRole('button', { name: '← Cambiar modelo', exact: true }).click();
   await pagina.getByRole('dialog').waitFor(); await pagina.keyboard.press('Escape');
   assert.equal(await pagina.getByRole('dialog').count(), 0);
   resultados.push({ caso: 'Cambio de plantilla detecta ediciones y Escape conserva Culto' });

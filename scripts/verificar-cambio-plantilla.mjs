@@ -23,36 +23,43 @@ try{
   await p.setViewportSize({width:ancho,height:ancho===390?844:1000});
   for(const id of modelos){
    console.log(ancho,id);await abrir();await p.locator('#modelo-'+id).click();await quieto();
-   const especial=await boton('Volver a la galería').count();
-   if(especial){await boton('Volver a la galería').click();await sinDialogo();await p.locator('#modelo-'+id).click();await quieto();}
-   else{await p.locator('#modelo-campana').click();await sinDialogo();await boton('Volver a la galería').click();await p.locator('#modelo-'+id).click();await quieto();}
+   const salidaEditor=p.getByRole('button',{name:/^(?:Volver a la galería|← Cambiar modelo)$/,exact:true});await salidaEditor.waitFor();
+   await salidaEditor.click();await sinDialogo();await p.locator('#modelo-'+id).click();await quieto();
+
    // Se elige un campo textual con identificador, sin alterar fechas ni ficheros.
    const campos=p.locator('input[id]:not([type]),input[id][type=text],textarea[id]');let c;
    for(const candidato of await campos.all())if(await candidato.isVisible()){c=candidato;break;}
    assert(c,id+': sin campo');const original=await c.inputValue();await c.fill('Trabajo de prueba');await quieto();
-   const disparador=especial?boton('Volver a la galería'):p.locator('#modelo-campana');
+   const disparador=salidaEditor;
    await disparador.click();await dialogo(disparador,`${ancho}-${id}`);assert.equal(await c.inputValue(),'Trabajo de prueba');
    await disparador.click();await boton('Conservar mi trabajo').click();assert.equal(await c.inputValue(),'Trabajo de prueba');assert(await disparador.evaluate(e=>e===document.activeElement));
    // Restituir exactamente el original vuelve a permitir el cambio directo.
    await c.fill(original);await disparador.click();await sinDialogo();
-   if(!especial)await boton('Volver a la galería').click();
+
    await p.locator('#modelo-'+id).click();await quieto();
    const nuevo=p.locator('#'+await c.getAttribute('id'));await nuevo.fill('Descartar este texto');
    const reiniciar=boton('Empezar de nuevo');await reiniciar.click();await p.getByRole('dialog').waitFor();await confirmar();assert.notEqual(await nuevo.inputValue(),'Descartar este texto');
-   await nuevo.fill('Cambio final');const salida=especial?boton('Volver a la galería'):p.locator('#modelo-campana');await salida.click();await confirmar();
+   await nuevo.fill('Cambio final');await salidaEditor.click();await confirmar();
    resultados.push({ancho,modelo:id,sinCambios:true,conservar:true,escape:true,foco:true,descartar:true,reiniciar:true});
   }
-  await abrir();await sel('Plantilla oficial').selectOption('M03');await sinDialogo();await p.locator('#texto-title').fill('Trabajo libre');await sel('Plantilla oficial').selectOption('M04');await dialogo(sel('Plantilla oficial'),`${ancho}-plantilla`);assert.equal(await sel('Plantilla oficial').inputValue(),'M03');
+  await abrir();await boton('Abrir composición libre').click();await sel('Plantilla oficial').selectOption('M03');await sinDialogo();await p.locator('#texto-title').fill('Trabajo libre');await sel('Plantilla oficial').selectOption('M04');await dialogo(sel('Plantilla oficial'),`${ancho}-plantilla`);assert.equal(await sel('Plantilla oficial').inputValue(),'M03');
   await sel('Variante').selectOption('1');await dialogo(sel('Variante'),`${ancho}-variante`);await sel('Variante').selectOption('1');await confirmar();assert.equal(await sel('Variante').inputValue(),'1');assert.equal(await p.locator('#texto-title').inputValue(),'');
   // P04 mantiene su salto de foco y el estado al alternar las vistas móviles.
   await p.locator('#texto-title').fill('Texto desde el lienzo');if(ancho===390){await boton('Revisar').click();assert(await boton('Empezar de nuevo').isVisible());await boton('Empezar de nuevo').click();await dialogo(boton('Empezar de nuevo'),`${ancho}-reinicio-revisar`);}await p.locator('#lienzo button[data-campo="texto-title"]').click();await quieto();assert(await p.locator('#texto-title').evaluate(e=>e===document.activeElement));
   resultados.push({ancho,plantillas:true,variantes:true,lienzo:true});
+  // M02 sustituyó la variante destructiva por Aspecto: conserva el trabajo.
   for(const id of ['campana','domingo-oracion','evento-externo']){
    await abrir();await p.locator('#modelo-'+id).click();await quieto();
-   const visual=sel('Variante visual');const otro=await visual.inputValue()==='claro'?'oscuro':'claro';await visual.selectOption(otro);await sinDialogo();
+   const aspecto=p.getByRole('group',{name:'Aspecto',exact:true});
+   const activo=aspecto.locator('button[aria-pressed=true]');const nombre=await activo.innerText();
    let campo;for(const c of await p.locator('input[id]:not([type]),textarea[id]').all())if(await c.isVisible()){campo=c;break;}
-   await campo.fill('Variante con trabajo');const volver=otro==='claro'?'oscuro':'claro';await visual.selectOption(volver);await dialogo(visual,`${ancho}-${id}-visual`);await visual.selectOption(volver);await confirmar();assert.equal(await visual.inputValue(),volver);assert.notEqual(await campo.inputValue(),'Variante con trabajo');
-   resultados.push({ancho,modelo:id,varianteVisual:true});
+   await campo.fill('Aspecto con trabajo');
+   for(const tema of [nombre==='Claro'?'Oscuro':'Claro',nombre]){
+    await aspecto.getByRole('button',{name:tema,exact:true}).click();await sinDialogo();
+    assert.equal(await campo.inputValue(),'Aspecto con trabajo');
+    assert.equal(await aspecto.getByRole('button',{name:tema,exact:true}).getAttribute('aria-pressed'),'true');
+   }
+   resultados.push({ancho,modelo:id,aspectoConservaTrabajo:true});
   }
   await abrir();await p.locator('#modelo-evento-inscripcion').click();const variante=sel('Variante del evento');await variante.selectOption('entrada');await sinDialogo();await p.locator('#evento-titulo').fill('Evento editado');await variante.selectOption('inscripcion');await dialogo(variante,`${ancho}-evento-variante`);await variante.selectOption('inscripcion');await confirmar();assert.equal(await variante.inputValue(),'inscripcion');
  }
