@@ -1,6 +1,6 @@
 import { iniciarCajas, resultadoDibujo, type ResultadoDibujo } from './cajas';
 import { divisorIdentidad, medirIdentidad, pintarIdentidad, resolverTema, type TextoIdentidad } from './identidad';
-import { emptyText, geometriaPie, safeArea, type Format, type Problem } from './model';
+import { nombreDescarga, emptyText, geometriaPie, safeArea, type Format, type Problem } from './model';
 import type { Composition, Fonts, Palette } from './render';
 
 export const tiemposLiturgicos = ['Adviento', 'Navidad', 'Cuaresma', 'Pascua', 'Tiempo Ordinario'];
@@ -8,7 +8,7 @@ export const tiemposLiturgicos = ['Adviento', 'Navidad', 'Cuaresma', 'Pascua', '
 export const textoDomingo = { ...emptyText, eyebrow: 'Adviento', title: 'Primer Domingo de Adviento', reference: 'Jeremías 33, 14' };
 export const camposDomingo = { eyebrow: 'Tiempo litúrgico', title: 'Domingo o fiesta', body: 'Cita bíblica', reference: 'Referencia bíblica', rows: 'Oración', cta: 'Cierre opcional' } as const;
 export function nombreDomingo(fecha: string, formato: Format, pagina: number, doble: boolean) {
-  return `${fecha}_Domingo-oracion_${doble ? String(pagina + 1).padStart(2, '0') + (pagina ? '-oracion' : '-cita') + (formato === '9-16' ? '-historia' : '') : formato === '4-5' ? '01-publicacion' : '02-historia'}.png`;
+  return nombreDescarga('domingo-oracion', formato, fecha, doble ? String(pagina + 1).padStart(2, '0') + (pagina ? '-oracion' : '-cita') : '');
 }
 
 /** Medición y dibujo comunes: palabras completas y ningún fragmento exportable si hay exceso. */

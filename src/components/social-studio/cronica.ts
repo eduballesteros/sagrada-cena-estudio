@@ -1,12 +1,12 @@
 import { iniciarCajas, resultadoDibujo, type ResultadoDibujo } from './cajas';
 import { divisorIdentidad, medirIdentidad, microcabecera, pintarIdentidad, remateInferior, remateSuperior, resolverTema } from './identidad';
-import { geometriaPie, safeArea, type Format, type Problem } from './model';
+import { nombreDescarga, geometriaPie, safeArea, type Format, type Problem } from './model';
 import type { Composition, Fonts, Palette } from './render';
 import { parametrosVelo } from './velos';
 
 export const tituloCronica = 'Convivencia con la Banda de Música';
 export function nombreCronica(fecha: string, formato: Format, pagina: number, total: number) {
-  return `${fecha || 'sin-fecha'}_Cronica_${total === 1 ? formato : String(pagina + 1).padStart(2, '0') + (pagina === 0 ? '-portada' : '-foto') + (formato === '4-5' ? '' : '_9-16')}.png`;
+  return nombreDescarga('cronica', formato, fecha, total > 1 ? String(pagina + 1).padStart(2, '0') + (pagina === 0 ? '-portada' : '-foto') : '');
 }
 
 /** Foto limpia salvo las transiciones locales que protegen la identidad y el pie. */

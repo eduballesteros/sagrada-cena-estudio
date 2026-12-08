@@ -1,6 +1,6 @@
 import { dibujarFoto, registrarFoto } from './encuadre';
 import { iniciarCajas, resultadoDibujo, type ResultadoDibujo } from './cajas';
-import { SEDE_CANONICA, emptyText, geometriaPie, safeArea, type FieldId, type Format, type Problem } from './model';
+import { nombreDescarga, SEDE_CANONICA, emptyText, geometriaPie, safeArea, type FieldId, type Format, type Problem } from './model';
 import { divisorIdentidad, medirIdentidad, pintarIdentidad, resolverTema, type TextoIdentidad } from './identidad';
 import type { Assets, Composition, Fonts, Palette } from './render';
 
@@ -9,7 +9,7 @@ export const camposCampana = { eyebrow: 'Antetítulo / tipo de campaña', title:
 export const tiposCampana = ['Lotería de Navidad', 'Bolsa de Caridad', 'Recogida de alimentos'];
 export const lugaresCampana = ['Mayordomía y Secretaría · Casa Hermandad', SEDE_CANONICA];
 export function nombreCampana(fecha: string, formato: Format) {
-  return `${fecha}_Campana_${formato === '4-5' ? '01-publicacion' : '02-historia'}.png`;
+  return nombreDescarga('campana', formato, fecha);
 }
 
 /** Composición editorial: imagen rectangular libre de texto y datos sobre el fondo continuo. */

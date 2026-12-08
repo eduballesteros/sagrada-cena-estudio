@@ -1,6 +1,6 @@
 import { dibujarFoto } from './encuadre';
 import { iniciarCajas, resultadoDibujo, type ResultadoDibujo } from './cajas';
-import { SEDE_CANONICA, emptyText, geometriaPie, safeArea, type FieldId, type Format, type Problem } from './model';
+import { nombreDescarga, SEDE_CANONICA, emptyText, geometriaPie, safeArea, type FieldId, type Format, type Problem } from './model';
 import { divisorIdentidad, medirIdentidad, pintarIdentidad, resolverTema, type TextoIdentidad } from './identidad';
 import type { Assets, Composition, Fonts, Palette } from './render';
 
@@ -8,7 +8,7 @@ export const textoExterno = { ...emptyText, eyebrow: 'Archidiócesis de Sevilla'
 export const camposExterno = { eyebrow: 'Entidad organizadora', title: 'Título del acto', details: 'Fecha del acto (texto)', openingHours: 'Hora del acto externo', reference: 'Lugar', body: 'Nota del acto externo', cta: 'Etiqueta del logotipo' };
 export const lugaresExterno = [SEDE_CANONICA, 'Casa Hermandad · Plaza Ponce de León', 'Santa Iglesia Catedral'];
 export function nombreExterno(fecha: string, formato: Format) {
-  return `${fecha}_Evento-externo_${formato === '4-5' ? '01-publicacion' : '02-historia'}.png`;
+  return nombreDescarga('evento-externo', formato, fecha);
 }
 
 /** Firma común intacta; el colaborador ocupa como máximo x=720–1000. */

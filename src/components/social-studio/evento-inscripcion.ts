@@ -1,4 +1,5 @@
 import { dibujarFoto, registrarFoto } from './encuadre';
+import { nombreDescarga } from './model';
 import type { ImagenTrabajo } from './imagenes-locales';
 import { iniciarCajas, resultadoDibujo, type ResultadoDibujo } from './cajas';
 import { textoConCaja } from './cajas';
@@ -23,8 +24,7 @@ export function eventoInicial(fecha = ''): Evento {
     limite: '', limiteTexto: '', nota: '', estado: '', sello: '', carrusel: false, modoImagen: 'encuadre', papel: false };
 }
 export function nombreEvento(evento: Evento, formato: Format, pagina: number) {
-  const parte = evento.carrusel ? pagina === 0 ? '01-evento' : '02-inscripcion' : formato;
-  return `${evento.fecha || 'sin-fecha'}_Evento-inscripcion_${parte}${evento.carrusel && formato !== '4-5' ? '_' + formato : ''}.png`;
+  return nombreDescarga('evento-inscripcion', formato, evento.fecha, evento.carrusel ? pagina === 0 ? '01-evento' : '02-inscripcion' : '');
 }
 
 /** Dibuja la imagen del evento en su caja: encuadrada (rellena y recorta) o entera (sin recortar, centrada).
