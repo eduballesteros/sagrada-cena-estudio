@@ -39,6 +39,10 @@ const textosCulto: LaminaModelo['textos'] = {
 };
 
 export const modelos: readonly Modelo[] = [{
+  id: 'agenda-culto', tema: 'claro', nombre: 'Agenda especial de culto', descripcion: 'Retrato del Sagrado Titular y horario detallado de una jornada solemne.', destino: perfilesDestino.ambos,
+  laminas: [{ id: 'publicacion', nombre: 'Publicación 4:5', plantilla: 'M01', variante: 0, formato: '4-5', sufijo: '', textos: {} },
+    { id: 'historia', nombre: 'Historia 9:16', plantilla: 'M01', variante: 0, formato: '9-16', sufijo: '', textos: {} }],
+}, {
   id: 'evento-externo', tema: 'claro', nombre: 'Evento externo', descripcion: 'Actos de otras entidades con fotografía y logotipo colaborador locales.', destino: perfilesDestino.ambos,
   laminas: [{ id: 'publicacion', nombre: 'Publicación 4:5', plantilla: 'M04', variante: 0, formato: '4-5', sufijo: '01-publicacion', textos: Object.fromEntries(Object.entries(textoExterno).map(([campo, valor]) => [campo, { origen: 'fijo' as const, valor }])) },
     { id: 'historia', nombre: 'Historia 9:16', plantilla: 'M04', variante: 0, formato: '9-16', sufijo: '02-historia', textos: Object.fromEntries(Object.entries(textoExterno).map(([campo, valor]) => [campo, { origen: 'fijo' as const, valor }])) }],

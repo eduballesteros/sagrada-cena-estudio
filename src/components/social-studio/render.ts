@@ -1,3 +1,4 @@
+import { dibujarAgendaCulto } from './agenda-culto';
 import type { ImagenTrabajo } from './imagenes-locales';
 import { limpiarZonaFoto, registrarFoto, limitar } from './encuadre';
 import { dibujarExterno } from './evento-externo';
@@ -28,6 +29,7 @@ export type Composition = {
   externo?: { blanco: boolean };
   /** tamano: «protagonista» da a la imagen todo el aire libre; escudo: false omite el escudo superior. */
   campana?: { modo: 'encuadre' | 'entera'; tamano?: 'estandar' | 'protagonista'; escudo?: boolean };
+  agendaCulto?: { tramos: import('./model').TramoAgendaCulto[] };
   cultoTitular?: boolean;
   /** Portada de Culto con Titular: foto a sangre con velo (por defecto) o foto limpia arriba con banda editorial. */
   cultoComposicion?: 'sangre' | 'banda';
@@ -57,6 +59,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   if (!ctx) throw new Error('Este navegador no permite dibujar el lienzo. Prueba con Chrome, Edge o Firefox actualizado.');
   iniciarCajas(ctx);
   limpiarZonaFoto(canvas);
+  if (composition.agendaCulto) return dibujarAgendaCulto(ctx, composition, assets, palette, fonts);
   const warnings = contentWarnings(id, v, t);
   const safe = safeArea(format, id === 'M06');
   const { footerY, footerLineY, contentEnd, creditoY, sede } = geometriaPie(format);

@@ -19,6 +19,8 @@ import { LienzoFoto } from './LienzoFoto';
 import { SeleccionLienzo } from './EdicionLienzo';
 import type { CajaBloque } from './cajas';
 import ExternoEditor from './ExternoEditor';
+import AgendaCultoEditor from './AgendaCultoEditor';
+import { muestraAgendaCulto, tramosMuestraAgenda } from './agenda-culto';
 import CampanaEditor from './CampanaEditor';
 import DomingoEditor from './DomingoEditor';
 
@@ -44,6 +46,7 @@ import { velos, parametrosVelo, type NivelVelo } from './velos';
 import styles from './SocialStudio.module.css';
 
 const editoresGuiados = {
+  'agenda-culto': AgendaCultoEditor,
   'evento-externo': ExternoEditor,
   campana: CampanaEditor,
   'domingo-oracion': DomingoEditor,
@@ -657,7 +660,7 @@ export default function SocialStudio() {
           <p className={styles.help}>Las miniaturas son muestras orientativas sin validez editorial.</p>
           <div className={styles.inicioGallery}>
             {modelosVisibles.map(item => <button id={"modelo-" + item.id} key={item.id} type="button" className={styles.modelCard + (item.id === 'convocatoria' ? ' ' + styles.convocatoriaCard : '')} onClick={event => requestModel(item.id, event.currentTarget)}>
-              <ModelThumbnail base={base} composition={{ ...(item.id === 'evento-externo' ? { externo: { blanco: false }, fondoLiso: true } : {}), ...(item.id === 'campana' ? { campana: { modo: 'entera' as const }, fondoLiso: false } : {}), ...(item.id === 'domingo-oracion' ? { domingo: { pagina: 0, doble: false } } : {}), ...(item.id === 'cronica' ? { cronica: { pagina: 0, total: 1 } } : {}), ...(item.id === 'evento-inscripcion' ? { evento: { ...eventoInicial('2026-12-04'), titulo: 'Evento de muestra', modoImagen: 'encuadre' as const }, filigrana: true } : {}), ...(item.id === 'culto-titular' ? { cultoComposicion: 'banda' as const } : {}), tema: item.tema, cultoTitular: item.id === 'culto-titular', template: item.laminas[0].plantilla, variant: item.laminas[0].variante, format: (item.id === 'evento-externo' || item.id === 'campana' || item.id === 'convocatoria' || item.id === 'evento-inscripcion' || item.id === 'cronica' || item.id === 'domingo-oracion') && filtroDestino === 'historia' ? '9-16' : item.laminas[0].formato, text: item.id === 'campana' ? { ...textosMuestra(item.laminas[0], '2026-12-04'), title: 'Campaña' } : item.id === 'agenda-diaria' ? muestra('M07') : item.id === 'culto-titular' ? { ...textosMuestra(item.laminas[0], '2026-12-04'), title: titularesCulto[3] } : textosMuestra(item.laminas[0], '2026-12-04'), zoom: 1, positionY: item.id === 'culto-titular' ? 18 : 50, opacity: .88, credit: '' }} />
+              <ModelThumbnail base={base} composition={{ ...(item.id === 'agenda-culto' ? { agendaCulto: { tramos: tramosMuestraAgenda } } : {}), ...(item.id === 'evento-externo' ? { externo: { blanco: false }, fondoLiso: true } : {}), ...(item.id === 'campana' ? { campana: { modo: 'entera' as const }, fondoLiso: false } : {}), ...(item.id === 'domingo-oracion' ? { domingo: { pagina: 0, doble: false } } : {}), ...(item.id === 'cronica' ? { cronica: { pagina: 0, total: 1 } } : {}), ...(item.id === 'evento-inscripcion' ? { evento: { ...eventoInicial('2026-12-04'), titulo: 'Evento de muestra', modoImagen: 'encuadre' as const }, filigrana: true } : {}), ...(item.id === 'culto-titular' ? { cultoComposicion: 'banda' as const } : {}), tema: item.tema, cultoTitular: item.id === 'culto-titular', template: item.laminas[0].plantilla, variant: item.laminas[0].variante, format: (item.id === 'agenda-culto' || item.id === 'evento-externo' || item.id === 'campana' || item.id === 'convocatoria' || item.id === 'evento-inscripcion' || item.id === 'cronica' || item.id === 'domingo-oracion') && filtroDestino === 'historia' ? '9-16' : item.laminas[0].formato, text: item.id === 'agenda-culto' ? { ...emptyText, ...muestraAgendaCulto } : item.id === 'campana' ? { ...textosMuestra(item.laminas[0], '2026-12-04'), title: 'Campaña' } : item.id === 'agenda-diaria' ? muestra('M07') : item.id === 'culto-titular' ? { ...textosMuestra(item.laminas[0], '2026-12-04'), title: titularesCulto[3] } : textosMuestra(item.laminas[0], '2026-12-04'), zoom: 1, positionY: item.id === 'culto-titular' ? 18 : 50, opacity: .88, credit: '' }} />
               {item.id === 'convocatoria' && filtroDestino === 'todas' && <ModelThumbnail base={base} composition={{ template: 'M08', variant: 0, format: '9-16', text: textosMuestra(item.laminas[0], '2026-12-04'), zoom: 1, positionY: 50, opacity: .88, credit: '' }} />}
               <strong>{item.nombre}</strong>
               <span>Úsala para {usos[item.id]}</span>

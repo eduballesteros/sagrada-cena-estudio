@@ -26,12 +26,12 @@ export default function ModelThumbnail({ composition, base }: { composition: Com
       renderComposition(canvas.current, pieza, { ...base.assets, photo: base.assets.texture, filigrana: base.assets.crest }, readPalette(canvas.current), base.fonts);
       return;
     }
-    if (!pieza.cultoTitular) {
+    if (!pieza.cultoTitular && !pieza.agendaCulto) {
       renderComposition(canvas.current, pieza, base.assets, readPalette(canvas.current), base.fonts);
       return;
     }
     // La miniatura identifica el Titular de la fotografía de archivo que utiliza.
-    pieza.text = { ...pieza.text, title: 'Nuestra Señora de la Encarnación' };
+    if (!pieza.agendaCulto) pieza.text = { ...pieza.text, title: 'Nuestra Señora de la Encarnación' };
     let vigente = true;
     const foto = new Image(); foto.src = '/images/titulares/encarnacion/imagen-2026.webp';
     void foto.decode().then(() => {

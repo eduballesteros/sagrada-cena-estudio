@@ -18,6 +18,7 @@ export function etiquetaCampo(plantilla: TemplateId, variante: number, campo: Fi
   return etiquetas[plantilla][campo] ?? fields[campo].label;
 }
 export const usos: Record<string, string> = {
+  'agenda-culto': 'mostrar el horario detallado de una jornada de culto junto al Titular.',
   M01: 'anunciar un culto con fotografía del Titular.', M02: 'publicar la agenda semanal o los horarios de apertura.', M02B: 'difundir un aviso o comunicado oficial.',
   M03: 'narrar el patrimonio en varias láminas.', M04: 'convocar una actividad de Juventud o Caridad.', M05: 'compartir una cita, oración o efeméride.', M06: 'dar portada a un vídeo ya preparado.',
   M07: 'reunir los actos de un día.', M08: 'convocar un acto sin fotografía.',

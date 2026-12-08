@@ -6,6 +6,7 @@ export type LaminaPublicacion = { pieza: Composition; foto?: boolean; fecha?: st
 /** Solo transcribe datos del formulario; no interpreta fechas ni describe imágenes. */
 export function datosPublicacion({ pieza: c }: LaminaPublicacion): string[] {
   const t = c.text;
+  if (c.agendaCulto) return [[t.details, t.eyebrow].filter(Boolean).join(' '), t.title, ...c.agendaCulto.tramos.map(tramo => [tramo.hora, tramo.descripcion, tramo.nota].filter(Boolean).join('\n')), t.reference].filter(Boolean);
   if (c.evento) {
     const e = c.evento, portada = !e.carrusel || !c.paginaEvento, programa = !e.carrusel || !!c.paginaEvento;
     return [e.antetitulo, e.titulo, ...(portada ? [e.lema, e.fechaTexto, e.hora, e.lugar,
