@@ -21,5 +21,5 @@ export default function Etiqueta({ children, obligatorio = false, ...props }: La
       'aria-label': (control.props['aria-label'] ?? nombre) + (obligatorio ? ' (obligatorio)' : ' (opcional)'),
     });
   });
-  return <label {...props}>{contenido}<span className={styles.help}>{obligatorio ? 'Obligatorio' : 'Opcional'}</span>{texto && <span id={ayuda} className={styles.help}>Ayuda: {ayudaCampo(campo)}</span>}</label>;
+  return <label {...props}>{contenido}<span className={styles.help}>{obligatorio ? 'Obligatorio' : 'Opcional'}</span>{texto && <span id={ayuda} className={styles.help}>Ayuda: {ayudaCampo(campo, obligatorio)}</span>}</label>;
 }

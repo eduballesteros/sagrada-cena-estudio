@@ -31,7 +31,7 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
   const [nivel, setNivel] = useState<NivelVelo>('medio');
   const [encuadres, setEncuadres] = useState<Record<Format, { zoom: number; positionX: number; positionY: number }>>({ '4-5': { zoom: 1, positionX: 50, positionY: 50 }, '9-16': { zoom: 1, positionX: 50, positionY: 50 } });
   const [cargando, setCargando] = useState(false), [exportando, setExportando] = useState(false);
-  const [error, setError] = useState(''), [estado, setEstado] = useState('La ficha no transcribe la cita ni la oración. Introduce los textos aprobados y la fecha.');
+  const [error, setError] = useState(''), [estado, setEstado] = useState('Introduce la cita, la oración aprobada y la fecha.');
   const [guias, setGuias] = useState(true);
   const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
   const solicitud = useRef(0), canvas = useRef<HTMLCanvasElement>(null);
@@ -66,7 +66,7 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
   }
   const avisos = [
     ...(!texto.title.trim() ? ['Escribe el domingo o fiesta.'] : []),
-    ...(!texto.body.trim() ? ['Introduce la cita bíblica aprobada; la ficha solo indica su referencia.'] : []),
+    ...(!texto.body.trim() ? ['Introduce el texto de la cita bíblica aprobada.'] : []),
     ...(!fecha ? ['Elige la fecha de la pieza para nombrar la descarga.'] : []),
     ...(doble && !texto.rows.trim() ? ['La segunda lámina necesita una oración.'] : []),
     ...(resultado.clave === clave ? resultado.avisos.map(item => item.message) : []),
@@ -96,24 +96,23 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
       <h1>Domingo y oración</h1><p className={styles.help}>Sagrada Cena · Textos y fotografías conservados solo en esta pestaña.</p>
 
       <fieldset className={styles.fieldset} disabled={exportando}><legend>Composición</legend>
-        <div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button key={valor} id={`domingo-tema-${valor}`} className={styles.secondary} aria-pressed={tema === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>
-        <Etiqueta className={styles.field}>Variante visual<select id="domingo-variante" value={tema} onChange={evento => setTema(evento.target.value as Tema)}><option value="claro">Crema editorial</option><option value="oscuro">Burdeos patrimonial</option></select></Etiqueta>
+        <div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button type="button" key={valor} id={`domingo-tema-${valor}`} className={styles.secondary} aria-pressed={tema === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>
         <Etiqueta className={styles.field}>Formato<select aria-label="Formato" value={formato} onChange={evento => setFormato(evento.target.value as Format)}><option value="4-5">Publicación 4:5 · 1080 × 1350</option><option value="9-16">Historia 9:16 · 1080 × 1920</option></select></Etiqueta>
         <Etiqueta className={styles.field}>Reparto<select aria-label="Reparto" value={doble ? 'dos' : 'una'} onChange={evento => { setDoble(evento.target.value === 'dos'); setPagina(0); }}><option value="una">Una lámina</option><option value="dos">{formato === '9-16' ? 'Dos historias seguidas (cita y oración)' : 'Carrusel de dos láminas (cita y oración)'}</option></select></Etiqueta>
-        {doble && <nav className={styles.slideSelector} aria-label="Láminas">{['Cita', 'Oración'].map((nombre, i) => <button key={nombre} className={styles.secondary} aria-current={pagina === i ? 'step' : undefined} onClick={() => setPagina(i)}>{i + 1} · {nombre}</button>)}</nav>}
+        {doble && <nav className={styles.slideSelector} aria-label="Láminas">{['Cita', 'Oración'].map((nombre, i) => <button type="button" key={nombre} className={styles.secondary} aria-current={pagina === i ? 'step' : undefined} onClick={() => setPagina(i)}>{i + 1} · {nombre}</button>)}</nav>}
         <p className={styles.help}>Navidad y Pascua pueden usar papel en Claro. Los demás tiempos conservan la paleta corporativa y el filete oro; no se añaden colores litúrgicos.</p>
       </fieldset>
       {filigrana.control}
       <fieldset className={styles.fieldset} disabled={exportando}><legend>Textos</legend>
         <Etiqueta obligatorio className={styles.field}>Fecha de la pieza<input type="date" max="9999-12-31" value={fecha} onChange={evento => setFecha(evento.target.value)} /></Etiqueta>
-        <button className={styles.secondary} onClick={() => setFecha(fechaLocal(new Date()))}>Usar la fecha de hoy</button>
+        <button type="button" className={styles.secondary} onClick={() => setFecha(fechaLocal(new Date()))}>Usar la fecha de hoy</button>
         <Etiqueta className={styles.field}>Tiempo litúrgico sugerido<select value={tiemposLiturgicos.includes(texto.eyebrow) ? texto.eyebrow : ''} onChange={evento => setTexto({ ...texto, eyebrow: evento.target.value })}><option value="" disabled>Texto personalizado</option>{tiemposLiturgicos.map(valor => <option key={valor}>{valor}</option>)}</select></Etiqueta>
-        {Object.entries(camposDomingo).map(([claveCampo, etiqueta]) => { const campo = claveCampo as keyof typeof camposDomingo, id = 'domingo-' + campo; return <div key={campo}><Etiqueta obligatorio={campo === 'title' || campo === 'body' || campo === 'rows' && doble} className={styles.field}>{etiqueta}<textarea id={id} aria-label={etiqueta} value={texto[campo]} onChange={evento => setTexto({ ...texto, [campo]: evento.target.value })} /></Etiqueta>{texto[campo] !== '' && <button className={styles.secondary} aria-label={'Restaurar texto del modelo: ' + etiqueta} onClick={() => { setTexto({ ...texto, [campo]: '' }); document.getElementById(id)?.focus(); }}>Restaurar texto del modelo</button>}</div>; })}
+        {Object.entries(camposDomingo).map(([claveCampo, etiqueta]) => { const campo = claveCampo as keyof typeof camposDomingo, id = 'domingo-' + campo; return <div key={campo}><Etiqueta obligatorio={campo === 'title' || campo === 'body' || campo === 'rows' && doble} className={styles.field}>{etiqueta}<textarea id={id} aria-label={etiqueta} value={texto[campo]} onChange={evento => setTexto({ ...texto, [campo]: evento.target.value })} /></Etiqueta>{texto[campo] !== '' && <button type="button" className={styles.secondary} aria-label={'Restaurar texto del modelo: ' + etiqueta} onClick={() => { setTexto({ ...texto, [campo]: '' }); document.getElementById(id)?.focus(); }}>Restaurar texto del modelo</button>}</div>; })}
       </fieldset>
       {tema === 'oscuro' && <fieldset className={styles.fieldset} disabled={exportando || cargando}><legend>Fondo patrimonial</legend>
         <label className={styles.check}><input type="checkbox" checked={liso} onChange={evento => setLiso(evento.target.checked)} />Fondo liso</label>
-        {!liso && <><button className={styles.secondary} aria-expanded={galeria} onClick={() => setGaleria(!galeria)}>Galería de fondos</button>
-          {galeria && <div className={styles.gallery}>{fondos.map(fondo => <button key={fondo.id} className={styles.modelCard} onClick={() => void cargar(fondo.ruta, fondo.nombre)}><img src={miniaturaFondo(fondo)} alt="" width={120} height={150} /><span>{fondo.nombre}</span></button>)}</div>}
+        {!liso && <><button type="button" className={styles.secondary} aria-expanded={galeria} onClick={() => setGaleria(!galeria)}>Galería de fondos</button>
+          {galeria && <div className={styles.gallery}>{fondos.map(fondo => <button type="button" key={fondo.id} className={styles.modelCard} onClick={() => void cargar(fondo.ruta, fondo.nombre)}><img src={miniaturaFondo(fondo)} alt="" width={120} height={150} /><span>{fondo.nombre}</span></button>)}</div>}
           <Etiqueta className={styles.field}>Fondo propio local<input type="file" accept="image/jpeg,image/png,image/webp" onChange={evento => { const archivo = evento.target.files?.[0]; if (archivo) void cargar(archivo, archivo.name); evento.target.value = ''; }} /></Etiqueta>
           <p className={styles.help}>{nombreFondo}. Cada formato conserva su encuadre.</p>
           {(['zoom', 'positionY'] as const).map(campo => <label key={campo} className={styles.field}>{campo === 'zoom' ? 'Zoom del fondo' : 'Posición vertical del fondo'}<input type="range" min={campo === 'zoom' ? 1 : 0} max={campo === 'zoom' ? 3 : 100} step={campo === 'zoom' ? .01 : 1} value={encuadres[formato][campo]} onChange={evento => setEncuadres({ ...encuadres, [formato]: { ...encuadres[formato], [campo]: Number(evento.target.value) } })} /></label>)}
@@ -121,13 +120,13 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
       </fieldset>}
       <div className={styles.export}><div id="domingo-avisos" aria-live="polite">{avisos.length > 0 && <ul className={styles.validation}>{[...new Set(avisos)].map(aviso => <li key={aviso}>{aviso}</li>)}</ul>}</div>
         {error && <p role="alert" className={styles.notice}>{error}</p>}<p className={styles.help}>{fecha ? nombreDomingo(fecha, formato, pagina, doble) : 'Fecha pendiente'}</p>
-        <button className={styles.primary} aria-describedby="domingo-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>
-        {doble && <button className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true)}>Descargar las dos láminas</button>}
+        <button type="button" className={styles.primary} aria-describedby="domingo-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>
+        {doble && <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true)}>Descargar las dos láminas</button>}
         <p role="status" className={styles.status}>{estado}</p>
       </div>
     </section>
     <section id="lienzo" className={styles.preview} aria-label="Vista previa de Domingo y oración" aria-busy={resultado.clave !== clave || cargando}>
-      <h2>Vista previa</h2><p className={styles.dimensions}>1080 × {alto}</p><button className={styles.secondary} aria-pressed={guias} onClick={() => setGuias(!guias)}>{guias ? 'Ocultar zonas seguras' : 'Mostrar zonas seguras'}</button>
+      <h2>Vista previa</h2><p className={styles.dimensions}>1080 × {alto}</p><button type="button" className={styles.secondary} aria-pressed={guias} onClick={() => setGuias(!guias)}>{guias ? 'Ocultar zonas seguras' : 'Mostrar zonas seguras'}</button>
       <LienzoFoto foto={tema === 'oscuro' && !liso && !!(imagen ?? base?.assets.texture)} encuadre={encuadres[formato]} cambiar={valor => setEncuadres(anterior => ({ ...anterior, [formato]: valor }))} className={styles.artboard}><canvas ref={canvas} className={styles.canvas} role="img" aria-label={`${texto.eyebrow}. ${texto.title}. ${doble && pagina ? texto.rows : texto.body + '. ' + texto.reference + (doble ? '' : '. ' + texto.rows)}. Sagrada Cena.`} /><SeleccionLienzo cajas={resultado.clave === clave ? resultado.cajas : undefined} alto={medidasFormato(formato).alto} />
         {guias && <div aria-hidden="true" className={styles.safeGuide} style={{ left: `${80 / 1080 * 100}%`, right: `${80 / 1080 * 100}%`, top: `${segura.top / alto * 100}%`, bottom: `${(alto - segura.bottom) / alto * 100}%` }}><span>ZONA SEGURA</span></div>}
       {guias && <GuiaPieHistoria formato={formato} />}</LienzoFoto><p className={styles.previewNote}>Las guías no se exportan. Revisa el texto aprobado antes de publicar.</p>

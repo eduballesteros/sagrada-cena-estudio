@@ -9,7 +9,7 @@ import { EspacioEdicion, SeleccionLienzo } from './EdicionLienzo';
 import type { CajaBloque } from './cajas';
 import { useEffect, useRef, useState } from 'react';
 import { emptyText, medidasFormato, safeArea, type Format, type Problem } from './model';
-import { fechaConvocatoria } from './modelos';
+import { fechaLocal, fechaConvocatoria } from './modelos';
 import { nombreCronica } from './cronica';
 import { readPalette, renderComposition, type Assets, type Composition, type Fonts, type Tema } from './render';
 import { parametrosVelo, velos, type NivelVelo } from './velos';
@@ -119,32 +119,33 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
       <fieldset className={styles.fieldset} disabled={exportando}><legend>Portada</legend>
         {campo('Título de la crónica', 'cronica-titulo', titulo, '', setTitulo)}
         <Etiqueta obligatorio className={styles.field}>Fecha del acto<input type="date" value={fecha} onChange={evento => cambiarFecha(evento.target.value)} /></Etiqueta>
+        <button type="button" className={styles.secondary} onClick={() => cambiarFecha(fechaLocal(new Date()))}>Hoy</button>
         {campo('Fecha del acto (texto)', 'cronica-fecha', fechaTexto, fechaConvocatoria(fecha), setFechaTexto)}
       </fieldset>
       <fieldset className={styles.fieldset} disabled={exportando}><legend>Fotografías · {fotos.length} de 5</legend>
-        <nav className={styles.slideSelector} aria-label="Láminas de la crónica">{fotos.map((item, i) => <button id={'cronica-lamina-' + item.id} key={item.id} className={styles.secondary} aria-current={activa === item.id ? 'step' : undefined} onClick={() => setActiva(item.id)}>{i + 1} · {i === 0 ? 'Portada' : 'Foto ' + (i + 1)}</button>)}</nav>
-        <button id="cronica-anadir" className={styles.secondary} disabled={fotos.length >= 5} onClick={() => { const id = ++secuencia.current; setFotos(anteriores => [...anteriores, nuevaFoto(id)]); setActiva(id); requestAnimationFrame(() => document.getElementById('cronica-foto')?.focus()); }}>Añadir fotografía</button>
-        {pagina > 0 && <button className={styles.secondary} onClick={() => { cancelarImagenesLocales(); solicitudes.current.delete(activa); setCargas(anteriores => anteriores.filter(id => id !== activa)); setFotos(anteriores => anteriores.filter(item => item.id !== activa)); const id = fotos[pagina - 1].id; setActiva(id); requestAnimationFrame(() => document.getElementById('cronica-lamina-' + id)?.focus()); }}>Retirar foto {pagina + 1}</button>}
+        <nav className={styles.slideSelector} aria-label="Láminas de la crónica">{fotos.map((item, i) => <button type="button" id={'cronica-lamina-' + item.id} key={item.id} className={styles.secondary} aria-current={activa === item.id ? 'step' : undefined} onClick={() => setActiva(item.id)}>{i + 1} · {i === 0 ? 'Portada' : 'Foto ' + (i + 1)}</button>)}</nav>
+        <button type="button" id="cronica-anadir" className={styles.secondary} disabled={fotos.length >= 5} onClick={() => { const id = ++secuencia.current; setFotos(anteriores => [...anteriores, nuevaFoto(id)]); setActiva(id); requestAnimationFrame(() => document.getElementById('cronica-foto')?.focus()); }}>Añadir fotografía</button>
+        {pagina > 0 && <button type="button" className={styles.secondary} onClick={() => { cancelarImagenesLocales(); solicitudes.current.delete(activa); setCargas(anteriores => anteriores.filter(id => id !== activa)); setFotos(anteriores => anteriores.filter(item => item.id !== activa)); const id = fotos[pagina - 1].id; setActiva(id); requestAnimationFrame(() => document.getElementById('cronica-lamina-' + id)?.focus()); }}>Retirar foto {pagina + 1}</button>}
         <Etiqueta obligatorio className={styles.field}>Elegir fotografía · lámina {pagina + 1}<input id="cronica-foto" type="file" accept="image/jpeg,image/png,image/webp" onChange={evento => { void cargar(evento.target.files?.[0]); evento.target.value = ''; }} /></Etiqueta>
         <p className={styles.help}>{foto.nombre}{cargas.includes(activa) ? ' · Abriendo fotografía…' : ''}</p>
         <Etiqueta className={styles.field}>Zoom<input type="range" min="1" max="3" step="0.01" value={encuadre.zoom} onChange={evento => ajustar({ zoom: Number(evento.target.value) })} /></Etiqueta>
         <Etiqueta className={styles.field}>Posición vertical<input type="range" min="0" max="100" value={encuadre.posicion} onChange={evento => ajustar({ posicion: Number(evento.target.value) })} /></Etiqueta>
         <p className={styles.help}>Cada fotografía conserva un encuadre propio para publicación e historia.</p>
         {campo('Crédito fotográfico · lámina ' + (pagina + 1), 'cronica-credito', foto.credito, '', valor => actualizar(activa, { credito: valor }))}
-        <button className={styles.secondary} onClick={() => { setFotos(anteriores => anteriores.map(item => ({ ...item, credito: foto.credito }))); setEstado('Crédito aplicado a todas las fotografías; puedes editar cada uno por separado.'); }}>Aplicar este crédito a todas</button>
+        <button type="button" className={styles.secondary} onClick={() => { setFotos(anteriores => anteriores.map(item => ({ ...item, credito: foto.credito }))); setEstado('Crédito aplicado a todas las fotografías; puedes editar cada uno por separado.'); }}>Aplicar este crédito a todas</button>
       </fieldset>
       <div className={styles.export}>
         <div id="cronica-avisos" aria-live="polite">{avisos.length > 0 && <ul className={styles.validation}>{avisos.map((aviso, i) => <li key={i}>{aviso}</li>)}</ul>}</div>
         {error && <p role="alert" className={styles.notice}>{error}</p>}
         <p className={styles.help}>{nombreCronica(fecha, formato, pagina, fotos.length)}</p>
-        <button className={styles.primary} aria-describedby="cronica-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>
-        {fotos.length > 1 && <button className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true)}>Descargar carrusel completo</button>}
+        <button type="button" className={styles.primary} aria-describedby="cronica-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>
+        {fotos.length > 1 && <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true)}>Descargar carrusel completo</button>}
         <p role="status" className={styles.status}>{estado}</p>
       </div>
     </section>
     <section id="lienzo" className={styles.preview} aria-label="Vista previa de Crónica" aria-busy={resultado.clave !== clave || cargas.length > 0}>
       <h2>Vista previa</h2><p className={styles.dimensions}>1080 × {alto}</p>
-      <div className={styles.previewControls}><button className={styles.secondary} aria-pressed={guias} onClick={() => setGuias(!guias)}>{guias ? 'Ocultar zonas seguras' : 'Mostrar zonas seguras'}</button></div>
+      <div className={styles.previewControls}><button type="button" className={styles.secondary} aria-pressed={guias} onClick={() => setGuias(!guias)}>{guias ? 'Ocultar zonas seguras' : 'Mostrar zonas seguras'}</button></div>
       <LienzoFoto foto={!!foto.imagen} encuadre={{ zoom: encuadre.zoom, positionX: encuadre.positionX, positionY: encuadre.posicion }} cambiar={valor => ajustar({ zoom: valor.zoom, positionX: valor.positionX, posicion: valor.positionY })} className={styles.artboard}>
         <canvas ref={canvas} className={styles.canvas} role="img" aria-label={`Crónica, lámina ${pagina + 1} de ${fotos.length}. ${pagina === 0 ? titulo + '. ' + fechaTexto + '. Sagrada Cena. ' : ''}${foto.credito ? 'Foto: ' + foto.credito : ''}`} /><SeleccionLienzo cajas={resultado.clave === clave ? resultado.cajas : undefined} alto={medidasFormato(formato).alto} />
         {guias && <div aria-hidden="true" className={styles.safeGuide} style={{ left: `${80 / 1080 * 100}%`, right: `${80 / 1080 * 100}%`, top: `${segura.top / alto * 100}%`, bottom: `${(alto - segura.bottom) / alto * 100}%` }}><span>ZONA SEGURA</span></div>}

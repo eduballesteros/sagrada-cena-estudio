@@ -98,7 +98,7 @@ export const modelos: readonly Modelo[] = [{
     body: { origen: 'fijo', valor: '' },
   } }],
 }, {
-  id: 'culto-titular', tema: 'oscuro', nombre: 'Culto con Titular', descripcion: 'Fotografía del Titular y datos del culto. Revisa los datos orientativos antes de publicar.', destino: perfilesDestino.ambos,
+  id: 'culto-titular', tema: 'oscuro', nombre: 'Culto con Titular', descripcion: 'Fotografía del Titular y datos del culto. Completa los datos confirmados antes de publicar.', destino: perfilesDestino.ambos,
   laminas: [{ id: 'publicacion', nombre: 'Publicación 4:5', plantilla: 'M01', variante: 0, formato: '4-5', sufijo: '01-publicacion', textos: textosCulto },
     { id: 'historia', nombre: 'Historia 9:16', plantilla: 'M01', variante: 0, formato: '9-16', sufijo: '02-historia', textos: textosCulto }],
 }];

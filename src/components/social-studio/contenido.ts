@@ -25,13 +25,15 @@ export const usos: Record<string, string> = {
   cronica: 'contar un acto celebrado con una serie de fotografías.', 'domingo-oracion': 'compartir la cita dominical y su oración.', campana: 'difundir una campaña de donativos o recogida.',
   'evento-externo': 'anunciar un acto de otra entidad y su colaboración.', 'agenda-semanal': 'reunir los actos de la semana en portada y programa.', 'agenda-diaria': 'informar de los actos de un día en una historia.', convocatoria: 'convocar un acto sin fotografía.', blank: 'elegir una plantilla y redactar desde cero.',
 };
-export function ayudaCampo(campo: string) {
+export function ayudaCampo(campo: string, obligatorio = false) {
+  if (campo === 'fecha') return 'Elige la fecha confirmada en el calendario.';
+  if (campo === 'campana-openingHours') return 'Indica las fechas o el horario confirmado de la campaña.';
   if (/fecha|details/i.test(campo)) return 'Escribe la fecha confirmada en castellano; añade el año si evita ambigüedades.';
   if (/hora|openingHours/i.test(campo)) return 'Usa HH:MM h y comprueba el horario antes de publicar.';
   if (/body|texto|oracion/i.test(campo)) return 'Recomendación: dos o tres frases breves. Revisa la lectura en la vista previa.';
   if (/title|titulo|lema/i.test(campo)) return 'Recomendación: un título breve, de hasta 60 caracteres.';
   if (/reference|fuente/i.test(campo)) return 'Incluye solo datos confirmados; comprueba la fuente o referencia.';
-  return 'Añade únicamente contenido aprobado. Vacío se omite de la pieza.';
+  return 'Añade únicamente contenido aprobado.' + (obligatorio ? '' : ' Vacío se omite de la pieza.');
 }
 /** Datos ficticios exclusivos de la galería, sin conexión con el estado del editor. */
 export function muestra(plantilla: TemplateId): StudioText {

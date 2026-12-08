@@ -123,7 +123,7 @@
   .workspace[data-vista='editar'] > .preview, .workspace[data-vista='revisar'] > .editor { display: none; }
   .workspace .preview { position: static; }
   .workspace .artboard { max-width: 520px !important; }
-  .workspace input, .workspace textarea, .workspace select { scroll-margin-block: 80px; }
+  .workspace input, .workspace textarea, .workspace select, .workspace [id='lienzo'] { scroll-margin-block: calc(var(--altura-barras, 200px) + var(--space-4)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .workspace { scroll-behavior: auto; }
@@ -139,7 +139,7 @@
 .restartBar { grid-column: 1 / -1; position: sticky; top: 0; z-index: 4; display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-2) var(--space-6); background: var(--color-white); border-bottom: 1px solid var(--color-line); }
 @media (prefers-reduced-motion: reduce) { .changeDialog, .changeDialog::backdrop { animation: none; transition: none; scroll-behavior: auto; } }
 
-@media (max-width: 900px) { .restartBar { top: 69px; padding-inline: var(--space-4); z-index: 2; } }
+@media (max-width: 900px) { .restartBar { top: var(--altura-vistas, 69px); padding-inline: var(--space-4); z-index: 2; } }
 
 /* Interacción de foto: las ayudas permanecen fuera del PNG. */
 .artboard[data-foto] { touch-action: none; }

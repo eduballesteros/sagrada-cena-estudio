@@ -11,7 +11,7 @@ import { EspacioEdicion, SeleccionLienzo } from './EdicionLienzo';
 import type { CajaBloque } from './cajas';
 import { useEffect, useRef, useState } from 'react';
 import { medidasFormato, safeArea, emptyText, type Format, type Problem } from './model';
-import { fechaConvocatoria, modelos } from './modelos';
+import { fechaLocal, fechaConvocatoria, modelos } from './modelos';
 import { eventoInicial, limiteEvento, nombreEvento, type Evento } from './evento-inscripcion';
 import { readPalette, renderComposition, type Assets, type Composition, type Fonts } from './render';
 import styles from './SocialStudio.module.css';
@@ -100,12 +100,13 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
         <Etiqueta className={styles.field}>Variante del evento<select aria-label="Variante del evento" value={evento.modalidad} onChange={event => { const valor = event.target.value as Evento['modalidad']; if (valor !== evento.modalidad) cambio.solicitar(valor === 'entrada' ? 'Concierto / entrada' : 'Inscripción por grupos', () => { cancelarImagenesLocales(); ++solicitud.current; setCargando(false); setError(''); sellos.current = {}; grupo.current = 1; setEvento({ ...eventoInicial(), modalidad: valor }); setFoto(null); setCredito(''); setZoom(1); setPositionX(50); setPosicion(50); setPagina(0); filigrana.reiniciar(); cambio.establecerInicio(); }, event.currentTarget); }}><option value="inscripcion">Inscripción por grupos</option><option value="entrada">Concierto / entrada</option></select></Etiqueta>
         <Etiqueta className={styles.field}>Formato<select aria-label="Formato" value={formato} onChange={event => setFormato(event.target.value as Format)}><option value="4-5">Publicación 4:5 · 1080 × 1350</option><option value="9-16">Historia 9:16 · 1080 × 1920</option></select></Etiqueta>
         <Etiqueta className={styles.field}>Modo de composición<select aria-label="Modo de composición" value={evento.carrusel ? 'dos' : 'una'} onChange={event => { cambiar('carrusel', event.target.value === 'dos'); setPagina(0); }}><option value="una">Una lámina</option><option value="dos">Carrusel de dos láminas</option></select></Etiqueta>
-        {evento.carrusel && <div className={styles.slideSelector}>{['01 · Evento y precios', '02 · Horarios e inscripción'].map((nombre, i) => <button className={styles.secondary} key={nombre} aria-pressed={pagina === i} onClick={() => setPagina(i)}>{nombre}</button>)}</div>}
+        {evento.carrusel && <div className={styles.slideSelector}>{['01 · Evento y precios', '02 · Horarios e inscripción'].map((nombre, i) => <button type="button" className={styles.secondary} key={nombre} aria-pressed={pagina === i} onClick={() => setPagina(i)}>{nombre}</button>)}</div>}
       </fieldset>
       {filigrana.control}
       <fieldset className={styles.fieldset}><legend>Evento</legend>
         {texto('antetitulo', 'Antetítulo opcional')}{texto('titulo', 'Título del evento')}{entrada && texto('lema', 'Lema del evento')}
         <Etiqueta className={styles.field}>Fecha del evento<input type="date" value={evento.fecha} onChange={event => fecha('fecha', event.target.value)} /></Etiqueta>
+        <button type="button" className={styles.secondary} onClick={() => fecha('fecha', fechaLocal(new Date()))}>Hoy</button>
         {texto('fechaTexto', 'Fecha del evento (texto)')}{entrada && texto('hora', 'Hora del evento')}{texto('lugar', 'Lugar del evento')}
       </fieldset>
       {!entrada && <fieldset className={styles.fieldset}><legend>Precios por grupo</legend>
@@ -116,11 +117,11 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
             const inicial = fila.id === 'grupo-1' && campo === 'grupo' ? 'Hermanos' : '';
             const id = `evento-${fila.id}-${campo}`;
             const actualizar = (valor: string) => cambiar('precios', evento.precios.map(item => item.id === fila.id ? { ...item, [campo]: valor } : item));
-            return <div key={campo}><Etiqueta className={styles.field}>{etiqueta} · grupo {i + 1}<input id={id} value={fila[campo]} onChange={event => actualizar(event.target.value)} /></Etiqueta>{fila[campo] !== inicial && <button className={styles.secondary} aria-label={`Restaurar texto del modelo: ${etiqueta}, grupo ${i + 1}`} onClick={() => { actualizar(inicial); document.getElementById(id)?.focus(); }}>Restaurar texto del modelo</button>}</div>;
+            return <div key={campo}><Etiqueta className={styles.field}>{etiqueta} · grupo {i + 1}<input id={id} value={fila[campo]} onChange={event => actualizar(event.target.value)} /></Etiqueta>{fila[campo] !== inicial && <button type="button" className={styles.secondary} aria-label={`Restaurar texto del modelo: ${etiqueta}, grupo ${i + 1}`} onClick={() => { actualizar(inicial); document.getElementById(id)?.focus(); }}>Restaurar texto del modelo</button>}</div>;
           })}
-          <button className={styles.secondary} onClick={() => { cambiar('precios', evento.precios.filter(item => item.id !== fila.id)); requestAnimationFrame(() => document.getElementById('evento-anadir-grupo')?.focus()); }}>Quitar grupo {i + 1}</button>
+          <button type="button" className={styles.secondary} onClick={() => { cambiar('precios', evento.precios.filter(item => item.id !== fila.id)); requestAnimationFrame(() => document.getElementById('evento-anadir-grupo')?.focus()); }}>Quitar grupo {i + 1}</button>
         </fieldset>)}
-        <button id="evento-anadir-grupo" className={styles.secondary} onClick={() => { const id = 'grupo-' + ++grupo.current; cambiar('precios', [...evento.precios, { id, grupo: '', con: '', sin: '' }]); requestAnimationFrame(() => document.getElementById(`evento-${id}-grupo`)?.focus()); }}>Añadir grupo</button>
+        <button type="button" id="evento-anadir-grupo" className={styles.secondary} onClick={() => { const id = 'grupo-' + ++grupo.current; cambiar('precios', [...evento.precios, { id, grupo: '', con: '', sin: '' }]); requestAnimationFrame(() => document.getElementById(`evento-${id}-grupo`)?.focus()); }}>Añadir grupo</button>
       </fieldset>}
       <fieldset className={styles.fieldset}><legend>{entrada ? 'Entradas' : 'Horarios e inscripción'}</legend>
         {entrada ? <>{texto('precio', 'Precio único')}{texto('venta', 'Punto de venta')}</> : <>{texto('salida', 'Salida: hora y punto de encuentro')}{texto('vuelta', 'Vuelta: hora y lugar o estimación')}{texto('pago', 'Forma y lugar de pago')}</>}
@@ -133,28 +134,28 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
       </fieldset>
       <fieldset className={styles.fieldset}><legend>Fotografía opcional</legend>
         <Etiqueta className={styles.field}>Elegir fotografía<input key={evento.modalidad} type="file" accept="image/jpeg,image/png,image/webp" onChange={event => { void cargar(event.target.files?.[0]); event.target.value = ''; }} /></Etiqueta>
-        <button className={styles.secondary} onClick={() => { cancelarImagenesLocales(); ++solicitud.current; setCargando(false); setFoto(null); setError(''); }}>Quitar fotografía</button>
+        <button type="button" className={styles.secondary} onClick={() => { cancelarImagenesLocales(); ++solicitud.current; setCargando(false); setFoto(null); setError(''); }}>Quitar fotografía</button>
         <Etiqueta className={styles.field}>Modo de imagen<select aria-label="Modo de imagen" value={evento.modoImagen} onChange={event => cambiar('modoImagen', event.target.value as Evento['modoImagen'])}><option value="encuadre">Encuadre: rellena la franja y recorta</option><option value="entera">Sin recortar: imagen completa</option></select></Etiqueta>
         <Etiqueta className={styles.field}>Zoom<input type="range" min="1" max="3" step="0.01" value={zoom} disabled={evento.modoImagen === 'entera'} onChange={event => setZoom(Number(event.target.value))} /></Etiqueta>
         <Etiqueta className={styles.field}>Posición vertical<input type="range" min="0" max="100" value={posicion} disabled={evento.modoImagen === 'entera'} onChange={event => setPosicion(Number(event.target.value))} /></Etiqueta>
         {tema === 'claro' && <label className={styles.check}><input type="checkbox" checked={evento.papel} onChange={event => cambiar('papel', event.target.checked)} />Integrar sobre papel (ilustración o grabado)</label>}
         <p className={styles.help}>Usa «Sin recortar» si la franja corta cabezas, torres o letras: la imagen se ve entera, más pequeña. «Integrar sobre papel» funde el fondo blanco de un dibujo a plumilla, grabado o acuarela con el papel crema; no la uses con fotografías.</p>
         <Etiqueta className={styles.field}>Crédito fotográfico opcional<input id="evento-credito" value={credito} onChange={event => setCredito(event.target.value)} /></Etiqueta>
-        {credito && <button className={styles.secondary} aria-label="Restaurar texto del modelo: crédito fotográfico" onClick={() => { setCredito(''); document.getElementById('evento-credito')?.focus(); }}>Restaurar texto del modelo</button>}
+        {credito && <button type="button" className={styles.secondary} aria-label="Restaurar texto del modelo: crédito fotográfico" onClick={() => { setCredito(''); document.getElementById('evento-credito')?.focus(); }}>Restaurar texto del modelo</button>}
       </fieldset>
       <AsistentePromptIA pieza={pieza} recursos={base ? { ...base.assets, photo: foto } : null} fuentes={base?.fonts} integrarPapel />
       <div className={styles.export}>
         {!evento.titulo.trim() && <p className={styles.notice}>Escribe el título del evento antes de descargar.</p>}
-        {resultado.clave === clave && resultado.avisos.length > 0 && <div role="alert" className={styles.notice}>{resultado.avisos.map((aviso, i) => <p key={i}>{aviso.message}</p>)}{!evento.carrusel && <button className={styles.secondary} onClick={() => { cambiar('carrusel', true); setPagina(0); }}>Activar Carrusel de dos láminas</button>}</div>}
+        {resultado.clave === clave && resultado.avisos.length > 0 && <div role="alert" className={styles.notice}>{resultado.avisos.map((aviso, i) => <p key={i}>{aviso.message}</p>)}{!evento.carrusel && <button type="button" className={styles.secondary} onClick={() => { cambiar('carrusel', true); setPagina(0); }}>Activar Carrusel de dos láminas</button>}</div>}
         {error && <p role="alert">{error}</p>}
         <p className={styles.help}>{nombreEvento(evento, formato, pagina)}</p>
-        <button className={styles.primary} disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>
+        <button type="button" className={styles.primary} disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>
         <p role="status" className={styles.status}>{estado}</p>
       </div>
     </section>
     <section className={styles.preview} id="lienzo" aria-label="Vista previa del evento" aria-busy={resultado.clave !== clave || cargando}>
-      <h2>Vista previa</h2><p className={styles.dimensions}>1080 × {alto}</p><button className={styles.secondary} aria-pressed={guias} onClick={() => setGuias(!guias)}>{guias ? 'Ocultar zonas seguras' : 'Mostrar zonas seguras'}</button><p className={styles.help}>En historia, el pie ocupa una franja inferior fuera de la zona segura. El sello aparece en ambas láminas.</p>
-      <LienzoFoto foto={!!foto && evento.modoImagen === 'encuadre' && (!evento.carrusel || pagina === 0)} encuadre={{ zoom, positionX, positionY: posicion }} cambiar={valor => { setZoom(valor.zoom); setPositionX(valor.positionX); setPosicion(valor.positionY); }} className={styles.artboard}><canvas ref={canvas} className={styles.canvas} aria-label="Evento con inscripción" /><SeleccionLienzo cajas={resultado.clave === clave ? resultado.cajas : undefined} alto={medidasFormato(formato).alto} />{guias && <div aria-hidden="true" className={styles.safeGuide} style={{ left: `${80 / 1080 * 100}%`, right: `${80 / 1080 * 100}%`, top: `${segura.top / alto * 100}%`, bottom: `${(alto - segura.bottom) / alto * 100}%` }}><span>ZONA SEGURA</span></div>}{guias && <GuiaPieHistoria formato={formato} />}</LienzoFoto>
+      <h2>Vista previa</h2><p className={styles.dimensions}>1080 × {alto}</p><button type="button" className={styles.secondary} aria-pressed={guias} onClick={() => setGuias(!guias)}>{guias ? 'Ocultar zonas seguras' : 'Mostrar zonas seguras'}</button><p className={styles.help}>En historia, el pie ocupa una franja inferior fuera de la zona segura. El sello aparece en ambas láminas.</p>
+      <LienzoFoto foto={!!foto && evento.modoImagen === 'encuadre' && (!evento.carrusel || pagina === 0)} encuadre={{ zoom, positionX, positionY: posicion }} cambiar={valor => { setZoom(valor.zoom); setPositionX(valor.positionX); setPosicion(valor.positionY); }} className={styles.artboard}><canvas ref={canvas} className={styles.canvas} role="img" aria-label={`${evento.titulo || 'Evento con inscripción'}. ${evento.fechaTexto}. ${evento.lugar}. Lámina ${pagina + 1} de ${evento.carrusel ? 2 : 1}. Sagrada Cena.`} /><SeleccionLienzo cajas={resultado.clave === clave ? resultado.cajas : undefined} alto={medidasFormato(formato).alto} />{guias && <div aria-hidden="true" className={styles.safeGuide} style={{ left: `${80 / 1080 * 100}%`, right: `${80 / 1080 * 100}%`, top: `${segura.top / alto * 100}%`, bottom: `${(alto - segura.bottom) / alto * 100}%` }}><span>ZONA SEGURA</span></div>}{guias && <GuiaPieHistoria formato={formato} />}</LienzoFoto>
     </section>
   </EspacioEdicion>;
 }

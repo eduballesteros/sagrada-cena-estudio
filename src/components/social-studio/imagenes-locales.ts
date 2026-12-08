@@ -9,8 +9,8 @@ class ErrorImagen extends Error {
 const mensajes: Record<Fallo, string> = {
   lectura: 'No se puede leer el archivo. Vuelve a elegirlo desde este dispositivo o elige otra imagen.',
   formato: 'El formato no está admitido. Guarda la imagen como JPG o PNG y vuelve a elegirla. También se admite WebP.',
-  tamano: 'La imagen supera los 20 MiB o los 48 megapíxeles. Reduce el tamaño o las dimensiones y vuelve a elegirla.',
-  danada: 'La imagen está dañada o su cabecera no es válida. Vuelve a guardarla como JPG o PNG o elige otra imagen.',
+  tamano: 'La imagen supera los 20 MB o los 48 megapíxeles. Reduce el tamaño o las dimensiones y vuelve a elegirla.',
+  danada: 'El archivo está dañado o incompleto. Vuelve a guardarlo como JPG o PNG o elige otra imagen.',
 };
 export const imageError = (error: unknown) => mensajes[error instanceof ErrorImagen ? error.tipo : 'lectura'];
 export const cargaCancelada = (error: unknown) => error instanceof DOMException && error.name === 'AbortError';

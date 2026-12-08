@@ -15,6 +15,19 @@ export function EspacioEdicion({ children, acciones, tipo = 'texto' }: { childre
   const ultimo = useRef<Control | null>(null);
   const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null);
   const resaltado = useRef<HTMLElement | null>(null);
+  // Las barras pueden ocupar varias filas al ampliar texto o estrechar la pantalla.
+  useEffect(() => {
+    const nodo = raiz.current!;
+    const vistas = nodo.querySelector<HTMLElement>('nav')!;
+    const acciones = nodo.querySelector<HTMLElement>('[data-barra-acciones]')!;
+    const medir = () => {
+      nodo.style.setProperty('--altura-vistas', `${vistas.getBoundingClientRect().height}px`);
+      nodo.style.setProperty('--altura-barras', `${vistas.getBoundingClientRect().height + acciones.getBoundingClientRect().height}px`);
+    };
+    const observador = new ResizeObserver(medir);
+    observador.observe(vistas); observador.observe(acciones); medir();
+    return () => observador.disconnect();
+  }, []);
   useEffect(() => () => { if (temporizador.current) clearTimeout(temporizador.current); resaltado.current?.removeAttribute('data-salto-lienzo'); }, []);
   function resolver(campo: string) {
     if (campo.startsWith('secciones-') || campo.startsWith('cabecera-') || campo.startsWith('evento-') || campo.startsWith('programa-')) return campo;
@@ -44,11 +57,15 @@ export function EspacioEdicion({ children, acciones, tipo = 'texto' }: { childre
       const campo = evento.target;
       if (campo instanceof HTMLInputElement || campo instanceof HTMLTextAreaElement || campo instanceof HTMLSelectElement) { ultimo.current = campo; setActivo(campo.id); }
     }}>
+      <a className={styles.skip} href="#lienzo" onClick={evento => {
+        evento.preventDefault(); cambiar('revisar');
+        requestAnimationFrame(() => { const lienzo = document.getElementById('lienzo'); lienzo?.setAttribute('tabindex', '-1'); lienzo?.focus(); });
+      }}>Saltar a la vista previa</a>
       <nav className={styles.vistasLienzo} aria-label="Vista de trabajo">
         <button type="button" className={styles.secondary} aria-pressed={vista === 'editar'} onClick={() => cambiar('editar')}>Editar</button>
         <button type="button" className={styles.secondary} aria-pressed={vista === 'revisar'} onClick={() => cambiar('revisar')}>Revisar</button>
       </nav>
-      <div className={styles.restartBar}>{acciones}<a className={styles.quickGuide} href="/guia-comunicacion.html" target="_blank" rel="noreferrer" aria-label="Guía rápida (se abre en otra pestaña)">Guía rápida</a></div>
+      <div data-barra-acciones className={styles.restartBar}>{acciones}<a className={styles.quickGuide} href="/guia-comunicacion.html" target="_blank" rel="noreferrer" aria-label="Guía rápida (se abre en otra pestaña)">Guía rápida</a></div>
       {children}
     </main>
   </ContextoLienzo.Provider>;
