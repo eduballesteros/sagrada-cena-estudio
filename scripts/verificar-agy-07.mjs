@@ -131,7 +131,7 @@ try {
   await pagina.locator('#evento-titulo').fill('Encuentro');
   await quieto();
   assert.ok(await descarga().isEnabled());
-  const archivo = pagina.locator('input[type=file]').first();
+  const archivo = pagina.locator('input[type=file][accept*=image]').first();
   await archivo.setInputFiles({ name: 'no-admitida.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg/>') });
   await pagina.getByRole('alert').filter({ hasText: 'La imagen anterior se conserva' }).waitFor();
   await quieto();

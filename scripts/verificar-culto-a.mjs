@@ -73,7 +73,7 @@ async function guardar(nombre, f) {
 }
 const titulares = ['Señor de la Sagrada Cena', 'Santísimo Cristo de la Humildad y Paciencia', 'Nuestra Señora del Subterráneo', 'Nuestra Señora de la Encarnación'];
 const actos = ['Reposición al culto', 'Devoto besapiés', 'Devoto besamanos', 'Solemne Triduo', 'Función Solemne', 'Solemne Veneración'];
-const cargar = tipo => pagina.locator('input[type=file]').first().setInputFiles(tipo === 'cristo' ? 'public/images/fondos/senor-sagrada-cena-contraluz.webp' : 'public/images/titulares/encarnacion/imagen-2026.webp');
+const cargar = tipo => pagina.locator('input[type=file][accept*=image]').first().setInputFiles(tipo === 'cristo' ? 'public/images/fondos/senor-sagrada-cena-contraluz.webp' : 'public/images/titulares/encarnacion/imagen-2026.webp');
 try {
   await pagina.goto('http://127.0.0.1:3103');
   await pagina.getByRole('status').filter({ hasText: 'Estudio preparado' }).waitFor({ timeout: 60000 });

@@ -74,7 +74,7 @@ try {
   await pagina.locator('input[type=date]').fill('2026-12-07');
   await pagina.locator('#texto-title').fill('Nuestra Señora de la Encarnación');
   await pagina.locator('#texto-eyebrow').fill('Reposición al culto');
-  await pagina.locator('input[type=file]').first().setInputFiles(local);
+  await pagina.locator('input[type=file][accept*=image]').first().setInputFiles(local);
   await pagina.locator('#credit').fill('Autoría de prueba');
   const actos = await pagina.locator('#actos-culto option').evaluateAll(ns => ns.map(n => n.value));
   assert.equal(actos.length, 6);
@@ -139,7 +139,7 @@ try {
   await arrastrar(-25, 30, { x: rbloque.x + rbloque.width / 2, y: rbloque.y + rbloque.height / 2 });
   assert.equal(await tablero().evaluate(n => n === document.activeElement), false, 'El bloque no fuerza el foco del contenedor');
   assert.equal(await pagina.locator('#texto-title').evaluate(n => n === document.activeElement), false, 'Un arrastre sobre texto no abre P04');
-  await pagina.locator('input[type=file]').first().setInputFiles(local); await quieto();
+  await pagina.locator('input[type=file][accept*=image]').first().setInputFiles(local); await quieto();
   assert.equal(await x().inputValue(), '50'); assert.equal(await y().inputValue(), '18'); assert.equal(await zoom().inputValue(), '1');
   await pagina.setViewportSize({ width: 390, height: 844 });
   await pagina.getByRole('button', { name: 'Revisar', exact: true }).click();
@@ -168,7 +168,7 @@ try {
   await pagina.setViewportSize({ width: 1440, height: 1100 });
   for (const id of ['cronica', 'evento-inscripcion', 'evento-externo', 'campana']) {
     await abrir(id);
-    await pagina.locator('input[type=file]').first().setInputFiles(local); await quieto();
+    await pagina.locator('input[type=file][accept*=image]').first().setInputFiles(local); await quieto();
     if (id === 'campana') await pagina.locator('label').filter({ hasText: /^Modo de imagen/ }).locator('select').selectOption('encuadre');
     await zoom().fill('2'); await quieto();
     // Las fotos rectangulares ocupan su propio área, medida durante drawImage.
@@ -195,7 +195,7 @@ try {
     await abrir();
     await pagina.locator('label').filter({ hasText: /^Plantilla oficial/ }).locator('select').selectOption(plantilla);
     if (await pagina.getByRole('dialog').count()) await pagina.getByRole('button', { name: /^Descartar y cambiar a / }).click();
-    await pagina.locator('input[type=file]').first().setInputFiles(local); await quieto();
+    await pagina.locator('input[type=file][accept*=image]').first().setInputFiles(local); await quieto();
     await zoom().fill('2'); await quieto();
     await tablero().scrollIntoViewIfNeeded(); const r = await tablero().boundingBox();
     const cy = plantilla === 'M01' ? 250 : 132 + 190;
