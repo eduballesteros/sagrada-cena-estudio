@@ -1,17 +1,20 @@
-import { descargarPNG } from './descargas';
+import { useCargaImagen } from './useCargaImagen';
+import CampoImagen from './CampoImagen';
+import { MarcoEditor, GuiaZonaSegura, VistaPreviaEditor } from './MarcoEditor';
+import { useExportarPNG, prepararPNG } from './useExportarPNG';
 import TextoPublicacion from './TextoPublicacion';
 import AsistentePromptIA from './AsistentePromptIA';
 import { GuiaPieHistoria } from './GuiaPieHistoria';
 import type { ImagenTrabajo } from './imagenes-locales';
-import { cancelarImagenesLocales, useImagenesLocales, liberarImagen, cargaCancelada, imageError } from './imagenes-locales';
+import { useImagenesLocales } from './imagenes-locales';
 import Etiqueta from './Etiqueta';
 import { useCambioTrabajo } from './CambioTrabajo';
 import { LienzoFoto } from './LienzoFoto';
 import { useFiligrana } from './SelectorFiligrana';
-import { EspacioEdicion, SeleccionLienzo } from './EdicionLienzo';
+import { SeleccionLienzo } from './EdicionLienzo';
 import type { CajaBloque } from './cajas';
 import { useEffect, useRef, useState } from 'react';
-import { medidasFormato, safeArea, emptyText, type Format, type Problem } from './model';
+import { medidasFormato, emptyText, type Format, type Problem } from './model';
 import { fechaLocal, fechaConvocatoria, modelos } from './modelos';
 import { eventoInicial, limiteEvento, nombreEvento, type Evento } from './evento-inscripcion';
 import { readPalette, renderComposition, type Assets, type Composition, type Fonts } from './render';
@@ -29,13 +32,12 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
   const [zoom, setZoom] = useState(1);
   const [positionX, setPositionX] = useState(50);
   const [posicion, setPosicion] = useState(50);
-  const [cargando, setCargando] = useState(false);
-  const [exportando, setExportando] = useState(false);
   const [error, setError] = useState('');
   const [estado, setEstado] = useState('Revisa todos los datos antes de descargar. Completa los datos confirmados del evento.');
+  const { exportando, exportar } = useExportarPNG(setError, setEstado);
+  const { cargando, cargarImagen, cancelarCarga } = useCargaImagen(abrirFoto, setError);
   const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
   const canvas = useRef<HTMLCanvasElement>(null);
-  const solicitud = useRef(0);
   const grupo = useRef(1);
   const sellos = useRef<Record<string, string>>({});
   useImagenesLocales([foto]);
@@ -73,40 +75,33 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
   }
   async function cargar(archivo?: File) {
     if (!archivo) return;
-    const numero = ++solicitud.current;
-    setCargando(true); setError('');
-    try { const imagen = await abrirFoto(archivo); if (numero === solicitud.current) { setFoto(imagen); setZoom(1); setPositionX(50); setPosicion(50); setEstado('Fotografía cargada solo en este navegador.'); } else liberarImagen(imagen); }
-    catch (error) { if (numero === solicitud.current && !cargaCancelada(error)) setError(imageError(error) + ' La imagen anterior se conserva.'); }
-    finally { if (numero === solicitud.current) setCargando(false); }
+    await cargarImagen(archivo, imagen => {
+      setFoto(imagen); setZoom(1); setPositionX(50); setPosicion(50); setEstado('Fotografía cargada solo en este navegador.');
+    });
   }
   async function descargar(todas = false) {
     if (!base || !canvas.current || bloqueado) return;
-    setError('');
-    setExportando(true);
-    try {
+    await exportar(async () => {
       const archivos: { blob: Blob; nombre: string }[] = [];
       for (const indice of todas && evento.carrusel ? [0, 1] : [pagina]) {
         const destino = document.createElement('canvas');
-        const avisos = renderComposition(destino, { ...pieza, paginaEvento: indice, credit: foto && indice === 0 ? credito : '' }, { ...base.assets, photo: foto, filigrana: filigrana.imagen }, readPalette(canvas.current), base.fonts);
+        const avisos = renderComposition(destino, { ...pieza, paginaEvento: indice, credit: foto && indice === 0 ? credito : '' }, { ...base.assets, photo: foto, filigrana: filigrana.imagen }, readPalette(canvas.current!), base.fonts);
         if (avisos.length) throw new Error(`Lámina ${indice + 1}: ` + avisos.map(aviso => aviso.message).join(' '));
-        const blob = await new Promise<Blob>((resolve, reject) => destino.toBlob(valor => valor ? resolve(valor) : reject(new Error('PNG vacío')), 'image/png'));
+        const blob = await prepararPNG(destino, 'PNG vacío');
         archivos.push({ blob, nombre: nombreEvento(evento, formato, indice) });
       }
-      for (const archivo of archivos) descargarPNG(archivo.blob, archivo.nombre);
-      setEstado('PNG preparados. El navegador puede pedir permiso para varias descargas; comprueba todos los archivos.');
-    } catch (razon) { setError(razon instanceof Error ? razon.message : 'No se ha podido descargar el PNG. Inténtalo de nuevo.'); }
-    finally { setExportando(false); }
+      return { archivos, estado: 'PNG preparados. El navegador puede pedir permiso para varias descargas; comprueba todos los archivos.' };
+    }, { mensajeError: 'No se ha podido descargar el PNG. Inténtalo de nuevo.', limpiarPrimero: true });
   }
-  const alto = medidasFormato(formato).alto, segura = safeArea(formato);
   const bloqueado = !evento.titulo.trim() || !base || cargando || exportando || resultado.clave !== clave || resultado.avisos.length > 0;
-  return <EspacioEdicion acciones={<> <button type="button" className={styles.secondary} onClick={event => cambio.solicitar("la galería", onBack, event.currentTarget)}>Volver a la galería</button><button type="button" className={styles.secondary} id="empezar-nuevo" onClick={event => cambio.solicitar("un trabajo nuevo", () => onRestart(), event.currentTarget)}>Empezar de nuevo</button>{cambio.dialogo} </>} tipo="evento">
+  return <MarcoEditor navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="evento">
     <section className={styles.editor} aria-label="Editor de evento con inscripción">
       <h1>Evento con inscripción</h1>
       <p className={styles.help}>{formato === '4-5' ? 'Publicación · 1080 × 1350' : 'Historia · 1080 × 1920'}. Todos los datos permanecen en esta pestaña.</p>
 
       <fieldset className={styles.fieldset}><legend>Composición</legend>
         {<div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button type="button" className={styles.secondary} key={valor} aria-pressed={tema === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>}
-        <Etiqueta className={styles.field}>Variante del evento<select aria-label="Variante del evento" value={evento.modalidad} onChange={event => { const valor = event.target.value as Evento['modalidad']; if (valor !== evento.modalidad) cambio.solicitar(valor === 'entrada' ? 'Concierto / entrada' : 'Inscripción por grupos', () => { cancelarImagenesLocales(); ++solicitud.current; setCargando(false); setError(''); sellos.current = {}; grupo.current = 1; setEvento({ ...eventoInicial(), modalidad: valor }); setFoto(null); setCredito(''); setZoom(1); setPositionX(50); setPosicion(50); setPagina(0); filigrana.reiniciar(); cambio.establecerInicio(); }, event.currentTarget); }}><option value="inscripcion">Inscripción por grupos</option><option value="entrada">Concierto / entrada</option></select></Etiqueta>
+        <Etiqueta className={styles.field}>Variante del evento<select aria-label="Variante del evento" value={evento.modalidad} onChange={event => { const valor = event.target.value as Evento['modalidad']; if (valor !== evento.modalidad) cambio.solicitar(valor === 'entrada' ? 'Concierto / entrada' : 'Inscripción por grupos', () => { cancelarCarga(); setError(''); sellos.current = {}; grupo.current = 1; setEvento({ ...eventoInicial(), modalidad: valor }); setFoto(null); setCredito(''); setZoom(1); setPositionX(50); setPosicion(50); setPagina(0); filigrana.reiniciar(); cambio.establecerInicio(); }, event.currentTarget); }}><option value="inscripcion">Inscripción por grupos</option><option value="entrada">Concierto / entrada</option></select></Etiqueta>
         <Etiqueta className={styles.field}>Formato<select aria-label="Formato" value={formato} onChange={event => setFormato(event.target.value as Format)}><option value="4-5">Publicación 4:5 · 1080 × 1350</option><option value="9-16">Historia 9:16 · 1080 × 1920</option></select></Etiqueta>
         <Etiqueta className={styles.field}>Modo de composición<select aria-label="Modo de composición" value={evento.carrusel ? 'dos' : 'una'} onChange={event => { cambiar('carrusel', event.target.value === 'dos'); setPagina(0); }}><option value="una">Una lámina</option><option value="dos">Carrusel de dos láminas</option></select></Etiqueta>
         {evento.carrusel && <div className={styles.slideSelector}>{['01 · Evento y precios', '02 · Horarios e inscripción'].map((nombre, i) => <button type="button" className={styles.secondary} key={nombre} aria-pressed={pagina === i} onClick={() => setPagina(i)}>{nombre}</button>)}</div>}
@@ -142,8 +137,8 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
         {evento.estado && texto('sello', 'Texto del sello')}
       </fieldset>
       <fieldset className={styles.fieldset}><legend>Fotografía opcional</legend>
-        <Etiqueta className={styles.field}>Elegir fotografía<input key={evento.modalidad} type="file" accept="image/jpeg,image/png,image/webp" onChange={event => { void cargar(event.target.files?.[0]); event.target.value = ''; }} /></Etiqueta>
-        <button type="button" className={styles.secondary} onClick={() => { cancelarImagenesLocales(); ++solicitud.current; setCargando(false); setFoto(null); setError(''); }}>Quitar fotografía</button>
+        <CampoImagen rotulo="Elegir fotografía" clave={evento.modalidad} abrir={archivo => void cargar(archivo)} />
+        <button type="button" className={styles.secondary} onClick={() => { cancelarCarga(); setFoto(null); setError(''); }}>Quitar fotografía</button>
         <Etiqueta className={styles.field}>Modo de imagen<select aria-label="Modo de imagen" value={evento.modoImagen} onChange={event => cambiar('modoImagen', event.target.value as Evento['modoImagen'])}><option value="encuadre">Encuadre: rellena la franja y recorta</option><option value="entera">Sin recortar: imagen completa</option></select></Etiqueta>
         <Etiqueta className={styles.field}>Zoom<input type="range" min="1" max="3" step="0.01" value={zoom} disabled={evento.modoImagen === 'entera'} onChange={event => setZoom(Number(event.target.value))} /></Etiqueta>
         <Etiqueta className={styles.field}>Posición vertical<input type="range" min="0" max="100" value={posicion} disabled={evento.modoImagen === 'entera'} onChange={event => setPosicion(Number(event.target.value))} /></Etiqueta>
@@ -164,9 +159,8 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
         <p role="status" className={styles.status}>{estado}</p>
       </div>
     </section>
-    <section className={styles.preview} id="lienzo" aria-label="Vista previa del evento" aria-busy={resultado.clave !== clave || cargando}>
-      <h2>Vista previa</h2><p className={styles.dimensions}>1080 × {alto}</p><button type="button" className={styles.secondary} aria-pressed={guias} onClick={() => setGuias(!guias)}>{guias ? 'Ocultar zonas seguras' : 'Mostrar zonas seguras'}</button><p className={styles.help}>En historia, el pie ocupa una franja inferior fuera de la zona segura. El sello aparece en ambas láminas.</p>
-      <LienzoFoto foto={!!foto && evento.modoImagen === 'encuadre' && (!evento.carrusel || pagina === 0)} encuadre={{ zoom, positionX, positionY: posicion }} cambiar={valor => { setZoom(valor.zoom); setPositionX(valor.positionX); setPosicion(valor.positionY); }} className={styles.artboard}><canvas ref={canvas} className={styles.canvas} role="img" aria-label={`${evento.titulo || 'Evento con inscripción'}. ${evento.fechaTexto}. ${evento.lugar}. Lámina ${pagina + 1} de ${evento.carrusel ? 2 : 1}. Sagrada Cena.`} /><SeleccionLienzo cajas={resultado.clave === clave ? resultado.cajas : undefined} alto={medidasFormato(formato).alto} />{guias && <div aria-hidden="true" className={styles.safeGuide} style={{ left: `${80 / 1080 * 100}%`, right: `${80 / 1080 * 100}%`, top: `${segura.top / alto * 100}%`, bottom: `${(alto - segura.bottom) / alto * 100}%` }}><span>ZONA SEGURA</span></div>}{guias && <GuiaPieHistoria formato={formato} />}</LienzoFoto>
-    </section>
-  </EspacioEdicion>;
+    <VistaPreviaEditor formato={formato} guias={guias} alternarGuias={() => setGuias(!guias)} aria-label="Vista previa del evento" aria-busy={resultado.clave !== clave || cargando} ayuda="En historia, el pie ocupa una franja inferior fuera de la zona segura. El sello aparece en ambas láminas.">
+      <LienzoFoto foto={!!foto && evento.modoImagen === 'encuadre' && (!evento.carrusel || pagina === 0)} encuadre={{ zoom, positionX, positionY: posicion }} cambiar={valor => { setZoom(valor.zoom); setPositionX(valor.positionX); setPosicion(valor.positionY); }} className={styles.artboard}><canvas ref={canvas} className={styles.canvas} role="img" aria-label={`${evento.titulo || 'Evento con inscripción'}. ${evento.fechaTexto}. ${evento.lugar}. Lámina ${pagina + 1} de ${evento.carrusel ? 2 : 1}. Sagrada Cena.`} /><SeleccionLienzo cajas={resultado.clave === clave ? resultado.cajas : undefined} alto={medidasFormato(formato).alto} />{guias && <GuiaZonaSegura formato={formato} />}{guias && <GuiaPieHistoria formato={formato} />}</LienzoFoto>
+    </VistaPreviaEditor>
+  </MarcoEditor>;
 }

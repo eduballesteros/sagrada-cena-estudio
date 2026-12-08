@@ -1,22 +1,25 @@
-import { descargarPNG } from './descargas';
+import { useCargaImagen } from './useCargaImagen';
+import CampoImagen from './CampoImagen';
+import { SelectorFondo } from './SelectorFondo';
+import { MarcoEditor, GuiaZonaSegura, VistaPreviaEditor } from './MarcoEditor';
+import { useExportarPNG, prepararPNG } from './useExportarPNG';
 import TextoPublicacion from './TextoPublicacion';
 import { GuiaPieHistoria } from './GuiaPieHistoria';
 import type { ImagenTrabajo } from './imagenes-locales';
-import { cancelarImagenesLocales, esperarImagenesLocales, useImagenesLocales, liberarImagen, cargaCancelada, imageError } from './imagenes-locales';
+import { useImagenesLocales } from './imagenes-locales';
 import Etiqueta from './Etiqueta';
 import { useCambioTrabajo } from './CambioTrabajo';
 /* Las imágenes locales permanecen en la memoria del navegador. */
-/* eslint-disable @next/next/no-img-element */
 import { LienzoFoto } from './LienzoFoto';
-import { EspacioEdicion, SeleccionLienzo } from './EdicionLienzo';
+import { SeleccionLienzo } from './EdicionLienzo';
 import type { CajaBloque } from './cajas';
 import { useEffect, useRef, useState } from 'react';
 import { camposExterno, lugaresExterno, nombreExterno } from './evento-externo';
 import { fechaConvocatoria } from './modelos';
-import { fondos, miniaturaFondo } from './fondos';
-import { emptyText, medidasFormato, safeArea, type Format, type Problem } from './model';
+
+import { emptyText, medidasFormato, type Format, type Problem } from './model';
 import { readPalette, renderComposition, type Assets, type Composition, type Fonts, type Tema } from './render';
-import { velos, type NivelVelo } from './velos';
+import { type NivelVelo } from './velos';
 import styles from './SocialStudio.module.css';
 
 export default function ExternoEditor({ base, onBack, onRestart, temaInicial, abrirFoto }: { base: { assets: Assets; fonts: Fonts } | null; onBack: () => void; onRestart: (tema?: 'claro' | 'oscuro') => void; temaInicial?: 'claro' | 'oscuro'; abrirFoto: (archivo: File) => Promise<ImagenTrabajo> }) {
@@ -27,12 +30,13 @@ export default function ExternoEditor({ base, onBack, onRestart, temaInicial, ab
   const [encuadres, setEncuadres] = useState<Record<Format, { zoom: number; positionX: number; positionY: number }>>({ '4-5': { zoom: 1, positionX: 50, positionY: 50 }, '9-16': { zoom: 1, positionX: 50, positionY: 50 } });
   const [textura, setTextura] = useState<ImagenTrabajo | null>(null), [liso, setLiso] = useState(true), [galeria, setGaleria] = useState(false);
   const [nivel, setNivel] = useState<NivelVelo>('medio');
-  const [exportando, setExportando] = useState(false);
-  const [cargando, setCargando] = useState(false), [error, setError] = useState(''), [estado, setEstado] = useState('Introduce entidad, fecha y lugar confirmados antes de publicar.');
+  const [error, setError] = useState(''), [estado, setEstado] = useState('Introduce entidad, fecha y lugar confirmados antes de publicar.');
+  const { exportando, exportar } = useExportarPNG(setError, setEstado);
+  const { cargando, cargarImagen, cancelarCarga } = useCargaImagen(abrirFoto, setError);
   const [guias, setGuias] = useState(true), [version, setVersion] = useState(0);
   const [avisosPareja, setAvisosPareja] = useState<string[]>([]);
   const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
-  const canvas = useRef<HTMLCanvasElement>(null), solicitud = useRef(0);
+  const canvas = useRef<HTMLCanvasElement>(null);
   useImagenesLocales([foto, textura, logo]);
   const [versionBorrador, setVersionBorrador] = useState(0);
   const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, texto, fecha, foto?.src, credito, logo?.src, blanco, encuadres, textura?.src, liso, nivel, tema, cargando]));
@@ -53,39 +57,28 @@ export default function ExternoEditor({ base, onBack, onRestart, temaInicial, ab
     return () => cancelAnimationFrame(frame);
   }, [clave, base, foto, textura, logo, encuadres]);
   async function cargar(fuente: File | string, fondo: boolean | 'logo' = false) {
-    const id = ++solicitud.current; setCargando(true); setError('');
-    try {
-      let imagen: ImagenTrabajo;
-      if (typeof fuente === 'string') { cancelarImagenesLocales(); await esperarImagenesLocales(); imagen = new Image(); imagen.src = fuente; await imagen.decode(); }
-      else imagen = await abrirFoto(fuente);
-      if (id !== solicitud.current) { liberarImagen(imagen); return; }
+    await cargarImagen(fuente, imagen => {
       if (fondo === 'logo') setLogo(imagen); else if (fondo) { setTextura(imagen); setLiso(false); } else { setFoto(imagen); setEncuadres({ '4-5': { zoom: 1, positionX: 50, positionY: 50 }, '9-16': { zoom: 1, positionX: 50, positionY: 50 } }); }
       setVersion(valor => valor + 1); setEstado('Imagen abierta solo en este navegador. Revisa el encuadre y el crédito.');
-    } catch (error) { if (id === solicitud.current && !cargaCancelada(error)) setError(imageError(error) + ' La imagen anterior se conserva.'); }
-    finally { if (id === solicitud.current) setCargando(false); }
+    });
   }
   const avisos = [...(!texto.title.trim() ? ['Introduce el título aprobado.'] : []), ...(!fecha ? ['Elige la fecha del acto para nombrar la descarga.'] : []), ...(texto.openingHours.trim() && !/^([01]?\d|2[0-3]):[0-5]\d(?: h)?$/.test(texto.openingHours.trim()) ? ['Escribe la hora con formato 20:00 h.'] : []), ...(resultado.clave === clave ? resultado.avisos.map(item => item.message) : [])];
   const bloqueado = !base || cargando || exportando || resultado.clave !== clave || avisos.length > 0;
   async function descargar(todas = false) {
     if (bloqueado || !base || !canvas.current) return;
-    setError('');
-    setExportando(true);
-    try {
+    await exportar(async () => {
       const archivos: { nombre: string; blob: Blob }[] = [];
       for (const formatoSalida of (todas ? ['4-5', '9-16'] as const : [formato])) {
       const destino = document.createElement('canvas');
-      const problemas = renderComposition(destino, { ...pieza, format: formatoSalida, ...encuadres[formatoSalida] }, { ...base.assets, photo: foto, colaborador: logo, texture: textura ?? base.assets.texture }, readPalette(canvas.current), base.fonts);
+      const problemas = renderComposition(destino, { ...pieza, format: formatoSalida, ...encuadres[formatoSalida] }, { ...base.assets, photo: foto, colaborador: logo, texture: textura ?? base.assets.texture }, readPalette(canvas.current!), base.fonts);
       if (problemas.length) throw new Error(problemas.map(item => item.message).join(' '));
-      const blob = await new Promise<Blob>((resolve, reject) => destino.toBlob(valor => valor ? resolve(valor) : reject(new Error('No se puede preparar el PNG.')), 'image/png'));
+      const blob = await prepararPNG(destino, 'No se puede preparar el PNG.');
       archivos.push({ blob, nombre: nombreExterno(fecha, formatoSalida) });
       }
-      for (const archivo of archivos) { descargarPNG(archivo.blob, archivo.nombre); }
-      setEstado('PNG preparado. Comprueba las descargas del navegador.');
-    } catch (razon) { setError(razon instanceof Error ? razon.message : 'No se puede descargar el PNG.'); }
-    finally { setExportando(false); }
+      return { archivos, estado: 'PNG preparado. Comprueba las descargas del navegador.' };
+    }, { mensajeError: 'No se puede descargar el PNG.', limpiarPrimero: true });
   }
-  const alto = medidasFormato(formato).alto, segura = safeArea(formato);
-  return <EspacioEdicion acciones={<> <button type="button" className={styles.secondary} onClick={event => cambio.solicitar("la galería", onBack, event.currentTarget)}>Volver a la galería</button><button type="button" className={styles.secondary} id="empezar-nuevo" onClick={event => cambio.solicitar("un trabajo nuevo", () => onRestart(), event.currentTarget)}>Empezar de nuevo</button>{cambio.dialogo} </>} tipo="externo">
+  return <MarcoEditor navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="externo">
     <section className={styles.editor} aria-label="Editor de Evento externo">
       <h1>Evento externo</h1><p className={styles.help}>Sagrada Cena · Datos y fotografías solo en esta pestaña.</p>
 
@@ -100,33 +93,27 @@ export default function ExternoEditor({ base, onBack, onRestart, temaInicial, ab
         <p className={styles.help}>Los campos vacíos no se dibujan. Todos los textos admiten restauración.</p>
       </fieldset>
       <fieldset className={styles.fieldset} disabled={cargando}><legend>Imagen opcional</legend>
-        <Etiqueta className={styles.field}>Elegir imagen local<input type="file" accept="image/jpeg,image/png,image/webp" onChange={evento => { const archivo = evento.target.files?.[0]; if (archivo) void cargar(archivo); evento.target.value = ''; }} /></Etiqueta>
-        <button type="button" className={styles.secondary} disabled={!foto} onClick={() => { cancelarImagenesLocales(); ++solicitud.current; setCargando(false); setFoto(null); setVersion(valor => valor + 1); }}>Retirar imagen</button>
+        <CampoImagen rotulo="Elegir imagen local" abrir={archivo => void cargar(archivo)} />
+        <button type="button" className={styles.secondary} disabled={!foto} onClick={() => { cancelarCarga(); setFoto(null); setVersion(valor => valor + 1); }}>Retirar imagen</button>
         {(['zoom', 'positionY'] as const).map(campo => <label key={campo} className={styles.field}>{campo === 'zoom' ? 'Zoom de imagen' : 'Posición vertical de imagen'}<input aria-label={campo === 'zoom' ? 'Zoom de imagen' : 'Posición vertical de imagen'} type="range" min={campo === 'zoom' ? 1 : 0} max={campo === 'zoom' ? 3 : 100} step={campo === 'zoom' ? .01 : 1} value={encuadres[formato][campo]} disabled={!foto} onChange={evento => setEncuadres({ ...encuadres, [formato]: { ...encuadres[formato], [campo]: Number(evento.target.value) } })} /></label>)}
         <Etiqueta className={styles.field}>Crédito fotográfico<input id="externo-credito" value={credito} onChange={evento => setCredito(evento.target.value)} /></Etiqueta>{credito && <button type="button" className={styles.secondary} aria-label="Restaurar texto del modelo: crédito fotográfico" onClick={() => { setCredito(''); document.getElementById('externo-credito')?.focus(); }}>Restaurar texto del modelo</button>}
         <p className={styles.help}>La fotografía conserva un encuadre propio por formato. El crédito se conserva al sustituirla: revísalo.</p>
       </fieldset>
       <fieldset className={styles.fieldset} disabled={cargando}><legend>Entidad colaboradora</legend>
-        <Etiqueta className={styles.field}>Elegir logotipo local<input type="file" accept="image/jpeg,image/png,image/webp" onChange={evento => { const archivo = evento.target.files?.[0]; if (archivo) void cargar(archivo, 'logo'); evento.target.value = ''; }} /></Etiqueta>
-        <button type="button" className={styles.secondary} disabled={!logo} onClick={() => { cancelarImagenesLocales(); ++solicitud.current; setCargando(false); setLogo(null); setVersion(valor => valor + 1); }}>Retirar logotipo</button>
+        <CampoImagen rotulo="Elegir logotipo local" abrir={archivo => void cargar(archivo, 'logo')} />
+        <button type="button" className={styles.secondary} disabled={!logo} onClick={() => { cancelarCarga(); setLogo(null); setVersion(valor => valor + 1); }}>Retirar logotipo</button>
         {tema === 'oscuro' && <label className={styles.check}><input type="checkbox" checked={blanco} onChange={evento => setBlanco(evento.target.checked)} />Colocar el logotipo sobre fondo blanco</label>}
         <p className={styles.help}>Un solo logotipo, hasta 280 × 84 px, con proporción natural. Comprueba su contraste; en oscuro puedes activar el fondo blanco. No se envía al servidor.</p>
       </fieldset>
-      <fieldset className={styles.fieldset} disabled={cargando}><legend>Fondo patrimonial</legend><p className={styles.help}>En claro, Yeserías, Monograma mariano y Damasco se integran como textura suave sobre papel. Los demás fondos y archivos propios se dibujan solo en oscuro.</p>
-        <label className={styles.check}><input type="checkbox" checked={liso} onChange={evento => setLiso(evento.target.checked)} />Fondo liso</label>
-        {!liso && <><button type="button" className={styles.secondary} aria-expanded={galeria} onClick={() => setGaleria(!galeria)}>Galería de fondos</button>{galeria && <div className={styles.gallery}>{fondos.filter(fondo => tema === 'oscuro' || fondo.tipo !== 'foto-oscura').map(fondo => <button type="button" key={fondo.id} className={styles.modelCard} onClick={() => void cargar(fondo.ruta, true)}><img src={miniaturaFondo(fondo)} alt="" width={120} height={150} /><span>{fondo.nombre}</span></button>)}</div>}
-          <Etiqueta className={styles.field}>Fondo propio local<input type="file" accept="image/jpeg,image/png,image/webp" onChange={evento => { const archivo = evento.target.files?.[0]; if (archivo) void cargar(archivo, true); evento.target.value = ''; }} /></Etiqueta>
-          <Etiqueta className={styles.field}>Velo<select aria-label="Velo" value={nivel} onChange={evento => setNivel(evento.target.value as NivelVelo)}>{velos.map(item => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select></Etiqueta></>}
-      </fieldset>
+      <SelectorFondo disabled={cargando} elegir={fondo => void cargar(fondo.ruta, true)} abrir={archivo => void cargar(archivo, true)} tema={tema} liso={liso} cambiarLiso={setLiso} galeria={galeria} cambiarGaleria={setGaleria} nivel={nivel} cambiarNivel={setNivel} />
 <div className={styles.export}>
         <TextoPublicacion onEditar={() => setVersionBorrador(valor => valor + 1)} laminas={(["4-5", "9-16"] as const).map(format => ({ pieza: { ...pieza, format }, foto: !!foto }))} /><div id="externo-avisos" aria-live="polite">{avisos.length > 0 && <ul className={styles.validation}>{avisos.map(aviso => <li key={aviso}>{aviso}</li>)}</ul>}</div>
         {avisosPareja.length > 0 && <p className={styles.help}>La otra lámina no cabe: {avisosPareja.join(' ')}</p>}{error && <p role="alert" className={styles.notice}>{error}</p>}<p className={styles.help}>{fecha ? nombreExterno(fecha, formato) : 'Fecha pendiente'}</p>
         <button type="button" className={styles.primary} aria-describedby="externo-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button><button type="button" className={styles.secondary} disabled={bloqueado || avisosPareja.length > 0} onClick={() => void descargar(true)}>Descargar las dos láminas</button><p role="status" className={styles.status}>{estado}</p>
       </div>
     </section>
-    <section id="lienzo" className={styles.preview} aria-label="Vista previa de Evento externo" aria-busy={resultado.clave !== clave || cargando}>
-      <h2>Vista previa</h2><p className={styles.dimensions}>1080 × {alto}</p><button type="button" className={styles.secondary} aria-pressed={guias} onClick={() => setGuias(!guias)}>{guias ? 'Ocultar zonas seguras' : 'Mostrar zonas seguras'}</button>
-      <LienzoFoto foto={!!foto} encuadre={encuadres[formato]} cambiar={valor => setEncuadres(anterior => ({ ...anterior, [formato]: valor }))} className={styles.artboard}><canvas ref={canvas} className={styles.canvas} role="img" aria-label={`${Object.keys(camposExterno).map(campo => texto[campo as keyof typeof camposExterno]).filter(Boolean).join('. ')}. Sagrada Cena.`} /><SeleccionLienzo cajas={resultado.clave === clave ? resultado.cajas : undefined} alto={medidasFormato(formato).alto} />{guias && <div aria-hidden="true" className={styles.safeGuide} style={{ left: `${80 / 1080 * 100}%`, right: `${80 / 1080 * 100}%`, top: `${segura.top / alto * 100}%`, bottom: `${(alto - segura.bottom) / alto * 100}%` }}><span>ZONA SEGURA</span></div>}{guias && <GuiaPieHistoria formato={formato} />}</LienzoFoto><p className={styles.previewNote}>Las guías no se exportan. Revisa los datos confirmados antes de publicar.</p>
-    </section>
-  </EspacioEdicion>;
+    <VistaPreviaEditor formato={formato} guias={guias} alternarGuias={() => setGuias(!guias)} aria-label="Vista previa de Evento externo" aria-busy={resultado.clave !== clave || cargando}>
+      <LienzoFoto foto={!!foto} encuadre={encuadres[formato]} cambiar={valor => setEncuadres(anterior => ({ ...anterior, [formato]: valor }))} className={styles.artboard}><canvas ref={canvas} className={styles.canvas} role="img" aria-label={`${Object.keys(camposExterno).map(campo => texto[campo as keyof typeof camposExterno]).filter(Boolean).join('. ')}. Sagrada Cena.`} /><SeleccionLienzo cajas={resultado.clave === clave ? resultado.cajas : undefined} alto={medidasFormato(formato).alto} />{guias && <GuiaZonaSegura formato={formato} />}{guias && <GuiaPieHistoria formato={formato} />}</LienzoFoto><p className={styles.previewNote}>Las guías no se exportan. Revisa los datos confirmados antes de publicar.</p>
+    </VistaPreviaEditor>
+  </MarcoEditor>;
 }

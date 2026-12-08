@@ -1,6 +1,10 @@
 'use client';
 
-import { descargarPNG } from './descargas';
+import CampoImagen from './CampoImagen';
+
+import { GaleriaFondos } from './SelectorFondo';
+import { MarcoEditor, GuiaZonaSegura } from './MarcoEditor';
+import { useExportarPNG, prepararPNG } from './useExportarPNG';
 import TextoPublicacion from './TextoPublicacion';
 import { GuiaPieHistoria } from './GuiaPieHistoria';
 import type { ImagenTrabajo } from './imagenes-locales';
@@ -8,14 +12,14 @@ import type { ImagenTrabajo } from './imagenes-locales';
 import { localImage, imageError, cargaCancelada, liberarImagen, cancelarImagenesLocales, esperarImagenesLocales, useImagenesLocales } from './imagenes-locales';
 import { useCambioTrabajo } from './CambioTrabajo';
 import { LienzoFoto } from './LienzoFoto';
-import { EspacioEdicion, SeleccionLienzo } from './EdicionLienzo';
+import { SeleccionLienzo } from './EdicionLienzo';
 import type { CajaBloque } from './cajas';
 import ExternoEditor from './ExternoEditor';
 import CampanaEditor from './CampanaEditor';
 import DomingoEditor from './DomingoEditor';
 
-import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
-import { medidasFormato, destinoPlantilla, etiquetaDestino, formatosPermitidos, type Destino, type PerfilDestino, variantResources, type Problem, contentWarnings, downloadName, emptyText, fields, safeArea, templates, visibleFields, type FieldId, type Format, type StudioText, type TemplateId } from './model';
+import { useEffect, useRef, useState, type DragEvent } from 'react';
+import { medidasFormato, destinoPlantilla, etiquetaDestino, formatosPermitidos, type Destino, type PerfilDestino, variantResources, type Problem, contentWarnings, downloadName, emptyText, fields, templates, visibleFields, type FieldId, type Format, type StudioText, type TemplateId } from './model';
 import { readPalette, renderComposition, type Assets, type Composition, type Fonts } from './render';
 import { useFiligrana } from './SelectorFiligrana';
 import { programaInicial, type ProgramaCulto } from './culto-programa';
@@ -31,9 +35,19 @@ import { eventoInicial } from './evento-inscripcion';
 import SectionEditor from './SectionEditor';
 import { lineaSeccion, seccionesDeLineas, type Seccion } from './secciones';
 import { diasDeSemana, modeloDiarias, nombreDiaria, etiquetasDiarias, textosAgendaDiaria, type SemanaEnSesion } from './modelos';
-import { tipoFondo, fondos, fondoPredeterminado, miniaturaFondo, type Fondo } from './fondos';
+import { tipoFondo, fondoPredeterminado, type Fondo } from './fondos';
 import { velos, parametrosVelo, type NivelVelo } from './velos';
 import styles from './SocialStudio.module.css';
+
+const editoresGuiados = {
+  'evento-externo': ExternoEditor,
+  campana: CampanaEditor,
+  'domingo-oracion': DomingoEditor,
+  cronica: CronicaEditor,
+  'evento-inscripcion': EventEditor,
+};
+type EditorGuiado = keyof typeof editoresGuiados;
+const esEditorGuiado = (id: string): id is EditorGuiado => Object.hasOwn(editoresGuiados, id);
 
 const defaultTexture = fondoPredeterminado.ruta;
 const defaultPhoto = '/images/titulares/encarnacion/imagen-2026.webp';
@@ -62,11 +76,7 @@ export default function SocialStudio() {
     try { sessionStorage.setItem('estudio-destino', valor); } catch { /* Preferencia solo en memoria. */ }
   }
   const coincideDestino = (perfil: PerfilDestino) => filtroDestino === 'todas' || perfil.destinos.includes(filtroDestino);
-  const [externoActivo, setExternoActivo] = useState(false);
-  const [campanaActiva, setCampanaActiva] = useState(false);
-  const [eventoActivo, setEventoActivo] = useState(false);
-  const [domingoActivo, setDomingoActivo] = useState(false);
-  const [cronicaActiva, setCronicaActiva] = useState(false);
+  const [editorGuiado, setEditorGuiado] = useState<EditorGuiado | null>(null);
   const [vistaActual, setVistaActual] = useState<'inicio' | 'editor'>('inicio');
   const ultimoOrigen = useRef<string>('composicion-libre');
   const [modelId, setModelId] = useState<string | null>(null);
@@ -141,7 +151,7 @@ export default function SocialStudio() {
   const [rendered, setRendered] = useState<{ key: string; warnings: Problem[]; cajas?: CajaBloque[]; scope: string }>({ key: '', warnings: [], scope: '' });
   const [error, setError] = useState('');
   const [status, setStatus] = useState('Cargando las fuentes y el escudo…');
-  const [exporting, setExporting] = useState(false);
+  const { exportando: exporting, exportar } = useExportarPNG(setError, setStatus);
   const [loadingPhoto, setLoadingPhoto] = useState(false);
   const [loadingTexture, setLoadingTexture] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -176,7 +186,6 @@ export default function SocialStudio() {
   const niche = template === 'M01' && variant === 1;
   const height = medidasFormato(format).alto;
   const perfilActual = model?.destino ?? destinoPlantilla(template, variant);
-  const safe = safeArea(format, template === 'M06');
   const ready = base !== null && rendered.key === renderKey && !loadingPhoto && !loadingTexture;
   const validation = contentWarnings(template, variant, text);
   if (activeSlide?.textos.rows?.origen === 'precargado' && !reviewed) validation.push({ field: 'review', message: 'Revisa los actos de esta semana y marca la casilla antes de descargar.' });
@@ -249,15 +258,11 @@ export default function SocialStudio() {
       } catch { setError('No se ha podido dibujar la pieza. Prueba con una fotografía más pequeña o recarga la página.'); }
     });
     return () => cancelAnimationFrame(frame);
-  }, [renderKey, base, photo, customTexture, filigrana.imagen, eventoActivo, cronicaActiva, domingoActivo, campanaActiva, externoActivo, vistaActual]);
+  }, [renderKey, base, photo, customTexture, filigrana.imagen, editorGuiado, vistaActual]);
 
   function startModel(id: string, abrirEditor = true) {
     cambio.establecerInicio(); setVersionBorrador(0); filigrana.reiniciar(); setTemaInicialEditor(undefined);
-    if (id === 'evento-externo') { startModel('blank', false); setExternoActivo(true); return; }
-    if (id === 'campana') { startModel('blank', false); setCampanaActiva(true); return; }
-    if (id === 'domingo-oracion') { startModel('blank', false); setDomingoActivo(true); return; }
-    if (id === 'cronica') { startModel('blank', false); setCronicaActiva(true); return; }
-    if (id === 'evento-inscripcion') { startModel('blank', false); setEventoActivo(true); return; }
+    if (esEditorGuiado(id)) { startModel('blank', false); setEditorGuiado(id); return; }
     const next = modelos.find(item => item.id === id);
     setEditorVersion(valor => valor + 1);
     const session = modelId === 'agenda-semanal' ? { horarioConfirmado, semana: week, actos: [...dayDrafts], secciones: weeklySections } : weeklySession;
@@ -471,23 +476,18 @@ export default function SocialStudio() {
 
   async function downloadSeries() {
     if (!base || !root.current || !ready || exporting || seriesProblems.length) return;
-    setExporting(true); setError('');
-    try {
+    await exportar(async () => {
       // Se comprueban y codifican los siete antes de iniciar la primera descarga.
-      const files: { blob: Blob; name: string }[] = [];
+      const files: { blob: Blob; nombre: string }[] = [];
       for (const [index, item] of seriesTexts.entries()) {
         const target = document.createElement('canvas');
-        const warnings = renderComposition(target, { ...composition, template: 'M07', variant: 0, format: '9-16', text: item }, { ...base.assets, texture: customTexture ?? base.assets.texture }, readPalette(root.current), base.fonts);
+        const warnings = renderComposition(target, { ...composition, template: 'M07', variant: 0, format: '9-16', text: item }, { ...base.assets, texture: customTexture ?? base.assets.texture }, readPalette(root.current!), base.fonts);
         if (warnings.length || !item.title.trim()) throw new Error(modeloDiarias.laminas[index].nombre + ': revisa el contenido antes de descargar.');
-        const blob = await new Promise<Blob>((resolve, reject) => target.toBlob(value => value ? resolve(value) : reject(new Error('PNG vacío')), 'image/png'));
-        files.push({ blob, name: nombreDiaria(seriesDates[index]) });
+        const blob = await prepararPNG(target, 'PNG vacío');
+        files.push({ blob, nombre: nombreDiaria(seriesDates[index]) });
       }
-      for (const file of files) {
-        descargarPNG(file.blob, file.name);
-      }
-      setStatus('Siete PNG preparados. El navegador puede pedir permiso para varias descargas; comprueba que se han guardado los siete archivos.');
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'No se han podido preparar las siete descargas.'); }
-    finally { setExporting(false); }
+      return { archivos: files, estado: 'Siete PNG preparados. El navegador puede pedir permiso para varias descargas; comprueba que se han guardado los siete archivos.' };
+    }, { mensajeError: 'No se han podido preparar las siete descargas.' });
   }
   async function chooseImage(file: File | undefined, texture = false) {
     if (!file) return;
@@ -542,29 +542,25 @@ export default function SocialStudio() {
     } catch { if (request === photoRequest.current) setError('No se ha podido abrir la fotografía del archivo. Prueba de nuevo o elige una fotografía local.' + (photo ? ' La fotografía anterior se conserva.' : '')); }
     finally { if (request === photoRequest.current) setLoadingPhoto(false); }
   }
-  function fileInput(event: ChangeEvent<HTMLInputElement>, texture = false) { void chooseImage(event.target.files?.[0], texture); event.target.value = ''; }
   function dropPhoto(event: DragEvent) { event.preventDefault(); void chooseImage(event.dataTransfer.files[0]); }
 
   async function download() {
     if (!canvas.current || !ready || validation.length || rendered.warnings.length || exporting) return;
     const exportFilename = filename;
-    setExporting(true); setError('');
-    try {
+    await exportar(async () => {
       const snapshot = document.createElement('canvas');
       snapshot.width = 1080; snapshot.height = height;
       snapshot.getContext('2d')!.drawImage(canvas.current!, 0, 0);
       await document.fonts.ready;
-      const blob = await new Promise<Blob>((resolve, reject) => snapshot.toBlob(value => value ? resolve(value) : reject(new Error('PNG vacío')), 'image/png'));
-      descargarPNG(blob, exportFilename);
-      setStatus(`PNG preparado: ${exportFilename} · 1080 × ${height} px. Las guías no forman parte del archivo.`);
-    } catch { setError('No se ha podido descargar el PNG. Prueba de nuevo con una foto más pequeña y permite las descargas de este sitio.'); }
-    finally { setExporting(false); }
+      const blob = await prepararPNG(snapshot, 'PNG vacío');
+
+      return { archivos: [{ blob, nombre: exportFilename }], estado: `PNG preparado: ${exportFilename} · 1080 × ${height} px. Las guías no forman parte del archivo.` };
+    }, { mensajeError: 'No se ha podido descargar el PNG. Prueba de nuevo con una foto más pequeña y permite las descargas de este sitio.', detalleError: false });
   }
 
   async function descargarConjunto() {
     if (!model || !base || !root.current || !ready || exporting || validation.length || rendered.warnings.length) return;
-    setExporting(true); setError('');
-    try {
+    await exportar(async () => {
       if (modelId === 'agenda-semanal' && !reviewed) throw new Error('Revisa los actos de la semana y marca la casilla de revisión antes de descargar el conjunto.');
       if (culto && !photo) throw new Error('La portada necesita una fotografía antes de descargar el conjunto.');
       const archivos: { blob: Blob; nombre: string }[] = [];
@@ -576,22 +572,19 @@ export default function SocialStudio() {
         : model.laminas.map((lamina, indice) => ({ pieza: { ...composition, template: lamina.plantilla, variant: lamina.variante, format: lamina.formato, text: weeklyTexts[indice] }, nombre: nombreSerie(model, lamina, week) }));
       for (const { pieza, nombre } of piezas) {
         const destino = document.createElement('canvas');
-        const avisos = renderComposition(destino, pieza, { ...base.assets, photo, texture: customTexture ?? base.assets.texture, filigrana: filigrana.imagen }, readPalette(root.current), base.fonts);
+        const avisos = renderComposition(destino, pieza, { ...base.assets, photo, texture: customTexture ?? base.assets.texture, filigrana: filigrana.imagen }, readPalette(root.current!), base.fonts);
         if (avisos.length || !pieza.text.title.trim()) throw new Error(nombre + ': ' + (avisos.map(aviso => aviso.message).join(' ') || 'Escribe el titular aprobado.'));
-        const blob = await new Promise<Blob>((resolve, reject) => destino.toBlob(valor => valor ? resolve(valor) : reject(new Error('PNG vacío')), 'image/png'));
+        const blob = await prepararPNG(destino, 'PNG vacío');
         archivos.push({ blob, nombre });
       }
-      for (const archivo of archivos) descargarPNG(archivo.blob, archivo.nombre);
-      setStatus(`${archivos.length} PNG preparados. El navegador puede pedir permiso para varias descargas; comprueba todos los archivos.`);
-    } catch (razon) { setError(razon instanceof Error ? razon.message : 'No se puede preparar la descarga conjunta.'); }
-    finally { setExporting(false); }
+      return { archivos, estado: `${archivos.length} PNG preparados. El navegador puede pedir permiso para varias descargas; comprueba todos los archivos.` };
+    }, { mensajeError: 'No se puede preparar la descarga conjunta.' });
   }
 
-  if (externoActivo) return <div ref={root} className={styles.studio}><ExternoEditor key={editorVersion} temaInicial={temaInicialEditor} onRestart={reiniciarEditor} base={base} abrirFoto={localImage} onBack={() => { setExternoActivo(false); requestAnimationFrame(() => document.getElementById('modelo-evento-externo')?.focus()); }} /></div>;
-  if (campanaActiva) return <div ref={root} className={styles.studio}><CampanaEditor key={editorVersion} temaInicial={temaInicialEditor} onRestart={reiniciarEditor} base={base} abrirFoto={localImage} onBack={() => { setCampanaActiva(false); requestAnimationFrame(() => document.getElementById('modelo-campana')?.focus()); }} /></div>;
-  if (domingoActivo) return <div ref={root} className={styles.studio}><DomingoEditor key={editorVersion} temaInicial={temaInicialEditor} onRestart={reiniciarEditor} base={base} abrirFoto={localImage} onBack={() => { setDomingoActivo(false); requestAnimationFrame(() => document.getElementById('modelo-domingo-oracion')?.focus()); }} /></div>;
-  if (cronicaActiva) return <div ref={root} className={styles.studio}><CronicaEditor key={editorVersion} temaInicial={temaInicialEditor} onRestart={reiniciarEditor} base={base} abrirFoto={localImage} onBack={() => { setCronicaActiva(false); requestAnimationFrame(() => document.getElementById('modelo-cronica')?.focus()); }} /></div>;
-  if (eventoActivo) return <div ref={root} className={styles.studio}><EventEditor key={editorVersion} temaInicial={temaInicialEditor} onRestart={reiniciarEditor} base={base} abrirFoto={localImage} onBack={() => { setEventoActivo(false); requestAnimationFrame(() => document.getElementById('modelo-evento-inscripcion')?.focus()); }} /></div>;
+  if (editorGuiado) {
+    const Editor = editoresGuiados[editorGuiado];
+    return <div ref={root} className={styles.studio}><Editor key={editorVersion} temaInicial={temaInicialEditor} onRestart={reiniciarEditor} base={base} abrirFoto={localImage} onBack={() => { setEditorGuiado(null); requestAnimationFrame(() => document.getElementById('modelo-' + editorGuiado)?.focus()); }} /></div>;
+  }
   const marcas = rendered.key === renderKey ? rendered.warnings.flatMap(problem => problem.marca ? [problem.marca] : []) : [];
   if (vistaActual === 'inicio') {
     const modelosVisibles = modelos.filter(item => coincideDestino(item.destino));
@@ -659,7 +652,7 @@ export default function SocialStudio() {
         <div className={styles.brand}><span aria-hidden="true">SC <span className={styles.gold}>|</span></span><div><h1>Estudio de Redes</h1><p>@sagradacenadesevilla</p></div></div>
         <div className={styles.headerNote}><span>COMUNICACIÓN · HERRAMIENTA INTERNA</span><p>Una identidad. Cada publicación.</p></div>
       </header>
-      <EspacioEdicion acciones={<>
+      <MarcoEditor acciones={<>
         <button type="button" className={styles.secondary} onClick={event => cambio.solicitar('el inicio', volverInicio, event.currentTarget)}>← Cambiar modelo</button>
         <span className={styles.activeModelBadge}>{model ? model.nombre : 'Composición libre'}</span>
         <button type="button" id="empezar-nuevo" className={styles.secondary} onClick={event => cambio.solicitar(model?.nombre ?? selected.name, () => { if (model) startModel(modelId!); else { startModel('blank'); setTemplate(template); setVariant(variant); setTema(undefined); setFormat(destinoPlantilla(template, variant).recomendado); } }, event.currentTarget)}>Empezar de nuevo</button>
@@ -763,7 +756,7 @@ export default function SocialStudio() {
             {culto && <p className={styles.help}>Los datos, la fotografía y el crédito se comparten. Cada lámina conserva su propio zoom y posición horizontal y vertical.</p>}
             <div className={styles.dropzone} onDragOver={event => event.preventDefault()} onDrop={dropPhoto}>
               <span className={styles.uploadMark} aria-hidden="true">↑</span><strong>Arrastra aquí tu fotografía</strong><span>o elige un archivo de este dispositivo</span>
-              <label className={styles.fileButton}>Elegir fotografía (obligatoria)<input aria-required="true" id="photo" {...problemProps("photo")} type="file" accept="image/jpeg,image/png,image/webp" onChange={fileInput} /></label>
+              <CampoImagen presentacion="boton" rotulo="Elegir fotografía (obligatoria)" aria-required="true" id="photo" {...problemProps("photo")} abrir={archivo => void chooseImage(archivo)} />
               <small>JPG, PNG o WebP · hasta 20 MB · sin subir al servidor</small>
             </div>
             {fieldProblems("photo")}<p className={styles.help}>{photoName}</p>
@@ -780,15 +773,8 @@ export default function SocialStudio() {
             <summary>Fondos patrimoniales</summary><p className={styles.help}>En claro, Yeserías, Monograma mariano y Damasco se integran como textura suave sobre papel; los demás fondos se dibujan solo en oscuro.</p>
             <p className={styles.help}>El fondo se encuadra centrado, sin deformarse, y se conserva entre plantillas y láminas. Solo se abre la imagen completa al elegirla.</p>
             {(template === 'M08' || culto) && <label className={styles.check}><input type="checkbox" checked={fondoLiso} onChange={event => setFondoLiso(event.target.checked)} />Fondo burdeos liso</label>}
-            {galleryOpen && <div className={styles.backgroundGallery} role="group" aria-label="Fondos patrimoniales">
-              {fondos.filter(fondo => temaActual === 'oscuro' || fondo.tipo !== 'foto-oscura').map(fondo => <button key={fondo.id} type="button" className={styles.backgroundCard} aria-pressed={fondoId === fondo.id} onClick={() => void chooseBackground(fondo)}>
-                {/* Las miniaturas son recursos ligeros; el original se carga solo al elegirlo. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={miniaturaFondo(fondo)} alt="" width={240} height={300} />
-                <span>{fondo.nombre}</span>
-              </button>)}
-            </div>}
-            <label className={styles.fileButton}>Subir uno propio<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => fileInput(event, true)} /></label>
+            {galleryOpen && <GaleriaFondos tema={temaActual} presentacion="libre" seleccionado={fondoId} elegir={fondo => void chooseBackground(fondo)} />}
+            <CampoImagen presentacion="boton" rotulo="Subir uno propio" abrir={archivo => void chooseImage(archivo, true)} />
             <p className={styles.help}>Se abre solo en este dispositivo; no se envía al servidor.</p>
             <p className={styles.help}>Fondo actual: {textureName}</p>
             <button type="button" className={styles.secondary} onClick={() => void chooseBackground(fondoPredeterminado)}>Restaurar</button>
@@ -827,7 +813,7 @@ export default function SocialStudio() {
           <LienzoFoto foto={!!photo && requiredPhoto} encuadre={{ zoom: zoomFoto, positionX: posicionHorizontal, positionY: posicionFoto }} cambiar={cambiarEncuadre} className={styles.artboard} style={{ aspectRatio: `1080 / ${height}`, maxWidth: `min(520px, max(240px, calc((100dvh - 360px) * ${1080 / height})))` }} aria-busy={!ready}>
             <canvas ref={canvas} className={styles.canvas} width="1080" height={height} role="img" aria-label={`${selected.name}. ${text.title || 'Titular pendiente'}. ${daily ? (text.secciones ?? []).map(item => item.titulo + '. ' + item.texto).join('. ') : visibleFields(template, variant).filter(id => id !== 'title').map(id => text[id]).filter(Boolean).join('. ')}. Firma de la Hermandad de la Sagrada Cena de Sevilla.`} />
             <SeleccionLienzo cajas={ready ? rendered.cajas : undefined} alto={height} />
-            {guides && <div aria-hidden="true" className={styles.safeGuide} style={{ left: `${80 / 1080 * 100}%`, right: `${80 / 1080 * 100}%`, top: `${safe.top / height * 100}%`, bottom: `${(height - safe.bottom) / height * 100}%` }}><span>ZONA SEGURA · 80 PX</span></div>}
+            {guides && <GuiaZonaSegura formato={format} reel={template === 'M06'} leyenda="ZONA SEGURA · 80 PX" />}
             {crop && format === '9-16' && <div aria-hidden="true" className={styles.cropGuide}><span>PERFIL · 3:4 · 1080 × 1440</span></div>}
             {marcas.length > 0 && <div className={styles.overflowGuide} style={{ top: `${Math.min(...marcas.map(marca => marca.inicio)) / height * 100}%`, height: `${(Math.max(...marcas.map(marca => marca.fin)) - Math.min(...marcas.map(marca => marca.inicio))) / height * 100}%` }}><span>{[...new Set(marcas.map(marca => marca.etiqueta))].join(' · ')} · no se puede descargar</span></div>}
             {!base && <p className={styles.loading}>Preparando el lienzo…</p>}
@@ -836,7 +822,7 @@ export default function SocialStudio() {
           <p className={styles.previewNote}>Las líneas son ayudas de composición y no se descargan.{format === '9-16' ? ' Stories: 250 px arriba y 340 px abajo. Recorte de perfil centrado: 240 px arriba y abajo.' : 'Post: 80 px a los lados y 72 px arriba y abajo.'} Comprueba el recorte en Instagram antes de publicar.</p>
           <div className={styles.principle}><span aria-hidden="true">◆</span><p>El espacio también comunica.<br /><em>Patrimonio, sobriedad y claridad.</em></p></div>
         </section>
-      </EspacioEdicion>
+      </MarcoEditor>
       <footer className={styles.footer}><span>Hermandad de la Sagrada Cena de Sevilla</span><span>Uso interno · los borradores no se conservan al cerrar o recargar</span></footer>
     </div>
   );
