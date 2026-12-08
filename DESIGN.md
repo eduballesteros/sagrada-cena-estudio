@@ -1,5 +1,33 @@
 # Hermandad de la Sagrada Cena de Sevilla · Sistema de diseño
 
+## Agenda especial de culto · 8 de diciembre de 2026
+
+Modelo guiado independiente `agenda-culto`, claro inicial y conmutador Claro/Oscuro.
+Publicación 1080 × 1350 e Historia 1080 × 1920: textos, tema y fotografía local
+compartidos; zoom y posiciones propios por formato. Inicio editorial vacío (P01).
+No modifica M01, M02, M07 ni las 38 composiciones históricas.
+
+Split vertical: fotografía a sangre en x=0–568, sin velos ni tinta; base `chapel`
+si falta foto. Panel liso en x=568–1080, papel / burdeos profundo. Área editorial
+x=610–1038, y=52–1298 en publicación; y=250–1776 en historia. La composición
+autoriza expresamente estos márgenes laterales de 42 px dentro del panel.
+Todo el panel usa Cormorant Garamond: cabecera institucional de dos líneas cursivas,
+fecha redonda y mes cursivo, subtítulo opcional equilibrado en hasta tres líneas,
+filete, horarios con descripción debajo y nota opcional cursiva. Tinta principal
+`ink` / `on-dark`, acentos `burgundy` / `gold-light`, metadatos `muted` /
+`on-dark-muted`. Filetes de 1,5 px en `line-strong` / `line-on-dark`.
+
+**Excepción de pie compacto:** como en `componerCultoBanda`, sustituye `firma()`
+solo para este modelo. Filete y=1186 / 1664; escudo oficial proporcionado de 64 px
+desde y=1202 / 1680. Sede seleccionable (incluida `SEDE_CANONICA`) y crédito
+opcional «Fotografía: …» a su derecha en Cormorant 24 / 22 px. Todo termina
+antes de y=1298 / 1776. El pie se reserva antes de medir horarios; si no cabe
+sede o crédito se avisa y se bloquea la exportación. Los horarios reducen cuerpo
+34→26 px (38→26 en historia) y huecos 20→12 (24→12). El exceso nunca invade
+el pie: se omite la lista que no cabe y se bloquea la descarga.
+
+Ficha y comprobación reproducible: [agenda-culto.md](docs/modelos/agenda-culto.md).
+
 ## Culto con Titular · composición editorial en banda · 4 de diciembre de 2026
 
 Refina exclusivamente la composición «Foto limpia arriba y banda» (`cultoComposicion === 'banda'`,
