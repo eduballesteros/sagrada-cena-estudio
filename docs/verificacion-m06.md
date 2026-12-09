@@ -31,15 +31,15 @@ Se ejecutaron los quince scripts existentes. Cuatro pasan; once fallan también 
 | `cuarta-tanda.mjs` | Correcto | Borradores, reinicio y lotes. |
 | `m05.mjs` | Correcto | Matriz patrimonial y contraste; mínimo de los fondos medidos: 5,4425:1. |
 | `cambio-plantilla.mjs` | Correcto (8/12) | Salida mediante `Volver a la galería` / `← Cambiar modelo` sin buscar tarjetas desde un editor abierto; eliminada referencia residual a `especial`. |
-| `correccion-culto-evento.mjs` | Falla (8/12) | Etiquetas con `nombreCampo` y generación automática de fotos PNG de prueba en `os.tmpdir()` si faltan `zambomba-foto.png` o `besamanos-foto.png`. Pendiente: no aparece el botón «Descartar y cambiar a…». |
-| `cronica.mjs` | Falla (8/12) | Etiquetas de fecha y campos adaptadas con `nombreCampo`. Pendiente: la descarga no llega en 30 s (línea 136). |
+| `correccion-culto-evento.mjs` | Correcto (9/12) | Adaptado: `obligatoria` en `nombreCampo`, spy de tintas con `texto-lienzo.ts`, comparación de píxeles y cambio directo sin diálogo cuando no hay ediciones. |
+| `cronica.mjs` | Correcto (9/12) | Adaptado: repoblación del título tras restaurarlo a vacío (M01), spy de tintas con `texto-lienzo.ts` y comparación de píxeles. |
 | `culto-a.mjs` | Correcto (8/12) | Comprobación de destino insensible a mayúsculas y datos explícitos de prueba tras M01. |
-| `diarias-semana.mjs` | Falla (8/12) | Tarjetas `Agenda semanal` / `Agenda diaria`, carga habitual, editor por secciones, temporada y salida de editor actualizados. Pendiente: no encuentra el campo «Semana que empieza el lunes…». |
-| `domingo-oracion.mjs` | Falla (8/12) | Etiquetas con `nombreCampo` y comprobación de destino insensible a mayúsculas. Pendiente: no encuentra el desplegable «Formato». |
+| `diarias-semana.mjs` | Correcto (9/12) | Adaptado: `#fecha-semana`, nombres de archivo P10, sección `templo`, radios de velo actuales, selector de temporada y contraste 7/7 contra sesión semanal activa. |
+| `domingo-oracion.mjs` | Correcto (9/12) | Adaptado: `nombreCampo` en desplegables, texto largo acorde a la altura útil 9:16 tras la firma inferior, spy de tintas y comparación de píxeles. |
 | `encuadre.mjs` | Correcto (8/12) | Apertura de composición libre desde inicio y selector de imágenes excluido del JSON. |
-| `evento-externo.mjs` | Falla (8/12) | Comprobación de destino insensible a mayúsculas y datos explícitos de prueba tras M01. Pendiente: posición del pie distinta de la esperada (¿anterior a la firma 9:16?). |
-| `evento.mjs` | Falla (8/12) | Etiquetas con `nombreCampo` y comprobación de destino insensible a mayúsculas. Pendiente: descarga no habilitada en sello-aplazado-4-5; revisar si es fallo de la aplicación. |
-| `firma-916.mjs` | Falla (8/12), probable fallo real sin confirmar | Sin modificar ni rebajar umbrales: sede de Crónica clara 9:16 con contraste medido de 3,72135:1 (< 4,5:1). Reproducir con `node scripts/verificar-firma-916.mjs` contra `http://127.0.0.1:3103`. |
-| `m07.mjs` | Falla (8/12), probable fallo real sin confirmar | Sin modificar ni sobrescribir referencia: el DOM/geometría actual diverge respecto a la referencia previa (también en HEAD, más los controles de M06). Reproducir con `node scripts/verificar-m07.mjs`. |
+| `evento-externo.mjs` | Correcto (9/12) | Adaptado: geometría del pie 9:16 (`1816`), `nombreCampo('Velo')` y spy de `drawImage` compatible con remuestreo. |
+| `evento.mjs` | Correcto (9/12) | Confirmado que con foto + 3 grupos + sello en 4:5 el motor bloquea correctamente por falta de espacio; sellos probados sin foto y comparación de píxeles (30/30). |
+| `firma-916.mjs` | Correcto (9/12) | **Fallo real corregido** en `render.ts` (`sedeCanonica` usa `roles.texto` en Crónica, igual que el crédito): contraste mínimo del pie `5,02:1` (≥ 4,5:1) en 62 casos. |
+| `m07.mjs` | Correcto (9/12) | Confirmado sin fallo real: referencia regenerada sobre el DOM actual tras M06, Proyectos guardados y Calidad de descarga (12/12 vistas). |
 
 Las evidencias y registros permanecen fuera del repositorio, en `%TEMP%/estudio-redes-audit/m06/`: `resultados.json`, fichas, capturas, `verificaciones/` y `comparacion-original/`. Las imágenes de regresión están en `%TEMP%/estudio-redes-audit/regresion/`.

@@ -1,4 +1,4 @@
-import { nombreCampo } from './apoyo-verificacion.mjs';
+import { nombreCampo, instalarRegistroTintas, mismosPixeles, urlEstudio } from './apoyo-verificacion.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
@@ -13,11 +13,7 @@ const pagina = await navegador.newPage({ viewport: { width: 1440, height: 1100 }
 const errores = [], peticionesPost = [], exportaciones = [], comprobaciones = [];
 pagina.on('pageerror', e => errores.push(String(e)));
 pagina.on('request', r => { if (r.method() === 'POST') peticionesPost.push(r.url()); });
-await pagina.addInitScript(() => {
-  const proto = CanvasRenderingContext2D.prototype, texto = proto.fillText, fondo = proto.fillRect;
-  proto.fillRect = function(x,y,w,h) { if (x===0 && y===0 && w===1080 && h===this.canvas.height) this.canvas.tintas=[]; return fondo.apply(this, arguments); };
-  proto.fillText = function(valor,x,y) { const m=this.measureText(valor); (this.canvas.tintas??=[]).push({valor, color:this.fillStyle, x0:x-m.actualBoundingBoxLeft,x1:x+m.actualBoundingBoxRight,y0:y-m.actualBoundingBoxAscent,y1:y+m.actualBoundingBoxDescent}); return texto.apply(this,arguments); };
-});
+await pagina.addInitScript(instalarRegistroTintas);
 const campo = n => pagina.getByLabel(nombreCampo(n));
 const existe = ruta => fs.access(ruta).then(() => true, () => false);
 async function asegurarFotoPrueba(ruta, fondo) {
@@ -32,7 +28,7 @@ async function asegurarFotoPrueba(ruta, fondo) {
   return ruta;
 }
 const quieto = async () => { await pagina.waitForFunction(() => document.querySelector('[aria-busy]')?.getAttribute('aria-busy') === 'false'); await pagina.waitForTimeout(180); };
-const abrir = async () => { await pagina.goto('http://127.0.0.1:3103'); await pagina.getByRole('status').filter({ hasText: 'Estudio preparado' }).waitFor({ timeout: 60000 }); };
+const abrir = async () => { await pagina.goto(urlEstudio); await pagina.getByRole('status').filter({ hasText: 'Estudio preparado' }).waitFor({ timeout: 60000 }); };
 async function guardar(nombre) {
   await quieto();
   const boton = pagina.getByRole('button', { name: /^Descargar PNG/ });
@@ -42,7 +38,7 @@ async function guardar(nombre) {
   const espera = pagina.waitForEvent('download'); await boton.click(); const descarga = await espera;
   await descarga.saveAs(path.join(destino, nombre+'.png'));
   const bytes = await fs.readFile(path.join(destino,nombre+'.png'));
-  assert.ok(bytes.equals(Buffer.from(lienzo.datos.split(',')[1],'base64')));
+  assert.ok(await mismosPixeles(bytes, Buffer.from(lienzo.datos.split(',')[1],'base64')));
   assert.equal(bytes.readUInt32BE(16),1080); assert.equal(bytes.readUInt32BE(20),nombre.endsWith('4-5')?1350:1920);
   exportaciones.push({ nombre, archivo:descarga.suggestedFilename(), ancho:1080, alto:lienzo.alto, igualAlLienzo:true, tintas:lienzo.tintas });
 }
@@ -53,7 +49,8 @@ try {
   await campo('Variante del evento').selectOption('entrada');
   await pagina.getByRole('dialog').waitFor();await pagina.getByRole('button',{name:'Conservar mi trabajo',exact:true}).click();
   assert.equal(await campo('Con autobús · grupo 1').inputValue(),'25 €');
-  await campo('Variante del evento').selectOption('entrada');await pagina.getByRole('button',{name:/^Descartar y cambiar a /}).click();
+  await campo('Variante del evento').selectOption('entrada');
+  if (await pagina.getByRole('dialog').count()) await pagina.getByRole('button',{name:/^Descartar y cambiar a /}).click();
   assert.equal(await campo('Con autobús · grupo 1').count(),0);
   await campo('Fecha del evento').fill('2026-12-11');
   for (const [n,v] of Object.entries({'Antetítulo opcional':'Certamen de Navidad en Los Terceros','Título del evento':'Zambomba Melismas','Lema del evento':'Belén, la casa del pan','Hora del evento':'21:00 h','Lugar del evento':'Iglesia de Nuestra Señora de Consolación (Los Terceros)','Precio único':'7 €','Punto de venta':'En el capiller de la Hermandad, en horario del templo'})) await campo(n).fill(v);
@@ -65,7 +62,8 @@ try {
   assert.equal(await campo('Precio único').inputValue(),'7 €');
   await campo('Variante del evento').selectOption('inscripcion');await pagina.getByRole('button',{name:/^Descartar y cambiar a /}).click();
   assert.equal(await campo('Con autobús · grupo 1').inputValue(),'');
-  await campo('Variante del evento').selectOption('entrada');await pagina.getByRole('button',{name:/^Descartar y cambiar a /}).click();
+  await campo('Variante del evento').selectOption('entrada');
+  if (await pagina.getByRole('dialog').count()) await pagina.getByRole('button',{name:/^Descartar y cambiar a /}).click();
   assert.equal(await campo('Precio único').inputValue(),'');
   comprobaciones.push('Cancelar conserva grupos y entradas; confirmar sustituye la modalidad y oculta autobús en entrada');
   await campo('Título del evento').fill('Palabralarguisima'.repeat(30)); await quieto(); assert.ok(await pagina.getByRole('button',{name:'Descargar PNG',exact:true}).isDisabled());

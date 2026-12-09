@@ -1,6 +1,8 @@
 import { fields, templates, formatosPermitidos, destinoPlantilla } from './model';
 import { fondos } from './fondos';
 import { tiposSeccion } from './secciones';
+import { POSICIONES_EMBLEMA_PARROQUIAL } from './emblema-parroquial';
+import { POSICIONES_DETALLE, TAMANOS_DETALLE } from './detalle-ilustrado';
 
 export const MAX_FICHA = 512 * 1024;
 export type PublicacionFicha = Record<string, { texto: string; origen: string }>;
@@ -11,6 +13,13 @@ const encuadreCronica = { zoom: 1, positionX: 50, posicion: 50 };
 const seccion = { id: '', tipo: '', titulo: '', texto: '', destacado: false, historica: { linea: '', titulo: '', texto: '', grupo: '' } };
 const especiales: Record<string, Esquema> = {
   tramos: [{ id: '', hora: '', descripcion: '', nota: '' }],
+  puntos: [{ id: '', hora: '', lugar: '' }],
+  hitos: [{ id: '', etiqueta: '', descripcion: '' }],
+  laminas: [{
+    id: 1, tipo: '', tema: '', antetitulo: '', titulo: '', subtitulo: '', cuerpo: '', cta: '',
+    hitos: [{ id: '', etiqueta: '', descripcion: '' }], nivelVelo: '', fondoLiso: true, fondoCatalogo: '', credito: '',
+    encuadres: { '4-5': encuadre, '9-16': encuadre },
+  }],
   precios: [{ id: '', grupo: '', con: '', sin: '' }],
   fotos: [{ id: 1, credito: '', encuadres: { '4-5': encuadreCronica, '9-16': encuadreCronica } }],
   encuadres: { '4-5': encuadre, '9-16': encuadre }, encuadresCulto: { '4-5': encuadre, '9-16': encuadre },
@@ -19,10 +28,11 @@ const especiales: Record<string, Esquema> = {
   programaCulto: { dias: [{ id: '', dia: '', actos: '' }], lema: '' },
   dayDrafts: [''], dayHeaders: [''], seriesDates: [''],
   weeklySession: { horarioConfirmado: false, semana: '', actos: [''], secciones: [[seccion]] },
+  detalle: { posicion: '', tamano: '', fundir: true },
 };
 function nombreCampo(ruta: string) {
   const clave = ruta.split('.').at(-1) ?? ruta;
-  const nombres: Record<string, string> = { titulo: 'Título', formato: 'Formato', format: 'Formato', tema: 'Tema', simbolo: 'Filigrana', fondo: 'Fondo del catálogo', modelId: 'Modelo', template: 'Plantilla', variant: 'Variante' };
+  const nombres: Record<string, string> = { titulo: 'Título', formato: 'Formato', format: 'Formato', tema: 'Tema', simbolo: 'Filigrana', fondo: 'Fondo del catálogo', fondoCatalogo: 'Fondo del catálogo', modelId: 'Modelo', template: 'Plantilla', variant: 'Variante', laminas: 'Láminas', hitos: 'Hitos', emblemaParroquial: 'Emblema parroquial', detalle: 'Detalle ilustrado', posicion: 'Posición del detalle', fundir: 'Fundir bordes', etiquetaPrecio: 'Etiqueta de precio', etiquetaVenta: 'Etiqueta de venta', antetitulo: 'Antetítulo', cuerpo1: 'Cuerpo de la lámina 1', cuerpo2: 'Cuerpo de la lámina 2', cierre: 'Cierre o firma', subtitulo: 'Subtítulo o sede', puntos: 'Puntos de paso', hora: 'Hora', lugar: 'Lugar', nota: 'Nota', nombre: 'Nombre completo', misa: 'Misa funeral', jaculatoria: 'Jaculatoria final' };
   return nombres[clave] ?? fields[clave as keyof typeof fields]?.label ?? clave;
 }
 function fallo(ruta: string): never { throw new Error('La ficha contiene un campo incompleto, no admitido o fuera de límite: «' + nombreCampo(ruta) + '».'); }
@@ -40,13 +50,15 @@ export function validarDatos(valor: unknown, muestra: unknown, ruta = 'datos', c
       tema: ['claro', 'oscuro'], formato: ['4-5', '9-16'], format: ['4-5', '9-16'],
       nivel: ['sutil', 'medio', 'marcado'], nivelVelo: ['sutil', 'medio', 'marcado'],
       simbolo: ['ninguno', 'escudo', 'propio'], modo: ['encuadre', 'entera'], modoImagen: ['encuadre', 'entera'],
-      tamano: ['estandar', 'protagonista'], composicionCulto: ['sangre', 'banda'], season: ['Invierno', 'Verano'], modalidad: ['entrada', 'inscripcion'],
-      tipo: tiposSeccion.map(s => s.tipo),
+      tamano: ruta.includes('.detalle.') ? TAMANOS_DETALLE : ['estandar', 'protagonista'], composicionCulto: ['sangre', 'banda'], season: ['Invierno', 'Verano'], modalidad: ['entrada', 'inscripcion'],
+      emblemaParroquial: POSICIONES_EMBLEMA_PARROQUIAL,
+      posicion: POSICIONES_DETALLE,
+      tipo: ruta.includes('.laminas.') ? ['portada', 'cronologia', 'foto-relato', 'cierre'] : tiposSeccion.map(s => s.tipo),
     };
     if (clave === 'estado' && !['', 'Aplazado', 'Cancelado', 'Completo'].includes(valor)) fallo(ruta);
     if (ruta.endsWith('.historica.grupo') && !['templo', 'atencion', 'cultos'].includes(valor)) fallo(ruta);
     if (opciones[clave] && !opciones[clave].includes(valor)) fallo(ruta);
-    if (clave === 'fondo' && valor !== '' && !fondos.some(f => f.id === valor)) fallo(ruta);
+    if ((clave === 'fondo' || clave === 'fondoCatalogo') && valor !== '' && !fondos.some(f => f.id === valor)) fallo(ruta);
     if ((['fecha', 'day', 'week', 'limite', 'semana'].includes(clave) || /\.seriesDates\.\d+$/.test(ruta)) && valor && (!/^\d{4}-\d{2}-\d{2}$/.test(valor) || !Number.isFinite(Date.parse(valor)) || new Date(valor).toISOString().slice(0, 10) !== valor)) fallo(ruta);
     return;
   }
@@ -58,7 +70,7 @@ export function validarDatos(valor: unknown, muestra: unknown, ruta = 'datos', c
   }
   if (typeof esquema === 'boolean') { if (typeof valor !== 'boolean') fallo(ruta); return; }
   if (Array.isArray(esquema)) {
-    if (!Array.isArray(valor) || valor.length > (clave === 'fotos' ? 5 : 100)) fallo(ruta);
+    if (!Array.isArray(valor) || valor.length > (clave === 'fotos' ? 5 : clave === 'laminas' ? 8 : clave === 'puntos' ? 16 : 100)) fallo(ruta);
     if (clave === 'seccionesDias' && valor.length !== 7) fallo(ruta);
     const ids = valor.filter(v => v && typeof v === 'object' && 'id' in v).map(v => v.id);
     if (new Set(ids).size !== ids.length) fallo(ruta + ' (identificadores repetidos)');
@@ -67,7 +79,7 @@ export function validarDatos(valor: unknown, muestra: unknown, ruta = 'datos', c
   }
   if (!valor || typeof valor !== 'object' || Array.isArray(valor)) fallo(ruta);
   const registro = valor as Record<string, unknown>, patron = esquema as Record<string, unknown>;
-  const opcionales = ['secciones', 'seccionesDias', 'historica', 'destacado', 'horarioConfirmado'];
+  const opcionales = ['secciones', 'seccionesDias', 'historica', 'destacado', 'horarioConfirmado', 'emblemaParroquial', 'detalle', 'etiquetaPrecio', 'etiquetaVenta'];
   const permitidas = Object.keys(patron);
   if (['text', 'texto'].includes(clave) || /(?:weeklyTexts|seriesTexts)\.\d+$/.test(ruta)) permitidas.push('secciones', 'seccionesDias');
   if (Object.keys(registro).some(k => !permitidas.includes(k)) || Object.keys(patron).some(k => !(k in registro) && !opcionales.includes(k))) fallo(ruta);
@@ -82,6 +94,12 @@ export function leerFicha<T>(contenido: string, modelo: string, muestra: T): { d
   validarDatos(ficha.datos, muestra);
   const d = ficha.datos;
   if (modelo === 'cronica' && d.fotos.some((f: { id: number }) => !Number.isInteger(f.id) || f.id < 1)) fallo('fotografías');
+  if (modelo === 'carrusel-editorial') {
+    if (!Array.isArray(d.laminas) || d.laminas.length < 2 || d.laminas.length > 8 || d.laminas.some((l: { id: number }) => !Number.isInteger(l.id) || l.id < 1) || !d.laminas.some((l: { id: number }) => l.id === d.activa)) fallo('laminas');
+  }
+  if (modelo === 'itinerario') {
+    if (!Array.isArray(d.puntos) || d.puntos.length < 1 || d.puntos.length > 16) fallo('puntos');
+  }
   if (d.seriesView && modelo !== 'agenda-semanal') fallo('serie de agendas');
   if (d.week && new Date(d.week + 'T12:00:00').getDay() !== 1) fallo('semana (debe empezar en lunes)');
   if ('weeklyTexts' in d) {
@@ -102,7 +120,7 @@ export function leerFicha<T>(contenido: string, modelo: string, muestra: T): { d
   if (Array.isArray(d.fotos) && (!d.fotos.length || !d.fotos.some((f: { id: number }) => f.id === d.activa) || new Set(d.fotos.map((f: { id: number }) => f.id)).size !== d.fotos.length)) fallo('fotografías');
   if (!ficha.publicacion || typeof ficha.publicacion !== 'object' || Array.isArray(ficha.publicacion) || Object.keys(ficha.publicacion).some(k => !/^(pie|alt-[0-9])$/.test(k))) fallo('publicación');
   for (const v of Object.values(ficha.publicacion)) validarDatos(v, { texto: '', origen: '' }, 'publicación');
-  if (!Array.isArray(ficha.recargar) || ficha.recargar.length > 10 || ficha.recargar.some((v: unknown) => typeof v !== 'string' || v.length > 200)) fallo('imágenes pendientes');
+  if (!Array.isArray(ficha.recargar) || ficha.recargar.length > 16 || ficha.recargar.some((v: unknown) => typeof v !== 'string' || v.length > 200)) fallo('imágenes pendientes');
   return ficha;
 }
 export const fondoFicha = (imagen?: { src: string } | null) => fondos.find(f => imagen?.src.endsWith(f.ruta))?.id ?? '';

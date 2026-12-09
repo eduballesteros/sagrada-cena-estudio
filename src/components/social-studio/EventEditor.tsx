@@ -14,6 +14,10 @@ import Etiqueta from './Etiqueta';
 import { useCambioTrabajo } from './CambioTrabajo';
 import { LienzoFoto } from './LienzoFoto';
 import { useFiligrana } from './SelectorFiligrana';
+import { SelectorEmblemaParroquial } from './SelectorEmblemaParroquial';
+import type { PosicionEmblemaParroquial } from './emblema-parroquial';
+import { DetalleIlustradoControl } from './DetalleIlustradoControl';
+import { DETALLE_INICIAL, type ConfigDetalle } from './detalle-ilustrado';
 import { SeleccionLienzo } from './EdicionLienzo';
 import type { CajaBloque } from './cajas';
 import { useEffect, useRef, useState } from 'react';
@@ -28,6 +32,9 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
   const [evento, setEvento] = useState(() => eventoInicial());
   const [tema, setTema] = useState<'claro' | 'oscuro'>(() => temaInicial ?? modelos.find(modelo => modelo.id === 'evento-inscripcion')?.tema ?? 'claro');
   const [formato, setFormato] = useState<Format>('4-5');
+  const [emblemaParroquial, setEmblemaParroquial] = useState<PosicionEmblemaParroquial>('ninguno');
+  const [detalle, setDetalle] = useState<ConfigDetalle>(DETALLE_INICIAL);
+  const [detalleImagen, setDetalleImagen] = useState<ImagenTrabajo | null>(null);
   const [pagina, setPagina] = useState(0);
   const [guias, setGuias] = useState(true);
   const [foto, setFoto] = useState<ImagenTrabajo | null>(null);
@@ -43,10 +50,10 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
   const canvas = useRef<HTMLCanvasElement>(null);
   const grupo = useRef(1);
   const sellos = useRef<Record<string, string>>({});
-  useImagenesLocales([foto]);
+  useImagenesLocales([foto, detalleImagen]);
   const filigrana = useFiligrana(base?.assets.crest, abrirFoto);
   const [versionBorrador, setVersionBorrador] = useState(0);
-  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, formato, evento, foto?.src, credito, zoom, positionX, posicion, tema, cargando, filigrana.clave]));
+  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, formato, evento, foto?.src, credito, zoom, positionX, posicion, tema, cargando, filigrana.clave, emblemaParroquial, detalle, detalleImagen?.src]));
   const conservarEncuadreFicha = useRef(false);
   const ficha = useFichaTrabajo('evento-inscripcion', {
     evento: [evento, setEvento],
@@ -57,26 +64,28 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
     zoom: [zoom, setZoom],
     positionX: [positionX, setPositionX],
     posicion: [posicion, setPosicion],
-    simbolo: [filigrana.opcion, () => {}]
+    simbolo: [filigrana.opcion, () => {}],
+    emblemaParroquial: [emblemaParroquial, (valor: PosicionEmblemaParroquial) => setEmblemaParroquial(valor ?? 'ninguno')],
+    detalle: [detalle, (valor: ConfigDetalle) => setDetalle(valor ?? DETALLE_INICIAL)]
   }, cambio, {
-    recursos: { foto, filigrana: filigrana.propio },
+    recursos: { foto, filigrana: filigrana.propio, detalle: detalleImagen },
     cargando: cargando || filigrana.cargando,
-    restaurarRecursos: r => { setFoto(r.foto?.imagen ?? null); filigrana.recuperarPropio(r.filigrana?.imagen ?? null); conservarEncuadreFicha.current = false; },
-    recargar: [...(foto ? ['Fotografía del evento'] : []), ...(filigrana.opcion === 'propio' ? ['Símbolo de filigrana'] : [])],
-    preparar: async d => { return () => { conservarEncuadreFicha.current = true; cancelarCarga(); setFoto(null); filigrana.restaurar(d.simbolo); grupo.current = Math.max(1, ...d.evento.precios.map(f => Number(f.id.replace('grupo-', '')) || 1)); sellos.current = {}; }; },
+    restaurarRecursos: r => { setFoto(r.foto?.imagen ?? null); filigrana.recuperarPropio(r.filigrana?.imagen ?? null); setDetalleImagen(r.detalle?.imagen ?? null); conservarEncuadreFicha.current = false; },
+    recargar: [...(foto ? ['Fotografía del evento'] : []), ...(filigrana.opcion === 'propio' ? ['Símbolo de filigrana'] : []), ...(detalleImagen ? ['Detalle ilustrado'] : [])],
+    preparar: async d => { return () => { conservarEncuadreFicha.current = true; cancelarCarga(); setFoto(null); setDetalleImagen(null); filigrana.restaurar(d.simbolo); grupo.current = Math.max(1, ...d.evento.precios.map(f => Number(f.id.replace('grupo-', '')) || 1)); sellos.current = {}; }; },
   });
-  const pieza: Composition = { tema, template: 'M04', variant: 0, format: formato, text: { ...emptyText }, evento, paginaEvento: evento.carrusel ? pagina : 0, filigrana: filigrana.activa, zoom, positionX, positionY: posicion, opacity: .88, credit: foto && (!evento.carrusel || pagina === 0) ? credito : '' };
+  const pieza: Composition = { tema, template: 'M04', variant: 0, format: formato, text: { ...emptyText }, evento, paginaEvento: evento.carrusel ? pagina : 0, filigrana: filigrana.activa, zoom, positionX, positionY: posicion, opacity: .88, credit: foto && (!evento.carrusel || pagina === 0) ? credito : '', emblemaParroquial, detalle };
   const clave = JSON.stringify(pieza);
   useEffect(() => {
     if (!base || !canvas.current) return;
     const frame = requestAnimationFrame(() => {
       try {
-        const avisos = renderComposition(canvas.current!, JSON.parse(clave), { ...base.assets, photo: foto, filigrana: filigrana.imagen }, readPalette(canvas.current!), base.fonts);
+        const avisos = renderComposition(canvas.current!, JSON.parse(clave), { ...base.assets, photo: foto, filigrana: filigrana.imagen, detalle: detalleImagen }, readPalette(canvas.current!), base.fonts);
         setResultado({ clave, avisos, cajas: avisos.cajas });
       } catch { setError('No se ha podido dibujar el evento. Revisa la fotografía.'); }
     });
     return () => cancelAnimationFrame(frame);
-  }, [clave, base, foto, filigrana.imagen]);
+  }, [clave, base, foto, filigrana.imagen, detalleImagen]);
   const entrada = evento.modalidad === 'entrada';
   const originales = eventoInicial(evento.fecha);
   originales.limiteTexto = limiteEvento(evento.limite);
@@ -106,7 +115,7 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
       const archivos: { blob: Blob; nombre: string }[] = [];
       for (const indice of todas && evento.carrusel ? [0, 1] : [pagina]) {
         const destino = document.createElement('canvas');
-        const avisos = renderComposition(destino, { ...pieza, paginaEvento: indice, credit: foto && indice === 0 ? credito : '' }, { ...base.assets, photo: foto, filigrana: filigrana.imagen }, readPalette(canvas.current!), base.fonts);
+        const avisos = renderComposition(destino, { ...pieza, paginaEvento: indice, credit: foto && indice === 0 ? credito : '' }, { ...base.assets, photo: foto, filigrana: filigrana.imagen, detalle: detalleImagen }, readPalette(canvas.current!), base.fonts);
         if (avisos.length) throw new Error(`Lámina ${indice + 1}: ` + avisos.map(aviso => aviso.message).join(' '));
         const blob = await prepararPNG(destino, 'PNG vacío', jpg ? 'image/jpeg' : 'image/png');
         archivos.push({ blob, nombre: nombreEvento(evento, formato, indice) });
@@ -123,10 +132,11 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
       <PlantillaActo cambio={cambio} aplicar={nombre => { setEvento({ ...eventoInicial(), titulo: nombre, precios: [] }); grupo.current = 1; sellos.current = {}; setPagina(0); ficha.reiniciar(); }} />
       <fieldset className={styles.fieldset}><legend>Composición</legend>
         {<div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button type="button" className={styles.secondary} key={valor} aria-pressed={tema === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>}
-        <Etiqueta className={styles.field}>Variante del evento<select aria-label="Variante del evento" value={evento.modalidad} onChange={event => { const valor = event.target.value as Evento['modalidad']; if (valor !== evento.modalidad) cambio.solicitar(valor === 'entrada' ? 'Concierto / entrada' : 'Inscripción por grupos', () => { cancelarCarga(); setError(''); sellos.current = {}; grupo.current = 1; setEvento({ ...eventoInicial(), modalidad: valor }); setFoto(null); setCredito(''); setZoom(1); setPositionX(50); setPosicion(50); setPagina(0); filigrana.reiniciar(); ficha.reiniciar(); cambio.establecerInicio(); }, event.currentTarget); }}><option value="inscripcion">Inscripción por grupos</option><option value="entrada">Concierto / entrada</option></select></Etiqueta>
+        <Etiqueta className={styles.field}>Variante del evento<select aria-label="Variante del evento" value={evento.modalidad} onChange={event => { const valor = event.target.value as Evento['modalidad']; if (valor !== evento.modalidad) cambio.solicitar(valor === 'entrada' ? 'Concierto / entrada' : 'Inscripción por grupos', () => { cancelarCarga(); setError(''); sellos.current = {}; grupo.current = 1; setEvento({ ...eventoInicial(), modalidad: valor }); setFoto(null); setCredito(''); setZoom(1); setPositionX(50); setPosicion(50); setPagina(0); setEmblemaParroquial('ninguno'); setDetalle(DETALLE_INICIAL); setDetalleImagen(null); filigrana.reiniciar(); ficha.reiniciar(); cambio.establecerInicio(); }, event.currentTarget); }}><option value="inscripcion">Inscripción por grupos</option><option value="entrada">Concierto / entrada</option></select></Etiqueta>
         <Etiqueta className={styles.field}>Formato<select aria-label="Formato" value={formato} onChange={event => setFormato(event.target.value as Format)}><option value="4-5">Publicación 4:5 · 1080 × 1350</option><option value="9-16">Historia 9:16 · 1080 × 1920</option></select></Etiqueta>
         <Etiqueta className={styles.field}>Modo de composición<select aria-label="Modo de composición" value={evento.carrusel ? 'dos' : 'una'} onChange={event => { cambiar('carrusel', event.target.value === 'dos'); setPagina(0); }}><option value="una">Una lámina</option><option value="dos">Carrusel de dos láminas</option></select></Etiqueta>
         {evento.carrusel && <div className={styles.slideSelector}>{['01 · Evento y precios', '02 · Horarios e inscripción'].map((nombre, i) => <button type="button" className={styles.secondary} key={nombre} aria-pressed={pagina === i} onClick={() => setPagina(i)}>{nombre}</button>)}</div>}
+        <SelectorEmblemaParroquial valor={emblemaParroquial} onChange={setEmblemaParroquial} />
       </fieldset>
       {filigrana.control}
       <fieldset className={styles.fieldset}><legend>Evento</legend>
@@ -150,7 +160,18 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
         <button type="button" id="evento-anadir-grupo" className={styles.secondary} onClick={() => { const id = 'grupo-' + ++grupo.current; cambiar('precios', [...evento.precios, { id, grupo: '', con: '', sin: '' }]); requestAnimationFrame(() => document.getElementById(`evento-${id}-grupo`)?.focus()); }}>Añadir grupo</button>
       </fieldset>}
       <fieldset className={styles.fieldset}><legend>{entrada ? 'Entradas' : 'Horarios e inscripción'}</legend>
-        {entrada ? <>{texto('precio', 'Precio único')}{texto('venta', 'Punto de venta')}</> : <>{texto('salida', 'Salida: hora y punto de encuentro')}{texto('vuelta', 'Vuelta: hora y lugar o estimación')}{texto('pago', 'Forma y lugar de pago')}</>}
+        {entrada ? <>
+          <div>
+            <Etiqueta className={styles.field}>Etiqueta de precio (opcional)<input id="evento-etiquetaPrecio" placeholder="Por defecto: Entrada" value={evento.etiquetaPrecio ?? ''} onChange={event => cambiar('etiquetaPrecio', event.target.value)} /></Etiqueta>
+            <p className={styles.help}>Deja vacío para «Entrada» o escribe «-» para omitir el prefijo.</p>
+          </div>
+          {texto('precio', 'Precio único')}
+          <div>
+            <Etiqueta className={styles.field}>Etiqueta de venta (opcional)<input id="evento-etiquetaVenta" placeholder="Por defecto: Venta de entradas" value={evento.etiquetaVenta ?? ''} onChange={event => cambiar('etiquetaVenta', event.target.value)} /></Etiqueta>
+            <p className={styles.help}>Deja vacío para «Venta de entradas» o escribe «-» para omitir el prefijo.</p>
+          </div>
+          {texto('venta', 'Punto de venta')}
+        </> : <>{texto('salida', 'Salida: hora y punto de encuentro')}{texto('vuelta', 'Vuelta: hora y lugar o estimación')}{texto('pago', 'Forma y lugar de pago')}</>}
         <Etiqueta className={styles.field}>Fecha límite de inscripción<input type="date" value={evento.limite} onChange={event => fecha('limite', event.target.value)} /></Etiqueta>
         {texto('limiteTexto', 'Fecha límite (texto)')}{texto('nota', 'Nota breve opcional')}
       </fieldset>
@@ -170,6 +191,7 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
         {credito && <button type="button" className={styles.secondary} aria-label="Restaurar texto del modelo: crédito fotográfico" onClick={() => { setCredito(''); document.getElementById('evento-credito')?.focus(); }}>Restaurar texto del modelo</button>}
       </fieldset>
       <AsistentePromptIA pieza={pieza} recursos={base ? { ...base.assets, photo: foto } : null} fuentes={base?.fonts} integrarPapel />
+      <DetalleIlustradoControl tema={tema} config={detalle} onChangeConfig={setDetalle} imagen={detalleImagen} onImagen={setDetalleImagen} abrirFoto={abrirFoto} />
       <div className={styles.export}>
         <TextoPublicacion onEditar={() => setVersionBorrador(valor => valor + 1)} key={evento.modalidad} laminas={(evento.carrusel ? [0, 1] : [0]).map(indice => ({ pieza: { ...pieza, paginaEvento: indice, credit: indice ? "" : credito }, foto: !indice && !!foto }))} />
         {!evento.titulo.trim() && <p className={styles.notice}>Escribe el título del evento antes de descargar.</p>}

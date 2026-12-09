@@ -37,9 +37,9 @@ permisos, la cuota y la limpieza de datos pueden limitarlo o eliminarlo. Conserv
 - La escritura solo se anuncia cuando la transacción completa. Un fallo de cuota
   o acceso no sustituye el proyecto guardado ni elimina el borrador abierto.
 
-Modelos: Crónica, Agenda especial de culto, Evento externo, Campaña, Domingo y
+Modelos: Comunicado oficial, Itinerario y horarios, Necrológica sobria, Carrusel editorial, Crónica, Agenda especial de culto, Evento externo, Campaña, Domingo y
 oración, Evento con inscripción, Agenda semanal con su serie diaria, Agenda diaria,
-Convocatoria, Culto con Titular y Composición libre M01–M06 (incluido M02B).
+Convocatoria, Culto con Titular y Composición libre M01–M06 (incluido M02B y el acceso directo Portada de Reel a M06).
 Las plantillas libres comparten el mismo contrato y conservan sus láminas/variantes.
 
 ## Verificación reproducible

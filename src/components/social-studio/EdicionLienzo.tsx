@@ -30,7 +30,7 @@ export function EspacioEdicion({ children, acciones, avisos, tipo = 'texto' }: {
   }, []);
   useEffect(() => () => { if (temporizador.current) clearTimeout(temporizador.current); resaltado.current?.removeAttribute('data-salto-lienzo'); }, []);
   function resolver(campo: string) {
-    if (campo.startsWith('secciones-') || campo.startsWith('cabecera-') || campo.startsWith('evento-') || campo.startsWith('programa-')) return campo;
+    if (campo.startsWith('secciones-') || campo.startsWith('cabecera-') || campo.startsWith('evento-') || campo.startsWith('programa-') || campo.startsWith('editorial-')) return campo;
     if (tipo === 'cronica') return ({ title: 'cronica-titulo', details: 'cronica-fecha', credit: 'cronica-credito' } as Record<string, string>)[campo] ?? campo;
     if (campo === 'credit') return tipo === 'texto' ? 'credit' : tipo + '-credito';
     return tipo + '-' + campo;

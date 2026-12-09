@@ -16,10 +16,13 @@ import { fechaAgendaCulto } from './agenda-culto';
 import { actosCulto, titularesCulto, lugaresCulto } from './modelos';
 import { emptyText, medidasFormato, type Format, type TramoAgendaCulto } from './model';
 import { readPalette, renderComposition, type Assets, type Composition, type Fonts, type Tema } from './render';
+import { SelectorEmblemaParroquial } from './SelectorEmblemaParroquial';
+import type { PosicionEmblemaParroquial } from './emblema-parroquial';
 import styles from './SocialStudio.module.css';
 
 export default function AgendaCultoEditor({ base, onBack, onRestart, temaInicial, abrirFoto }: { base: { assets: Assets; fonts: Fonts } | null; onBack: () => void; onRestart: (tema?: Tema) => void; temaInicial?: Tema; abrirFoto: (archivo: File) => Promise<ImagenTrabajo> }) {
   const [tema, setTema] = useState<Tema>(temaInicial ?? 'claro'), [formato, setFormato] = useState<Format>('4-5');
+  const [emblemaParroquial, setEmblemaParroquial] = useState<PosicionEmblemaParroquial>('ninguno');
   const [texto, setTexto] = useState({ ...emptyText }), [fecha, setFecha] = useState('');
   const [tramos, setTramos] = useState<TramoAgendaCulto[]>([]), secuencia = useRef(0);
   const [foto, setFoto] = useState<ImagenTrabajo | null>(null), [credito, setCredito] = useState('');
@@ -31,12 +34,13 @@ export default function AgendaCultoEditor({ base, onBack, onRestart, temaInicial
   const [versionTexto, setVersionTexto] = useState(0), [guias, setGuias] = useState(true);
   const canvas = useRef<HTMLCanvasElement>(null);
   useImagenesLocales([foto]);
-  const pieza: Composition = { template: 'M01', variant: 0, format: formato, text: texto, tema, agendaCulto: { tramos }, ...encuadres[formato], opacity: 1, credit: credito };
+  const pieza: Composition = { template: 'M01', variant: 0, format: formato, text: texto, tema, agendaCulto: { tramos }, ...encuadres[formato], opacity: 1, credit: credito, emblemaParroquial };
   const clave = JSON.stringify(pieza);
   const cambio = useCambioTrabajo(JSON.stringify([pieza, fecha, foto?.src, encuadres, versionTexto, cargando]));
   const ficha = useFichaTrabajo('agenda-culto', {
     tema: [tema, setTema], formato: [formato, setFormato], texto: [texto, setTexto], fecha: [fecha, setFecha],
     tramos: [tramos, setTramos], credito: [credito, setCredito], encuadres: [encuadres, setEncuadres],
+    emblemaParroquial: [emblemaParroquial, (valor: PosicionEmblemaParroquial) => setEmblemaParroquial(valor ?? 'ninguno')],
   }, cambio, {
     recargar: foto ? ['Fotografía de agenda especial de culto'] : [], recursos: { foto }, cargando,
     preparar: async d => () => { cancelarCarga(); setFoto(null); secuencia.current = Math.max(0, ...d.tramos.map(t => Number(t.id.replace('tramo-', '')) || 0)); },
@@ -73,6 +77,7 @@ export default function AgendaCultoEditor({ base, onBack, onRestart, temaInicial
       <fieldset className={styles.fieldset}><legend>Composición</legend>
         <div className={styles.buttonRow}>{(['claro', 'oscuro'] as const).map(t => <button type="button" className={styles.secondary} key={t} aria-pressed={tema === t} onClick={() => setTema(t)}>{t === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>
         <label className={styles.field}>Formato<select aria-label="Formato" value={formato} onChange={e => setFormato(e.target.value as Format)}><option value="4-5">Publicación 4:5 · recomendado</option><option value="9-16">Historia 9:16</option></select></label>
+        <SelectorEmblemaParroquial valor={emblemaParroquial} onChange={setEmblemaParroquial} />
       </fieldset>
       <fieldset className={styles.fieldset}><legend>Fecha y culto</legend>
         <label className={styles.field}>Fecha del culto<input type="date" max="9999-12-31" value={fecha} onChange={e => { setFecha(e.target.value); setTexto(t => ({ ...t, ...fechaAgendaCulto(e.target.value) })); }} /></label>

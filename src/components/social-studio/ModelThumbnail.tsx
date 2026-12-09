@@ -12,6 +12,16 @@ export default function ModelThumbnail({ composition, base }: { composition: Com
       renderComposition(canvas.current, pieza, { ...base.assets, photo: base.assets.texture }, readPalette(canvas.current), base.fonts);
       return;
     }
+    if (pieza.carruselEditorial) {
+      let vigente = true;
+      const foto = new Image(); foto.src = '/images/titulares/encarnacion/imagen-2026.webp';
+      void foto.decode().then(() => {
+        if (vigente && canvas.current) renderComposition(canvas.current, pieza, { ...base.assets, photo: foto }, readPalette(canvas.current), base.fonts);
+      }).catch(() => {
+        if (vigente && canvas.current) renderComposition(canvas.current, pieza, { ...base.assets, photo: base.assets.texture }, readPalette(canvas.current), base.fonts);
+      });
+      return () => { vigente = false; };
+    }
     if (pieza.campana && pieza.fondoLiso === false) {
       let vigente = true;
       const damasco = new Image(); damasco.src = '/images/fondos/damasco-burdeos.webp';

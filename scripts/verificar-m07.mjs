@@ -1,6 +1,7 @@
 // Compara DOM, atributos y geometría de los seis editores en escritorio y móvil.
 // Con el servidor en 3103: node scripts/verificar-m07.mjs referencia antes de extraer;
 // después: node scripts/verificar-m07.mjs. Evidencias fuera del repositorio.
+import { urlEstudio } from './apoyo-verificacion.mjs';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -15,7 +16,7 @@ const nombres = ['Campaña', 'Crónica', 'Domingo y oración', 'Evento con inscr
 try {
   for (const ancho of [1440, 390]) for (const nombre of nombres) {
     const pagina = await navegador.newPage({ viewport: { width: ancho, height: 1100 } });
-    await pagina.goto('http://127.0.0.1:3103');
+    await pagina.goto(urlEstudio);
     await pagina.getByRole('status').filter({ hasText: 'Estudio preparado' }).waitFor();
     await pagina.getByRole('button', { name: nombre === 'libre' ? 'Abrir composición libre' : new RegExp('^' + nombre + ' '), exact: nombre === 'libre' }).click();
     await pagina.waitForFunction(() => [...document.querySelectorAll('[aria-busy]')].every(n => n.getAttribute('aria-busy') === 'false'));

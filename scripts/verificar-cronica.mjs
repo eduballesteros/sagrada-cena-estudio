@@ -1,4 +1,4 @@
-import { nombreCampo } from './apoyo-verificacion.mjs';
+import { nombreCampo, instalarRegistroTintas, mismosPixeles, urlEstudio } from './apoyo-verificacion.mjs';
 // Verificación de Crónica mediante controles y descargas reales; un único Chrome.
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -32,18 +32,7 @@ const pagina = await navegador.newPage({ viewport: { width: 1440, height: 1100 }
 const resultados = [], muestras = [], errores = [], subidas = [];
 pagina.on('pageerror', error => errores.push(String(error)));
 pagina.on('request', peticion => { if (['POST', 'PUT', 'PATCH'].includes(peticion.method())) subidas.push(peticion.url()); });
-await pagina.addInitScript(() => {
-  const pintar = CanvasRenderingContext2D.prototype.fillText, fondo = CanvasRenderingContext2D.prototype.fillRect;
-  CanvasRenderingContext2D.prototype.fillRect = function(x, y, w, h) {
-    if (x === 0 && y === 0 && w === 1080 && h === this.canvas.height) this.canvas.tintas = [];
-    return fondo.apply(this, arguments);
-  };
-  CanvasRenderingContext2D.prototype.fillText = function(valor, x, y) {
-    const m = this.measureText(valor);
-    (this.canvas.tintas ??= []).push({ valor, x0: x - m.actualBoundingBoxLeft, x1: x + m.actualBoundingBoxRight, y0: y - m.actualBoundingBoxAscent, y1: y + m.actualBoundingBoxDescent, color: this.fillStyle });
-    return pintar.apply(this, arguments);
-  };
-});
+await pagina.addInitScript(instalarRegistroTintas);
 const quieto = async () => { await pagina.waitForFunction(() => document.querySelector('#lienzo')?.getAttribute('aria-busy') === 'false'); await pagina.waitForTimeout(100); };
 const comprobar = (caso, datos = {}) => { resultados.push({ caso, resultado: 'Correcto', ...datos }); console.log(caso); };
 async function guardar(nombre, formato, portada = true, total = 1, numero = 1) {
@@ -62,7 +51,7 @@ async function guardar(nombre, formato, portada = true, total = 1, numero = 1) {
   const archivo = await descarga;
   await archivo.saveAs(path.join(destino, nombre + '.png'));
   const bytes = await fs.readFile(path.join(destino, nombre + '.png'));
-  assert.ok(bytes.equals(Buffer.from(lienzo.datos.split(',')[1], 'base64')));
+  assert.ok(await mismosPixeles(bytes, Buffer.from(lienzo.datos.split(',')[1], 'base64')));
   muestras.push({ nombre, archivo: archivo.suggestedFilename(), formato, tintas: lienzo.tintas });
   comprobar(nombre, { dimensiones: [lienzo.ancho, lienzo.alto], archivo: archivo.suggestedFilename() });
 }
@@ -75,7 +64,7 @@ async function fotoPlana(color) {
   await quieto();
 }
 try {
-  await pagina.goto('http://127.0.0.1:3103');
+  await pagina.goto(urlEstudio);
   await pagina.getByRole('status').filter({ hasText: 'Estudio preparado' }).waitFor();
   assert.ok(await pagina.locator('#modelo-cronica canvas').evaluate(c => c.width === 1080 && c.height === 1350));
   if (process.argv.includes('--ambos')) {
@@ -117,6 +106,7 @@ try {
   await titulo.fill('Inabarcable'.repeat(50)); await quieto();
   assert.ok(await pagina.getByRole('button', { name: 'Descargar PNG', exact: true }).isDisabled());
   await pagina.getByRole('button', { name: 'Restaurar texto del modelo: Título de la crónica', exact: true }).click();
+  await titulo.fill('Convivencia con la Banda de Música');
   comprobar('Título excesivo bloqueado y restaurado');
   for (let i = 2; i <= 5; i++) {
     await pagina.getByRole('button', { name: 'Añadir fotografía', exact: true }).click();
@@ -158,6 +148,7 @@ try {
   await titulo.fill('Inabarcable'.repeat(50)); await quieto();
   assert.ok(await pagina.getByRole('button', { name: 'Descargar PNG', exact: true }).isDisabled());
   await pagina.getByRole('button', { name: 'Restaurar texto del modelo: Título de la crónica', exact: true }).click();
+  await titulo.fill('Convivencia con la Banda de Música');
   comprobar('Exceso de portada bloquea también desde una lámina adicional');
   await pagina.getByRole('button', { name: 'Aplicar este crédito a todas', exact: true }).click();
   await pagina.getByRole('button', { name: '1 · Portada', exact: true }).click();

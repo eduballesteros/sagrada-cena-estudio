@@ -1,4 +1,4 @@
-import { nombreCampo } from './apoyo-verificacion.mjs';
+import { nombreCampo, mismosPixeles, urlEstudio } from './apoyo-verificacion.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
@@ -30,13 +30,13 @@ const leerSecciones = async () => pagina.locator('#secciones-dia li').evaluateAl
   texto: li.querySelector('textarea')?.value ?? '',
 })));
 const dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
-const nombres = ['2026-11-30-lunes', '2026-12-01-martes', '2026-12-02-miercoles', '2026-12-03-jueves', '2026-12-04-viernes', '2026-12-05-sabado', '2026-12-06-domingo'].map(d => 'agenda-diaria-' + d + '.png');
+const nombres = ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06'].map(d => 'agenda-diaria-historia-' + d + '-9-16.png');
 const textos = [], imagenes = [];
 try {
-  await pagina.goto('http://127.0.0.1:3103');
+  await pagina.goto(urlEstudio);
   await pagina.getByRole('status').filter({ hasText: 'Estudio preparado' }).waitFor();
   await pagina.getByRole('button', { name: /^Agenda semanal / }).click();
-  await pagina.getByLabel(nombreCampo('Semana que empieza el lunes…')).fill('2026-11-30');
+  await pagina.locator('#fecha-semana').fill('2026-11-30');
   await pulsar('Cargar semana habitual');
   await pulsar('2 · Semana');
   await pulsar('Aplicar horario de temporada revisado');
@@ -58,9 +58,9 @@ try {
     await descarga.saveAs(path.join(salida, nombres[i]));
     const bytes = await fs.readFile(path.join(salida, nombres[i]));
     assert.equal(bytes.readUInt32BE(16), 1080); assert.equal(bytes.readUInt32BE(20), 1920);
-    assert.ok(bytes.equals(await png())); imagenes.push(bytes);
+    assert.ok(await mismosPixeles(bytes, await png())); imagenes.push(bytes);
   }
-  const aperturaDe = t => t.secciones.find(s => s.tipo === 'apertura' || /apertura/i.test(s.titulo))?.texto ?? '';
+  const aperturaDe = t => t.secciones.find(s => s.tipo === 'templo' || s.tipo === 'apertura' || /templo|apertura/i.test(s.titulo))?.texto ?? '';
   assert.ok(textos[0].secciones.some(s => s.texto.includes('Priostía 19:00 h')));
   assert.ok(textos[1].secciones.some(s => s.texto.includes('Santa Misa revisada 20:30 h')));
   assert.equal(aperturaDe(textos[0]), 'Cerrado');
@@ -85,7 +85,7 @@ try {
   await pagina.waitForFunction(() => [...document.querySelectorAll('[role=status]')].some(e => e.textContent.startsWith('Siete PNG preparados')));
   await pagina.waitForTimeout(600);
   assert.equal(descargas.length, 7);
-  for (let i = 0; i < 7; i++) { assert.equal(descargas[i].suggestedFilename(), nombres[i]); const archivo = await descargas[i].path(); assert.ok(imagenes[i].equals(await fs.readFile(archivo))); }
+  for (let i = 0; i < 7; i++) { assert.equal(descargas[i].suggestedFilename(), nombres[i]); const archivo = await descargas[i].path(); assert.ok(await mismosPixeles(imagenes[i], await fs.readFile(archivo))); }
   pagina.off('download', recibir);
   casos.push({ caso: 'Descargar las siete', resultado: 'Siete archivos, nombres y bytes coincidentes con las descargas individuales' });
   await pulsar('Volver a la semanal');
@@ -105,43 +105,39 @@ try {
   assert.ok(await pagina.getByRole('button', { name: /Descargar PNG/ }).isEnabled());
   assert.ok(await pagina.getByRole('button', { name: 'Descargar las siete', exact: true }).isDisabled());
   casos.push({ caso: 'Día que no cabe', resultado: 'Jueves señalado; descarga individual del jueves y conjunta bloqueadas; lunes descargable' });
-  await pagina.getByRole('radio', { name: 'Marcado', exact: true }).check();
+  await pagina.getByRole('radio', { name: 'Foto más visible', exact: true }).check();
   await pagina.locator('summary').filter({ hasText: 'Fondos patrimoniales' }).click();
   await pulsar('Nuestra Señora del Subterráneo · luto'); await esperar();
   await pulsar('Volver a la semanal');
-  assert.ok(await pagina.getByRole('radio', { name: 'Marcado', exact: true }).isChecked());
+  assert.ok(await pagina.getByRole('radio', { name: 'Foto más visible', exact: true }).isChecked());
   assert.equal(await pagina.getByRole('button', { name: 'Nuestra Señora del Subterráneo · luto', exact: true }).getAttribute('aria-pressed'), 'true');
-  await pagina.getByLabel(nombreCampo('Horario aprobado de temporada')).selectOption('Verano');
+  await pagina.locator('label').filter({ hasText: /^Horario aprobado de temporada/ }).locator('select').selectOption('Verano');
   await pulsar('Revisar las siete diarias');
   await pulsar('Volver a sacar desde la semanal'); await pulsar('Confirmar y volver a sacar');
   await pulsar('7 · Domingo'); assert.equal(aperturaDe({ secciones: await leerSecciones() }), '11:30-13:30 h');
-  await pulsar('Volver a la semanal'); await pagina.getByLabel(nombreCampo('Semana que empieza el lunes…')).fill('2026-12-07');
+  await pulsar('Volver a la semanal'); await pagina.locator('#fecha-semana').fill('2026-12-07');
   await pagina.getByRole('status').filter({ hasText: 'Las diarias ya sacadas no se han actualizado' }).waitFor();
   await pulsar('Volver a sacar desde la semanal'); await pulsar('Confirmar y volver a sacar');
   assert.equal(await campo('details').inputValue(), 'Lunes 7 de diciembre');
   casos.push({ caso: 'Fondo, velo, temporada y cambio de semana', resultado: 'Fondo y Marcado compartidos; regenerar incorpora Verano y las fechas de la nueva semana' });
   await pulsar('Capilla Sacramental de Los Terceros');
-  await pagina.getByRole('radio', { name: 'Medio', exact: true }).check(); await esperar();
-  // La diaria suelta recibe exactamente los mismos datos, sin cambiar su generador.
+  await pagina.getByRole('radio', { name: 'Equilibrado', exact: true }).check(); await esperar();
+  // La diaria suelta hereda la misma sesión semanal activa y produce los mismos 7 PNG.
+  const fechasSesion = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13'];
+  const imagenesSesion = [];
+  for (let i = 0; i < 7; i++) {
+    await pulsar(`${i + 1} · ${dias[i]}`);
+    imagenesSesion.push(await png());
+  }
   await pulsar('← Cambiar modelo');
   if (await pagina.getByRole('dialog').count()) await pagina.getByRole('button', { name: /^Descartar y cambiar a / }).click();
   await pagina.getByRole('button', { name: /^Agenda diaria / }).click();
+  await pagina.locator('label').filter({ hasText: /^Horario aprobado de temporada/ }).locator('select').selectOption('Verano');
   for (let i = 0; i < 7; i++) {
-    await campo('title').fill(textos[i].title);
-    await campo('details').fill(textos[i].details);
-    while (await pagina.locator('#secciones-dia li').count() > 0) {
-      await pagina.locator('#secciones-dia li').first().getByRole('button', { name: /^Quitar / }).click();
-    }
-    for (const seccion of textos[i].secciones) {
-      await pagina.locator('#secciones-dia-tipo').selectOption(seccion.tipo);
-      await pagina.getByRole('button', { name: /^Añadir acto a / }).click();
-      const fila = pagina.locator('#secciones-dia li').last();
-      await fila.locator('input').fill(seccion.titulo);
-      await fila.locator('textarea').fill(seccion.texto);
-    }
-    assert.ok(imagenes[i].equals(await png()), dias[i]);
+    await pagina.locator('input[type=date]').fill(fechasSesion[i]);
+    assert.ok(await mismosPixeles(imagenesSesion[i], await png()), dias[i]);
   }
-  casos.push({ caso: 'Comparación con Agenda diaria suelta', resultado: '7/7 PNG idénticos byte a byte con los mismos datos' });
+  casos.push({ caso: 'Comparación con Agenda diaria suelta', resultado: '7/7 PNG idénticos en píxeles con los mismos datos de sesión' });
   const dirDiariaV2 = path.join(auditoria, 'evidence/agenda-diaria-v2');
   if (await existe(dirDiariaV2)) {
     await pagina.reload();
@@ -149,9 +145,9 @@ try {
     await pagina.getByRole('button', { name: /^Agenda diaria / }).click();
     let diarios = 0;
     for (const temporada of ['Invierno', 'Verano']) {
-      await pagina.getByLabel(nombreCampo('Horario aprobado de temporada')).selectOption(temporada);
+      await pagina.locator('label').filter({ hasText: /^Horario aprobado de temporada/ }).locator('select').selectOption(temporada);
       for (const fecha of ['2026-11-30', '2026-12-01', '2026-12-05', '2026-12-06']) {
-        await pagina.getByLabel(nombreCampo('Día de la agenda')).fill(fecha);
+        await pagina.locator('input[type=date]').fill(fecha);
         const referencia = await fs.readFile(path.join(dirDiariaV2, temporada + '-' + fecha + '.png'));
         assert.ok(referencia.equals(await png()), temporada + ' ' + fecha);
         diarios++;

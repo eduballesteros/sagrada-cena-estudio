@@ -6,6 +6,41 @@ export type LaminaPublicacion = { pieza: Composition; foto?: boolean; fecha?: st
 /** Solo transcribe datos del formulario; no interpreta fechas ni describe imágenes. */
 export function datosPublicacion({ pieza: c }: LaminaPublicacion): string[] {
   const t = c.text;
+  if (c.carruselEditorial) {
+    const l = c.carruselEditorial.lamina;
+    return [
+      l.antetitulo,
+      l.titulo,
+      l.subtitulo,
+      ...l.hitos.filter(h => h.etiqueta.trim() || h.descripcion.trim()).map(h => [h.etiqueta.trim(), h.descripcion.trim()].filter(Boolean).join(': ')),
+      l.cuerpo,
+      l.cta,
+    ].filter(v => v.trim());
+  }
+  if (c.comunicado) {
+    const { datos, pagina } = c.comunicado;
+    const segunda = datos.doble && pagina === 1;
+    return [
+      datos.antetitulo,
+      datos.titulo,
+      segunda ? datos.cuerpo2 : datos.cuerpo1,
+      !datos.doble || segunda ? datos.cierre : '',
+    ].filter(v => v.trim());
+  }
+  if (c.itinerario) {
+    const it = c.itinerario;
+    return [
+      it.antetitulo,
+      it.titulo,
+      it.subtitulo,
+      ...it.puntos.filter(p => p.hora.trim() || p.lugar.trim()).map(p => [p.hora.trim(), p.lugar.trim()].filter(Boolean).join(' · ')),
+      it.nota,
+    ].filter(v => v.trim());
+  }
+  if (c.necrologica) {
+    const n = c.necrologica;
+    return [n.antetitulo, n.nombre, n.texto, n.misa, n.jaculatoria].filter(v => v.trim());
+  }
   if (c.agendaCulto) return [[t.details, t.eyebrow].filter(Boolean).join(' '), t.title, ...c.agendaCulto.tramos.map(tramo => [tramo.hora, tramo.descripcion, tramo.nota].filter(Boolean).join('\n')), t.reference].filter(Boolean);
   if (c.evento) {
     const e = c.evento, portada = !e.carrusel || !c.paginaEvento, programa = !e.carrusel || !!c.paginaEvento;

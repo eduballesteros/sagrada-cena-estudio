@@ -14,6 +14,8 @@ import { useCambioTrabajo } from './CambioTrabajo';
 /* Las miniaturas locales del catálogo se muestran sin transformación ni subida. */
 import { LienzoFoto } from './LienzoFoto';
 import { useFiligrana } from './SelectorFiligrana';
+import { SelectorEmblemaParroquial } from './SelectorEmblemaParroquial';
+import type { PosicionEmblemaParroquial } from './emblema-parroquial';
 import { SeleccionLienzo } from './EdicionLienzo';
 import type { CajaBloque } from './cajas';
 import { useEffect, useRef, useState } from 'react';
@@ -28,6 +30,7 @@ import styles from './SocialStudio.module.css';
 export default function DomingoEditor({ base, onBack, onRestart, temaInicial, abrirFoto }: { base: { assets: Assets; fonts: Fonts } | null; onBack: () => void; onRestart: (tema?: 'claro' | 'oscuro') => void; temaInicial?: 'claro' | 'oscuro'; abrirFoto: (archivo: File) => Promise<ImagenTrabajo> }) {
   const [tema, setTema] = useState<Tema>(temaInicial ?? 'oscuro');
   const [formato, setFormato] = useState<Format>('4-5');
+  const [emblemaParroquial, setEmblemaParroquial] = useState<PosicionEmblemaParroquial>('ninguno');
   const [texto, setTexto] = useState({ ...emptyText });
   const [fecha, setFecha] = useState('');
   const [doble, setDoble] = useState(false), [pagina, setPagina] = useState(0);
@@ -45,7 +48,7 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
   useImagenesLocales([imagen]);
   const filigrana = useFiligrana(base?.assets.crest, abrirFoto, !liso && (tema === 'oscuro' || tipoFondo((imagen ?? base?.assets.texture)?.src ?? '') !== 'foto-oscura'));
   const [versionBorrador, setVersionBorrador] = useState(0);
-  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, formato, texto, fecha, doble, liso, imagen?.src, nombreFondo, nivel, encuadres, tema, cargando, filigrana.clave]));
+  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, formato, texto, fecha, doble, liso, imagen?.src, nombreFondo, nivel, encuadres, tema, cargando, filigrana.clave, emblemaParroquial]));
   const conservarEncuadreFicha = useRef(false);
   const ficha = useFichaTrabajo('domingo-oracion', {
     tema: [tema, setTema],
@@ -59,7 +62,8 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
     nivel: [nivel, setNivel],
     encuadres: [encuadres, setEncuadres],
     fondo: [fondoFicha(imagen), () => {}],
-    simbolo: [filigrana.opcion, () => {}]
+    simbolo: [filigrana.opcion, () => {}],
+    emblemaParroquial: [emblemaParroquial, (valor: PosicionEmblemaParroquial) => setEmblemaParroquial(valor ?? 'ninguno')]
   }, cambio, {
     recursos: { fondo: fondoFicha(imagen) ? null : imagen, filigrana: filigrana.propio },
     cargando: cargando || filigrana.cargando,
@@ -67,7 +71,7 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
     recargar: [...(imagen && !fondoFicha(imagen) ? ['Fondo propio de Domingo y oración'] : []), ...(filigrana.opcion === 'propio' ? ['Símbolo de filigrana'] : [])],
     preparar: async d => { const fondo = await abrirFondoFicha(d.fondo); return () => { conservarEncuadreFicha.current = true; cancelarCarga(); setImagen(fondo); filigrana.restaurar(d.simbolo); }; },
   });
-  const pieza: Composition = { template: 'M05', variant: tema === 'claro' ? 1 : 0, format: formato, text: texto, tema, fondoLiso: liso, nivelVelo: nivel, opacity: parametrosVelo(nivel).foto, credit: '', ...encuadres[formato], domingo: { pagina, doble }, filigrana: filigrana.activa };
+  const pieza: Composition = { template: 'M05', variant: tema === 'claro' ? 1 : 0, format: formato, text: texto, tema, fondoLiso: liso, nivelVelo: nivel, opacity: parametrosVelo(nivel).foto, credit: '', ...encuadres[formato], domingo: { pagina, doble }, filigrana: filigrana.activa, emblemaParroquial };
   const clave = JSON.stringify([pieza, nombreFondo]);
   useEffect(() => {
     if (!base || !canvas.current) return;
@@ -120,6 +124,7 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
         <Etiqueta className={styles.field}>Reparto<select aria-label="Reparto" value={doble ? 'dos' : 'una'} onChange={evento => { setDoble(evento.target.value === 'dos'); setPagina(0); }}><option value="una">Una lámina</option><option value="dos">{formato === '9-16' ? 'Dos historias seguidas (cita y oración)' : 'Carrusel de dos láminas (cita y oración)'}</option></select></Etiqueta>
         {doble && <nav className={styles.slideSelector} aria-label="Láminas">{['Cita', 'Oración'].map((nombre, i) => <button type="button" key={nombre} className={styles.secondary} aria-current={pagina === i ? 'step' : undefined} onClick={() => setPagina(i)}>{i + 1} · {nombre}</button>)}</nav>}
         <p className={styles.help}>Navidad y Pascua pueden usar papel en Claro. Los demás tiempos conservan la paleta corporativa y el filete oro; no se añaden colores litúrgicos.</p>
+        <SelectorEmblemaParroquial valor={emblemaParroquial} onChange={setEmblemaParroquial} />
       </fieldset>
       {filigrana.control}
       <fieldset className={styles.fieldset} disabled={exportando}><legend>Textos</legend>

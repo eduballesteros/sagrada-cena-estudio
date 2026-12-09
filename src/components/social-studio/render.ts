@@ -2,12 +2,18 @@ import { imagenFiltrada } from './filtros';
 import { pintarTexto } from './texto-lienzo';
 import { dibujarImagenNitida, iniciarResoluciones, registrarResolucion, dibujarRecurso, rectanguloNitido } from './remuestreo';
 import { dibujarAgendaCulto } from './agenda-culto';
+import { dibujarCarruselEditorial, type LaminaEditorialDatos } from './carrusel-editorial';
+import { dibujarEmblemaParroquial, type PosicionEmblemaParroquial } from './emblema-parroquial';
+import { dibujarDetalleIlustrado, type ConfigDetalle } from './detalle-ilustrado';
 import type { ImagenTrabajo } from './imagenes-locales';
 import { limpiarZonaFoto, registrarFoto, limitar } from './encuadre';
 import { dibujarExterno } from './evento-externo';
 import { iniciarCajas, resultadoDibujo, textoConCaja, type ResultadoDibujo } from './cajas';
 import { dibujarCampana } from './campana';
 import { dibujarDomingo } from './domingo-oracion';
+import { dibujarComunicado, type ComunicadoDatos } from './comunicado';
+import { dibujarItinerario, type ItinerarioDatos } from './itinerario';
+import { dibujarNecrologica, type NecrologicaDatos } from './necrologica';
 import { resolverTema, remateSuperior, microcabecera, divisorIdentidad, temaPlantilla, trazadoHornacina, remateInferior } from './identidad';
 import { dibujarEvento, type Evento } from './evento-inscripcion';
 import { dibujarCulto } from './culto-titular';
@@ -45,8 +51,14 @@ export type Composition = {
   paginaEvento?: number;
   domingo?: { pagina: number; doble: boolean };
   cronica?: { pagina: number; total: number };
+  carruselEditorial?: { lamina: LaminaEditorialDatos; pagina: number; total: number };
+  comunicado?: { datos: ComunicadoDatos; pagina: number };
+  itinerario?: ItinerarioDatos;
+  necrologica?: NecrologicaDatos;
+  emblemaParroquial?: PosicionEmblemaParroquial;
+  detalle?: ConfigDetalle;
 };
-export type Assets = { colaborador?: ImagenTrabajo | null; crest: ImagenTrabajo; texture: ImagenTrabajo; parish: ImagenTrabajo; photo: ImagenTrabajo | null; /** Imágenes apiladas bajo la principal (Campaña, hasta dos). */ fotosExtra?: ImagenTrabajo[]; filigrana?: ImagenTrabajo | null };
+export type Assets = { colaborador?: ImagenTrabajo | null; crest: ImagenTrabajo; texture: ImagenTrabajo; parish: ImagenTrabajo; photo: ImagenTrabajo | null; /** Imágenes apiladas bajo la principal (Campaña, hasta dos). */ fotosExtra?: ImagenTrabajo[]; filigrana?: ImagenTrabajo | null; detalle?: ImagenTrabajo | null };
 
 export function readPalette(element: Element): Palette {
   const css = getComputedStyle(element);
@@ -64,12 +76,23 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   iniciarResoluciones(canvas);
   iniciarCajas(ctx);
   limpiarZonaFoto(canvas);
-  if (composition.agendaCulto) return dibujarAgendaCulto(ctx, composition, assets, palette, fonts);
+  if (composition.agendaCulto) {
+    const resultado = dibujarAgendaCulto(ctx, composition, assets, palette, fonts);
+    dibujarDetalleIlustrado(ctx, assets, composition);
+    dibujarEmblemaParroquial(ctx, assets, composition);
+    return resultado;
+  }
+  if (composition.carruselEditorial) {
+    const resultado = dibujarCarruselEditorial(ctx, composition, assets, palette, fonts);
+    dibujarDetalleIlustrado(ctx, assets, composition);
+    dibujarEmblemaParroquial(ctx, assets, composition);
+    return resultado;
+  }
   const warnings = contentWarnings(id, v, t);
   const safe = safeArea(format, id === 'M06');
   const { footerY, footerLineY, contentEnd, creditoY, sede } = geometriaPie(format);
   const programaCulto = !!composition.cultoTitular && composition.cultoCarrusel?.pagina === 1 && !!composition.programaCulto;
-  const number = composition.cultoCarrusel ? `${String(composition.cultoCarrusel.pagina + 1).padStart(2, '0')} | 02` : composition.domingo?.doble ? `${String(composition.domingo.pagina + 1).padStart(2, '0')} | 02` : composition.cronica ? composition.cronica.total > 1 ? `${String(composition.cronica.pagina + 1).padStart(2, '0')} | ${String(composition.cronica.total).padStart(2, '0')}` : '' : composition.evento?.carrusel ? `${String((composition.paginaEvento ?? 0) + 1).padStart(2, '0')} | 02` : id === 'M03' && validNumber(t.number) ? t.number.trim() : '';
+  const number = composition.comunicado?.datos.doble ? `${String(composition.comunicado.pagina + 1).padStart(2, '0')} | 02` : composition.cultoCarrusel ? `${String(composition.cultoCarrusel.pagina + 1).padStart(2, '0')} | 02` : composition.domingo?.doble ? `${String(composition.domingo.pagina + 1).padStart(2, '0')} | 02` : composition.cronica ? composition.cronica.total > 1 ? `${String(composition.cronica.pagina + 1).padStart(2, '0')} | ${String(composition.cronica.total).padStart(2, '0')}` : '' : composition.evento?.carrusel ? `${String((composition.paginaEvento ?? 0) + 1).padStart(2, '0')} | 02` : id === 'M03' && validNumber(t.number) ? t.number.trim() : '';
   const tema = composition.tema ?? (composition.evento ? 'claro' : temaPlantilla(id, v));
   const roles = resolverTema(palette, tema);
   const light = tema ? tema === 'claro' : !!composition.cultoTitular || id === 'M02B' || id === 'M04' || (id === 'M03' && (v === 1 || v === 2)) || (id === 'M05' && v === 1);
@@ -96,7 +119,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     ctx!.restore();
   }
   const resources = variantResources[id][v];
-  const usesTexture = composition.externo ? composition.fondoLiso === false : composition.campana ? composition.fondoLiso === false : composition.domingo ? composition.fondoLiso === false : composition.cultoTitular ? false : resources.texture && !(id === 'M08' && composition.fondoLiso !== false);
+  const usesTexture = composition.comunicado || composition.itinerario || composition.necrologica ? false : composition.externo ? composition.fondoLiso === false : composition.campana ? composition.fondoLiso === false : composition.domingo ? composition.fondoLiso === false : composition.cultoTitular ? false : resources.texture && !(id === 'M08' && composition.fondoLiso !== false);
   const tipoPatrimonio = tipoFondo(assets.texture.src);
   const patrimonioVisible = usesTexture && (tema === 'oscuro' || tipoPatrimonio !== 'foto-oscura');
   if (patrimonioVisible) {
@@ -241,6 +264,12 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     warnings.push(...dibujarCronica(ctx, composition, palette, fonts));
   } else if (composition.evento) {
     warnings.push(...dibujarEvento(ctx, composition, assets, palette, fonts, contentEnd));
+  } else if (composition.comunicado) {
+    warnings.push(...dibujarComunicado(ctx, composition, palette, fonts));
+  } else if (composition.itinerario) {
+    warnings.push(...dibujarItinerario(ctx, composition, palette, fonts));
+  } else if (composition.necrologica) {
+    warnings.push(...dibujarNecrologica(ctx, composition, palette, fonts));
   } else {
   if (id === 'M08') {
     const historia = format === '9-16';
@@ -305,6 +334,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
       text('SAGRADA CENA | SEVILLA', 80, pie + 14, 920, 48, 32, { center: true, color: roles.firma, weight: '700', tracking: 3.84, min: 32 });
       sedeCanonica(pie + 62, true);
     }
+    dibujarEmblemaParroquial(ctx, assets, composition);
     return resultadoDibujo(ctx, warnings);
   }
   if (id === 'M07') {
@@ -369,11 +399,14 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     if (format === '9-16') {
       crest(540, footerLineY - 250, 200);
       firma();
+  dibujarDetalleIlustrado(ctx, assets, composition);
+  dibujarEmblemaParroquial(ctx, assets, composition);
     } else {
       crest(540, 1240, 200);
       line(80, 1490, 920);
       text('SAGRADA CENA | SEVILLA', 80, 1510, 920, 52, 32, { weight: '700', tracking: 3.84, center: true, color: roles.texto, min: 32 });
     }
+    dibujarEmblemaParroquial(ctx, assets, composition);
     return resultadoDibujo(ctx, warnings);
   }
   if (composition.cultoTitular) {
@@ -587,11 +620,13 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   }
   }
   firma();
+  dibujarDetalleIlustrado(ctx, assets, composition);
+  dibujarEmblemaParroquial(ctx, assets, composition);
   function sedeCanonica(yDirecto?: number, centrado = false) {
     ctx!.save();
     font(sede.tamano, fonts.text, '400');
     ctx!.letterSpacing = '0px'; ctx!.textAlign = centrado ? 'center' : 'left'; ctx!.textBaseline = 'alphabetic';
-    ctx!.fillStyle = roles.secundario;
+    ctx!.fillStyle = composition.cronica ? roles.texto : roles.secundario;
     const medida = ctx!.measureText(SEDE_CANONICA);
     const y = (yDirecto ?? (footerLineY + sede.desplazamientoY)) + medida.actualBoundingBoxAscent;
     pintarTexto(ctx!, SEDE_CANONICA, centrado ? 540 : sede.x, y);
@@ -618,7 +653,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
       const metrics = ctx!.measureText(number);
       // Alineamos la tinta al margen derecho y su centro al escudo de 112 px del pie.
       const baseline = footerY + 56 + (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2;
-      textoConCaja(ctx!, !composition.domingo && !composition.cronica && !composition.evento ? 'number' : undefined, number, safe.right - metrics.actualBoundingBoxRight, baseline);
+      textoConCaja(ctx!, !composition.domingo && !composition.cronica && !composition.evento && !composition.comunicado ? 'number' : undefined, number, safe.right - metrics.actualBoundingBoxRight, baseline);
     }
     const credits = usesPhoto && assets.photo && composition.credit ? `Foto: ${composition.credit}` : '';
     if (credits) {

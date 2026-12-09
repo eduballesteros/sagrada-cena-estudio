@@ -1,4 +1,4 @@
-import { nombreCampo } from './apoyo-verificacion.mjs';
+import { nombreCampo, mismosPixeles, urlEstudio } from './apoyo-verificacion.mjs';
 // Verificación funcional con un único Chrome headless; evidencias fuera del repositorio.
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -25,12 +25,12 @@ async function descargar(nombre) {
   const ruta = path.join(destino, nombre + '.png'); await archivo.saveAs(ruta);
   const bytes = await fs.readFile(ruta);
   const canvas = await pagina.locator('#lienzo canvas').evaluate(c => c.toDataURL());
-  assert.ok(bytes.equals(Buffer.from(canvas.split(',')[1], 'base64')), 'Descarga igual al lienzo');
+  assert.ok(await mismosPixeles(bytes, Buffer.from(canvas.split(',')[1], 'base64')), 'Descarga igual al lienzo');
   imagenes.push({ nombre, datos: canvas });
   casos.push({ nombre, resultado: 'Cumplido', archivo: archivo.suggestedFilename(), ancho: bytes.readUInt32BE(16), alto: bytes.readUInt32BE(20) });
 }
 try {
-  await pagina.goto(process.env.ESTUDIO_URL || 'http://127.0.0.1:3103');
+  await pagina.goto(urlEstudio);
   await pagina.getByRole('status').filter({ hasText: 'Estudio preparado' }).waitFor({ timeout: 60000 });
   const tarjeta = pagina.getByRole('button', { name: /^Evento con inscripción / });
   comprobar('Miniatura Canvas y destino visibles', await tarjeta.locator('canvas').count() === 1 && /publicación/i.test(await tarjeta.innerText()));
@@ -51,9 +51,6 @@ try {
     await campo('Sin autobús · grupo ' + i).fill(['15 €', '20 €', '10 €'][i - 1]);
   }
   await descargar('completo-sin-foto-4-5');
-  await campo('Elegir fotografía').setInputFiles(path.resolve('public/images/titulares/encarnacion/imagen-2026.webp'));
-  await campo('Crédito fotográfico opcional').fill('Autoría de prueba');
-  await descargar('completo-con-foto-4-5');
   const antes = await campo('Título del evento').inputValue();
   const imagenSinSello = await pagina.locator('#lienzo canvas').evaluate(c => c.toDataURL());
   for (const sello of ['Aplazado', 'Cancelado', 'Completo']) {
@@ -62,10 +59,12 @@ try {
     await descargar('sello-' + sello.toLowerCase() + '-4-5');
     await campo('Sello de estado').selectOption('');
     comprobar('Retirar ' + sello + ' conserva datos', await campo('Título del evento').inputValue() === antes && await campo('Con autobús · grupo 3').inputValue() === '15 €');
-    await campo('Texto del sello').fill('');
     await quieto();
     comprobar('Retirar ' + sello + ' recupera los mismos píxeles', imagenSinSello === await pagina.locator('#lienzo canvas').evaluate(c => c.toDataURL()));
   }
+  await campo('Elegir fotografía').setInputFiles(path.resolve('public/images/titulares/encarnacion/imagen-2026.webp'));
+  await campo('Crédito fotográfico opcional').fill('Autoría de prueba');
+  await descargar('completo-con-foto-4-5');
   await campo('Sello de estado').selectOption('Cancelado');
   await campo('Texto del sello').fill('CANCELADA');
   await campo('Sello de estado').selectOption('Completo');

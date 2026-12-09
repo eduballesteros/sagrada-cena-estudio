@@ -1,5 +1,49 @@
 # Hermandad de la Sagrada Cena de Sevilla · Sistema de diseño
 
+## M11 y M12 · Comunicado oficial, Portada de Reel, Itinerario y Necrológica · 9 de diciembre de 2026
+
+Se incorporan cuatro nuevos accesos editoriales en la galería principal sin alterar ninguna de las 38 piezas de regresión ni las plantillas libres existentes:
+
+- **Comunicado oficial (`comunicado`, `comunicado.ts` / `ComunicadoEditor.tsx`):** modelo guiado claro por defecto (con conmutador Claro/Oscuro), 4:5 y 9:16, antetítulo con sugerencias rápidas (*Comunicado oficial*, *Cabildo General*, *Papeletas de sitio*, *Aviso importante*), titular en `Cinzel`, cuerpo editorial en `Lato`, casilla opcional **«Añadir segunda lámina (01 | 02)»** con paginación automática `01 | 02` / `02 | 02`, cierre/firma opcional en `Cormorant Garamond` cursiva, validación de desbordamiento en ambas láminas y descarga individual (PNG/JPG) o conjunta de las 2 láminas.
+- **Portada de Reel (`portada-reel`):** acceso directo en inicio con destino `Historia` (9:16) que abre la plantilla `M06` en el estudio libre con `format: '9-16'`, conservando intacto el comportamiento de `M06`.
+- **Itinerario y horarios (`itinerario`, `itinerario.ts` / `ItinerarioEditor.tsx`):** modelo guiado oscuro por defecto (con Claro/Oscuro), 4:5 y 9:16, cabecera institucional en `Cinzel` y subtítulo/sede opcional, lista editable de 1 a 16 puntos de paso (`hora`, `lugar`, con subir/bajar/añadir/quitar) dispuestos en tabla limpia de dos columnas o dos bloques paralelos cuando son numerosos, más nota breve opcional antes del pie común.
+- **Necrológica sobria (`necrologica`, `necrologica.ts` / `NecrologicaEditor.tsx`):** composición solemne sin fotografía, oscuro por defecto (con Claro/Oscuro), 4:5 y 9:16, cruz lineal oro geométrica en cabecera, antetítulo (*Rogad a Dios por el alma de* / *In memoriam*), nombre completo en `Cinzel`, oración breve, datos opcionales de misa funeral y jaculatoria final (*Descanse en paz · R.I.P.*).
+
+Los tres nuevos editores guiados comparten firma institucional (`Sagrada Cena | Sevilla`, `SEDE_CANONICA`), `safeArea`, `geometriaPie`, `SelectorEmblemaParroquial`, `TextoPublicacion`, exportación PNG/JPG y persistencia local completa en `ficha-trabajo.ts` e IndexedDB. Verificación reproducible: `scripts/verificar-m11-m12.mjs`.
+
+## Detalle ilustrado con IA (Gemini / Nano Banana) o local · 9 de diciembre de 2026
+
+Los editores `EventEditor`, `CampanaEditor` y `SocialStudio` (Convocatoria, Culto con Titular, Agendas y Composición libre) incorporan el bloque **Detalle ilustrado (IA o local)** (`DetalleIlustradoControl.tsx`) para añadir un motivo decorativo opcional sin alterar las fotografías del usuario (que permanecen siempre en el navegador) ni las 38 piezas de regresión.
+
+- **Generación con IA (`/api/ia/detalle`):** `GET` informa de disponibilidad y modelo (`GEMINI_IMAGE_MODEL`, por defecto `gemini-2.5-flash-image`) sin exponer la clave. `POST` valida únicamente `{ descripcion, tema, estilo }`, rechaza cadenas con `blob:` o `data:image/`, construye un prompt de dirección de arte de la Hermandad sobre fondo liso (`#3A0B18` en oscuro, `#F7F4EE` en claro) sin texto ni escudos inventados, llama a Gemini con `x-goog-api-key` (`GEMINI_API_KEY` en `.env.local`) y devuelve la imagen en base64 para abrirla localmente en el navegador. También se puede cargar una imagen manual desde el ordenador.
+- **Renderizado (`detalle-ilustrado.ts`, antes de `dibujarEmblemaParroquial`):** respeta `safeArea` y termina siempre por encima de `geometriaPie(format).footerLineY - 24` (nunca invade la firma institucional ni la paginación). Posiciones: `ninguno`, `inferior-izquierda`, `inferior-derecha`, `superior-derecha` y `centro-inferior`. Tamaños máximos conservando proporción: `pequeno` (180 px), `mediano` (250 px) y `grande` (330 px). Con `fundir` activo aplica `multiply` en tema claro y una máscara radial suave en canvas auxiliar en tema oscuro.
+- **Persistencia:** el campo `detalle` es opcional en `ficha-trabajo.ts` (compatibilidad completa con fichas y proyectos previos) y la imagen se guarda como `Blob` local en IndexedDB. Verificación reproducible: `scripts/verificar-detalle-ia.mjs`.
+
+## Emblema parroquial en todos los editores · 9 de diciembre de 2026
+
+El bloque *Composición* de todos los editores (`SocialStudio`, `EventEditor`, `AgendaCultoEditor`, `CronicaEditor`, `CampanaEditor`, `DomingoEditor`, `ExternoEditor` y `CarruselEditorialEditor`) incluye el desplegable **Emblema parroquial** (`SelectorEmblemaParroquial.tsx`) con las posiciones `No mostrar` (`ninguno`, por defecto), `Arriba a la derecha` (`superior-derecha`), `Arriba a la izquierda` (`superior-izquierda`) y `En el pie` (`pie`).
+
+El motor (`emblema-parroquial.ts`, invocado al final de `renderComposition`) dibuja `assets.parish` (`public/images/institucional/emblema-parroquia-san-roman.webp`) conservando su proporción natural dentro de `safeArea` y `geometriaPie`:
+- **Arriba a la derecha / izquierda:** `safe.top + 48` (`safe.top + 8` en `agenda-culto`), altura `86 px` en 4:5 y `96 px` en 9:16.
+- **En el pie:** banda institucional `footerY` alineada a la derecha, altura `72 px` en 4:5 y `78 px` en 9:16; cuando la pieza lleva paginación `NN | TT`, se desplaza a su izquierda para evitar solapes.
+- Con `ninguno` (o valor omitido), no altera ningún píxel; las 38 piezas de regresión permanecen idénticas byte a byte.
+
+El campo `emblemaParroquial` es opcional en el contrato de `ficha-trabajo.ts` y en IndexedDB, manteniendo plena compatibilidad con fichas `.json` y proyectos anteriores (que se abren con valor `'ninguno'`).
+
+## Carrusel editorial · 9 de diciembre de 2026
+
+Modelo guiado independiente `carrusel-editorial` (de 2 a 8 láminas) para carruseles narrativos multi-lámina con tipología y tema (`claro` / `oscuro`) independientes por lámina. Conserva intactos `Crónica`, las plantillas libres y las 38 piezas de regresión.
+
+Soporta Publicación `1080 × 1350` (`4:5`) e Historia `1080 × 1920` (`9:16`) con zonas seguras comunes, remates superior e inferior, microcabecera `SAGRADA CENA · SEVILLA` con rombo oro, divisor oro de 120 px con rombo a la izquierda (`x=140`), firma institucional común con `SEDE_CANONICA`, paginación derecha `NN | TT` y crédito fotográfico opcional.
+
+Cuatro tipologías de lámina:
+- **`portada`:** fotografía a sangre con encuadre propio por formato, velos protectores (`sutil` | `medio` | `marcado`) para microcabecera y pie, titular en `Cinzel` mayúsculas (máx. 3 líneas), divisor oro con rombo y subtítulo en `Cormorant Garamond` cursiva acento.
+- **`cronologia`:** fondo editorial liso (`paper` / degradado `burgundy-band` → `burgundy-deep`) o fondo del catálogo opcional con velo protector; antetítulo uppercase, titular `Cinzel`, divisor oro y lista editable de hitos en dos columnas (`etiqueta` en `Cormorant` 700, `descripcion` en `Lato` cursiva) sin solapes.
+- **`foto-relato`:** banda fotográfica horizontal superior de borde a borde (`388 px` en 4:5, `480 px` en 9:16) con encuadre propio, seguida de antetítulo, titular `Cinzel`, divisor oro y cuerpo editorial en `Lato`.
+- **`cierre`:** fondo liso o del catálogo opcional con velo protector (contraste garantizado ≥ 4,5:1), antetítulo, titular o cita destacada en `Cinzel`, divisor oro, párrafo de cierre y franja inferior opcional con URL o llamada (`banda` + texto centrado en `Lato` 700).
+
+Guardado completo en «Trabajos guardados» (IndexedDB) conservando todas las láminas, tipos, temas, hitos, fondos del catálogo, fotos y fondos propios como `Blob`, encuadres, créditos y textos de publicación (`pie` y `alt-0..N`), además de ficha `.json` portátil. Exportación individual PNG y JPG (0,94) y descarga del carrusel completo con `nombreDescarga('carrusel-editorial', ...)`. Verificación reproducible: `scripts/verificar-carrusel-editorial.mjs`.
+
 ## Exportación · calidad y nitidez · 8 de diciembre de 2026
 
 La pieza conserva sus medidas exactas (1080 × 1350 / 1080 × 1920), composición,

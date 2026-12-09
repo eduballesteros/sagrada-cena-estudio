@@ -23,6 +23,14 @@ import { SeleccionLienzo } from './EdicionLienzo';
 import type { CajaBloque } from './cajas';
 import ExternoEditor from './ExternoEditor';
 import AgendaCultoEditor from './AgendaCultoEditor';
+import CarruselEditorialEditor from './CarruselEditorialEditor';
+import ComunicadoEditor from './ComunicadoEditor';
+import ItinerarioEditor from './ItinerarioEditor';
+import NecrologicaEditor from './NecrologicaEditor';
+import { muestraComunicado } from './comunicado';
+import { muestraItinerario } from './itinerario';
+import { muestraNecrologica } from './necrologica';
+import { muestraCarruselEditorial } from './carrusel-editorial';
 import { muestraAgendaCulto, tramosMuestraAgenda } from './agenda-culto';
 import CampanaEditor from './CampanaEditor';
 import DomingoEditor from './DomingoEditor';
@@ -31,6 +39,10 @@ import { useContext, useEffect, useRef, useState, type DragEvent } from 'react';
 import { medidasFormato, destinoPlantilla, etiquetaDestino, formatosPermitidos, type Destino, type PerfilDestino, variantResources, type Problem, contentWarnings, downloadName, emptyText, fields, templates, visibleFields, type FieldId, type Format, type StudioText, type TemplateId } from './model';
 import { readPalette, renderComposition, type Assets, type Composition, type Fonts } from './render';
 import { useFiligrana } from './SelectorFiligrana';
+import { SelectorEmblemaParroquial } from './SelectorEmblemaParroquial';
+import type { PosicionEmblemaParroquial } from './emblema-parroquial';
+import { DetalleIlustradoControl } from './DetalleIlustradoControl';
+import { DETALLE_INICIAL, type ConfigDetalle } from './detalle-ilustrado';
 import { programaInicial, type ProgramaCulto } from './culto-programa';
 import { proximoLunes, textosMuestra, etiquetasConvocatoria, lugaresConvocatoria, fechaConvocatoria, horarioDia, actualizarSemana, cabecerasSemana, filasSemana, lineasSemana, temporadas, temporadaInicial, type Temporada, fechaLocal, leerFecha, lunesDeSemana, modelos, nombreSerie, textosLamina } from './modelos';
 import { titularesCulto, actosCulto, lugaresCulto, etiquetasCulto } from './modelos';
@@ -49,6 +61,10 @@ import { velos, parametrosVelo, type NivelVelo } from './velos';
 import styles from './SocialStudio.module.css';
 
 const editoresGuiados = {
+  comunicado: ComunicadoEditor,
+  itinerario: ItinerarioEditor,
+  necrologica: NecrologicaEditor,
+  'carrusel-editorial': CarruselEditorialEditor,
   'agenda-culto': AgendaCultoEditor,
   'evento-externo': ExternoEditor,
   campana: CampanaEditor,
@@ -133,11 +149,14 @@ function Estudio() {
   const [template, setTemplate] = useState<TemplateId>('M01');
   const [variant, setVariant] = useState(0);
   const [format, setFormat] = useState<Format>('4-5');
+  const [emblemaParroquial, setEmblemaParroquial] = useState<PosicionEmblemaParroquial>('ninguno');
+  const [detalle, setDetalle] = useState<ConfigDetalle>(DETALLE_INICIAL);
+  const [detalleImagen, setDetalleImagen] = useState<ImagenTrabajo | null>(null);
   const [text, setText] = useState<StudioText>({ ...emptyText });
   const [photo, setPhoto] = useState<ImagenTrabajo | null>(null);
   const [photoName, setPhotoName] = useState('Ninguna fotografía seleccionada');
   const [customTexture, setCustomTexture] = useState<ImagenTrabajo | null>(null);
-  useImagenesLocales([photo, customTexture]);
+  useImagenesLocales([photo, customTexture, detalleImagen]);
   const [textureName, setTextureName] = useState<string>(fondoPredeterminado.nombre);
   const [fondoId, setFondoId] = useState<string>(fondoPredeterminado.id);
   const [galleryOpen, setGalleryOpen] = useState(false);
@@ -184,7 +203,7 @@ function Estudio() {
     if (culto) setEncuadresCulto(anterior => ({ ...anterior, [format]: valor }));
     else { setZoom(valor.zoom); (encuadreM04 ? setPosicionXM04 : setPositionX)(valor.positionX); (encuadreM04 ? setPosicionM04 : setPositionY)(valor.positionY); }
   }
-  const composition: Composition = { tema: temaActual, ...(culto ? { cultoTitular: true, cultoComposicion: composicionCulto, ...(programaCulto ? { cultoCarrusel: { pagina: laminaCulto }, programaCulto } : {}) } : {}), ...((convocatoria || (culto && programaCulto && laminaCulto === 1)) && filigrana.activa ? { filigrana: true } : {}), template, variant, format, text, zoom: zoomFoto, positionX: posicionHorizontal, positionY: posicionFoto, opacity, credit: culto && programaCulto && laminaCulto === 1 ? '' : credit, nivelVelo, ...(template === 'M08' || culto ? { fondoLiso } : {}) };
+  const composition: Composition = { tema: temaActual, ...(culto ? { cultoTitular: true, cultoComposicion: composicionCulto, ...(programaCulto ? { cultoCarrusel: { pagina: laminaCulto }, programaCulto } : {}) } : {}), ...((convocatoria || (culto && programaCulto && laminaCulto === 1)) && filigrana.activa ? { filigrana: true } : {}), template, variant, format, text, zoom: zoomFoto, positionX: posicionHorizontal, positionY: posicionFoto, opacity, credit: culto && programaCulto && laminaCulto === 1 ? '' : credit, nivelVelo, ...(template === 'M08' || culto ? { fondoLiso } : {}), emblemaParroquial, detalle };
   const renderKey = JSON.stringify([composition, assetVersion]);
   const sourceKey = JSON.stringify([week, season, dayDrafts, dayHeaders, weeklyTexts]);
   const seriesStale = seriesTexts.length > 0 && seriesSource !== sourceKey;
@@ -193,7 +212,7 @@ function Estudio() {
   const nombreBase = (convocatoria || culto) && model && activeSlide ? nombreSerie(model, { ...activeSlide, formato: format, sufijo: culto && programaCulto && laminaCulto === 1 ? '02-programa' : activeSlide.sufijo }, day) : seriesView ? nombreDiaria(seriesDates[slide]) : model && activeSlide ? nombreSerie(model, activeSlide, daily || culto ? day : week) : downloadName(template, format, variant, text.number);
   const filename = nombreBase;
   const [versionBorrador, setVersionBorrador] = useState(0);
-  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, modelId, composicionCulto, programaCulto, laminaCulto, model ? weeklyTexts : text, seriesTexts, seriesDates, day, week, season, dayDrafts, dayHeaders, photo?.src, fondoId === 'propio' ? customTexture?.src : null, fondoId, credit, encuadresCulto, zoom, positionX, posicionXM04, positionY, posicionM04, nivelVelo, temaActual, fondoLiso, format, isTitular, loadingPhoto, loadingTexture, filigrana.clave]));
+  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, modelId, composicionCulto, programaCulto, laminaCulto, model ? weeklyTexts : text, seriesTexts, seriesDates, day, week, season, dayDrafts, dayHeaders, photo?.src, fondoId === 'propio' ? customTexture?.src : null, fondoId, credit, encuadresCulto, zoom, positionX, posicionXM04, positionY, posicionM04, nivelVelo, temaActual, fondoLiso, format, isTitular, loadingPhoto, loadingTexture, filigrana.clave, emblemaParroquial, detalle, detalleImagen?.src]));
   const conservarEncuadreFicha = useRef(false);
   const ficha = useFichaTrabajo(modelId ?? 'libre', {
     modelId: [modelId, setModelId],
@@ -232,13 +251,15 @@ function Estudio() {
     isTitular: [isTitular, setIsTitular],
     tema: [temaActual, setTema],
     fondo: [fondoId === 'propio' ? '' : fondoId, () => {}],
-    simbolo: [filigrana.opcion, () => {}]
+    simbolo: [filigrana.opcion, () => {}],
+    emblemaParroquial: [emblemaParroquial, (valor: PosicionEmblemaParroquial) => setEmblemaParroquial(valor ?? 'ninguno')],
+    detalle: [detalle, (valor: ConfigDetalle) => setDetalle(valor ?? DETALLE_INICIAL)]
   }, cambio, {
-    recursos: { foto: photo, fondo: fondoId === 'propio' ? customTexture : null, filigrana: filigrana.propio },
+    recursos: { foto: photo, fondo: fondoId === 'propio' ? customTexture : null, filigrana: filigrana.propio, detalle: detalleImagen },
     cargando: loadingPhoto || loadingTexture || filigrana.cargando,
-    restaurarRecursos: r => { setPhoto(r.foto?.imagen ?? null); setPhotoName(r.foto?.nombre ?? 'Ninguna fotografía seleccionada'); if (r.fondo) { setCustomTexture(r.fondo.imagen); setTextureName(r.fondo.nombre); setFondoId('propio'); } filigrana.recuperarPropio(r.filigrana?.imagen ?? null); setAssetVersion(v => v + 1); conservarEncuadreFicha.current = false; },
-    recargar: [...(photo ? ['Fotografía principal'] : []), ...(fondoId === 'propio' ? ['Fondo propio'] : []), ...(filigrana.opcion === 'propio' ? ['Símbolo de filigrana'] : [])],
-    preparar: async d => { const fondo = await abrirFondoFicha(d.fondo); return () => { conservarEncuadreFicha.current = true; cancelarImagenesLocales(); photoRequest.current++; textureRequest.current++; setLoadingPhoto(false); setLoadingTexture(false); setPhoto(null); setPhotoName('Ninguna fotografía seleccionada'); setCustomTexture(fondo); setFondoId(d.fondo || 'propio'); setTextureName(d.fondo || 'Fondo propio pendiente'); filigrana.restaurar(d.simbolo); diaPrograma.current = Math.max(1, ...(d.programaCulto?.dias.map(dia => Number(dia.id.replace('dia-', '')) || 1) ?? [])); setAssetVersion(v => v + 1); }; },
+    restaurarRecursos: r => { setPhoto(r.foto?.imagen ?? null); setPhotoName(r.foto?.nombre ?? 'Ninguna fotografía seleccionada'); if (r.fondo) { setCustomTexture(r.fondo.imagen); setTextureName(r.fondo.nombre); setFondoId('propio'); } filigrana.recuperarPropio(r.filigrana?.imagen ?? null); setDetalleImagen(r.detalle?.imagen ?? null); setAssetVersion(v => v + 1); conservarEncuadreFicha.current = false; },
+    recargar: [...(photo ? ['Fotografía principal'] : []), ...(fondoId === 'propio' ? ['Fondo propio'] : []), ...(filigrana.opcion === 'propio' ? ['Símbolo de filigrana'] : []), ...(detalleImagen ? ['Detalle ilustrado'] : [])],
+    preparar: async d => { const fondo = await abrirFondoFicha(d.fondo); return () => { conservarEncuadreFicha.current = true; cancelarImagenesLocales(); photoRequest.current++; textureRequest.current++; setLoadingPhoto(false); setLoadingTexture(false); setPhoto(null); setPhotoName('Ninguna fotografía seleccionada'); setCustomTexture(fondo); setFondoId(d.fondo || 'propio'); setTextureName(d.fondo || 'Fondo propio pendiente'); setDetalleImagen(null); filigrana.restaurar(d.simbolo); diaPrograma.current = Math.max(1, ...(d.programaCulto?.dias.map(dia => Number(dia.id.replace('dia-', '')) || 1) ?? [])); setAssetVersion(v => v + 1); }; },
   });
   const selected = templates.find(item => item.id === template)!;
   const resources = variantResources[template][variant];
@@ -314,15 +335,16 @@ function Estudio() {
     const frame = requestAnimationFrame(() => {
       try {
         const snapshot = JSON.parse(renderKey)[0] as Composition;
-        const warnings = renderComposition(canvas.current!, snapshot, { ...base.assets, photo, filigrana: filigrana.imagen, texture: customTexture ?? base.assets.texture }, readPalette(root.current!), base.fonts);
+        const warnings = renderComposition(canvas.current!, snapshot, { ...base.assets, photo, filigrana: filigrana.imagen, texture: customTexture ?? base.assets.texture, detalle: detalleImagen }, readPalette(root.current!), base.fonts);
         setRendered({ key: renderKey, warnings, cajas: warnings.cajas, scope: snapshot.template + ':' + snapshot.variant });
       } catch { setError('No se ha podido dibujar la pieza. Prueba con una fotografía más pequeña o recarga la página.'); }
     });
     return () => cancelAnimationFrame(frame);
-  }, [renderKey, base, photo, customTexture, filigrana.imagen, editorGuiado, vistaActual]);
+  }, [renderKey, base, photo, customTexture, filigrana.imagen, detalleImagen, editorGuiado, vistaActual]);
 
   function startModel(id: string, abrirEditor = true) {
     cambio.establecerInicio(); conservarEncuadreFicha.current = false; ficha.reiniciar(); setVersionBorrador(0); filigrana.reiniciar(); setTemaInicialEditor(undefined);
+    if (id === 'portada-reel') { abrirLibre('M06', 'modelo-portada-reel'); return; }
     if (esEditorGuiado(id)) { startModel('blank', false); setEditorGuiado(id); return; }
     const next = modelos.find(item => item.id === id);
     setEditorVersion(valor => valor + 1);
@@ -349,7 +371,7 @@ function Estudio() {
     setWeeklyTexts(texts); setText(texts[0] ?? { ...emptyText });
     ajustarFormato(next?.destino ?? destinoPlantilla('M01'));
     setTemplate(next?.laminas[0].plantilla ?? 'M01'); setVariant(next?.laminas[0].variante ?? 0); setFormat(next?.laminas[0].formato ?? '4-5');
-    setComposicionCulto('sangre'); setProgramaCulto(null); setLaminaCulto(0);
+    setComposicionCulto('sangre'); setProgramaCulto(null); setLaminaCulto(0); setEmblemaParroquial('ninguno'); setDetalle(DETALLE_INICIAL); setDetalleImagen(null);
     setVistaActual(abrirEditor ? 'editor' : 'inicio');
     setAssetVersion(previous => previous + 1);
     setStatus(id === 'culto-titular' ? 'Culto con Titular creado. Completa los datos confirmados y elige una fotografía.' : id === 'convocatoria' ? 'Convocatoria creada. Elige la fecha y revisa todos los datos del acto antes de descargar.' : id === 'agenda-diaria' ? 'Agenda diaria creada. Revisa el horario, la atención y los actos antes de descargar. Solo se incorporan atención y cultos de una semana coincidente disponible en esta sesión.' : next ? 'Agenda creada. Añade los actos confirmados de la semana.' : abrirEditor ? 'Composición libre preparada. Elige la plantilla oficial y completa el contenido aprobado.' : 'Estudio preparado. Guarda el proyecto para conservarlo en este navegador entre sesiones.');
@@ -522,18 +544,18 @@ function Estudio() {
     setStatus('Siete agendas diarias creadas. Revisa cada día antes de descargar.');
   }
   const [seriesProblems, setSeriesProblems] = useState<{ index: number; message: string }[]>([]);
-  const seriesRenderKey = JSON.stringify([seriesTexts, assetVersion, nivelVelo, temaActual]);
+  const seriesRenderKey = JSON.stringify([seriesTexts, assetVersion, nivelVelo, temaActual, emblemaParroquial, detalle]);
   useEffect(() => {
     if (!base || !root.current || !seriesTexts.length) return;
     const texts = (JSON.parse(seriesRenderKey) as [StudioText[]])[0];
     const problems = texts.flatMap((item, index) => {
       const target = document.createElement('canvas');
-      const warnings = renderComposition(target, { template: 'M07', variant: 0, format: '9-16', text: item, tema: temaActual, zoom: 1, positionY: 50, opacity: .88, credit: '', nivelVelo }, { ...base.assets, texture: customTexture ?? base.assets.texture }, readPalette(root.current!), base.fonts);
+      const warnings = renderComposition(target, { template: 'M07', variant: 0, format: '9-16', text: item, tema: temaActual, zoom: 1, positionY: 50, opacity: .88, credit: '', nivelVelo, emblemaParroquial, detalle }, { ...base.assets, texture: customTexture ?? base.assets.texture, detalle: detalleImagen }, readPalette(root.current!), base.fonts);
       if (!item.title.trim()) warnings.push({ field: 'title', message: 'Escribe el titular aprobado.' });
       return warnings.map(problem => ({ index, message: modeloDiarias.laminas[index].nombre + ': ' + problem.message }));
     });
     setSeriesProblems(problems);
-  }, [seriesRenderKey, base, customTexture, nivelVelo, seriesTexts.length, temaActual]);
+  }, [seriesRenderKey, base, customTexture, detalleImagen, nivelVelo, seriesTexts.length, temaActual, emblemaParroquial, detalle]);
 
   async function downloadSeries() {
     if (!base || !root.current || !ready || exporting || seriesProblems.length) return;
@@ -542,7 +564,7 @@ function Estudio() {
       const files: { blob: Blob; nombre: string }[] = [];
       for (const [index, item] of seriesTexts.entries()) {
         const target = document.createElement('canvas');
-        const warnings = renderComposition(target, { ...composition, template: 'M07', variant: 0, format: '9-16', text: item }, { ...base.assets, texture: customTexture ?? base.assets.texture }, readPalette(root.current!), base.fonts);
+        const warnings = renderComposition(target, { ...composition, template: 'M07', variant: 0, format: '9-16', text: item }, { ...base.assets, texture: customTexture ?? base.assets.texture, detalle: detalleImagen }, readPalette(root.current!), base.fonts);
         if (warnings.length || !item.title.trim()) throw new Error(modeloDiarias.laminas[index].nombre + ': revisa el contenido antes de descargar.');
         const blob = await prepararPNG(target, 'PNG vacío');
         files.push({ blob, nombre: nombreDiaria(seriesDates[index]) });
@@ -610,7 +632,7 @@ function Estudio() {
     const exportFilename = jpg ? filename.replace(/\.png$/i, '.jpg') : filename;
     await exportar(async () => {
       const snapshot = document.createElement('canvas');
-      const avisos = renderComposition(snapshot, composition, { ...base.assets, photo, filigrana: filigrana.imagen, texture: customTexture ?? base.assets.texture }, readPalette(root.current!), base.fonts);
+      const avisos = renderComposition(snapshot, composition, { ...base.assets, photo, filigrana: filigrana.imagen, texture: customTexture ?? base.assets.texture, detalle: detalleImagen }, readPalette(root.current!), base.fonts);
       if (avisos.length) throw new Error('Revisa los textos antes de descargar.');
       const blob = await prepararPNG(snapshot, 'No se puede preparar la imagen.', jpg ? 'image/jpeg' : 'image/png');
 
@@ -632,7 +654,7 @@ function Estudio() {
         : model.laminas.map((lamina, indice) => ({ pieza: { ...composition, template: lamina.plantilla, variant: lamina.variante, format: lamina.formato, text: weeklyTexts[indice] }, nombre: nombreSerie(model, lamina, week) }));
       for (const { pieza, nombre } of piezas) {
         const destino = document.createElement('canvas');
-        const avisos = renderComposition(destino, pieza, { ...base.assets, photo, texture: customTexture ?? base.assets.texture, filigrana: filigrana.imagen }, readPalette(root.current!), base.fonts);
+        const avisos = renderComposition(destino, pieza, { ...base.assets, photo, texture: customTexture ?? base.assets.texture, filigrana: filigrana.imagen, detalle: detalleImagen }, readPalette(root.current!), base.fonts);
         if (avisos.length || !pieza.text.title.trim()) throw new Error(nombre + ': ' + (avisos.map(aviso => aviso.message).join(' ') || 'Escribe el titular aprobado.'));
         const blob = await prepararPNG(destino, 'PNG vacío');
         archivos.push({ blob, nombre });
@@ -671,7 +693,7 @@ function Estudio() {
           <p className={styles.help}>Las miniaturas son muestras orientativas sin validez editorial.</p>
           <div className={styles.inicioGallery}>
             {modelosVisibles.map(item => <button id={"modelo-" + item.id} key={item.id} type="button" className={styles.modelCard + (item.id === 'convocatoria' ? ' ' + styles.convocatoriaCard : '')} onClick={event => requestModel(item.id, event.currentTarget)}>
-              <ModelThumbnail base={base} composition={{ ...(item.id === 'agenda-culto' ? { agendaCulto: { tramos: tramosMuestraAgenda } } : {}), ...(item.id === 'evento-externo' ? { externo: { blanco: false }, fondoLiso: true } : {}), ...(item.id === 'campana' ? { campana: { modo: 'entera' as const }, fondoLiso: false } : {}), ...(item.id === 'domingo-oracion' ? { domingo: { pagina: 0, doble: false } } : {}), ...(item.id === 'cronica' ? { cronica: { pagina: 0, total: 1 } } : {}), ...(item.id === 'evento-inscripcion' ? { evento: { ...eventoInicial('2026-12-04'), titulo: 'Evento de muestra', modoImagen: 'encuadre' as const }, filigrana: true } : {}), ...(item.id === 'culto-titular' ? { cultoComposicion: 'banda' as const } : {}), tema: item.tema, cultoTitular: item.id === 'culto-titular', template: item.laminas[0].plantilla, variant: item.laminas[0].variante, format: (item.id === 'agenda-culto' || item.id === 'evento-externo' || item.id === 'campana' || item.id === 'convocatoria' || item.id === 'evento-inscripcion' || item.id === 'cronica' || item.id === 'domingo-oracion') && filtroDestino === 'historia' ? '9-16' : item.laminas[0].formato, text: item.id === 'agenda-culto' ? { ...emptyText, ...muestraAgendaCulto } : item.id === 'campana' ? { ...textosMuestra(item.laminas[0], '2026-12-04'), title: 'Campaña' } : item.id === 'agenda-diaria' ? muestra('M07') : item.id === 'culto-titular' ? { ...textosMuestra(item.laminas[0], '2026-12-04'), title: titularesCulto[3] } : textosMuestra(item.laminas[0], '2026-12-04'), zoom: 1, positionY: item.id === 'culto-titular' ? 18 : 50, opacity: .88, credit: '' }} />
+              <ModelThumbnail base={base} composition={{ ...(item.id === 'comunicado' ? { comunicado: { datos: muestraComunicado, pagina: 0 } } : {}), ...(item.id === 'itinerario' ? { itinerario: muestraItinerario } : {}), ...(item.id === 'necrologica' ? { necrologica: muestraNecrologica } : {}), ...(item.id === 'carrusel-editorial' ? { carruselEditorial: { lamina: muestraCarruselEditorial, pagina: 0, total: 5 } } : {}), ...(item.id === 'agenda-culto' ? { agendaCulto: { tramos: tramosMuestraAgenda } } : {}), ...(item.id === 'evento-externo' ? { externo: { blanco: false }, fondoLiso: true } : {}), ...(item.id === 'campana' ? { campana: { modo: 'entera' as const }, fondoLiso: false } : {}), ...(item.id === 'domingo-oracion' ? { domingo: { pagina: 0, doble: false } } : {}), ...(item.id === 'cronica' ? { cronica: { pagina: 0, total: 1 } } : {}), ...(item.id === 'evento-inscripcion' ? { evento: { ...eventoInicial('2026-12-04'), titulo: 'Evento de muestra', modoImagen: 'encuadre' as const }, filigrana: true } : {}), ...(item.id === 'culto-titular' ? { cultoComposicion: 'banda' as const } : {}), tema: item.tema, cultoTitular: item.id === 'culto-titular', template: item.laminas[0].plantilla, variant: item.laminas[0].variante, format: (item.id === 'comunicado' || item.id === 'itinerario' || item.id === 'necrologica' || item.id === 'carrusel-editorial' || item.id === 'agenda-culto' || item.id === 'evento-externo' || item.id === 'campana' || item.id === 'convocatoria' || item.id === 'evento-inscripcion' || item.id === 'cronica' || item.id === 'domingo-oracion') && filtroDestino === 'historia' ? '9-16' : item.laminas[0].formato, text: item.id === 'portada-reel' ? muestra('M06') : item.id === 'agenda-culto' ? { ...emptyText, ...muestraAgendaCulto } : item.id === 'campana' ? { ...textosMuestra(item.laminas[0], '2026-12-04'), title: 'Campaña' } : item.id === 'agenda-diaria' ? muestra('M07') : item.id === 'culto-titular' ? { ...textosMuestra(item.laminas[0], '2026-12-04'), title: titularesCulto[3] } : textosMuestra(item.laminas[0], '2026-12-04'), zoom: 1, positionY: item.id === 'culto-titular' ? 18 : 50, opacity: .88, credit: '' }} />
               {item.id === 'convocatoria' && filtroDestino === 'todas' && <ModelThumbnail base={base} composition={{ template: 'M08', variant: 0, format: '9-16', text: textosMuestra(item.laminas[0], '2026-12-04'), zoom: 1, positionY: 50, opacity: .88, credit: '' }} />}
               <strong>{item.nombre}</strong>
               <span>Úsala para {usos[item.id]}</span>
@@ -766,6 +788,7 @@ function Estudio() {
             {(!model || convocatoria) && <label className={styles.field}>Formato<select aria-label="Formato" value={format} disabled={formatosPermitidos(perfilActual).length === 1} onChange={event => { setFormat(event.target.value as Format); setAvisoFormato(''); }}>{formatosPermitidos(perfilActual).map(valor => <option key={valor} value={valor}>{valor === '4-5' ? 'Publicación 4:5 · 1080 × 1350' : 'Historia o Reel 9:16 · 1080 × 1920'}</option>)}</select></label>}
             {avisoFormato && <p role="status" className={styles.help}>{avisoFormato}</p>}
             {template === 'M06' && <p className={styles.help}>La portada de Reel siempre usa el lienzo vertical 9:16.</p>}
+            <SelectorEmblemaParroquial valor={emblemaParroquial} onChange={setEmblemaParroquial} />
           </fieldset>
           <fieldset className={styles.fieldset}>
             <legend>Contenido</legend>
@@ -850,8 +873,9 @@ function Estudio() {
             </div>
             <p id="ayuda-velo" className={styles.help}>Foto discreta da más presencia al fondo; Foto más visible muestra más detalle. Equilibrado conserva el aspecto original. Los tres protegen la lectura del texto.</p>
           </fieldset>}
+          <DetalleIlustradoControl tema={temaActual} config={detalle} onChangeConfig={setDetalle} imagen={detalleImagen} onImagen={imagen => { setDetalleImagen(imagen); setAssetVersion(previous => previous + 1); }} abrirFoto={localImage} />
           <div className={styles.export}>
-        {model && <TextoPublicacion onEditar={() => setVersionBorrador(valor => valor + 1)} key={`${modelId}-${editorVersion}`} laminas={culto ? (programaCulto ? [0, 1] : [0]).map(indice => ({ pieza: { ...composition, text, credit: indice ? '' : credit, ...(programaCulto ? { cultoCarrusel: { pagina: indice } } : {}) }, foto: !indice && !!photo })) : modelId === 'agenda-semanal' || seriesView ? slideTexts.map((item, indice) => ({ pieza: { ...composition, template: model.laminas[indice].plantilla, variant: model.laminas[indice].variante, text: item } })) : [{ pieza: composition }]} />}
+        <TextoPublicacion onEditar={() => setVersionBorrador(valor => valor + 1)} key={`${modelId ?? 'libre'}-${editorVersion}`} laminas={model ? (culto ? (programaCulto ? [0, 1] : [0]).map(indice => ({ pieza: { ...composition, text, credit: indice ? '' : credit, ...(programaCulto ? { cultoCarrusel: { pagina: indice } } : {}) }, foto: !indice && !!photo })) : modelId === 'agenda-semanal' || seriesView ? slideTexts.map((item, indice) => ({ pieza: { ...composition, template: model.laminas[indice].plantilla, variant: model.laminas[indice].variante, text: item } })) : [{ pieza: composition }]) : [{ pieza: composition, foto: requiredPhoto && !!photo }]} />
             <div id="resumen-problemas">{messages.length > 0 && <ul className={styles.validation}>{messages.map((problem, index) => <li key={index}><a href={'#' + controls(problem)[0]} onClick={event => { event.preventDefault(); document.getElementById(controls(problem)[0])?.focus(); }}>{seriesView ? modeloDiarias.laminas[slide].nombre + ': ' : ''}{problem.message}</a></li>)}</ul>}
               <p className={styles.srOnly} aria-live="polite" aria-atomic="true">{announcement}</p>
             </div>

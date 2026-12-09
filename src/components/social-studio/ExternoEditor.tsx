@@ -22,11 +22,14 @@ import { fechaConvocatoria } from './modelos';
 
 import { emptyText, medidasFormato, type Format, type Problem } from './model';
 import { readPalette, renderComposition, type Assets, type Composition, type Fonts, type Tema } from './render';
+import { SelectorEmblemaParroquial } from './SelectorEmblemaParroquial';
+import type { PosicionEmblemaParroquial } from './emblema-parroquial';
 import { type NivelVelo } from './velos';
 import styles from './SocialStudio.module.css';
 
 export default function ExternoEditor({ base, onBack, onRestart, temaInicial, abrirFoto }: { base: { assets: Assets; fonts: Fonts } | null; onBack: () => void; onRestart: (tema?: 'claro' | 'oscuro') => void; temaInicial?: 'claro' | 'oscuro'; abrirFoto: (archivo: File) => Promise<ImagenTrabajo> }) {
   const [tema, setTema] = useState<Tema>(temaInicial ?? 'claro'), [formato, setFormato] = useState<Format>('4-5');
+  const [emblemaParroquial, setEmblemaParroquial] = useState<PosicionEmblemaParroquial>('ninguno');
   const [texto, setTexto] = useState({ ...emptyText }), [fecha, setFecha] = useState('');
   const [foto, setFoto] = useState<ImagenTrabajo | null>(null), [credito, setCredito] = useState('');
   const [logo, setLogo] = useState<ImagenTrabajo | null>(null), [blanco, setBlanco] = useState(false);
@@ -42,7 +45,7 @@ export default function ExternoEditor({ base, onBack, onRestart, temaInicial, ab
   const canvas = useRef<HTMLCanvasElement>(null);
   useImagenesLocales([foto, textura, logo]);
   const [versionBorrador, setVersionBorrador] = useState(0);
-  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, formato, texto, fecha, foto?.src, credito, logo?.src, blanco, encuadres, textura?.src, liso, nivel, tema, cargando]));
+  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, formato, texto, fecha, foto?.src, credito, logo?.src, blanco, encuadres, textura?.src, liso, nivel, tema, cargando, emblemaParroquial]));
   const conservarEncuadreFicha = useRef(false);
   const ficha = useFichaTrabajo('evento-externo', {
     tema: [tema, setTema],
@@ -54,7 +57,8 @@ export default function ExternoEditor({ base, onBack, onRestart, temaInicial, ab
     encuadres: [encuadres, setEncuadres],
     liso: [liso, setLiso],
     nivel: [nivel, setNivel],
-    fondo: [fondoFicha(textura), () => {}]
+    fondo: [fondoFicha(textura), () => {}],
+    emblemaParroquial: [emblemaParroquial, (valor: PosicionEmblemaParroquial) => setEmblemaParroquial(valor ?? 'ninguno')]
   }, cambio, {
     recursos: { foto, logo, textura: fondoFicha(textura) ? null : textura },
     cargando,
@@ -62,7 +66,7 @@ export default function ExternoEditor({ base, onBack, onRestart, temaInicial, ab
     recargar: [...(foto ? ['Fotografía del evento externo'] : []), ...(logo ? ['Logotipo colaborador'] : []), ...(textura && !fondoFicha(textura) ? ['Fondo propio'] : [])],
     preparar: async d => { const fondo = await abrirFondoFicha(d.fondo); return () => { conservarEncuadreFicha.current = true; cancelarCarga(); setFoto(null); setLogo(null); setTextura(fondo); }; },
   });
-  const pieza: Composition = { template: 'M04', variant: 0, format: formato, text: texto, tema, fondoLiso: liso, nivelVelo: nivel, opacity: .88, credit: credito, ...encuadres[formato], externo: { blanco } };
+  const pieza: Composition = { template: 'M04', variant: 0, format: formato, text: texto, tema, fondoLiso: liso, nivelVelo: nivel, opacity: .88, credit: credito, ...encuadres[formato], externo: { blanco }, emblemaParroquial };
   const clave = JSON.stringify([pieza, version]);
   useEffect(() => {
     if (!base || !canvas.current) return;
@@ -107,6 +111,7 @@ export default function ExternoEditor({ base, onBack, onRestart, temaInicial, ab
       <fieldset className={styles.fieldset}><legend>Composición</legend>
         <div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button type="button" key={valor} id={`externo-tema-${valor}`} className={styles.secondary} aria-pressed={tema === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>
         <nav className={styles.slideSelector} aria-label="Láminas de Evento externo"><button type="button" className={styles.secondary} aria-current={formato === '4-5' ? 'step' : undefined} onClick={() => setFormato('4-5')}>1 · Publicación 4:5</button><button type="button" className={styles.secondary} aria-current={formato === '9-16' ? 'step' : undefined} onClick={() => setFormato('9-16')}>2 · Historia 9:16</button></nav><p className={styles.help}>Las dos láminas comparten datos, imagen y tema. Cada formato conserva su zoom y posición. El navegador puede pedir permiso para descargar las dos.</p>
+        <SelectorEmblemaParroquial valor={emblemaParroquial} onChange={setEmblemaParroquial} />
       </fieldset>
       <fieldset className={styles.fieldset}><legend>Textos compartidos</legend>
         <Etiqueta obligatorio className={styles.field}>Fecha del acto<input type="date" max="9999-12-31" value={fecha} onChange={evento => { const siguiente = evento.target.value; setTexto(actual => ({ ...actual, details: actual.details === fechaConvocatoria(fecha) ? fechaConvocatoria(siguiente) : actual.details })); setEstado(texto.details === fechaConvocatoria(fecha) ? 'Fecha recalculada.' : 'La fecha escrita a mano se conserva; revísala con la nueva fecha del selector.'); setFecha(siguiente); }} /></Etiqueta>

@@ -17,6 +17,10 @@ import { useCambioTrabajo } from './CambioTrabajo';
 /* Las imágenes locales permanecen en la memoria del navegador. */
 import { LienzoFoto } from './LienzoFoto';
 import { useFiligrana } from './SelectorFiligrana';
+import { SelectorEmblemaParroquial } from './SelectorEmblemaParroquial';
+import type { PosicionEmblemaParroquial } from './emblema-parroquial';
+import { DetalleIlustradoControl } from './DetalleIlustradoControl';
+import { DETALLE_INICIAL, type ConfigDetalle } from './detalle-ilustrado';
 import { SeleccionLienzo } from './EdicionLienzo';
 import type { CajaBloque } from './cajas';
 import { useEffect, useRef, useState } from 'react';
@@ -29,6 +33,9 @@ import styles from './SocialStudio.module.css';
 
 export default function CampanaEditor({ base, onBack, onRestart, temaInicial, abrirFoto }: { base: { assets: Assets; fonts: Fonts } | null; onBack: () => void; onRestart: (tema?: 'claro' | 'oscuro') => void; temaInicial?: 'claro' | 'oscuro'; abrirFoto: (archivo: File) => Promise<ImagenTrabajo> }) {
   const [tema, setTema] = useState<Tema>(temaInicial ?? 'oscuro'), [formato, setFormato] = useState<Format>('4-5');
+  const [emblemaParroquial, setEmblemaParroquial] = useState<PosicionEmblemaParroquial>('ninguno');
+  const [detalle, setDetalle] = useState<ConfigDetalle>(DETALLE_INICIAL);
+  const [detalleImagen, setDetalleImagen] = useState<ImagenTrabajo | null>(null);
   const [texto, setTexto] = useState({ ...emptyText }), [fecha, setFecha] = useState('');
   const [foto, setFoto] = useState<ImagenTrabajo | null>(null), [credito, setCredito] = useState('');
   const [modo, setModo] = useState<'encuadre' | 'entera'>('entera');
@@ -43,10 +50,10 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
   const [avisosPareja, setAvisosPareja] = useState<string[]>([]);
   const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
   const canvas = useRef<HTMLCanvasElement>(null);
-  useImagenesLocales([foto, textura, ...extras]);
+  useImagenesLocales([foto, textura, ...extras, detalleImagen]);
   const filigrana = useFiligrana(base?.assets.crest, abrirFoto, !liso && (tema === 'oscuro' || tipoFondo((textura ?? base?.assets.texture)?.src ?? '') !== 'foto-oscura'));
   const [versionBorrador, setVersionBorrador] = useState(0);
-  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, formato, texto, fecha, foto?.src, extras.map(imagen => imagen.src), credito, modo, tamano, escudo, encuadres, textura?.src, liso, nivel, tema, cargando, filigrana.clave]));
+  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, formato, texto, fecha, foto?.src, extras.map(imagen => imagen.src), credito, modo, tamano, escudo, encuadres, textura?.src, liso, nivel, tema, cargando, filigrana.clave, emblemaParroquial, detalle, detalleImagen?.src]));
   const conservarEncuadreFicha = useRef(false);
   const ficha = useFichaTrabajo('campana', {
     tema: [tema, setTema],
@@ -61,30 +68,32 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
     liso: [liso, setLiso],
     nivel: [nivel, setNivel],
     fondo: [fondoFicha(textura), () => {}],
-    simbolo: [filigrana.opcion, () => {}]
+    simbolo: [filigrana.opcion, () => {}],
+    emblemaParroquial: [emblemaParroquial, (valor: PosicionEmblemaParroquial) => setEmblemaParroquial(valor ?? 'ninguno')],
+    detalle: [detalle, (valor: ConfigDetalle) => setDetalle(valor ?? DETALLE_INICIAL)]
   }, cambio, {
-    recursos: { foto, ...Object.fromEntries(extras.map((imagen, i) => ['extra-' + i, imagen])), textura: fondoFicha(textura) ? null : textura, filigrana: filigrana.propio },
+    recursos: { foto, ...Object.fromEntries(extras.map((imagen, i) => ['extra-' + i, imagen])), textura: fondoFicha(textura) ? null : textura, filigrana: filigrana.propio, detalle: detalleImagen },
     cargando: cargando || filigrana.cargando,
-    restaurarRecursos: r => { setFoto(r.foto?.imagen ?? null); setExtras(Object.entries(r).filter(([k]) => k.startsWith('extra-')).map(([, v]) => v.imagen)); if (r.textura) setTextura(r.textura.imagen); filigrana.recuperarPropio(r.filigrana?.imagen ?? null); setVersion(v => v + 1); conservarEncuadreFicha.current = false; },
-    recargar: [...(foto ? ['Imagen principal de campaña'] : []), ...extras.map((_, i) => 'Imagen adicional de campaña ' + (i + 1)), ...(textura && !fondoFicha(textura) ? ['Fondo propio'] : []), ...(filigrana.opcion === 'propio' ? ['Símbolo de filigrana'] : [])],
-    preparar: async d => { const fondo = await abrirFondoFicha(d.fondo); return () => { conservarEncuadreFicha.current = true; cancelarCarga(); setFoto(null); setExtras([]); setTextura(fondo); filigrana.restaurar(d.simbolo); }; },
+    restaurarRecursos: r => { setFoto(r.foto?.imagen ?? null); setExtras(Object.entries(r).filter(([k]) => k.startsWith('extra-')).map(([, v]) => v.imagen)); if (r.textura) setTextura(r.textura.imagen); filigrana.recuperarPropio(r.filigrana?.imagen ?? null); setDetalleImagen(r.detalle?.imagen ?? null); setVersion(v => v + 1); conservarEncuadreFicha.current = false; },
+    recargar: [...(foto ? ['Imagen principal de campaña'] : []), ...extras.map((_, i) => 'Imagen adicional de campaña ' + (i + 1)), ...(textura && !fondoFicha(textura) ? ['Fondo propio'] : []), ...(filigrana.opcion === 'propio' ? ['Símbolo de filigrana'] : []), ...(detalleImagen ? ['Detalle ilustrado'] : [])],
+    preparar: async d => { const fondo = await abrirFondoFicha(d.fondo); return () => { conservarEncuadreFicha.current = true; cancelarCarga(); setFoto(null); setExtras([]); setTextura(fondo); setDetalleImagen(null); filigrana.restaurar(d.simbolo); }; },
   });
-  const pieza: Composition = { template: 'M04', variant: 0, format: formato, text: texto, tema, fondoLiso: liso, nivelVelo: nivel, opacity: .88, credit: credito, ...encuadres[formato], campana: { modo, tamano, escudo }, filigrana: filigrana.activa };
+  const pieza: Composition = { template: 'M04', variant: 0, format: formato, text: texto, tema, fondoLiso: liso, nivelVelo: nivel, opacity: .88, credit: credito, ...encuadres[formato], campana: { modo, tamano, escudo }, filigrana: filigrana.activa, emblemaParroquial, detalle };
   const clave = JSON.stringify([pieza, version]);
   useEffect(() => {
     if (!base || !canvas.current) return;
     const frame = requestAnimationFrame(() => {
       try {
         const actual = JSON.parse(clave)[0] as Composition;
-        const avisos = renderComposition(canvas.current!, actual, { ...base.assets, photo: foto, fotosExtra: extras, filigrana: filigrana.imagen, texture: textura ?? base.assets.texture }, readPalette(canvas.current!), base.fonts);
+        const avisos = renderComposition(canvas.current!, actual, { ...base.assets, photo: foto, fotosExtra: extras, filigrana: filigrana.imagen, texture: textura ?? base.assets.texture, detalle: detalleImagen }, readPalette(canvas.current!), base.fonts);
         setResultado({ clave, avisos, cajas: avisos.cajas });
         const otroFormato = actual.format === '4-5' ? '9-16' : '4-5';
-        const otra = renderComposition(document.createElement('canvas'), { ...actual, format: otroFormato, ...encuadres[otroFormato] }, { ...base.assets, photo: foto, fotosExtra: extras, filigrana: filigrana.imagen, texture: textura ?? base.assets.texture }, readPalette(canvas.current!), base.fonts);
+        const otra = renderComposition(document.createElement('canvas'), { ...actual, format: otroFormato, ...encuadres[otroFormato] }, { ...base.assets, photo: foto, fotosExtra: extras, filigrana: filigrana.imagen, texture: textura ?? base.assets.texture, detalle: detalleImagen }, readPalette(canvas.current!), base.fonts);
         setAvisosPareja(otra.map(item => otroFormato + ': ' + item.message));
       } catch { setError('No se puede dibujar la campaña. Revisa la imagen y vuelve a intentarlo.'); }
     });
     return () => cancelAnimationFrame(frame);
-  }, [clave, base, foto, textura, extras, filigrana.imagen, encuadres]);
+  }, [clave, base, foto, textura, extras, filigrana.imagen, detalleImagen, encuadres]);
   async function cargar(fuente: File | string, fondo = false, extra = false) {
     await cargarImagen(fuente, imagen => {
       if (fondo) { setTextura(imagen); setLiso(false); } else if (extra) setExtras(anteriores => [...anteriores, imagen].slice(0, 2)); else { setFoto(imagen); if (!conservarEncuadreFicha.current) setEncuadres({ '4-5': { zoom: 1, positionX: 50, positionY: 50 }, '9-16': { zoom: 1, positionX: 50, positionY: 50 } }); conservarEncuadreFicha.current = false; }
@@ -99,7 +108,7 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
       const archivos: { nombre: string; blob: Blob }[] = [];
       for (const formatoSalida of (todas ? ['4-5', '9-16'] as const : [formato])) {
       const destino = document.createElement('canvas');
-      const problemas = renderComposition(destino, { ...pieza, format: formatoSalida, ...encuadres[formatoSalida] }, { ...base.assets, photo: foto, fotosExtra: extras, filigrana: filigrana.imagen, texture: textura ?? base.assets.texture }, readPalette(canvas.current!), base.fonts);
+      const problemas = renderComposition(destino, { ...pieza, format: formatoSalida, ...encuadres[formatoSalida] }, { ...base.assets, photo: foto, fotosExtra: extras, filigrana: filigrana.imagen, texture: textura ?? base.assets.texture, detalle: detalleImagen }, readPalette(canvas.current!), base.fonts);
       if (problemas.length) throw new Error(problemas.map(item => item.message).join(' '));
       const blob = await prepararPNG(destino, 'No se puede preparar el PNG.', jpg ? 'image/jpeg' : 'image/png');
       archivos.push({ blob, nombre: nombreCampana(fecha, formatoSalida) });
@@ -114,6 +123,7 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
       <fieldset className={styles.fieldset}><legend>Composición</legend>
         <div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button type="button" key={valor} id={`campana-tema-${valor}`} className={styles.secondary} aria-pressed={tema === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>
         <nav className={styles.slideSelector} aria-label="Láminas de Campaña"><button type="button" className={styles.secondary} aria-current={formato === '4-5' ? 'step' : undefined} onClick={() => setFormato('4-5')}>1 · Publicación 4:5</button><button type="button" className={styles.secondary} aria-current={formato === '9-16' ? 'step' : undefined} onClick={() => setFormato('9-16')}>2 · Historia 9:16</button></nav><p className={styles.help}>Las dos láminas comparten datos, imagen y tema. Cada formato conserva su zoom y posición. El navegador puede pedir permiso para descargar las dos.</p>
+        <SelectorEmblemaParroquial valor={emblemaParroquial} onChange={setEmblemaParroquial} />
       </fieldset>
       {filigrana.control}
       <fieldset className={styles.fieldset}><legend>Textos compartidos</legend>
@@ -137,6 +147,7 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
       </fieldset>
       <SelectorFondo disabled={cargando} elegir={fondo => void cargar(fondo.ruta, true)} abrir={archivo => void cargar(archivo, true)} tema={tema} liso={liso} cambiarLiso={setLiso} galeria={galeria} cambiarGaleria={setGaleria} nivel={nivel} cambiarNivel={setNivel} />
 <AsistentePromptIA pieza={pieza} recursos={base ? { ...base.assets, photo: foto, fotosExtra: extras } : null} fuentes={base?.fonts} />
+      <DetalleIlustradoControl tema={tema} config={detalle} onChangeConfig={setDetalle} imagen={detalleImagen} onImagen={setDetalleImagen} abrirFoto={abrirFoto} />
       <div className={styles.export}>
         <TextoPublicacion onEditar={() => setVersionBorrador(valor => valor + 1)} laminas={(["4-5", "9-16"] as const).map(format => ({ pieza: { ...pieza, format }, foto: !!foto || extras.length > 0, fecha }))} /><div id="campana-avisos" aria-live="polite">{avisos.length > 0 && <ul className={styles.validation}>{avisos.map(aviso => <li key={aviso}>{aviso}</li>)}</ul>}</div>
         {avisosPareja.length > 0 && <p className={styles.help}>La otra lámina no cabe: {avisosPareja.join(' ')}</p>}

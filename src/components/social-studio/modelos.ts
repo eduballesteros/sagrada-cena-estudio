@@ -39,6 +39,21 @@ const textosCulto: LaminaModelo['textos'] = {
 };
 
 export const modelos: readonly Modelo[] = [{
+  id: 'comunicado', tema: 'claro', nombre: 'Comunicado oficial', descripcion: 'Comunicado institucional guiado en una o dos láminas (01 | 02) con paginación automática y cierre.', destino: perfilesDestino.ambos,
+  laminas: [{ id: 'lamina-1', nombre: 'Lámina 1', plantilla: 'M02B', variante: 0, formato: '4-5', sufijo: '01-lamina', textos: {} }],
+}, {
+  id: 'itinerario', tema: 'oscuro', nombre: 'Itinerario y horarios', descripcion: 'Tabla limpia de puntos de paso y horarios para procesiones, traslados y cultos externos.', destino: perfilesDestino.ambos,
+  laminas: [{ id: 'itinerario', nombre: 'Itinerario', plantilla: 'M02B', variante: 0, formato: '4-5', sufijo: '', textos: {} }],
+}, {
+  id: 'necrologica', tema: 'oscuro', nombre: 'Necrológica sobria', descripcion: 'Composición solemne sin fotografía con cruz lineal oro, oración breve y datos opcionales de misa funeral.', destino: perfilesDestino.ambos,
+  laminas: [{ id: 'necrologica', nombre: 'Necrológica', plantilla: 'M05', variante: 0, formato: '4-5', sufijo: '', textos: {} }],
+}, {
+  id: 'portada-reel', tema: 'oscuro', nombre: 'Portada de Reel', descripcion: 'Acceso directo a la plantilla vertical M06 (9:16) para portadas de Reels y vídeos.', destino: perfilesDestino.historia,
+  laminas: [{ id: 'portada', nombre: 'Portada', plantilla: 'M06', variante: 0, formato: '9-16', sufijo: '', textos: {} }],
+}, {
+  id: 'carrusel-editorial', tema: 'oscuro', nombre: 'Carrusel editorial', descripcion: 'Carrusel narrativo de 2 a 8 láminas combinando portada, cronología, foto-relato y cierre con tema propio por lámina.', destino: perfilesDestino.ambos,
+  laminas: [{ id: 'portada', nombre: 'Portada', plantilla: 'M03', variante: 0, formato: '4-5', sufijo: '01-portada', textos: {} }],
+}, {
   id: 'agenda-culto', tema: 'claro', nombre: 'Agenda especial de culto', descripcion: 'Retrato del Sagrado Titular y horario detallado de una jornada solemne.', destino: perfilesDestino.ambos,
   laminas: [{ id: 'publicacion', nombre: 'Publicación 4:5', plantilla: 'M01', variante: 0, formato: '4-5', sufijo: '', textos: {} },
     { id: 'historia', nombre: 'Historia 9:16', plantilla: 'M01', variante: 0, formato: '9-16', sufijo: '', textos: {} }],

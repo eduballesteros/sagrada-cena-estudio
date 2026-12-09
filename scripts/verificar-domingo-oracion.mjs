@@ -1,4 +1,4 @@
-import { nombreCampo } from './apoyo-verificacion.mjs';
+import { nombreCampo, instalarRegistroTintas, mismosPixeles, urlEstudio } from './apoyo-verificacion.mjs';
 // Descargas reales, zonas seguras, contraste conservador y casos límite con un único Chrome.
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -29,15 +29,7 @@ const pagina = await navegador.newPage({ viewport: { width: 1440, height: 1100 }
 const errores = [], subidas = [], resultados = [], muestras = [];
 pagina.on('pageerror', e => errores.push(String(e)));
 pagina.on('request', r => { if (['POST', 'PUT', 'PATCH'].includes(r.method())) subidas.push(r.url()); });
-await pagina.addInitScript(() => {
-  const pintar = CanvasRenderingContext2D.prototype.fillText, fondo = CanvasRenderingContext2D.prototype.fillRect;
-  CanvasRenderingContext2D.prototype.fillRect = function(x, y, w, h) { if (x === 0 && y === 0 && w === 1080 && h === this.canvas.height) this.canvas.tintas = []; return fondo.apply(this, arguments); };
-  CanvasRenderingContext2D.prototype.fillText = function(valor, x, y) {
-    const m = this.measureText(valor);
-    (this.canvas.tintas ??= []).push({ valor, x0: x - m.actualBoundingBoxLeft, x1: x + m.actualBoundingBoxRight, y0: y - m.actualBoundingBoxAscent, y1: y + m.actualBoundingBoxDescent, color: this.fillStyle });
-    return pintar.apply(this, arguments);
-  };
-});
+await pagina.addInitScript(instalarRegistroTintas);
 const quieto = async () => { await pagina.waitForFunction(() => document.querySelector('#lienzo')?.getAttribute('aria-busy') === 'false'); await pagina.waitForTimeout(100); };
 const campo = nombre => pagina.getByRole('textbox', { name: nombreCampo(nombre) });
 const boton = pagina.getByRole('button', { name: 'Descargar PNG', exact: true });
@@ -52,11 +44,11 @@ async function guardar(nombre, formato, numero = '') {
   assert.deepEqual(c.tintas.filter(t=>['Sagrada','Cena','Sevilla'].includes(t.valor)).map(t=>t.valor),['Sagrada','Cena','Sevilla']);
   const espera = pagina.waitForEvent('download'); await boton.click(); const archivo = await espera;
   await archivo.saveAs(path.join(destino, nombre + '.png'));
-  assert.ok((await fs.readFile(path.join(destino, nombre + '.png'))).equals(Buffer.from(c.datos.split(',')[1], 'base64')));
+  assert.ok(await mismosPixeles(await fs.readFile(path.join(destino, nombre + '.png')), Buffer.from(c.datos.split(',')[1], 'base64')));
   muestras.push({ nombre, archivo: archivo.suggestedFilename(), dimensiones: [c.ancho, c.alto], tintas: c.tintas }); registrar(nombre);
 }
 try {
-  await pagina.goto('http://127.0.0.1:3103');
+  await pagina.goto(urlEstudio);
   await pagina.getByRole('status').filter({ hasText: 'Estudio preparado' }).waitFor({ timeout: 60000 });
   const tarjeta = pagina.getByRole('button', { name: /^Domingo y oración / });
   assert.match(await tarjeta.innerText(), /publicación · historia/i);
@@ -74,19 +66,19 @@ try {
   const oracion = 'Oración pendiente de texto aprobado.';
   await campo('Cita bíblica').fill(cita); await campo('Oración').fill(oracion);
   for (const formato of ['4-5', '9-16']) {
-    await pagina.getByRole('combobox', { name: 'Formato', exact: true }).selectOption(formato);
+    await pagina.getByRole('combobox', { name: nombreCampo('Formato') }).selectOption(formato);
     for (const tema of ['Claro', 'Oscuro']) {
       await pagina.getByRole('button', { name: tema, exact: true }).click();
       await guardar(`${formato}-${tema.toLowerCase()}-liso`, formato);
     }
     await pagina.getByRole('checkbox', { name: 'Fondo liso', exact: true }).uncheck();
     for (const nivel of ['sutil', 'medio', 'marcado']) {
-      await pagina.getByRole('combobox', { name: 'Velo', exact: true }).selectOption(nivel);
+      await pagina.getByRole('combobox', { name: nombreCampo('Velo') }).selectOption(nivel);
       await guardar(`${formato}-oscuro-patrimonio-${nivel}`, formato);
     }
     await pagina.getByRole('checkbox', { name: 'Fondo liso', exact: true }).check();
     for (const tiempo of ['Adviento', 'Navidad', 'Cuaresma', 'Pascua', 'Tiempo Ordinario']) {
-      await pagina.getByRole('combobox', { name: 'Tiempo litúrgico sugerido' }).selectOption(tiempo);
+      await pagina.getByRole('combobox', { name: nombreCampo('Tiempo litúrgico sugerido') }).selectOption(tiempo);
       await quieto(); assert.equal(await campo('Tiempo litúrgico').inputValue(), tiempo);
     }
     registrar(`${formato}: cinco tiempos litúrgicos`);
@@ -103,25 +95,25 @@ try {
     await campo('Domingo o fiesta').fill('Palabra'.repeat(100)); await quieto(); assert.ok(await boton.isDisabled());
     await pagina.getByRole('button', { name: 'Restaurar texto del modelo: Domingo o fiesta', exact: true }).click();
     await campo('Domingo o fiesta').fill('Primer Domingo de Adviento');
-    await pagina.getByRole('combobox', { name: 'Reparto', exact: true }).selectOption('una');
-    await campo('Cita bíblica').fill(('Cita extensa para comprobar el reparto sin recortar palabras. ').repeat(9));
-    await campo('Oración').fill(('Oración extensa para comprobar la lectura y la zona segura. ').repeat(14)); await quieto();
-    if (formato === '4-5') { assert.ok(await boton.isDisabled()); assert.match(await pagina.locator('#domingo-avisos').innerText(), /dos láminas/); await pagina.getByRole('combobox', { name: 'Reparto', exact: true }).selectOption('dos'); }
-    else { assert.equal(await pagina.getByRole('combobox', { name: 'Reparto', exact: true }).inputValue(), 'dos'); registrar('Texto largo repartido automáticamente en dos historias'); }
+    await pagina.getByRole('combobox', { name: nombreCampo('Reparto') }).selectOption('una');
+    await campo('Cita bíblica').fill(('Cita extensa para comprobar el reparto sin recortar palabras. ').repeat(formato === '4-5' ? 9 : 13));
+    await campo('Oración').fill(('Oración extensa para comprobar la lectura y la zona segura. ').repeat(formato === '4-5' ? 14 : 20)); await quieto();
+    if (formato === '4-5') { assert.ok(await boton.isDisabled()); assert.match(await pagina.locator('#domingo-avisos').innerText(), /dos láminas/); await pagina.getByRole('combobox', { name: nombreCampo('Reparto') }).selectOption('dos'); }
+    else { assert.equal(await pagina.getByRole('combobox', { name: nombreCampo('Reparto') }).inputValue(), 'dos'); registrar('Texto largo repartido automáticamente en dos historias'); }
     await guardar(`${formato}-larga-cita`, formato, '01 | 02');
     await pagina.getByRole('button', { name: '2 · Oración', exact: true }).click();
     await guardar(`${formato}-larga-oracion`, formato, '02 | 02');
-    await pagina.getByRole('combobox', { name: 'Reparto', exact: true }).selectOption('una');
+    await pagina.getByRole('combobox', { name: nombreCampo('Reparto') }).selectOption('una');
     await campo('Cita bíblica').fill(cita); await campo('Oración').fill(oracion); await quieto();
-    await pagina.getByRole('combobox', { name: 'Reparto', exact: true }).selectOption('una');
+    await pagina.getByRole('combobox', { name: nombreCampo('Reparto') }).selectOption('una');
   }
   // Fondo propio: la carga se mantiene en el navegador; los encuadres son independientes.
   await pagina.getByRole('checkbox', { name: 'Fondo liso', exact: true }).uncheck();
   await pagina.getByLabel(nombreCampo("Fondo propio local")).setInputFiles('public/images/terceros/capilla-sacramental.webp'); await quieto();
   await pagina.getByRole('slider', { name: 'Posición vertical del fondo' }).fill('25');
-  await pagina.getByRole('combobox', { name: 'Formato', exact: true }).selectOption('4-5');
+  await pagina.getByRole('combobox', { name: nombreCampo('Formato') }).selectOption('4-5');
   assert.equal(await pagina.getByRole('slider', { name: 'Posición vertical del fondo' }).inputValue(), '50');
-  await pagina.getByRole('combobox', { name: 'Formato', exact: true }).selectOption('9-16');
+  await pagina.getByRole('combobox', { name: nombreCampo('Formato') }).selectOption('9-16');
   assert.equal(await pagina.getByRole('slider', { name: 'Posición vertical del fondo' }).inputValue(), '25');
   await guardar('9-16-fondo-propio', '9-16'); registrar('Fondo local y encuadres independientes');
   assert.deepEqual(errores, []); assert.deepEqual(subidas, []);

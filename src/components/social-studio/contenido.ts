@@ -18,6 +18,11 @@ export function etiquetaCampo(plantilla: TemplateId, variante: number, campo: Fi
   return etiquetas[plantilla][campo] ?? fields[campo].label;
 }
 export const usos: Record<string, string> = {
+  comunicado: 'difundir un comunicado oficial de la Hermandad en una o dos láminas (01 | 02).',
+  itinerario: 'publicar puntos de paso y horarios de una procesión, traslado o culto externo.',
+  necrologica: 'comunicar con sobriedad el fallecimiento de un hermano y los datos de la misa funeral.',
+  'portada-reel': 'dar portada vertical 9:16 a un vídeo o Reel en la plantilla M06.',
+  'carrusel-editorial': 'narrar un acontecimiento en varias láminas combinando portada, hitos, foto-relato y cierre.',
   'agenda-culto': 'mostrar el horario detallado de una jornada de culto junto al Titular.',
   M01: 'anunciar un culto con fotografía del Titular.', M02: 'publicar la agenda semanal o los horarios de apertura.', M02B: 'difundir un aviso o comunicado oficial.',
   M03: 'narrar el patrimonio en varias láminas.', M04: 'convocar una actividad de Juventud o Caridad.', M05: 'compartir una cita, oración o efeméride.', M06: 'dar portada a un vídeo ya preparado.',

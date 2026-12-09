@@ -17,6 +17,8 @@ import { emptyText, medidasFormato, type Format, type Problem } from './model';
 import { fechaLocal, fechaConvocatoria } from './modelos';
 import { nombreCronica } from './cronica';
 import { readPalette, renderComposition, type Assets, type Composition, type Fonts, type Tema } from './render';
+import { SelectorEmblemaParroquial } from './SelectorEmblemaParroquial';
+import type { PosicionEmblemaParroquial } from './emblema-parroquial';
 import { parametrosVelo, velos, type NivelVelo } from './velos';
 import styles from './SocialStudio.module.css';
 
@@ -28,6 +30,7 @@ type Base = { assets: Assets; fonts: Fonts };
 export default function CronicaEditor({ base, onBack, onRestart, temaInicial, abrirFoto }: { base: Base | null; onBack: () => void; onRestart: (tema?: 'claro' | 'oscuro') => void; temaInicial?: 'claro' | 'oscuro'; abrirFoto: (archivo: File) => Promise<ImagenTrabajo> }) {
   const [tema, setTema] = useState<Tema>(temaInicial ?? 'oscuro');
   const [formato, setFormato] = useState<Format>('4-5');
+  const [emblemaParroquial, setEmblemaParroquial] = useState<PosicionEmblemaParroquial>('ninguno');
   const [nivelVelo, setNivelVelo] = useState<NivelVelo>('medio');
   const [fecha, setFecha] = useState('');
   const [fechaTexto, setFechaTexto] = useState(() => fechaConvocatoria(fecha));
@@ -46,7 +49,7 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
   const encuadre = foto.encuadres[formato];
   useImagenesLocales([...fotos.map(f => f.imagen)]);
   const [versionBorrador, setVersionBorrador] = useState(0);
-  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, formato, titulo, fecha, fechaTexto, fotos.map(f => [f.imagen?.src, f.credito, f.encuadres]), nivelVelo, tema, cargas]));
+  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, formato, titulo, fecha, fechaTexto, fotos.map(f => [f.imagen?.src, f.credito, f.encuadres]), nivelVelo, tema, cargas, emblemaParroquial]));
   const encuadresDeFicha = useRef(new Set<number>());
   const ficha = useFichaTrabajo('cronica', {
     tema: [tema, setTema],
@@ -56,7 +59,8 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
     fechaTexto: [fechaTexto, setFechaTexto],
     titulo: [titulo, setTitulo],
     activa: [activa, setActiva],
-    fotos: [fotos.map(({ id, credito, encuadres }) => ({ id, credito, encuadres })), (valor) => setFotos(valor.map(f => ({ ...nuevaFoto(f.id), ...f }))) ]
+    fotos: [fotos.map(({ id, credito, encuadres }) => ({ id, credito, encuadres })), (valor) => setFotos(valor.map(f => ({ ...nuevaFoto(f.id), ...f }))) ],
+    emblemaParroquial: [emblemaParroquial, (valor: PosicionEmblemaParroquial) => setEmblemaParroquial(valor ?? 'ninguno')]
   }, cambio, {
     recursos: Object.fromEntries(fotos.map(f => ['foto-' + f.id, f.imagen])),
     cargando: cargas.length > 0,
@@ -64,7 +68,7 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
     recargar: [...fotos.filter(f => f.imagen).map((f, i) => 'Fotografía de crónica ' + (i + 1) + ': ' + f.nombre.slice(0, 130))],
     preparar: async d => { return () => { encuadresDeFicha.current = new Set(d.fotos.map(f => f.id)); solicitudes.current.clear(); cancelarImagenesLocales(); setCargas([]); secuencia.current = Math.max(...d.fotos.map(f => f.id)); }; },
   });
-  const pieza: Composition = { template: 'M01', variant: 0, format: formato, tema, nivelVelo, text: { ...emptyText, title: titulo, details: fechaTexto }, cronica: { pagina, total: fotos.length }, zoom: encuadre.zoom, positionX: encuadre.positionX, positionY: encuadre.posicion, credit: foto.credito, opacity: parametrosVelo(nivelVelo).foto };
+  const pieza: Composition = { template: 'M01', variant: 0, format: formato, tema, nivelVelo, text: { ...emptyText, title: titulo, details: fechaTexto }, cronica: { pagina, total: fotos.length }, zoom: encuadre.zoom, positionX: encuadre.positionX, positionY: encuadre.posicion, credit: foto.credito, opacity: parametrosVelo(nivelVelo).foto, emblemaParroquial };
   const clave = JSON.stringify([pieza, foto.id, foto.version]);
   useEffect(() => {
     if (!base || !canvas.current) return;
@@ -133,6 +137,7 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
         <Etiqueta className={styles.field}>Formato<select aria-label="Formato" value={formato} onChange={evento => setFormato(evento.target.value as Format)}><option value="4-5">Publicación 4:5 · 1080 × 1350</option><option value="9-16">Historia 9:16 · 1080 × 1920</option></select></Etiqueta>
         <Etiqueta className={styles.field}>Velo<select value={nivelVelo} onChange={evento => setNivelVelo(evento.target.value as NivelVelo)}>{velos.map(item => <option value={item.id} key={item.id}>{item.nombre}</option>)}</select></Etiqueta>
         <p className={styles.help}>Velo local del pie y la microcabecera. Sutil oculta más la foto; Marcado deja ver más detalle.</p>
+        <SelectorEmblemaParroquial valor={emblemaParroquial} onChange={setEmblemaParroquial} />
       </fieldset>
       <fieldset className={styles.fieldset} disabled={exportando}><legend>Portada</legend>
         {campo('Título de la crónica', 'cronica-titulo', titulo, '', setTitulo)}
