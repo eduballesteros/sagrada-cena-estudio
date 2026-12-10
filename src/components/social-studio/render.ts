@@ -72,6 +72,13 @@ export function readPalette(element: Element): Palette {
 
 /** Un único renderizado a resolución de entrega: la interfaz solo escala el bitmap. */
 export function renderComposition(canvas: HTMLCanvasElement, composition: Composition, assets: Assets, palette: Palette, fonts: Fonts, escala = 1): ResultadoDibujo {
+  const resultado = dibujarComposicion(canvas, composition, assets, palette, fonts, escala);
+  // Solo avisa a la interfaz; no modifica los píxeles ni los lienzos auxiliares.
+  if (canvas.isConnected) canvas.dispatchEvent(new Event('pieza-renderizada', { bubbles: true }));
+  return resultado;
+}
+
+function dibujarComposicion(canvas: HTMLCanvasElement, composition: Composition, assets: Assets, palette: Palette, fonts: Fonts, escala: number): ResultadoDibujo {
   const { template: id, variant: v, format, text: t } = composition;
   const height = medidasFormato(format).alto;
   iniciarEscala(canvas, escala);

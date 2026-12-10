@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { confirmarDescargaTactil } from './confirmacion-descarga';
 import { compartirArchivos, descargarPNG, descargarSecuencia, nombreEscalado, puedeCompartir, prepararZIP, type ArchivoDescarga } from './descargas';
 
 type ArchivoPNG = ArchivoDescarga;
@@ -22,11 +23,13 @@ export function useExportarPNG(setError: (valor: string) => void, setEstado: (va
     try {
       await compartirArchivos(archivos);
       informar(archivos, `Se han entregado ${archivos.length} imágenes al menú de compartir. Comprueba dónde las has guardado.`);
+      return true;
     } catch (razon) {
       const nombre = razon instanceof Error ? razon.name : '';
       informar(archivos, nombre === 'AbortError' ? 'Guardado cancelado. Las imágenes siguen preparadas.'
         : nombre === 'NotAllowedError' ? `Imágenes preparadas. Pulsa «Guardar las ${archivos.length} imágenes» para abrir el menú.`
           : 'No se ha podido compartir. Puedes descargar el ZIP o cada lámina.');
+      return false;
     }
   }
   async function exportar(preparar: () => Promise<ResultadoPNG>, { mensajeError, detalleError = true, limpiarPrimero = false, escala = 1 }: Opciones) {
@@ -41,6 +44,20 @@ export function useExportarPNG(setError: (valor: string) => void, setEstado: (va
       if (escala > 1) {
         resultado.estado = 'Alta resolución (2×). ' + resultado.estado.replace(/1080 × (\d+)/g, (_, alto: string) => `2160 × ${Number(alto) * 2}`);
         resultado.archivos.forEach((archivo, indice) => { resultado.estado = resultado.estado.replaceAll(archivo.nombre, archivos[indice].nombre); });
+      }
+      if (matchMedia('(any-pointer: coarse)').matches) {
+        const compartible = puedeCompartir(archivos);
+        const zip = archivos.length > 1 ? await prepararZIP(archivos) : null;
+        setLote(archivos.length > 1 ? { archivos, zip, compartir: compartible, escala, estado: `${archivos.length} imágenes preparadas. Revisa cómo quedarán antes de guardarlas.` } : null);
+        setEstado('Imágenes preparadas. Revisa cómo quedarán antes de guardarlas.');
+        confirmarDescargaTactil(archivos, async () => {
+          if (compartible) return compartir(archivos);
+          if (zip) descargarPNG(zip, escala > 1 ? 'sagrada-cena-laminas-2x.zip' : 'sagrada-cena-laminas.zip');
+          else await descargarSecuencia(archivos);
+          informar(archivos, zip ? 'Imágenes reunidas en un ZIP y enviadas a descargas.' : resultado.estado.replaceAll('PNG', archivos[0]?.blob.type === 'image/jpeg' ? 'JPG' : 'PNG'));
+          return true;
+        });
+        return;
       }
       if (archivos.length > 1) {
         const compartible = puedeCompartir(archivos);
@@ -69,6 +86,7 @@ export function useExportarPNG(setError: (valor: string) => void, setEstado: (va
   }
   async function guardarLote() {
     if (!lote || exportando) return;
+    if (confirmarDescargaTactil(lote.archivos, () => compartir(lote.archivos))) return;
     setExportando(true);
     try { await compartir(lote.archivos); }
     finally { setExportando(false); }

@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { CajaBloque } from './cajas';
 import styles from './SocialStudio.module.css';
+import { MiniaturaEdicion } from './MiniaturaEdicion';
+import { ConfirmacionDescarga } from './PanelDescargaLote';
 
 type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 type Contexto = { activo: string; enfocar: (id: string) => void; resolver: (campo: string) => string };
@@ -20,12 +22,13 @@ export function EspacioEdicion({ children, acciones, avisos, descarga, descargaL
     const nodo = raiz.current!;
     const vistas = nodo.querySelector<HTMLElement>('nav')!;
     const acciones = nodo.querySelector<HTMLElement>('[data-barra-acciones]')!;
+    const miniatura = nodo.querySelector<HTMLElement>(`.${styles.miniaturaEdicion}`)!;
     const medir = () => {
       nodo.style.setProperty('--altura-vistas', `${vistas.getBoundingClientRect().height}px`);
-      nodo.style.setProperty('--altura-barras', `${vistas.getBoundingClientRect().height}px`);
+      nodo.style.setProperty('--altura-barras', `${vistas.getBoundingClientRect().height + miniatura.getBoundingClientRect().height}px`);
     };
     const observador = new ResizeObserver(medir);
-    observador.observe(vistas); observador.observe(acciones); medir();
+    observador.observe(vistas); observador.observe(acciones); observador.observe(miniatura); medir();
     return () => observador.disconnect();
   }, []);
   useEffect(() => () => { if (temporizador.current) clearTimeout(temporizador.current); resaltado.current?.removeAttribute('data-salto-lienzo'); }, []);
@@ -65,10 +68,12 @@ export function EspacioEdicion({ children, acciones, avisos, descarga, descargaL
         <button type="button" className={styles.secondary} aria-pressed={vista === 'editar'} onClick={() => cambiar('editar')}>Editar</button>
         <button type="button" className={styles.secondary} aria-pressed={vista === 'revisar'} onClick={() => cambiar('revisar')}>Revisar</button>
       </nav>
+      <MiniaturaEdicion raiz={raiz} revisar={() => cambiar('revisar')} />
       <div data-barra-acciones className={styles.restartBar}>{acciones}<a className={styles.quickGuide} href="/guia-comunicacion.html" target="_blank" rel="noreferrer" aria-label="Guía rápida (se abre en otra pestaña)">Guía rápida</a></div>
       {avisos && <div className={styles.fichaAvisos}>{avisos}</div>}
       {children}
-      {descarga && <div className={styles.descargaMovil} aria-label="Descarga rápida">{descarga}{descargaLote && <details open><summary>Guardar lote preparado</summary>{descargaLote}</details>}</div>}
+      {descarga && <aside className={styles.descargaMovil} aria-label="Descarga rápida"><button type="button" className={styles.secondary} onClick={() => cambiar('revisar')}>Ver</button>{descarga}{descargaLote && <details><summary>Guardar lote preparado</summary>{descargaLote}</details>}</aside>}
+      <ConfirmacionDescarga editar={() => cambiar('editar')} />
     </main>
   </ContextoLienzo.Provider>;
 }

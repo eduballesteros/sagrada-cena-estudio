@@ -865,7 +865,7 @@ function Estudio() {
             <div className={styles.libreCabecera}>
               <div>
                 <h3 id="libre-titulo">Composición libre</h3>
-                <p className={styles.help}>Para piezas fuera de catálogo: comunicados extensos (M02B), efemérides (M03), portadas de Reel (M06) o composiciones a medida.</p>
+                <p className={styles.help}>Combina varias láminas, cada una con su propia plantilla, entre los modelos oficiales y las composiciones visuales.</p>
               </div>
               <button id="composicion-libre" type="button" className={styles.secondary} onClick={() => abrirLibre(undefined, 'composicion-libre')}>Abrir composición libre</button>
             </div>
@@ -1078,7 +1078,7 @@ function Estudio() {
           <div className={styles.previewHeading}><div className={styles.sectionHeading}><span>02</span><h2 id="preview-title">Tu publicación</h2></div><span className={styles.dimensions}>1080 × {height} PX</span></div>
           {model && !convocatoria && <nav className={styles.slideSelector} aria-label="Láminas de la serie">{model.laminas.map((lamina, index) => <button key={lamina.id} type="button" className={styles.secondary} aria-current={slide === index ? 'step' : undefined} onClick={() => chooseSlide(index)}>{index + 1} · {lamina.nombre}</button>)}</nav>}
           <div className={styles.previewControls}><button type="button" aria-pressed={guides} onClick={() => setGuides(!guides)} className={styles.secondary}>{guides ? 'Ocultar zonas seguras' : 'Mostrar zonas seguras'}</button>{format === '9-16' && <button type="button" aria-pressed={crop} onClick={() => setCrop(!crop)} className={styles.secondary}>{crop ? 'Ocultar recorte 3:4' : 'Mostrar recorte 3:4'}</button>}</div>
-          <LienzoFoto foto={!!(visual ? fotoVisual : photo) && requiredPhoto} encuadre={visual ? encuadreVisual : { zoom: zoomFoto, positionX: posicionHorizontal, positionY: posicionFoto }} cambiar={visual ? cambiarEncuadreVisual : cambiarEncuadre} className={styles.artboard} style={{ aspectRatio: `1080 / ${height}`, maxWidth: `min(520px, max(240px, calc((100dvh - 360px) * ${1080 / height})))` }} aria-busy={!ready}>
+          <LienzoFoto foto={!!(visual ? fotoVisual : photo) && requiredPhoto} encuadre={visual ? encuadreVisual : { zoom: zoomFoto, positionX: posicionHorizontal, positionY: posicionFoto }} cambiar={visual ? cambiarEncuadreVisual : cambiarEncuadre} className={styles.artboard} style={{ aspectRatio: `1080 / ${height}` }} aria-busy={!ready}>
             <canvas ref={canvas} className={styles.canvas} width="1080" height={height} role="img" aria-label={`${selected.name}. ${text.title || 'Titular pendiente'}. ${daily ? (text.secciones ?? []).map(item => item.titulo + '. ' + item.texto).join('. ') : visibleFields(template, variant).filter(id => id !== 'title').map(id => text[id]).filter(Boolean).join('. ')}. Firma de la Hermandad de la Sagrada Cena de Sevilla.`} />
             <SeleccionLienzo cajas={ready ? rendered.cajas : undefined} alto={height} />
             {guides && <GuiaZonaSegura formato={format} reel={template === 'M06'} leyenda="ZONA SEGURA · 80 PX" />}
