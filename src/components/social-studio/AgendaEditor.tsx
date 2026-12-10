@@ -1,3 +1,4 @@
+import { SeccionEditor } from './SeccionEditor';
 import { useState } from 'react';
 import styles from './SocialStudio.module.css';
 
@@ -9,8 +10,7 @@ export default function AgendaEditor({ valor, onChange, etiqueta, id = 'texto-ro
   const filas = estado.valor === valor ? estado.filas : leer(valor);
   const foco = (indice: number) => requestAnimationFrame(() => document.getElementById(`${id}-${indice}-dia`)?.focus());
   function guardar(nuevas: typeof filas) { const serializado = nuevas.map(fila => `${fila.dia} | ${fila.descripcion}`).join('\n'); setEstado({ valor: serializado, filas: nuevas }); onChange(serializado); }
-  return <fieldset id={id} tabIndex={-1} className={styles.fieldset} aria-label={etiqueta + ' (obligatorio)'} aria-describedby={descripcion} aria-invalid={invalido}>
-    <legend>{etiqueta} (obligatorio)</legend>
+  return <SeccionEditor seccion="AgendaEditor-1" titulo={<>{etiqueta} (obligatorio)</>} id={id} tabIndex={-1} className={styles.fieldset} aria-label={etiqueta + ' (obligatorio)'} aria-describedby={descripcion} aria-invalid={invalido}>
     <p className={styles.help}>Añade un acto por fila con día y descripción. Ambos son obligatorios en cada fila. No necesitas escribir separadores.</p>
     <ol className={styles.sections}>{filas.map((fila, indice) => <li key={indice}>
       <label className={styles.field}>Día del acto {indice + 1} (obligatorio)<input id={`${id}-${indice}-dia`} required value={fila.dia} onChange={evento => guardar(filas.map((item, i) => i === indice ? { ...item, dia: evento.target.value } : item))} /></label>
@@ -20,5 +20,5 @@ export default function AgendaEditor({ valor, onChange, etiqueta, id = 'texto-ro
     </li>)}</ol>
     <button id={id + '-anadir'} type="button" className={styles.secondary} onClick={() => { guardar([...filas, { dia: '', descripcion: '' }]); foco(filas.length); }}>Añadir acto</button>
     <details><summary>Pegar sintaxis con | (opcional)</summary><label className={styles.field}>Filas en formato día | descripción (opcional)<textarea aria-describedby={id + '-sintaxis'} value={valor} onChange={evento => { onChange(evento.target.value); }} /></label><p id={id + '-sintaxis'} className={styles.help}>Una fila por acto. Las filas consecutivas con el mismo día se agrupan en la agenda semanal; * al inicio de la descripción destaca el acto.</p></details>
-  </fieldset>;
+  </SeccionEditor>;
 }

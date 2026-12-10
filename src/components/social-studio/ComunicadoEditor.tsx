@@ -1,3 +1,4 @@
+import { SeccionEditor, ControlesSecciones } from './SeccionEditor';
 import { PanelDescargaLote } from './PanelDescargaLote';
 import { liberarLienzo } from './lienzos';
 import { conLienzo } from './lienzos';
@@ -160,15 +161,15 @@ export default function ComunicadoEditor({
   }
 
   return (
-    <MarcoEditor descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button type="button" className={styles.primary} aria-describedby="comunicado-avisos" disabled={bloqueado} onClick={() => void descargar(false, false)}>
+    <MarcoEditor incidenciasSecciones={(resultado.clave === clave ? resultado.avisos : []).map(aviso => ({ campo: ({ title: 'comunicado-titulo', body: 'comunicado-cuerpo1', rows: 'comunicado-cuerpo2', reference: 'comunicado-cierre', eyebrow: 'comunicado-antetitulo' } as Record<string, string>)[aviso.field] ?? 'comunicado-titulo', mensaje: aviso.message }))} descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button type="button" className={styles.primary} aria-describedby="comunicado-avisos" disabled={bloqueado} onClick={() => void descargar(false, false)}>
             Descargar PNG
           </button>} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="comunicado">
       <section className={styles.editor} aria-label="Editor de Comunicado oficial">
+        <ControlesSecciones />
         <h1>Comunicado oficial</h1>
         <p className={styles.help}>Sagrada Cena · Comunicado institucional de una o dos láminas (01 | 02) con paginación automática.</p>
 
-        <fieldset className={styles.fieldset} disabled={exportando}>
-          <legend>Composición</legend>
+        <SeccionEditor seccion="ComunicadoEditor-1" titulo={<>Composición</>} className={styles.fieldset} disabled={exportando}>
           <div className={styles.buttonRow} role="group" aria-label="Aspecto">
             {(['claro', 'oscuro'] as const).map(valor => (
               <button
@@ -221,10 +222,9 @@ export default function ComunicadoEditor({
             </nav>
           )}
           <SelectorEmblemaParroquial valor={emblemaParroquial} onChange={setEmblemaParroquial} />
-        </fieldset>
+        </SeccionEditor>
 
-        <fieldset className={styles.fieldset} disabled={exportando}>
-          <legend>Textos del comunicado</legend>
+        <SeccionEditor seccion="ComunicadoEditor-2" titulo={<>Textos del comunicado</>} contenido className={styles.fieldset} disabled={exportando}>
           <Etiqueta obligatorio className={styles.field}>
             Fecha de la pieza
             <input type="date" max="9999-12-31" value={fecha} onChange={evento => setFecha(evento.target.value)} />
@@ -299,7 +299,7 @@ export default function ComunicadoEditor({
             />
             <span className={styles.help}>Por ejemplo: La Junta de Gobierno. En dos láminas se sitúa al final de la lámina 2.</span>
           </Etiqueta>
-        </fieldset>
+        </SeccionEditor>
 
         {fondo.control(tema, exportando)}
 

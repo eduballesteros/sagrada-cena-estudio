@@ -1,3 +1,4 @@
+import { SeccionEditor, ControlesSecciones } from './SeccionEditor';
 import { PanelDescargaLote } from './PanelDescargaLote';
 import { liberarLienzo } from './lienzos';
 import { AvisoResolucion } from './AvisoResolucion';
@@ -81,35 +82,36 @@ export default function AgendaCultoEditor({ base, onBack, onRestart, temaInicial
       } finally { liberarLienzo(salida); }
     }, { escala, mensajeError: 'No se puede descargar la agenda.', limpiarPrimero: true });
   }
-  return <MarcoEditor descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button type="button" className={styles.primary} aria-describedby="agenda-culto-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>} ficha={ficha} tipo="agenda-culto" navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }}>
+  return <MarcoEditor incidenciasSecciones={avisos.map(aviso => ({ campo: ({ credit: 'agenda-culto-credito', rows: tramos[(aviso.row ?? 1) - 1] ? 'programa-agenda-' + tramos[(aviso.row ?? 1) - 1].id + '-hora' : 'agenda-culto-anadir' } as Record<string, string>)[aviso.field] ?? 'agenda-culto-' + aviso.field, mensaje: aviso.message }))} descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button type="button" className={styles.primary} aria-describedby="agenda-culto-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>} ficha={ficha} tipo="agenda-culto" navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }}>
     <section className={styles.editor} aria-label="Editor de Agenda especial de culto">
+        <ControlesSecciones />
       <h1>Agenda especial de culto</h1><p className={styles.help}>Datos compartidos y fotografía local. Cada formato conserva su encuadre.</p>
-      <fieldset className={styles.fieldset}><legend>Composición</legend>
+      <SeccionEditor seccion="AgendaCultoEditor-1" titulo={<>Composición</>} className={styles.fieldset}>
         <div className={styles.buttonRow}>{(['claro', 'oscuro'] as const).map(t => <button type="button" className={styles.secondary} key={t} aria-pressed={tema === t} onClick={() => setTema(t)}>{t === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>
         <label className={styles.field}>Formato<select aria-label="Formato" value={formato} onChange={e => setFormato(e.target.value as Format)}><option value="4-5">Publicación 4:5 · recomendado</option><option value="9-16">Historia 9:16</option></select></label>
         <SelectorEmblemaParroquial valor={emblemaParroquial} onChange={setEmblemaParroquial} />
-      </fieldset>
-      <fieldset className={styles.fieldset}><legend>Fecha y culto</legend>
+      </SeccionEditor>
+      <SeccionEditor seccion="AgendaCultoEditor-2" titulo={<>Fecha y culto</>} contenido className={styles.fieldset}>
         <label className={styles.field}>Fecha del culto<input type="date" max="9999-12-31" value={fecha} onChange={e => { setFecha(e.target.value); setTexto(t => ({ ...t, ...fechaAgendaCulto(e.target.value) })); }} /></label>
         <p className={styles.help}>El calendario genera las dos líneas. Puedes editarlas después; al cambiar la fecha se generan de nuevo.</p>
         {([['details', 'Día y número'], ['eyebrow', 'Mes'], ['title', 'Subtítulo del culto'], ['reference', 'Sede / lugar']] as const).map(([campo, etiqueta]) => <label key={campo} className={styles.field}>{etiqueta}<input id={`agenda-culto-${campo}`} value={texto[campo]} maxLength={campo === 'title' ? 240 : 180} list={campo === 'title' ? 'agenda-culto-sugerencias' : campo === 'reference' ? 'agenda-culto-lugares' : undefined} onChange={e => setTexto({ ...texto, [campo]: e.target.value })} /></label>)}
         <datalist id="agenda-culto-sugerencias">{actosCulto.flatMap(acto => titularesCulto.map(t => <option key={acto + t} value={`${acto} a ${t}`} />))}</datalist>
         <datalist id="agenda-culto-lugares">{lugaresCulto.map(l => <option key={l} value={l} />)}</datalist>
-      </fieldset>
-      <fieldset className={styles.fieldset}><legend>Tramos horarios</legend>
+      </SeccionEditor>
+      <SeccionEditor seccion="AgendaCultoEditor-3" titulo={<>Tramos horarios</>} className={styles.fieldset}>
         {tramos.map((tramo, indice) => <fieldset className={styles.fieldset} key={tramo.id}><legend>Tramo {indice + 1}</legend>
           {(['hora', 'descripcion', 'nota'] as const).map(campo => <label className={styles.field} key={campo}>{campo === 'hora' ? 'Hora (obligatoria)' : campo === 'descripcion' ? 'Descripción (obligatoria)' : 'Nota en cursiva (opcional)'}<textarea id={`programa-agenda-${tramo.id}-${campo}`} required={campo !== 'nota'} rows={campo === 'hora' ? 1 : 2} maxLength={campo === 'hora' ? 120 : 2400} value={tramo[campo]} onChange={e => setTramos(tramos.map(t => t.id === tramo.id ? { ...t, [campo]: e.target.value } : t))} /></label>)}
           <div className={styles.buttonRow}><button type="button" className={styles.secondary} disabled={indice === 0} onClick={() => mover(indice, -1)} aria-label={`Subir tramo ${indice + 1}`}>Subir</button><button type="button" className={styles.secondary} disabled={indice === tramos.length - 1} onClick={() => mover(indice, 1)} aria-label={`Bajar tramo ${indice + 1}`}>Bajar</button><button type="button" className={styles.secondary} aria-label={`Quitar tramo ${indice + 1}`} onClick={() => { setTramos(tramos.filter(t => t.id !== tramo.id)); enfocar(tramos[indice + 1] ? `programa-agenda-${tramos[indice + 1].id}-hora` : tramos[indice - 1] ? `programa-agenda-${tramos[indice - 1].id}-hora` : 'agenda-culto-anadir'); }}>Quitar</button></div>
         </fieldset>)}
         <button id="agenda-culto-anadir" type="button" className={styles.secondary} onClick={() => { const id = String(++secuencia.current); setTramos([...tramos, { id, hora: '', descripcion: '', nota: '' }]); enfocar(`programa-agenda-${id}-hora`); }}>Añadir tramo horario</button>
-      </fieldset>
-      <fieldset className={styles.fieldset} disabled={cargando}><legend>Fotografía del Titular</legend>
+      </SeccionEditor>
+      <SeccionEditor resumen={`${foto ? 'Fotografía local' : 'Sin fotografía'} · zoom ${encuadres[formato].zoom.toLocaleString('es-ES')}`} seccion="AgendaCultoEditor-5" titulo={<>Fotografía del Titular</>} className={styles.fieldset} disabled={cargando}>
         <CampoImagen rotulo="Elegir fotografía local" abrir={archivo => void cargarImagen(archivo, setFoto)} />
         <button type="button" className={styles.secondary} disabled={!foto} onClick={() => { cancelarCarga(); setFoto(null); }}>Retirar fotografía</button>
         <label className={styles.field}>Crédito fotográfico (opcional)<input id="agenda-culto-credito" value={credito} maxLength={180} onChange={e => setCredito(e.target.value)} /></label>
         {(['zoom', 'positionX', 'positionY'] as const).map(campo => <label className={styles.field} key={campo}>{campo === 'zoom' ? 'Zoom' : campo === 'positionX' ? 'Posición horizontal' : 'Posición vertical'}<input type="range" disabled={!foto} min={campo === 'zoom' ? 1 : 0} max={campo === 'zoom' ? 3 : 100} step={campo === 'zoom' ? .01 : 1} value={encuadres[formato][campo]} onChange={e => setEncuadres({ ...encuadres, [formato]: { ...encuadres[formato], [campo]: Number(e.target.value) } })} /></label>)}
         <p className={styles.help}>La fotografía permanece en este navegador. Revisa el crédito al sustituirla. Sin foto se conserva la base de penumbra.</p>
-      </fieldset>
+      </SeccionEditor>
       {fondo.control(tema, exportando || cargando)}
       <div className={styles.export}><TextoPublicacion onEditar={() => setVersionTexto(v => v + 1)} laminas={[{ pieza, foto: !!foto }]} />
         <div id="agenda-culto-avisos" aria-live="polite">{avisos.length > 0 && <ul className={styles.validation}>{avisos.map((a, i) => <li key={i}>{a.message}</li>)}</ul>}</div>

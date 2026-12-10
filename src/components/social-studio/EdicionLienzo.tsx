@@ -3,6 +3,7 @@ import type { CajaBloque } from './cajas';
 import styles from './SocialStudio.module.css';
 import { MiniaturaEdicion } from './MiniaturaEdicion';
 import { ConfirmacionDescarga } from './PanelDescargaLote';
+import { desplegarCampo } from './SeccionEditor';
 
 type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 type Contexto = { activo: string; enfocar: (id: string) => void; resolver: (campo: string) => string };
@@ -51,6 +52,7 @@ export function EspacioEdicion({ children, acciones, avisos, descarga, descargaL
       if (estrecho && vista !== destino) window.scrollTo({ top: posiciones.current[destino], behavior: 'instant' });
       const campo = id ? document.getElementById(id) as Control | null : destino === 'editar' ? ultimo.current : null;
       if (!campo || !raiz.current?.contains(campo)) return;
+      desplegarCampo(campo);
       campo.focus({ preventScroll: true });
       if (id) {
         campo.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });

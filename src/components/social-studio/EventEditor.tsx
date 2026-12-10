@@ -1,3 +1,4 @@
+import { SeccionEditor, ControlesSecciones } from './SeccionEditor';
 import { PanelDescargaLote } from './PanelDescargaLote';
 import { liberarLienzo } from './lienzos';
 import { AvisoResolucion } from './AvisoResolucion';
@@ -134,28 +135,29 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
     }, { escala, mensajeError: 'No se ha podido descargar el PNG. Inténtalo de nuevo.', limpiarPrimero: true });
   }
   const bloqueado = !evento.titulo.trim() || !base || cargando || exportando || resultado.clave !== clave || resultado.avisos.length > 0;
-  return <MarcoEditor descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button type="button" className={styles.primary} disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="evento">
+  return <MarcoEditor incidenciasSecciones={(resultado.clave === clave ? resultado.avisos : []).map(aviso => ({ campo: ({ title: 'evento-titulo', body: 'evento-subtitulo', details: 'evento-fechaTexto', reference: 'evento-lugar' } as Record<string, string>)[aviso.field] ?? 'evento-titulo', mensaje: aviso.message }))} descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button type="button" className={styles.primary} disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="evento">
     <section className={styles.editor} aria-label="Editor de evento con inscripción">
+        <ControlesSecciones />
       <h1>Evento con inscripción</h1>
       <p className={styles.help}>{formato === '4-5' ? 'Publicación · 1080 × 1350' : 'Historia · 1080 × 1920'}. Guarda el proyecto para conservar los datos en este navegador.</p>
 
       <PlantillaActo cambio={cambio} aplicar={nombre => { setEvento({ ...eventoInicial(), titulo: nombre, precios: [] }); grupo.current = 1; sellos.current = {}; setPagina(0); ficha.reiniciar(); }} />
-      <fieldset className={styles.fieldset}><legend>Composición</legend>
+      <SeccionEditor seccion="EventEditor-1" titulo={<>Composición</>} className={styles.fieldset}>
         {<div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button type="button" className={styles.secondary} key={valor} aria-pressed={tema === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>}
         <Etiqueta className={styles.field}>Variante del evento<select aria-label="Variante del evento" value={evento.modalidad} onChange={event => { const valor = event.target.value as Evento['modalidad']; if (valor !== evento.modalidad) cambio.solicitar(valor === 'entrada' ? 'Concierto / entrada' : 'Inscripción por grupos', () => { cancelarCarga(); setError(''); sellos.current = {}; grupo.current = 1; setEvento({ ...eventoInicial(), modalidad: valor }); setFoto(null); setCredito(''); setZoom(1); setPositionX(50); setPosicion(50); setPagina(0); setEmblemaParroquial('ninguno'); setDetalle(DETALLE_INICIAL); setDetalleImagen(null); filigrana.reiniciar(); ficha.reiniciar(); cambio.establecerInicio(); }, event.currentTarget); }}><option value="inscripcion">Inscripción por grupos</option><option value="entrada">Concierto / entrada</option></select></Etiqueta>
         <Etiqueta className={styles.field}>Formato<select aria-label="Formato" value={formato} onChange={event => setFormato(event.target.value as Format)}><option value="4-5">Publicación 4:5 · 1080 × 1350</option><option value="9-16">Historia 9:16 · 1080 × 1920</option></select></Etiqueta>
         <Etiqueta className={styles.field}>Modo de composición<select aria-label="Modo de composición" value={evento.carrusel ? 'dos' : 'una'} onChange={event => { cambiar('carrusel', event.target.value === 'dos'); setPagina(0); }}><option value="una">Una lámina</option><option value="dos">Carrusel de dos láminas</option></select></Etiqueta>
         {evento.carrusel && <div className={styles.slideSelector}>{['01 · Evento y precios', '02 · Horarios e inscripción'].map((nombre, i) => <button type="button" className={styles.secondary} key={nombre} aria-pressed={pagina === i} onClick={() => setPagina(i)}>{nombre}</button>)}</div>}
         <SelectorEmblemaParroquial valor={emblemaParroquial} onChange={setEmblemaParroquial} />
-      </fieldset>
+      </SeccionEditor>
       {filigrana.control}
-      <fieldset className={styles.fieldset}><legend>Evento</legend>
+      <SeccionEditor seccion="EventEditor-2" titulo={<>Evento</>} contenido className={styles.fieldset}>
         {texto('antetitulo', 'Antetítulo opcional')}{texto('titulo', 'Título del evento')}{entrada && texto('lema', 'Lema del evento')}
         <Etiqueta className={styles.field}>Fecha del evento<input type="date" value={evento.fecha} onChange={event => fecha('fecha', event.target.value)} /></Etiqueta>
         <button type="button" className={styles.secondary} onClick={() => fecha('fecha', fechaLocal(new Date()))}>Hoy</button>
         {texto('fechaTexto', 'Fecha del evento (texto)')}{entrada && texto('hora', 'Hora del evento')}{texto('lugar', 'Lugar del evento')}
-      </fieldset>
-      {!entrada && <fieldset className={styles.fieldset}><legend>Precios por grupo</legend>
+      </SeccionEditor>
+      {!entrada && <SeccionEditor seccion="EventEditor-3" titulo={<>Precios por grupo</>} className={styles.fieldset}>
         <p className={styles.help}>Las columnas sin precios se omiten en el PNG.</p>
         {evento.precios.map((fila, i) => <fieldset className={styles.fieldset} key={fila.id}><legend>Grupo {i + 1}</legend>
           {(['grupo', 'con', 'sin'] as const).map(campo => {
@@ -168,8 +170,8 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
           <button type="button" className={styles.secondary} onClick={() => { cambiar('precios', evento.precios.filter(item => item.id !== fila.id)); requestAnimationFrame(() => document.getElementById('evento-anadir-grupo')?.focus()); }}>Quitar grupo {i + 1}</button>
         </fieldset>)}
         <button type="button" id="evento-anadir-grupo" className={styles.secondary} onClick={() => { const id = 'grupo-' + ++grupo.current; cambiar('precios', [...evento.precios, { id, grupo: '', con: '', sin: '' }]); requestAnimationFrame(() => document.getElementById(`evento-${id}-grupo`)?.focus()); }}>Añadir grupo</button>
-      </fieldset>}
-      <fieldset className={styles.fieldset}><legend>{entrada ? 'Entradas' : 'Horarios e inscripción'}</legend>
+      </SeccionEditor>}
+      <SeccionEditor seccion="EventEditor-5" titulo={<>{entrada ? 'Entradas' : 'Horarios e inscripción'}</>} className={styles.fieldset}>
         {entrada ? <>
           <div>
             <Etiqueta className={styles.field}>Etiqueta de precio (opcional)<input id="evento-etiquetaPrecio" placeholder="Por defecto: Entrada" value={evento.etiquetaPrecio ?? ''} onChange={event => cambiar('etiquetaPrecio', event.target.value)} /></Etiqueta>
@@ -184,12 +186,12 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
         </> : <>{texto('salida', 'Salida: hora y punto de encuentro')}{texto('vuelta', 'Vuelta: hora y lugar o estimación')}{texto('pago', 'Forma y lugar de pago')}</>}
         <Etiqueta className={styles.field}>Fecha límite de inscripción<input type="date" value={evento.limite} onChange={event => fecha('limite', event.target.value)} /></Etiqueta>
         {texto('limiteTexto', 'Fecha límite (texto)')}{texto('nota', 'Nota breve opcional')}
-      </fieldset>
-      <fieldset className={styles.fieldset}><legend>Estado</legend>
+      </SeccionEditor>
+      <SeccionEditor seccion="EventEditor-6" titulo={<>Estado</>} className={styles.fieldset}>
         <Etiqueta className={styles.field}>Sello de estado<select aria-label="Sello de estado" value={evento.estado} onChange={event => { const valor = event.target.value; if (evento.estado) sellos.current[evento.estado] = evento.sello; setEvento({ ...evento, estado: valor, sello: valor ? sellos.current[valor] ?? valor.toLocaleUpperCase('es') : evento.sello }); }}><option value="">Sin sello</option>{['Aplazado', 'Cancelado', 'Completo'].map(valor => <option key={valor}>{valor}</option>)}</select></Etiqueta>
         {evento.estado && texto('sello', 'Texto del sello')}
-      </fieldset>
-      <fieldset className={styles.fieldset}><legend>Fotografía opcional</legend>
+      </SeccionEditor>
+      <SeccionEditor resumen={`${foto ? 'Fotografía local' : 'Sin fotografía'} · zoom ${zoom.toLocaleString('es-ES')}`} seccion="EventEditor-7" titulo={<>Fotografía opcional</>} className={styles.fieldset}>
         <CampoImagen rotulo="Elegir fotografía" clave={evento.modalidad} abrir={archivo => void cargar(archivo)} />
         <button type="button" className={styles.secondary} onClick={() => { cancelarCarga(); setFoto(null); setError(''); }}>Quitar fotografía</button>
         <Etiqueta className={styles.field}>Modo de imagen<select aria-label="Modo de imagen" value={evento.modoImagen} onChange={event => cambiar('modoImagen', event.target.value as Evento['modoImagen'])}><option value="encuadre">Encuadre: rellena la franja y recorta</option><option value="entera">Sin recortar: imagen completa</option></select></Etiqueta>
@@ -199,7 +201,7 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
         <p className={styles.help}>Usa «Sin recortar» si la franja corta cabezas, torres o letras: la imagen se ve entera, más pequeña. «Integrar sobre papel» funde el fondo blanco de un dibujo a plumilla, grabado o acuarela con el papel crema; no la uses con fotografías.</p>
         <Etiqueta className={styles.field}>Crédito fotográfico opcional<input id="evento-credito" value={credito} onChange={event => setCredito(event.target.value)} /></Etiqueta>
         {credito && <button type="button" className={styles.secondary} aria-label="Restaurar texto del modelo: crédito fotográfico" onClick={() => { setCredito(''); document.getElementById('evento-credito')?.focus(); }}>Restaurar texto del modelo</button>}
-      </fieldset>
+      </SeccionEditor>
       {fondo.control(tema, exportando || cargando)}
       <AsistentePromptIA pieza={pieza} recursos={base ? { ...base.assets, photo: foto } : null} fuentes={base?.fonts} integrarPapel />
       <DetalleIlustradoControl tema={tema} config={detalle} onChangeConfig={setDetalle} imagen={detalleImagen} onImagen={setDetalleImagen} abrirFoto={abrirFoto} />

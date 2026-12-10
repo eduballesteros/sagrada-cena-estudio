@@ -1,3 +1,4 @@
+import { SeccionEditor, ControlesSecciones } from './SeccionEditor';
 import { PanelDescargaLote } from './PanelDescargaLote';
 import { liberarLienzo } from './lienzos';
 import { useEffect, useRef, useState } from 'react';
@@ -129,15 +130,15 @@ export default function NecrologicaEditor({
   }
 
   return (
-    <MarcoEditor descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button type="button" className={styles.primary} aria-describedby="necrologica-avisos" disabled={bloqueado} onClick={() => void descargar(false)}>
+    <MarcoEditor incidenciasSecciones={(resultado.clave === clave ? resultado.avisos : []).map(aviso => ({ campo: ({ title: 'necrologica-nombre', body: 'necrologica-texto', details: 'necrologica-misa', reference: 'necrologica-jaculatoria', eyebrow: 'necrologica-antetitulo' } as Record<string, string>)[aviso.field] ?? 'necrologica-nombre', mensaje: aviso.message }))} descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button type="button" className={styles.primary} aria-describedby="necrologica-avisos" disabled={bloqueado} onClick={() => void descargar(false)}>
             Descargar PNG
           </button>} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="necrologica">
       <section className={styles.editor} aria-label="Editor de Necrológica sobria">
+        <ControlesSecciones />
         <h1>Necrológica sobria</h1>
         <p className={styles.help}>Sagrada Cena · Composición solemne sin fotografía con cruz lineal oro en cabecera.</p>
 
-        <fieldset className={styles.fieldset} disabled={exportando}>
-          <legend>Composición</legend>
+        <SeccionEditor seccion="NecrologicaEditor-1" titulo={<>Composición</>} className={styles.fieldset} disabled={exportando}>
           <div className={styles.buttonRow} role="group" aria-label="Aspecto">
             {(['oscuro', 'claro'] as const).map(valor => (
               <button
@@ -160,10 +161,9 @@ export default function NecrologicaEditor({
             </select>
           </Etiqueta>
           <SelectorEmblemaParroquial valor={emblemaParroquial} onChange={setEmblemaParroquial} />
-        </fieldset>
+        </SeccionEditor>
 
-        <fieldset className={styles.fieldset} disabled={exportando}>
-          <legend>Textos</legend>
+        <SeccionEditor seccion="NecrologicaEditor-2" titulo={<>Textos</>} contenido className={styles.fieldset} disabled={exportando}>
           <Etiqueta obligatorio className={styles.field}>
             Fecha de la pieza
             <input type="date" max="9999-12-31" value={fecha} onChange={evento => setFecha(evento.target.value)} />
@@ -249,7 +249,7 @@ export default function NecrologicaEditor({
           >
             Usar «{jaculatoriaSugeridaNecrologica}»
           </button>
-        </fieldset>
+        </SeccionEditor>
 
         {fondo.control(tema, exportando)}
 

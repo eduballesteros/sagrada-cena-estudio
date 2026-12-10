@@ -1,3 +1,4 @@
+import { SeccionEditor, ControlesSecciones } from './SeccionEditor';
 import { PanelDescargaLote } from './PanelDescargaLote';
 import { liberarLienzo } from './lienzos';
 import { conLienzo } from './lienzos';
@@ -124,24 +125,25 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
       return { archivos, estado: 'PNG preparado. Comprueba las descargas del navegador.' };
     }, { escala, mensajeError: 'No se puede descargar el PNG.', limpiarPrimero: true });
   }
-  return <MarcoEditor descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button type="button" className={styles.primary} aria-describedby="campana-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="campana">
+  return <MarcoEditor incidenciasSecciones={(resultado.clave === clave ? resultado.avisos : []).map(aviso => ({ campo: aviso.field === 'credit' ? 'campana-credito' : 'campana-' + aviso.field, mensaje: aviso.message }))} descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button type="button" className={styles.primary} aria-describedby="campana-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="campana">
     <section className={styles.editor} aria-label="Editor de Campaña">
+        <ControlesSecciones />
       <h1>Campaña</h1><p className={styles.help}>Sagrada Cena · Datos y fotografías en este navegador; guarda el proyecto para conservarlos entre sesiones.</p>
 
-      <fieldset className={styles.fieldset}><legend>Composición</legend>
+      <SeccionEditor seccion="CampanaEditor-1" titulo={<>Composición</>} className={styles.fieldset}>
         <div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button type="button" key={valor} id={`campana-tema-${valor}`} className={styles.secondary} aria-pressed={tema === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>
         <nav className={styles.slideSelector} aria-label="Láminas de Campaña"><button type="button" className={styles.secondary} aria-current={formato === '4-5' ? 'step' : undefined} onClick={() => setFormato('4-5')}>1 · Publicación 4:5</button><button type="button" className={styles.secondary} aria-current={formato === '9-16' ? 'step' : undefined} onClick={() => setFormato('9-16')}>2 · Historia 9:16</button></nav><p className={styles.help}>Las dos láminas comparten datos, imagen y tema. Cada formato conserva su zoom y posición. Puedes guardar ambas imágenes desde el menú de compartir o descargar un ZIP.</p>
         <SelectorEmblemaParroquial valor={emblemaParroquial} onChange={setEmblemaParroquial} />
-      </fieldset>
+      </SeccionEditor>
       {filigrana.control}
-      <fieldset className={styles.fieldset}><legend>Textos compartidos</legend>
+      <SeccionEditor seccion="CampanaEditor-2" titulo={<>Textos compartidos</>} contenido className={styles.fieldset}>
         <Etiqueta obligatorio className={styles.field}>Fecha de la pieza<input type="date" max="9999-12-31" value={fecha} onChange={evento => setFecha(evento.target.value)} /></Etiqueta>
         <button type="button" className={styles.secondary} onClick={() => setFecha(fechaLocal(new Date()))}>Hoy</button>
         {Object.entries(camposCampana).map(([claveCampo, etiqueta]) => { const campo = claveCampo as keyof typeof camposCampana, id = 'campana-' + campo; return <div key={campo}><Etiqueta obligatorio={campo === 'title'} className={styles.field}>{etiqueta}<input id={id} list={campo === 'eyebrow' ? 'campana-tipos' : campo === 'reference' ? 'campana-lugares' : undefined} value={texto[campo]} onChange={evento => setTexto({ ...texto, [campo]: evento.target.value })} /></Etiqueta>{texto[campo] !== '' && <button type="button" className={styles.secondary} aria-label={'Restaurar texto del modelo: ' + etiqueta} onClick={() => { setTexto({ ...texto, [campo]: '' }); document.getElementById(id)?.focus(); }}>Restaurar texto del modelo</button>}</div>; })}
         <datalist id="campana-tipos">{tiposCampana.map(valor => <option key={valor}>{valor}</option>)}</datalist><datalist id="campana-lugares">{lugaresCampana.map(valor => <option key={valor}>{valor}</option>)}</datalist>
         <p className={styles.help}>Los campos opcionales vacíos no se dibujan. Todos los textos admiten restauración.</p>
-      </fieldset>
-      <fieldset className={styles.fieldset} disabled={cargando}><legend>Imagen opcional</legend>
+      </SeccionEditor>
+      <SeccionEditor seccion="CampanaEditor-3" titulo={<>Imagen opcional</>} className={styles.fieldset} disabled={cargando}>
         <CampoImagen rotulo="Elegir imagen local" abrir={archivo => void cargar(archivo)} />
         <button type="button" className={styles.secondary} disabled={!foto} onClick={() => { cancelarCarga(); setFoto(null); setExtras([]); setVersion(valor => valor + 1); }}>Retirar imágenes</button>
         <CampoImagen rotulo="Añadir otra imagen debajo (hasta 3 en total)" disabled={!foto || extras.length >= 2} abrir={archivo => void cargar(archivo, false, true)} />
@@ -152,7 +154,7 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
         <Etiqueta className={styles.field}>Crédito fotográfico<input id="campana-credito" value={credito} onChange={evento => setCredito(evento.target.value)} /></Etiqueta>{credito && <button type="button" className={styles.secondary} aria-label="Restaurar texto del modelo: crédito fotográfico" onClick={() => { setCredito(''); document.getElementById('campana-credito')?.focus(); }}>Restaurar texto del modelo</button>}
         <label className={styles.check}><input type="checkbox" checked={escudo} onChange={evento => setEscudo(evento.target.checked)} />Mostrar escudo superior</label>
         <p className={styles.help}>Sin recortar conserva la imagen completa sin deformarla. Con varias imágenes (por ejemplo, un décimo de cada Titular) se apilan enteras con la misma separación. Quita el escudo superior si la imagen ya lleva escudo: la firma inferior lo conserva. El crédito se conserva al sustituir la imagen: revísalo.</p>
-      </fieldset>
+      </SeccionEditor>
       <SelectorFondo disabled={cargando} elegir={fondo => void cargar(fondo.ruta, true)} abrir={archivo => void cargar(archivo, true)} tema={tema} liso={liso} cambiarLiso={setLiso} galeria={galeria} cambiarGaleria={setGaleria} nivel={nivel} cambiarNivel={setNivel} />
 <AsistentePromptIA pieza={pieza} recursos={base ? { ...base.assets, photo: foto, fotosExtra: extras } : null} fuentes={base?.fonts} />
       <DetalleIlustradoControl tema={tema} config={detalle} onChangeConfig={setDetalle} imagen={detalleImagen} onImagen={setDetalleImagen} abrirFoto={abrirFoto} />

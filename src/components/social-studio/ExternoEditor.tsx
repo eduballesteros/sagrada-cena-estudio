@@ -1,3 +1,4 @@
+import { SeccionEditor, ControlesSecciones } from './SeccionEditor';
 import { PanelDescargaLote } from './PanelDescargaLote';
 import { liberarLienzo } from './lienzos';
 import { conLienzo } from './lienzos';
@@ -109,34 +110,35 @@ export default function ExternoEditor({ base, onBack, onRestart, temaInicial, ab
       return { archivos, estado: 'PNG preparado. Comprueba las descargas del navegador.' };
     }, { escala, mensajeError: 'No se puede descargar el PNG.', limpiarPrimero: true });
   }
-  return <MarcoEditor descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button type="button" className={styles.primary} aria-describedby="externo-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="externo">
+  return <MarcoEditor incidenciasSecciones={[...(texto.openingHours.trim() && !/^([01]?\d|2[0-3]):[0-5]\d(?: h)?$/.test(texto.openingHours.trim()) ? [{ campo: 'externo-openingHours', mensaje: 'Escribe la hora con formato 20:00 h.' }] : []), ...(resultado.clave === clave ? resultado.avisos : []).map(aviso => ({ campo: aviso.field === 'credit' ? 'externo-credito' : 'externo-' + aviso.field, mensaje: aviso.message }))]} descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button type="button" className={styles.primary} aria-describedby="externo-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="externo">
     <section className={styles.editor} aria-label="Editor de Evento externo">
+        <ControlesSecciones />
       <h1>Evento externo</h1><p className={styles.help}>Sagrada Cena · Datos y fotografías en este navegador; guarda el proyecto para conservarlos entre sesiones.</p>
 
-      <fieldset className={styles.fieldset}><legend>Composición</legend>
+      <SeccionEditor seccion="ExternoEditor-1" titulo={<>Composición</>} className={styles.fieldset}>
         <div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button type="button" key={valor} id={`externo-tema-${valor}`} className={styles.secondary} aria-pressed={tema === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>
         <nav className={styles.slideSelector} aria-label="Láminas de Evento externo"><button type="button" className={styles.secondary} aria-current={formato === '4-5' ? 'step' : undefined} onClick={() => setFormato('4-5')}>1 · Publicación 4:5</button><button type="button" className={styles.secondary} aria-current={formato === '9-16' ? 'step' : undefined} onClick={() => setFormato('9-16')}>2 · Historia 9:16</button></nav><p className={styles.help}>Las dos láminas comparten datos, imagen y tema. Cada formato conserva su zoom y posición. Puedes guardar ambas imágenes desde el menú de compartir o descargar un ZIP.</p>
         <SelectorEmblemaParroquial valor={emblemaParroquial} onChange={setEmblemaParroquial} />
-      </fieldset>
-      <fieldset className={styles.fieldset}><legend>Textos compartidos</legend>
+      </SeccionEditor>
+      <SeccionEditor seccion="ExternoEditor-2" titulo={<>Textos compartidos</>} contenido className={styles.fieldset}>
         <Etiqueta obligatorio className={styles.field}>Fecha del acto<input type="date" max="9999-12-31" value={fecha} onChange={evento => { const siguiente = evento.target.value; setTexto(actual => ({ ...actual, details: actual.details === fechaConvocatoria(fecha) ? fechaConvocatoria(siguiente) : actual.details })); setEstado(texto.details === fechaConvocatoria(fecha) ? 'Fecha recalculada.' : 'La fecha escrita a mano se conserva; revísala con la nueva fecha del selector.'); setFecha(siguiente); }} /></Etiqueta>
         {Object.entries(camposExterno).map(([claveCampo, etiqueta]) => { const campo = claveCampo as keyof typeof camposExterno, id = 'externo-' + campo; return <div key={campo}><Etiqueta obligatorio={campo === 'title'} className={styles.field}>{etiqueta}{campo === 'body' ? <textarea id={id} value={texto[campo]} onChange={evento => setTexto({ ...texto, [campo]: evento.target.value })} /> : <input id={id} list={campo === 'reference' ? 'externo-lugares' : undefined} value={texto[campo]} onBlur={() => { if (campo === 'openingHours' && /^([01]?\d|2[0-3]):[0-5]\d(?: h)?$/.test(texto[campo].trim())) setTexto({ ...texto, openingHours: texto[campo].trim().replace(/ h$/, '').padStart(5, '0') + ' h' }); }} onChange={evento => setTexto({ ...texto, [campo]: evento.target.value })} />}</Etiqueta>{texto[campo] !== (campo === 'details' ? fechaConvocatoria(fecha) : '') && <button type="button" className={styles.secondary} aria-label={'Restaurar texto del modelo: ' + etiqueta} onClick={() => { setTexto({ ...texto, [campo]: campo === 'details' ? fechaConvocatoria(fecha) : '' }); document.getElementById(id)?.focus(); }}>Restaurar texto del modelo</button>}</div>; })}
         <datalist id="externo-lugares">{lugaresExterno.map(valor => <option key={valor}>{valor}</option>)}</datalist>
         <p className={styles.help}>Los campos vacíos no se dibujan. Todos los textos admiten restauración.</p>
-      </fieldset>
-      <fieldset className={styles.fieldset} disabled={cargando}><legend>Imagen opcional</legend>
+      </SeccionEditor>
+      <SeccionEditor seccion="ExternoEditor-3" titulo={<>Imagen opcional</>} className={styles.fieldset} disabled={cargando}>
         <CampoImagen rotulo="Elegir imagen local" abrir={archivo => void cargar(archivo)} />
         <button type="button" className={styles.secondary} disabled={!foto} onClick={() => { cancelarCarga(); setFoto(null); setVersion(valor => valor + 1); }}>Retirar imagen</button>
         {(['zoom', 'positionY'] as const).map(campo => <label key={campo} className={styles.field}>{campo === 'zoom' ? 'Zoom de imagen' : 'Posición vertical de imagen'}<input aria-label={campo === 'zoom' ? 'Zoom de imagen' : 'Posición vertical de imagen'} type="range" min={campo === 'zoom' ? 1 : 0} max={campo === 'zoom' ? 3 : 100} step={campo === 'zoom' ? .01 : 1} value={encuadres[formato][campo]} disabled={!foto} onChange={evento => setEncuadres({ ...encuadres, [formato]: { ...encuadres[formato], [campo]: Number(evento.target.value) } })} /></label>)}
         <Etiqueta className={styles.field}>Crédito fotográfico<input id="externo-credito" value={credito} onChange={evento => setCredito(evento.target.value)} /></Etiqueta>{credito && <button type="button" className={styles.secondary} aria-label="Restaurar texto del modelo: crédito fotográfico" onClick={() => { setCredito(''); document.getElementById('externo-credito')?.focus(); }}>Restaurar texto del modelo</button>}
         <p className={styles.help}>La fotografía conserva un encuadre propio por formato. El crédito se conserva al sustituirla: revísalo.</p>
-      </fieldset>
-      <fieldset className={styles.fieldset} disabled={cargando}><legend>Entidad colaboradora</legend>
+      </SeccionEditor>
+      <SeccionEditor seccion="ExternoEditor-4" titulo={<>Entidad colaboradora</>} className={styles.fieldset} disabled={cargando}>
         <CampoImagen rotulo="Elegir logotipo local" abrir={archivo => void cargar(archivo, 'logo')} />
         <button type="button" className={styles.secondary} disabled={!logo} onClick={() => { cancelarCarga(); setLogo(null); setVersion(valor => valor + 1); }}>Retirar logotipo</button>
         {tema === 'oscuro' && <label className={styles.check}><input type="checkbox" checked={blanco} onChange={evento => setBlanco(evento.target.checked)} />Colocar el logotipo sobre fondo blanco</label>}
         <p className={styles.help}>Un solo logotipo, hasta 280 × 84 px, con proporción natural. Comprueba su contraste; en oscuro puedes activar el fondo blanco. No se envía al servidor.</p>
-      </fieldset>
+      </SeccionEditor>
       <SelectorFondo disabled={cargando} elegir={fondo => void cargar(fondo.ruta, true)} abrir={archivo => void cargar(archivo, true)} tema={tema} liso={liso} cambiarLiso={setLiso} galeria={galeria} cambiarGaleria={setGaleria} nivel={nivel} cambiarNivel={setNivel} />
 <div className={styles.export}>
         <TextoPublicacion onEditar={() => setVersionBorrador(valor => valor + 1)} laminas={(["4-5", "9-16"] as const).map(format => ({ pieza: { ...pieza, format }, foto: !!foto }))} /><div id="externo-avisos" aria-live="polite">{avisos.length > 0 && <ul className={styles.validation}>{avisos.map(aviso => <li key={aviso}>{aviso}</li>)}</ul>}</div>

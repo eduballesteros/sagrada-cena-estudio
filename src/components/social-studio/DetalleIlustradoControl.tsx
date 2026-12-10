@@ -1,4 +1,5 @@
 'use client';
+import { SeccionEditor } from './SeccionEditor';
 
 import { useState } from 'react';
 import CampoImagen from './CampoImagen';
@@ -199,8 +200,7 @@ export function DetalleIlustradoControl({
   }
 
   return (
-    <fieldset className={styles.fieldset} disabled={ocupado}>
-      <legend>Detalle ilustrado (IA Gemini 3 o local)</legend>
+    <SeccionEditor seccion="DetalleIlustradoControl-1" titulo={<>Detalle ilustrado (IA Gemini 3 o local)</>} className={styles.fieldset} disabled={ocupado}>
       <p className={styles.help}>
         Genera un motivo acorde al tema actual con Gemini 3 (Nano Banana 2 / Pro) o elige una imagen local. Tus fotografías nunca salen del navegador.
       </p>
@@ -370,6 +370,6 @@ export function DetalleIlustradoControl({
           {estado}
         </p>
       )}
-    </fieldset>
+    </SeccionEditor>
   );
 }

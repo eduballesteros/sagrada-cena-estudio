@@ -1,3 +1,4 @@
+import { SeccionEditor, ControlesSecciones } from './SeccionEditor';
 import { PanelDescargaLote } from './PanelDescargaLote';
 import { liberarLienzo } from './lienzos';
 import { AvisoResolucion } from './AvisoResolucion';
@@ -148,24 +149,25 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
       return { archivos, estado: `${archivos.length} PNG preparados. Comprueba los archivos descargados; puedes guardar el lote desde el menú de compartir o descargar un ZIP.` };
     }, { escala, mensajeError: 'No se ha podido descargar la crónica.' });
   }
-  return <MarcoEditor descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button type="button" className={styles.primary} aria-describedby="cronica-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="cronica">
+  return <MarcoEditor incidenciasSecciones={[...(!foto.imagen ? [{ campo: 'cronica-foto', mensaje: 'Falta la fotografía de esta lámina.' }] : []), ...(resultado.clave === clave ? resultado.avisos : []).map(aviso => ({ campo: ({ title: 'cronica-titulo', details: 'cronica-fecha', credit: 'cronica-credito', photo: 'cronica-foto' } as Record<string, string>)[aviso.field] ?? 'cronica-titulo', mensaje: aviso.message }))]} descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button type="button" className={styles.primary} aria-describedby="cronica-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="cronica">
     <section className={styles.editor} aria-label="Editor de Crónica">
+        <ControlesSecciones />
       <h1>Crónica</h1><p className={styles.help}>Fotografías de un acto celebrado, conservadas en este navegador; guarda el proyecto para conservarlos entre sesiones.</p>
 
-      <fieldset className={styles.fieldset} disabled={exportando}><legend>Composición</legend>
+      <SeccionEditor seccion="CronicaEditor-1" titulo={<>Composición</>} className={styles.fieldset} disabled={exportando}>
         <div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button type="button" className={styles.secondary} key={valor} aria-pressed={tema === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>
         <Etiqueta className={styles.field}>Formato<select aria-label="Formato" value={formato} onChange={evento => setFormato(evento.target.value as Format)}><option value="4-5">Publicación 4:5 · 1080 × 1350</option><option value="9-16">Historia 9:16 · 1080 × 1920</option></select></Etiqueta>
         <Etiqueta className={styles.field}>Velo<select value={nivelVelo} onChange={evento => setNivelVelo(evento.target.value as NivelVelo)}>{velos.map(item => <option value={item.id} key={item.id}>{item.nombre}</option>)}</select></Etiqueta>
         <p className={styles.help}>Velo local del pie y la microcabecera. Sutil oculta más la foto; Marcado deja ver más detalle.</p>
         <SelectorEmblemaParroquial valor={emblemaParroquial} onChange={setEmblemaParroquial} />
-      </fieldset>
-      <fieldset className={styles.fieldset} disabled={exportando}><legend>Portada</legend>
+      </SeccionEditor>
+      <SeccionEditor seccion="CronicaEditor-2" titulo={<>Portada</>} contenido className={styles.fieldset} disabled={exportando}>
         {campo('Título de la crónica', 'cronica-titulo', titulo, '', setTitulo)}
         <Etiqueta obligatorio className={styles.field}>Fecha del acto<input type="date" value={fecha} onChange={evento => cambiarFecha(evento.target.value)} /></Etiqueta>
         <button type="button" className={styles.secondary} onClick={() => cambiarFecha(fechaLocal(new Date()))}>Hoy</button>
         {campo('Fecha del acto (texto)', 'cronica-fecha', fechaTexto, fechaConvocatoria(fecha), setFechaTexto)}
-      </fieldset>
-      <fieldset className={styles.fieldset} disabled={exportando}><legend>Fotografías · {fotos.length} de 5</legend>
+      </SeccionEditor>
+      <SeccionEditor resumen={`${fotos.filter(item => item.imagen).length} de ${fotos.length} fotografías preparadas`} seccion="CronicaEditor-3" titulo={<>Fotografías · {fotos.length} de 5</>} className={styles.fieldset} disabled={exportando}>
         <nav className={styles.slideSelector} aria-label="Láminas de la crónica">{fotos.map((item, i) => <button type="button" id={'cronica-lamina-' + item.id} key={item.id} className={styles.secondary} aria-label={`Lámina ${i + 1} · ${i === 0 ? 'Portada' : 'Foto ' + (i + 1)}${ficha.laminasModificadas[i] ? ' · cambios sin guardar' : ''}`} aria-current={activa === item.id ? 'step' : undefined} onClick={() => setActiva(item.id)}>{ficha.laminasModificadas[i] && <span className={styles.puntoCambio} aria-hidden="true">● </span>}{i + 1} · {i === 0 ? 'Portada' : 'Foto ' + (i + 1)}</button>)}</nav>
         <button type="button" id="cronica-anadir" className={styles.secondary} disabled={fotos.length >= 5} onClick={() => { const id = ++secuencia.current; setFotos(anteriores => [...anteriores, nuevaFoto(id)]); setActiva(id); requestAnimationFrame(() => document.getElementById('cronica-foto')?.focus()); }}>Añadir fotografía</button>
         {pagina > 0 && <button type="button" className={styles.secondary} onClick={() => { cancelarImagenesLocales(); solicitudes.current.delete(activa); setCargas(anteriores => anteriores.filter(id => id !== activa)); setFotos(anteriores => anteriores.filter(item => item.id !== activa)); const id = fotos[pagina - 1].id; setActiva(id); requestAnimationFrame(() => document.getElementById('cronica-lamina-' + id)?.focus()); }}>Retirar foto {pagina + 1}</button>}
@@ -176,7 +178,7 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
         <p className={styles.help}>Cada fotografía conserva un encuadre propio para publicación e historia.</p>
         {campo('Crédito fotográfico · lámina ' + (pagina + 1), 'cronica-credito', foto.credito, '', valor => actualizar(activa, { credito: valor }))}
         <button type="button" className={styles.secondary} onClick={() => { setFotos(anteriores => anteriores.map(item => ({ ...item, credito: foto.credito }))); setEstado('Crédito aplicado a todas las fotografías; puedes editar cada uno por separado.'); }}>Aplicar este crédito a todas</button>
-      </fieldset>
+      </SeccionEditor>
       <div className={styles.export}>
         <TextoPublicacion onEditar={() => setVersionBorrador(valor => valor + 1)} laminas={fotos.map((item, indice) => ({ pieza: { ...pieza, cronica: { pagina: indice, total: fotos.length }, credit: item.credito }, foto: !!item.imagen }))} />
         <div id="cronica-avisos" aria-live="polite">{avisos.length > 0 && <ul className={styles.validation}>{avisos.map((aviso, i) => <li key={i}>{aviso}</li>)}</ul>}</div>

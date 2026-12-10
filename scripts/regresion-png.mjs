@@ -72,6 +72,10 @@ const abrir = async () => {
   await pagina.goto(url);
   await pagina.getByRole('status').filter({ hasText: 'Estudio preparado' }).waitFor({ timeout: 60000 });
 };
+const desplegarTodo = async () => {
+  const boton = pagina.getByRole('button', { name: 'Desplegar todo', exact: true });
+  if (await boton.count()) await boton.click();
+};
 const guardados = [];
 const omitidos = [];
 async function guardar(nombre) {
@@ -88,15 +92,18 @@ try {
   // 1. Plantillas base con foto de prueba.
   if (PLANTILLAS.some(([id]) => incluye(id))) {
     await pagina.getByRole('button', { name: 'Abrir composición libre', exact: true }).click();
+    await desplegarTodo();
     for (const [id, variantes] of PLANTILLAS) {
       await selector('Plantilla oficial').selectOption(id);
       if (await pagina.getByRole('dialog').count()) await pagina.getByRole('button', { name: /^Descartar y cambiar a / }).click();
+      await desplegarTodo();
       for (let v = 0; v < variantes; v++) {
         for (const formato of id === 'M06' ? ['9-16'] : ['4-5', '9-16']) {
           const nombre = `${id}-${v}-${formato}`;
           if (!incluye(nombre)) continue;
           await selector('Variante').selectOption(String(v));
           if (await pagina.getByRole('dialog').count()) await pagina.getByRole('button', { name: /^Descartar y cambiar a / }).click();
+          await desplegarTodo();
           // Cada caso restaura los mismos datos tras confirmar el cambio de composición.
           // La URL estable del mismo WebP conserva su decodificación entre casos.
           if (await campo('Elegir fotografía').count()) { await pagina.getByRole('button', { name: 'Usar Encarnación · archivo', exact: true }).click(); await quieto(); }
@@ -131,10 +138,12 @@ try {
   if (casosAgenda.some(incluye)) {
     await abrir();
     await pagina.getByRole('button', { name: /^Agenda semanal / }).click();
+    await desplegarTodo();
     await pagina.locator('input[type=date]').first().fill(SEMANA);
     await pagina.locator('#texto-reference').fill('Del 30 de noviembre al 6 de diciembre');
     if (incluye('agenda-portada')) await guardar('agenda-portada');
     await pagina.getByRole('button', { name: '2 · Semana', exact: true }).click();
+    await desplegarTodo();
     // Datos históricos explícitos: las muestras ya no se precargan en el producto.
     const actos = [
       ['Templo cerrado'], ['Templo abierto', 'Atención al Hermano (Hno. Mayor, Mayordomía y Secretaría) 19:30-21:30 h'],
@@ -165,12 +174,14 @@ try {
   if (visuales.some(id => incluye(id))) {
     await abrir();
     await pagina.getByRole('button', { name: 'Abrir composición libre', exact: true }).click();
+    await desplegarTodo();
     for (const id of visuales) {
       for (const formato of ['4-5', '9-16']) for (const tema of ['claro', 'oscuro']) {
         const nombre = id + '-0-' + formato + '-' + tema;
         if (!incluye(nombre)) continue;
         await selector('Plantilla oficial').selectOption(id);
         if (await pagina.getByRole('dialog').count()) await pagina.getByRole('button', { name: /^Descartar y cambiar a / }).click();
+        await desplegarTodo();
         if (await selector('Formato').inputValue() !== formato) await selector('Formato').selectOption(formato);
         await pagina.getByRole('group', { name: 'Aspecto', exact: true }).getByRole('button', { name: tema === 'claro' ? 'Claro' : 'Oscuro', exact: true }).click();
         const fotos = id === 'M14' ? 0 : id === 'M16' ? 3 : id === 'M15' ? 2 : 1;

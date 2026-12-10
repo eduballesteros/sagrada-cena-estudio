@@ -1,3 +1,4 @@
+import { SeccionEditor, ControlesSecciones } from './SeccionEditor';
 import { PanelDescargaLote } from './PanelDescargaLote';
 import { liberarLienzo } from './lienzos';
 import { conLienzo } from './lienzos';
@@ -119,25 +120,26 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
       return { archivos, estado: `${archivos.length} PNG preparados. Comprueba las descargas del navegador.` };
     }, { escala, mensajeError: 'No se ha podido descargar.' });
   }
-  return <MarcoEditor descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button type="button" className={styles.primary} aria-describedby="domingo-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="domingo">
+  return <MarcoEditor incidenciasSecciones={(resultado.clave === clave ? resultado.avisos : []).map(aviso => ({ campo: aviso.field === 'credit' ? 'domingo-credito' : 'domingo-' + aviso.field, mensaje: aviso.message }))} descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button type="button" className={styles.primary} aria-describedby="domingo-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="domingo">
     <section className={styles.editor} aria-label="Editor de Domingo y oración">
+        <ControlesSecciones />
       <h1>Domingo y oración</h1><p className={styles.help}>Sagrada Cena · Textos y fotografías conservados en este navegador; guarda el proyecto para conservarlos entre sesiones.</p>
 
-      <fieldset className={styles.fieldset} disabled={exportando}><legend>Composición</legend>
+      <SeccionEditor seccion="DomingoEditor-1" titulo={<>Composición</>} className={styles.fieldset} disabled={exportando}>
         <div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button type="button" key={valor} id={`domingo-tema-${valor}`} className={styles.secondary} aria-pressed={tema === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>
         <Etiqueta className={styles.field}>Formato<select aria-label="Formato" value={formato} onChange={evento => setFormato(evento.target.value as Format)}><option value="4-5">Publicación 4:5 · 1080 × 1350</option><option value="9-16">Historia 9:16 · 1080 × 1920</option></select></Etiqueta>
         <Etiqueta className={styles.field}>Reparto<select aria-label="Reparto" value={doble ? 'dos' : 'una'} onChange={evento => { setDoble(evento.target.value === 'dos'); setPagina(0); }}><option value="una">Una lámina</option><option value="dos">{formato === '9-16' ? 'Dos historias seguidas (cita y oración)' : 'Carrusel de dos láminas (cita y oración)'}</option></select></Etiqueta>
         {doble && <nav className={styles.slideSelector} aria-label="Láminas">{['Cita', 'Oración'].map((nombre, i) => <button type="button" key={nombre} className={styles.secondary} aria-current={pagina === i ? 'step' : undefined} onClick={() => setPagina(i)}>{i + 1} · {nombre}</button>)}</nav>}
         <p className={styles.help}>Navidad y Pascua pueden usar papel en Claro. Los demás tiempos conservan la paleta corporativa y el filete oro; no se añaden colores litúrgicos.</p>
         <SelectorEmblemaParroquial valor={emblemaParroquial} onChange={setEmblemaParroquial} />
-      </fieldset>
+      </SeccionEditor>
       {filigrana.control}
-      <fieldset className={styles.fieldset} disabled={exportando}><legend>Textos</legend>
+      <SeccionEditor seccion="DomingoEditor-2" titulo={<>Textos</>} contenido className={styles.fieldset} disabled={exportando}>
         <Etiqueta obligatorio className={styles.field}>Fecha de la pieza<input type="date" max="9999-12-31" value={fecha} onChange={evento => setFecha(evento.target.value)} /></Etiqueta>
         <button type="button" className={styles.secondary} onClick={() => setFecha(fechaLocal(new Date()))}>Usar la fecha de hoy</button>
         <Etiqueta className={styles.field}>Tiempo litúrgico sugerido<select value={tiemposLiturgicos.includes(texto.eyebrow) ? texto.eyebrow : ''} onChange={evento => setTexto({ ...texto, eyebrow: evento.target.value })}><option value="" disabled>Texto personalizado</option>{tiemposLiturgicos.map(valor => <option key={valor}>{valor}</option>)}</select></Etiqueta>
         {Object.entries(camposDomingo).map(([claveCampo, etiqueta]) => { const campo = claveCampo as keyof typeof camposDomingo, id = 'domingo-' + campo; return <div key={campo}><Etiqueta obligatorio={campo === 'title' || campo === 'body' || campo === 'rows' && doble} className={styles.field}>{etiqueta}<textarea id={id} aria-label={etiqueta} value={texto[campo]} onChange={evento => setTexto({ ...texto, [campo]: evento.target.value })} /></Etiqueta>{texto[campo] !== '' && <button type="button" className={styles.secondary} aria-label={'Restaurar texto del modelo: ' + etiqueta} onClick={() => { setTexto({ ...texto, [campo]: '' }); document.getElementById(id)?.focus(); }}>Restaurar texto del modelo</button>}</div>; })}
-      </fieldset>
+      </SeccionEditor>
       <SelectorFondo disabled={exportando || cargando} elegir={fondo => void cargar(fondo.ruta, fondo.nombre)} abrir={archivo => void cargar(archivo, archivo.name)} tema={tema} liso={liso} cambiarLiso={setLiso} galeria={galeria} cambiarGaleria={setGaleria} nivel={nivel} cambiarNivel={setNivel}>
           <p className={styles.help}>{nombreFondo}. Cada formato conserva su encuadre.</p>
           {(['zoom', 'positionY'] as const).map(campo => <label key={campo} className={styles.field}>{campo === 'zoom' ? 'Zoom del fondo' : 'Posición vertical del fondo'}<input type="range" min={campo === 'zoom' ? 1 : 0} max={campo === 'zoom' ? 3 : 100} step={campo === 'zoom' ? .01 : 1} value={encuadres[formato][campo]} onChange={evento => setEncuadres({ ...encuadres, [formato]: { ...encuadres[formato], [campo]: Number(evento.target.value) } })} /></label>)}

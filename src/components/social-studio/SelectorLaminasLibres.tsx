@@ -1,3 +1,4 @@
+import { SeccionEditor } from './SeccionEditor';
 import { useState } from 'react';
 import { gruposPlantillas, templates, type Format, type TemplateId } from './model';
 import { admiteFormatoLibre, MAX_LAMINAS_LIBRES } from './laminas-libres';
@@ -7,8 +8,7 @@ import styles from './SocialStudio.module.css';
 export function SelectorLaminasLibres({ libres, formato, incidencias, ocupado, modificadas }: { libres: ReturnType<typeof useLaminasLibres>; formato: Format; incidencias: string[][]; ocupado: boolean; modificadas: boolean[] }) {
   const [plantilla, setPlantilla] = useState<TemplateId>('M01');
   const compatible = admiteFormatoLibre({ template: plantilla, variant: 0 }, formato);
-  return <fieldset className={styles.fieldset} disabled={ocupado}>
-    <legend>Láminas del proyecto libre</legend>
+  return <SeccionEditor seccion="SelectorLaminasLibres-1" titulo={<>Láminas del proyecto libre</>} laminas className={styles.fieldset} disabled={ocupado}>
     <nav className={`${styles.slideSelector} ${styles.laminasLibres}`} aria-label="Láminas de composición libre">
       {libres.laminas.map((lamina, i) => <button id={`lamina-libre-${i}`} type="button" className={styles.secondary} key={i} aria-current={libres.activa === i ? 'step' : undefined} aria-label={`Lámina ${i + 1} · ${lamina.datos.template}${modificadas[i] ? ' · cambios sin guardar' : ''}${incidencias[i]?.length ? ' · Revisar' : ''}`} onClick={() => libres.elegir(i)}>{modificadas[i] && <span className={styles.puntoCambio} aria-hidden="true">● </span>}{i + 1} · {lamina.datos.template}{incidencias[i]?.length ? ' · Revisar' : ''}</button>)}
     </nav>
@@ -22,5 +22,5 @@ export function SelectorLaminasLibres({ libres, formato, incidencias, ocupado, m
       <button type="button" className={styles.secondary} disabled={libres.activa === 0} onClick={() => libres.mover(-1)}>Mover antes</button>
       <button type="button" className={styles.secondary} disabled={libres.activa === libres.laminas.length - 1} onClick={() => libres.mover(1)}>Mover después</button>
     </div></div>
-  </fieldset>;
+  </SeccionEditor>;
 }

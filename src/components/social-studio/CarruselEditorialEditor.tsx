@@ -1,3 +1,4 @@
+import { SeccionEditor, ControlesSecciones } from './SeccionEditor';
 import { PanelDescargaLote } from './PanelDescargaLote';
 import { liberarLienzo } from './lienzos';
 import { useEffect, useRef, useState } from 'react';
@@ -514,7 +515,7 @@ export default function CarruselEditorialEditor({
   }
 
   return (
-    <MarcoEditor descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button
+    <MarcoEditor incidenciasSecciones={[...(laminaUsaFoto(laminaActiva.tipo) && !laminaActiva.imagen ? [{ campo: 'editorial-foto', mensaje: 'Falta la fotografía de esta lámina.' }] : []), ...(resultado.clave === clave ? resultado.avisos : []).map(aviso => ({ campo: ({ title: 'editorial-titulo', body: 'editorial-cuerpo', eyebrow: 'editorial-antetitulo', photo: 'editorial-foto', credit: 'editorial-credito' } as Record<string, string>)[aviso.field] ?? 'editorial-titulo', mensaje: aviso.message }))]} descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button
             type="button"
             className={styles.primary}
             aria-describedby="editorial-avisos"
@@ -524,13 +525,13 @@ export default function CarruselEditorialEditor({
             Descargar PNG
           </button>} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="editorial">
       <section className={styles.editor} aria-label="Editor de Carrusel editorial">
+        <ControlesSecciones />
         <h1>Carrusel editorial</h1>
         <p className={styles.help}>
           Carrusel narrativo de 2 a 8 láminas con tipos y temas independientes. Todo permanece en este navegador; guarda el proyecto para retomarlo con sus fotografías.
         </p>
 
-        <fieldset className={styles.fieldset} disabled={exportando}>
-          <legend>Carrusel · {laminas.length} de 8 láminas</legend>
+        <SeccionEditor seccion="CarruselEditorialEditor-1" titulo={<>Carrusel · {laminas.length} de 8 láminas</>} laminas className={styles.fieldset} disabled={exportando}>
           <Etiqueta className={styles.field}>
             Formato
             <select aria-label="Formato" value={formato} onChange={e => setFormato(e.target.value as Format)}>
@@ -577,10 +578,9 @@ export default function CarruselEditorialEditor({
               Eliminar lámina
             </button>
           </div>
-        </fieldset>
+        </SeccionEditor>
 
-        <fieldset className={styles.fieldset} disabled={exportando}>
-          <legend>Lámina {indiceActivo + 1} · Diseño y contenido</legend>
+        <SeccionEditor seccion="CarruselEditorialEditor-2" titulo={<>Lámina {indiceActivo + 1} · Diseño y contenido</>} contenido className={styles.fieldset} disabled={exportando}>
           <Etiqueta className={styles.field}>
             Tipo de lámina
             <select
@@ -655,8 +655,7 @@ export default function CarruselEditorialEditor({
             <div>
               <p className={styles.help}>Hitos de la cronología (etiqueta a la izquierda y descripción a la derecha).</p>
               {laminaActiva.hitos.map((hito, hi) => (
-                <fieldset className={styles.fieldset} key={hito.id}>
-                  <legend>Hito {hi + 1}</legend>
+                <fieldset className={styles.fieldset} key={hito.id}><legend>Hito {hi + 1}</legend>
                   <Etiqueta obligatorio className={styles.field}>
                     Etiqueta / fecha
                     <input
@@ -721,11 +720,10 @@ export default function CarruselEditorialEditor({
               />
             </Etiqueta>
           )}
-        </fieldset>
+        </SeccionEditor>
 
         {laminaUsaFoto(laminaActiva.tipo) && (
-          <fieldset className={styles.fieldset} disabled={exportando}>
-            <legend>Fotografía · lámina {indiceActivo + 1}</legend>
+          <SeccionEditor seccion="CarruselEditorialEditor-4" titulo={<>Fotografía · lámina {indiceActivo + 1}</>} className={styles.fieldset} disabled={exportando}>
             {laminaActiva.tipo === 'portada' && (
               <Etiqueta className={styles.field}>
                 Velo de portada
@@ -796,7 +794,7 @@ export default function CarruselEditorialEditor({
             >
               Aplicar crédito a todas las fotos
             </button>
-          </fieldset>
+          </SeccionEditor>
         )}
 
         {laminaAdmiteFondo(laminaActiva.tipo) && (

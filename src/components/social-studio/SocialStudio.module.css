@@ -37,6 +37,19 @@
 .mobilePreviewLink { display: none; color: var(--color-burgundy); font-size: 14px; text-underline-offset: 4px; }
 .fieldset { border: 0; border-top: 1px solid var(--color-line); padding: 24px 0 0; margin: 32px 0 0; min-width: 0; }
 .fieldset legend { padding: 0 12px 0 0; font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--color-burgundy); }
+.accionesSecciones { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block: var(--space-4); }
+.seccionEditor { min-width: 0; margin-top: var(--space-5); border-top: 1px solid var(--color-line); }
+.cabeceraSeccion { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; padding-block: var(--space-3); cursor: pointer; list-style: none; }
+.cabeceraSeccion::-webkit-details-marker { display: none; }
+.tituloSeccion { max-width: 65%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-burgundy); font: 700 11px/1.6 var(--font-text); letter-spacing: .16em; text-transform: uppercase; }
+.resumenSeccion { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-muted); font: 400 13px/1.5 var(--font-text); }
+.resumenSeccion::before { content: '· '; }
+.chevronSeccion { flex: none; color: var(--color-burgundy); font-size: 24px; transition: transform .15s ease; }
+.seccionEditor details[open] > summary .chevronSeccion { transform: rotate(180deg); }
+.cabeceraSeccion:focus-visible, .avisoSeccion:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+.fieldset.grupoSeccion { border: 0; margin-top: 0; padding-top: var(--space-3); }
+.avisoSeccion { display: block; min-height: 44px; padding: var(--space-2) 0; border: 0; background: transparent; color: var(--color-message-error); font: 700 13px/1.5 var(--font-text); text-align: left; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .chevronSeccion { transition: none; } }
 .gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 24px; }
 .modelCard { display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding: 12px; border: 1px solid var(--color-line-strong); background: var(--color-paper); text-align: left; min-width: 0; }
 .modelCard:hover { border-color: var(--color-burgundy); }

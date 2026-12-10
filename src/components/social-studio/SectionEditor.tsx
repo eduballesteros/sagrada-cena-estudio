@@ -1,3 +1,4 @@
+import { SeccionEditor } from './SeccionEditor';
 import Etiqueta from './Etiqueta';
 import { useState } from 'react';
 import { nuevaSeccion, tiposSeccion, type Seccion, type TipoSeccion } from './secciones';
@@ -16,8 +17,7 @@ export default function SectionEditor({ nombre, prefijo, secciones, originales, 
     [copia[indice], copia[indice + desplazamiento]] = [copia[indice + desplazamiento], copia[indice]];
     onChange(copia); foco(`${prefijo}-${secciones[indice].id}-titulo`);
   }
-  return <fieldset className={styles.fieldset} id={prefijo} tabIndex={-1} aria-describedby={descripcion}>
-    <legend>Secciones de {nombre}</legend>
+  return <SeccionEditor seccion="SectionEditor-1" titulo={<>Secciones de {nombre}</>} className={styles.fieldset} id={prefijo} tabIndex={-1} aria-describedby={descripcion}>
     <ol className={styles.sections}>
       {secciones.map((seccion, indice) => {
         const id = `${prefijo}-${seccion.id}`;
@@ -53,5 +53,5 @@ export default function SectionEditor({ nombre, prefijo, secciones, originales, 
 
       onChange([...secciones, nueva]); foco(`${prefijo}-${nueva.id}-titulo`);
     }}>Añadir acto</button>
-  </fieldset>;
+  </SeccionEditor>;
 }

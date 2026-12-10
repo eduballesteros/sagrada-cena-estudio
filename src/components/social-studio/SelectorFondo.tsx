@@ -1,3 +1,4 @@
+import { SeccionEditor } from './SeccionEditor';
 import { useState, type ReactNode } from 'react';
 import CampoImagen from './CampoImagen';
 /* Las miniaturas son recursos locales del catálogo; el original se abre al elegirlo. */
@@ -25,14 +26,14 @@ export function SelectorFondo({ disabled, tema, liso, cambiarLiso, galeria, camb
   galeria: boolean; cambiarGaleria: (valor: boolean) => void; elegir: (fondo: Fondo) => void;
   abrir: (archivo: File) => void; nivel: NivelVelo; cambiarNivel: (valor: NivelVelo) => void; children?: ReactNode;
 }) {
-  return <fieldset className={styles.fieldset} disabled={disabled}><legend>Fondo patrimonial</legend><p className={styles.help}>En claro, Yeserías, Monograma mariano y Damasco se integran como textura suave sobre papel. Los demás fondos y archivos propios se dibujan solo en oscuro.</p>
+  return <SeccionEditor seccion="SelectorFondo-1" titulo={<>Fondo patrimonial</>} className={styles.fieldset} disabled={disabled}><p className={styles.help}>En claro, Yeserías, Monograma mariano y Damasco se integran como textura suave sobre papel. Los demás fondos y archivos propios se dibujan solo en oscuro.</p>
     <label className={styles.check}><input type="checkbox" checked={liso} onChange={evento => cambiarLiso(evento.target.checked)} />Fondo liso</label>
     {!liso && <><button type="button" className={styles.secondary} aria-expanded={galeria} onClick={() => cambiarGaleria(!galeria)}>Galería de fondos</button>
       {galeria && <GaleriaFondos tema={tema} elegir={elegir} />}
       <CampoImagen rotulo="Fondo propio local" abrir={abrir} />
       {children}
       <Etiqueta className={styles.field}>Velo<select aria-label="Velo" value={nivel} onChange={evento => cambiarNivel(evento.target.value as NivelVelo)}>{velos.map(item => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select></Etiqueta></>}
-  </fieldset>;
+  </SeccionEditor>;
 }
 
 /** Estado y control compartidos de fondo patrimonial opcional (liso por defecto). */

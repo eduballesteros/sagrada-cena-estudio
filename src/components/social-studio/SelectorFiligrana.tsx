@@ -1,3 +1,4 @@
+import { SeccionEditor } from './SeccionEditor';
 import { useRef, useState } from 'react';
 import Etiqueta from './Etiqueta';
 import { cargaCancelada, imageError, liberarImagen, useImagenesLocales, type ImagenTrabajo } from './imagenes-locales';
@@ -34,7 +35,7 @@ export function useFiligrana(escudo: ImagenTrabajo | undefined, abrirFoto: (arch
     setOpcion('ninguno'); setPropio(null); setError(''); setCargando(false);
   }
 
-  const control = <fieldset className={styles.fieldset}><legend>Símbolo de fondo (filigrana)</legend>
+  const control = <SeccionEditor seccion="SelectorFiligrana-1" titulo={<>Símbolo de fondo (filigrana)</>} className={styles.fieldset}>
     {patrimonio && <p className={styles.help}>Con fondo patrimonial se omite la filigrana para evitar solapes. La selección se conserva y vuelve a verse al elegir fondo liso.</p>}
     <Etiqueta className={styles.field}>Símbolo<select aria-label="Símbolo de fondo" value={opcion} onChange={evento => setOpcion(evento.target.value as Opcion)}>
       <option value="ninguno">Ninguno</option>
@@ -45,7 +46,7 @@ export function useFiligrana(escudo: ImagenTrabajo | undefined, abrirFoto: (arch
     {opcion === 'propio' && !propio && !error && <p className={styles.help}>Elige la imagen del símbolo. Hasta entonces no se dibuja nada.</p>}
     {error && <p role="alert" className={styles.notice}>{error}</p>}
     <p className={styles.help}>Se dibuja muy suave en el centro del fondo y no resta legibilidad. Usa solo símbolos oficiales de la Hermandad (por ejemplo, el anagrama mariano o el emblema eucarístico), mejor sobre fondo transparente.</p>
-  </fieldset>;
+  </SeccionEditor>;
 
   return { cargando, propio, recuperarPropio: (imagen: ImagenTrabajo | null) => setPropio(imagen), opcion, restaurar: (valor: Opcion) => { reiniciar(); setOpcion(valor); }, imagen, activa: !!imagen, control, clave: JSON.stringify([opcion, propio?.src]), reiniciar };
 }

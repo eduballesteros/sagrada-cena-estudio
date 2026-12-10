@@ -4,6 +4,7 @@ import { EspacioEdicion } from './EdicionLienzo';
 import type { useCambioTrabajo } from './CambioTrabajo';
 import { safeArea, medidasFormato, type Format } from './model';
 import styles from './SocialStudio.module.css';
+import { SeccionesEditor } from './SeccionEditor';
 
 type Navegacion = {
   cambio: ReturnType<typeof useCambioTrabajo>;
@@ -12,12 +13,13 @@ type Navegacion = {
 };
 
 /** Reúne la navegación, el estado del proyecto y las opciones de cada editor. */
-export function MarcoEditor({ navegacion, acciones, ficha, reinicio, ...props }: ComponentProps<typeof EspacioEdicion> & { navegacion?: Navegacion; ficha?: FichaEditor; reinicio?: ReactNode }) {
-  return <ContextoPublicacion.Provider value={ficha?.publicacion ?? null}><EspacioEdicion {...props} avisos={ficha?.avisos} acciones={<>{ficha?.acciones}{navegacion ? <>
+export function MarcoEditor({ navegacion, acciones, ficha, reinicio, modeloSecciones, incidenciasSecciones, ...props }: ComponentProps<typeof EspacioEdicion> & { navegacion?: Navegacion; ficha?: FichaEditor; reinicio?: ReactNode; modeloSecciones?: string; incidenciasSecciones?: ComponentProps<typeof SeccionesEditor>['incidencias'] }) {
+  const modelo = modeloSecciones ?? props.tipo ?? 'texto';
+  return <ContextoPublicacion.Provider value={ficha?.publicacion ?? null}><SeccionesEditor key={modelo} modelo={modelo} incidencias={incidenciasSecciones}><EspacioEdicion {...props} avisos={ficha?.avisos} acciones={<>{ficha?.acciones}{navegacion ? <>
     <button type="button" className={styles.secondary} onClick={event => navegacion.cambio.solicitar('la galería', navegacion.volver, event.currentTarget)}>Volver a la galería</button>
     <OpcionesProyecto>{ficha?.opciones}<button type="button" className={styles.secondary} id="empezar-nuevo" onClick={event => navegacion.cambio.solicitar('un trabajo nuevo', navegacion.reiniciar, event.currentTarget)}>Empezar de nuevo</button></OpcionesProyecto>
     {navegacion.cambio.dialogo}
-  </> : <>{acciones}<OpcionesProyecto>{ficha?.opciones}{reinicio}</OpcionesProyecto></>}</>} /></ContextoPublicacion.Provider>;
+  </> : <>{acciones}<OpcionesProyecto>{ficha?.opciones}{reinicio}</OpcionesProyecto></>}</>} /></SeccionesEditor></ContextoPublicacion.Provider>;
 }
 
 /** Cabecera común de la vista guiada, con el contenedor de controles propio de Crónica. */

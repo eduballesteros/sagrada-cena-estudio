@@ -1,4 +1,5 @@
 'use client';
+import { SeccionEditor, ControlesSecciones, enfocarCampo } from './SeccionEditor';
 
 import { FotosVisuales } from './FotosVisuales';
 import type { EncuadreFoto } from './encuadre';
@@ -904,27 +905,26 @@ function Estudio() {
           <span className={styles.gold}>|</span></span><div><h1>Estudio de Redes</h1><p>@sagradacenadesevilla</p></div></div>
         <div className={styles.headerNote}><span>COMUNICACIÓN · HERRAMIENTA INTERNA</span><p>Una identidad. Cada publicación.</p></div>
       </header>
-      <MarcoEditor descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exporting} />} descarga={<button type="button" className={styles.primary} aria-describedby="resumen-problemas" onClick={() => void download()} disabled={!ready || exporting || validation.length > 0 || rendered.warnings.length > 0}>{exporting ? 'Preparando PNG…' : `Descargar PNG · 1080 × ${height}`}</button>} ficha={ficha} acciones={<>
+      <MarcoEditor modeloSecciones={modelId ?? 'libre'} incidenciasSecciones={messages.flatMap(aviso => controls(aviso).map(campo => ({ campo, mensaje: aviso.message })))} descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exporting} />} descarga={<button type="button" className={styles.primary} aria-describedby="resumen-problemas" onClick={() => void download()} disabled={!ready || exporting || validation.length > 0 || rendered.warnings.length > 0}>{exporting ? 'Preparando PNG…' : `Descargar PNG · 1080 × ${height}`}</button>} ficha={ficha} acciones={<>
         <button type="button" className={styles.secondary} onClick={event => cambio.solicitar('el inicio', volverInicio, event.currentTarget)}>← Cambiar modelo</button>
         <span className={styles.activeModelBadge}>{model ? model.nombre : 'Composición libre'}</span>
 
         {cambio.dialogo}
       </>} reinicio={<button type="button" id="empezar-nuevo" className={styles.secondary} onClick={event => cambio.solicitar(model?.nombre ?? selected.name, () => { if (model) startModel(modelId!); else { startModel('blank'); setTemplate(template); setVariant(variant); setTema(undefined); setFormat(destinoPlantilla(template, variant).recomendado); } }, event.currentTarget)}>Empezar de nuevo</button>} tipo="texto">
         <section className={styles.editor} aria-labelledby="editor-title">
+        <ControlesSecciones />
           <div className={styles.sectionHeading}><span>01</span><h2 id="editor-title" tabIndex={-1}>{model ? model.nombre : 'Composición libre'}</h2></div>
 
           <p className={styles.intro}>{model?.descripcion || 'Elige la plantilla oficial y su variante para componer una pieza a medida. Guarda el proyecto para conservar tus fotos y textos en este navegador.'}</p>
 
           {!model && <SelectorLaminasLibres modificadas={ficha.laminasModificadas} libres={libres} formato={format} incidencias={incidenciasLibres} ocupado={exporting || loadingPhoto || loadingTexture} />}
           {culto && <PlantillaActo cambio={cambio} aplicar={nombre => { const estructura = estructuraActo(nombre); setDay(''); setText(estructura.texto); setWeeklyTexts([estructura.texto, estructura.texto]); setProgramaCulto(estructura.programa); diaPrograma.current = estructura.programa?.dias.length ?? 1; ficha.reiniciar(); setLaminaCulto(0); }} />}
-          {model && !daily && !convocatoria && !culto && <fieldset className={styles.fieldset}>
-            <legend>Semana de la agenda</legend>
+          {model && !daily && !convocatoria && !culto && <SeccionEditor seccion="SocialStudio-1" titulo={<>Semana de la agenda</>} className={styles.fieldset}>
             <label className={styles.field}>Semana que empieza el lunes… (obligatorio)<input id="fecha-semana" required type="date" value={week} onChange={event => changeWeek(event.target.value)} /><span className={styles.help}>Las fechas se calculan automáticamente. Al cambiar de semana se conservan las descripciones y tendrás que revisarlas de nuevo.</span></label>
             <div className={styles.buttonRow}><button type="button" className={styles.secondary} onClick={() => changeWeek(proximoLunes())}>Próximo lunes</button><button type="button" className={styles.secondary} disabled={!week} onClick={cargarSemanaHabitual}>Cargar semana habitual</button></div>
             <p className={styles.help}>Carga solo los actos habituales de los siete días, para revisarlos. Si ya hay secciones, se pide confirmación antes de sustituirlas. El horario de apertura se aplica por separado.</p>
-          </fieldset>}
-          {modelId === 'agenda-semanal' && <fieldset className={styles.fieldset}>
-            <legend>Agendas diarias de esta semana</legend>
+          </SeccionEditor>}
+          {modelId === 'agenda-semanal' && <SeccionEditor seccion="SocialStudio-2" titulo={<>Agendas diarias de esta semana</>} className={styles.fieldset}>
             <div className={styles.buttonRow}>
               {!seriesTexts.length ? <button type="button" className={styles.secondary} disabled={!base || !week} onClick={generateSeries}>Sacar agendas diarias</button> : <>
                 <button type="button" className={styles.secondary} aria-pressed={!seriesView} onClick={showWeekly}>Volver a la semanal</button>
@@ -939,9 +939,8 @@ function Estudio() {
               <div className={styles.buttonRow}><button type="button" className={styles.secondary} autoFocus onClick={() => setConfirmSeries(false)}>Conservar las diarias</button><button type="button" className={styles.secondary} onClick={generateSeries}>Confirmar y volver a sacar</button></div>
             </div>}
             {seriesView && <p className={styles.help}>Fecha de esta historia: {seriesDates[slide]}. El fondo y el velo se comparten con la semanal. La atención y las aperturas extraordinarias deben revisarse.</p>}
-          </fieldset>}
-          <fieldset className={styles.fieldset}>
-            <legend>Composición</legend>
+          </SeccionEditor>}
+          <SeccionEditor seccion="SocialStudio-3" titulo={<>Composición</>} className={styles.fieldset}>
             {<div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button type="button" className={styles.secondary} key={valor} aria-pressed={temaActual === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>}
             {(convocatoria || culto) && <label className={styles.field}>Fecha del acto (opcional)<input type="date" value={day} onChange={event => changeConvocatoriaDate(event.target.value)} /><span className={styles.help}>Genera la fecha en castellano. Si editas el texto a mano, se conserva hasta que lo restaures.</span></label>}
             {(convocatoria || culto) && <button type="button" className={styles.secondary} onClick={() => changeConvocatoriaDate(fechaLocal(new Date()))}>Hoy</button>}
@@ -959,9 +958,8 @@ function Estudio() {
             {avisoFormato && <p role="status" className={styles.help}>{avisoFormato}</p>}
             {template === 'M06' && <p className={styles.help}>La portada de Reel siempre usa el lienzo vertical 9:16.</p>}
             <SelectorEmblemaParroquial valor={emblemaParroquial} onChange={setEmblemaParroquial} />
-          </fieldset>
-          <fieldset className={styles.fieldset}>
-            <legend>Contenido</legend>
+          </SeccionEditor>
+          <SeccionEditor seccion="SocialStudio-4" titulo={<>Contenido</>} contenido className={styles.fieldset}>
             {model && !seriesView && (daily || activeSlide?.variante === 2) && <label className={styles.field}>Horario aprobado de temporada (opcional)<select disabled={!daily && !week} value={season} onChange={event => changeSeason(event.target.value as Temporada)}>{Object.keys(temporadas).map(nombre => <option key={nombre}>{nombre}</option>)}</select><button type="button" className={styles.secondary} disabled={!daily && !week} onClick={() => changeSeason(season)}>Aplicar horario de temporada revisado</button><span className={styles.help}>{!daily && !week ? 'Elige la semana para aplicar el horario sin borrar el texto manual. ' : ''}Rellena el horario de apertura con el de la temporada elegida. No cambia solo con la fecha: en Semana Santa, en junio y en cualquier otro cambio, elige la temporada o edita el horario a mano.</span></label>}
             {daily && <SectionEditor nombre={text.details || 'este día'} prefijo="secciones-dia" descripcion={messages.length ? "resumen-problemas" : undefined} horario={horarioDia(seriesView ? seriesDates[slide] : day, season)} secciones={text.secciones ?? []} originales={(seriesView ? textosAgendaDiaria(seriesDates[slide], season, { horarioConfirmado, semana: week, actos: dayDrafts, secciones: weeklySections }) : textosAgendaDiaria(day, season, weeklySession)).secciones ?? []} onChange={secciones => changeSections(secciones)} />}
             {daily && (text.secciones ?? []).filter(item => item.texto.trim()).length >= 6 && <p className={styles.notice} role="status">{text.details}: una historia con más de seis bloques se lee mal; considera dividirla. Aviso orientativo desde seis secciones.</p>}
@@ -994,9 +992,9 @@ function Estudio() {
             {culto && <>{[['titulares-culto', titularesCulto], ['actos-culto', actosCulto], ['lugares-culto', lugaresCulto]].map(([id, opciones]) => <datalist id={id as string} key={id as string}>{(opciones as string[]).map(valor => <option key={valor} value={valor} />)}</datalist>)}</>}
             {convocatoria && <datalist id="lugares-convocatoria">{lugaresConvocatoria.map(lugar => <option key={lugar} value={lugar} />)}</datalist>}
             {longStatement && <p className={styles.notice} role="status">Este comunicado es extenso. Conviene dividirlo en dos láminas para facilitar su lectura.</p>}
-          </fieldset>
+          </SeccionEditor>
           {(convocatoria || (culto && programaCulto)) && filigrana.control}
-          {culto && programaCulto && <fieldset className={styles.fieldset}><legend>Lámina 2 · Programa y horarios</legend>
+          {culto && programaCulto && <SeccionEditor seccion="SocialStudio-5" titulo={<>Lámina 2 · Programa y horarios</>} className={styles.fieldset}>
             <p className={styles.help}>Escribe cada día una sola vez y, debajo, un acto por línea empezando por la hora: «19:30 Misa solemne, oficiada por…» o una franja como «10:30–13:30 Veneración». Las líneas sin hora ocupan las columnas de hora y descripción. El acto y el Titular se toman de la portada.</p>
             {programaCulto.dias.map((dia, i) => <fieldset className={styles.fieldset} key={dia.id}><legend>Día {i + 1}</legend>
               <label className={styles.field}>Día (por ejemplo, «Lunes 7»)<input id={`programa-dia-${i}`} value={dia.dia} onChange={event => cambiarDia(dia.id, 'dia', event.target.value)} /></label>
@@ -1005,9 +1003,8 @@ function Estudio() {
             </fieldset>)}
             <button type="button" className={styles.secondary} onClick={() => setProgramaCulto({ ...programaCulto, dias: [...programaCulto.dias, { id: 'dia-' + ++diaPrograma.current, dia: '', actos: '' }] })}>Añadir día</button>
             <label className={styles.field}>Lema o cierre (opcional)<input id="programa-lema" value={programaCulto.lema} onChange={event => setProgramaCulto({ ...programaCulto, lema: event.target.value })} /><span className={styles.help}>Por ejemplo, una invocación latina. Se pinta en mayúsculas en el pie de la lámina, hasta dos líneas.</span></label>
-          </fieldset>}
-          {visual && requiredPhoto ? <FotosVisuales fotos={Array.from({ length: cantidadFotos(template) }, (_, pos) => pos ? fotosAdicionales[pos - 1] ?? null : photo)} nombres={[photoName, ...nombresAdicionales]} activa={posicionVisual} seleccionar={setFotoActiva} abrir={(pos, archivo) => void abrirFotoVisual(pos, archivo)} retirar={retirarFotoVisual} encuadre={encuadreVisual} cambiar={cambiarEncuadreVisual} credito={credit} cambiarCredito={setCredit} ocupado={exporting || loadingPhoto} /> : requiredPhoto ? <fieldset className={styles.fieldset}>
-            <legend>Fotografía y encuadre</legend>
+          </SeccionEditor>}
+          {visual && requiredPhoto ? <FotosVisuales fotos={Array.from({ length: cantidadFotos(template) }, (_, pos) => pos ? fotosAdicionales[pos - 1] ?? null : photo)} nombres={[photoName, ...nombresAdicionales]} activa={posicionVisual} seleccionar={setFotoActiva} abrir={(pos, archivo) => void abrirFotoVisual(pos, archivo)} retirar={retirarFotoVisual} encuadre={encuadreVisual} cambiar={cambiarEncuadreVisual} credito={credit} cambiarCredito={setCredit} ocupado={exporting || loadingPhoto} /> : requiredPhoto ? <SeccionEditor seccion="fotografia" titulo={<>Fotografía y encuadre</>} resumen={`${photoName || (photo ? 'Fotografía local' : 'Sin fotografía')} · zoom ${zoom.toLocaleString('es-ES')}`} className={styles.fieldset}>
             {culto && <p className={styles.help}>Los datos, la fotografía y el crédito se comparten. Cada lámina conserva su propio zoom y posición horizontal y vertical.</p>}
             <div className={styles.dropzone} onDragOver={event => event.preventDefault()} onDrop={dropPhoto}>
               <span className={styles.uploadMark} aria-hidden="true">↑</span><strong>Arrastra aquí tu fotografía</strong><span>o elige un archivo de este dispositivo</span>
@@ -1023,7 +1020,7 @@ function Estudio() {
             {culto && credit !== '' && <button type="button" className={styles.secondary} aria-label="Restaurar texto del modelo: crédito fotográfico" onClick={() => { setCredit(''); document.getElementById('credit')?.focus(); }}>Restaurar texto del modelo</button>}
             {photo && !credit.trim() && <p className={styles.notice}>Añade la autoría cuando la conozcas y comprueba la autorización antes de publicar.</p>}
             {niche && <label className={styles.check}><input id="titular" {...problemProps("titular")} type="checkbox" checked={isTitular} onChange={event => setIsTitular(event.target.checked)} />La fotografía muestra a uno de los Sagrados Titulares.{fieldProblems("titular")}</label>}
-          </fieldset> : <p className={styles.notice}>Esta composición no usa fotografía.{photo ? ' La fotografía cargada se conserva para cuando vuelvas a una variante que la use.' : ''}</p>}
+          </SeccionEditor> : <p className={styles.notice}>Esta composición no usa fotografía.{photo ? ' La fotografía cargada se conserva para cuando vuelvas a una variante que la use.' : ''}</p>}
           {((!culto && resources.texture) || (culto && enProgramaCulto)) && <details className={styles.texture} open={galleryOpen} onToggle={event => setGalleryOpen(event.currentTarget.open)}>
             <summary>Fondos patrimoniales</summary><p className={styles.help}>En claro, Yeserías, Monograma mariano y Damasco se integran como textura suave sobre papel; los demás fondos se dibujan solo en oscuro.</p>
             <p className={styles.help}>El fondo se encuadra centrado, sin deformarse, y se conserva entre plantillas y láminas. Solo se abre la imagen completa al elegirla.</p>
@@ -1034,19 +1031,18 @@ function Estudio() {
             <p className={styles.help}>Fondo actual: {textureName}</p>
             <button type="button" className={styles.secondary} onClick={() => void chooseBackground(fondoPredeterminado)}>Restaurar</button>
           </details>}
-          {(culto ? (enProgramaCulto ? !fondoLiso && (temaActual === 'oscuro' || tipoFondo((customTexture ?? base?.assets.texture)?.src ?? '') !== 'foto-oscura') : composicionCulto === 'sangre') : resources.veil || (resources.texture && (temaActual === 'oscuro' || tipoFondo((customTexture ?? base?.assets.texture)?.src ?? '') !== 'foto-oscura') && !(template === 'M08' && fondoLiso))) && <fieldset className={styles.fieldset}>
-            <legend>{culto ? 'Velo de la fotografía' : 'Velo burdeos'}</legend>
+          {(culto ? (enProgramaCulto ? !fondoLiso && (temaActual === 'oscuro' || tipoFondo((customTexture ?? base?.assets.texture)?.src ?? '') !== 'foto-oscura') : composicionCulto === 'sangre') : resources.veil || (resources.texture && (temaActual === 'oscuro' || tipoFondo((customTexture ?? base?.assets.texture)?.src ?? '') !== 'foto-oscura') && !(template === 'M08' && fondoLiso))) && <SeccionEditor seccion="SocialStudio-8" titulo={<>{culto ? 'Velo de la fotografía' : 'Velo burdeos'}</>} className={styles.fieldset}>
             <div className={styles.veilLevels} role="radiogroup" aria-label={culto ? 'Velo de la fotografía' : 'Velo burdeos'} aria-describedby="ayuda-velo">
               {velos.map(velo => <label key={velo.id} className={styles.veilOption}>
                 <input type="radio" name="velo-burdeos" value={velo.id} checked={nivelVelo === velo.id} onChange={() => setNivelVelo(velo.id)} />{velo.nombre}
               </label>)}
             </div>
             <p id="ayuda-velo" className={styles.help}>Foto discreta da más presencia al fondo; Foto más visible muestra más detalle. Equilibrado conserva el aspecto original. Los tres protegen la lectura del texto.</p>
-          </fieldset>}
+          </SeccionEditor>}
           <DetalleIlustradoControl key={`${modelId ?? 'libre'}-${libres.activa}-${editorVersion}`} tema={temaActual} config={detalle} onChangeConfig={valor => { if (turnoDetalleLibre === solicitudDetalleLibre.current) setDetalle(valor); }} imagen={detalleImagen} onImagen={imagen => { if (turnoDetalleLibre !== solicitudDetalleLibre.current) { liberarImagen(imagen); return; } setDetalleImagen(imagen); setAssetVersion(previous => previous + 1); }} abrirFoto={async archivo => { if (turnoDetalleLibre !== solicitudDetalleLibre.current) throw new DOMException('Carga sustituida', 'AbortError'); return localImage(archivo); }} />
           <div className={styles.export}>
         <TextoPublicacion onEditar={() => setVersionBorrador(valor => valor + 1)} key={`${modelId ?? 'libre'}-${editorVersion}`} laminas={model ? (culto ? (programaCulto ? [0, 1] : [0]).map(indice => ({ pieza: { ...composition, text, credit: indice ? '' : credit, ...(programaCulto ? { cultoCarrusel: { pagina: indice } } : {}) }, foto: !indice && !!photo })) : modelId === 'agenda-semanal' || seriesView ? slideTexts.map((item, indice) => ({ pieza: { ...composition, template: model.laminas[indice].plantilla, variant: model.laminas[indice].variante, text: item } })) : [{ pieza: composition }]) : libres.laminas.map(l => ({ pieza: composicionLibre(l, format), foto: variantResources[l.datos.template][l.datos.variant].photo && !!l.foto }))} />
-            <div id="resumen-problemas">{messages.length > 0 && <ul className={styles.validation}>{messages.map((problem, index) => <li key={index}><a href={'#' + controls(problem)[0]} onClick={event => { event.preventDefault(); document.getElementById(controls(problem)[0])?.focus(); }}>{seriesView ? modeloDiarias.laminas[slide].nombre + ': ' : ''}{problem.message}</a></li>)}</ul>}
+            <div id="resumen-problemas">{messages.length > 0 && <ul className={styles.validation}>{messages.map((problem, index) => <li key={index}><a href={'#' + controls(problem)[0]} onClick={event => { event.preventDefault(); enfocarCampo(controls(problem)[0]); }}>{seriesView ? modeloDiarias.laminas[slide].nombre + ': ' : ''}{problem.message}</a></li>)}</ul>}
               <p className={styles.srOnly} aria-live="polite" aria-atomic="true">{announcement}</p>
             </div>
             <button type="button" className={styles.primary} aria-describedby="resumen-problemas" onClick={() => void download()} disabled={!ready || exporting || validation.length > 0 || rendered.warnings.length > 0}>{exporting ? 'Preparando PNG…' : `Descargar PNG · 1080 × ${height}`}</button>

@@ -1,3 +1,4 @@
+import { SeccionEditor, ControlesSecciones } from './SeccionEditor';
 import { PanelDescargaLote } from './PanelDescargaLote';
 import { liberarLienzo } from './lienzos';
 import { useEffect, useRef, useState } from 'react';
@@ -165,15 +166,15 @@ export default function ItinerarioEditor({
   }
 
   return (
-    <MarcoEditor descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button type="button" className={styles.primary} aria-describedby="itinerario-avisos" disabled={bloqueado} onClick={() => void descargar(false)}>
+    <MarcoEditor incidenciasSecciones={[...(!hayPuntos ? [{ campo: 'itinerario-puntos', mensaje: 'Añade al menos un punto de paso con hora o lugar.' }] : []), ...(resultado.clave === clave ? resultado.avisos : []).map(aviso => ({ campo: ({ title: 'itinerario-titulo', eyebrow: 'itinerario-antetitulo', body: 'itinerario-nota', reference: 'itinerario-subtitulo', rows: 'itinerario-puntos' } as Record<string, string>)[aviso.field] ?? 'itinerario-titulo', mensaje: aviso.message }))]} descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button type="button" className={styles.primary} aria-describedby="itinerario-avisos" disabled={bloqueado} onClick={() => void descargar(false)}>
             Descargar PNG
           </button>} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="itinerario">
       <section className={styles.editor} aria-label="Editor de Itinerario y horarios">
+        <ControlesSecciones />
         <h1>Itinerario y horarios</h1>
         <p className={styles.help}>Sagrada Cena · Procesiones, traslados y cultos externos con hasta {MAX_PUNTOS_ITINERARIO} puntos de paso.</p>
 
-        <fieldset className={styles.fieldset} disabled={exportando}>
-          <legend>Composición</legend>
+        <SeccionEditor seccion="ItinerarioEditor-1" titulo={<>Composición</>} className={styles.fieldset} disabled={exportando}>
           <div className={styles.buttonRow} role="group" aria-label="Aspecto">
             {(['oscuro', 'claro'] as const).map(valor => (
               <button
@@ -196,10 +197,9 @@ export default function ItinerarioEditor({
             </select>
           </Etiqueta>
           <SelectorEmblemaParroquial valor={emblemaParroquial} onChange={setEmblemaParroquial} />
-        </fieldset>
+        </SeccionEditor>
 
-        <fieldset className={styles.fieldset} disabled={exportando}>
-          <legend>Cabecera</legend>
+        <SeccionEditor seccion="ItinerarioEditor-2" titulo={<>Cabecera</>} contenido className={styles.fieldset} disabled={exportando}>
           <Etiqueta obligatorio className={styles.field}>
             Fecha de la pieza
             <input type="date" max="9999-12-31" value={fecha} onChange={evento => setFecha(evento.target.value)} />
@@ -246,10 +246,9 @@ export default function ItinerarioEditor({
               onChange={evento => setDatos(prev => ({ ...prev, subtitulo: evento.target.value }))}
             />
           </Etiqueta>
-        </fieldset>
+        </SeccionEditor>
 
-        <fieldset className={styles.fieldset} disabled={exportando}>
-          <legend>Puntos de paso ({datos.puntos.length} de {MAX_PUNTOS_ITINERARIO})</legend>
+        <SeccionEditor id="itinerario-puntos" tabIndex={-1} seccion="ItinerarioEditor-3" titulo={<>Puntos de paso ({datos.puntos.length} de {MAX_PUNTOS_ITINERARIO})</>} className={styles.fieldset} disabled={exportando}>
           <p className={styles.help}>Cuando hay muchos puntos, la pieza reparte la tabla automáticamente en dos bloques limpios sin invadir el pie.</p>
           {datos.puntos.map((punto, indice) => (
             <div key={punto.id} className={styles.fieldset}>
@@ -304,7 +303,7 @@ export default function ItinerarioEditor({
               onChange={evento => setDatos(prev => ({ ...prev, nota: evento.target.value }))}
             />
           </Etiqueta>
-        </fieldset>
+        </SeccionEditor>
 
         {fondo.control(tema, exportando)}
 
