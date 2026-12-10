@@ -11,7 +11,7 @@ type DefinicionSemilla = {
   recursos: { clave: string; nombre: string; ruta: string }[];
 };
 
-const MARCA_SEMILLAS = 'sagrada-cena-semillas-v4';
+const MARCA_SEMILLAS = 'sagrada-cena-semillas-v5';
 
 const SEMILLAS: DefinicionSemilla[] = [
   {
@@ -68,7 +68,7 @@ const SEMILLAS: DefinicionSemilla[] = [
     nombre: 'Bienvenida · Redes, contacto y Hazte hermano',
     modelo: 'libre',
     creadoEn: '2026-12-10T18:00:00.000Z',
-    actualizadoEn: '2026-12-10T18:00:00.000Z',
+    actualizadoEn: '2026-12-10T21:00:00.000Z',
     fichaRuta: '/proyectos-iniciales/bienvenida-contacto/ficha.json',
     miniaturaRuta: '/proyectos-iniciales/bienvenida-contacto/miniatura.png',
     recursos: [],
@@ -106,7 +106,10 @@ export function asegurarProyectosIniciales(): Promise<void> {
       const existentes = new Map((await listarProyectos()).map(p => [p.id, p]));
       for (const semilla of SEMILLAS) {
         const previo = existentes.get(semilla.id);
-        if (previo && previo.modelo === semilla.modelo) continue;
+        // Se respeta la copia del usuario; solo se renueva un ejemplo nunca editado (actualizadoEn === creadoEn)
+        // cuando la Hermandad publica una versión más reciente del mismo ejemplo.
+        const intacto = previo && previo.actualizadoEn === previo.creadoEn;
+        if (previo && previo.modelo === semilla.modelo && !(intacto && semilla.actualizadoEn > previo.actualizadoEn)) continue;
         const respFicha = await fetch(semilla.fichaRuta);
         if (!respFicha.ok) continue;
         const ficha = (await respFicha.json()) as FichaProyecto;
@@ -120,7 +123,8 @@ export function asegurarProyectosIniciales(): Promise<void> {
           id: semilla.id,
           nombre: semilla.nombre,
           modelo: semilla.modelo,
-          creadoEn: semilla.creadoEn,
+          // Ambas fechas iguales: así el ejemplo sigue contando como «intacto» para futuras renovaciones.
+          creadoEn: semilla.actualizadoEn,
           actualizadoEn: semilla.actualizadoEn,
           ficha,
           recursos,
