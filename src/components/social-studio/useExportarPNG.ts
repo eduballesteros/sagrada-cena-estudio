@@ -4,10 +4,9 @@ import { conOriginalesExportacion } from './originales-exportacion';
 import { escalaLienzo } from './escala-lienzo';
 import { resolucionLienzo } from './remuestreo';
 import { confirmarDescargaTactil } from './confirmacion-descarga';
-import { compartirArchivos, descargarPNG, descargarSecuencia, nombreEscalado, puedeCompartir, prepararZIP, type ArchivoDescarga } from './descargas';
+import { compartirArchivos, descargarPNG, nombreArchivo, nombreEscalado, puedeCompartir, prepararZIP, type ArchivoDescarga } from './descargas';
 
 type ArchivoPNG = ArchivoDescarga;
-export type LoteDescarga = { archivos: ArchivoDescarga[]; zip: Blob | null; compartir: boolean; estado: string; escala: number };
 type ResultadoPNG = { archivos: ArchivoPNG[]; estado: string };
 type Opciones = { mensajeError: string; detalleError?: boolean; limpiarPrimero?: boolean; escala?: number };
 
@@ -33,88 +32,49 @@ export async function prepararPNG(lienzo: HTMLCanvasElement, mensajeError: strin
   } catch { throw new Error(fallo); }
 }
 
-/** Cada editor decide qué valida y codifica; se descarga solo tras preparar el lote entero. */
+/** Prepara el lote completo antes de entregar archivos al navegador o al sistema. */
 export function useExportarPNG(setError: (valor: string) => void, setEstado: (valor: string) => void) {
   const [exportando, setExportando] = useState(false);
-  const [lote, setLote] = useState<LoteDescarga | null>(null);
-  function informar(archivos: ArchivoDescarga[], texto: string) {
-    texto = [texto, avisosArchivos(archivos)].filter(Boolean).join(' ');
-    setEstado(texto);
-    setLote(actual => actual?.archivos === archivos ? { ...actual, estado: texto } : actual);
-  }
-  async function compartir(archivos: ArchivoDescarga[]) {
-    try {
-      await compartirArchivos(archivos);
-      informar(archivos, `Se han entregado ${archivos.length} imágenes al menú de compartir. Comprueba dónde las has guardado.`);
-      return true;
-    } catch (razon) {
-      const nombre = razon instanceof Error ? razon.name : '';
-      informar(archivos, nombre === 'AbortError' ? 'Guardado cancelado. Las imágenes siguen preparadas.'
-        : nombre === 'NotAllowedError' ? `Imágenes preparadas. Pulsa «Guardar las ${archivos.length} imágenes» para abrir el menú.`
-          : 'No se ha podido compartir. Puedes descargar el ZIP o cada lámina.');
-      return false;
-    }
-  }
-  async function exportar(preparar: () => Promise<ResultadoPNG>, { mensajeError, detalleError = true, limpiarPrimero = false, escala = 1 }: Opciones) {
-    setLote(null);
-    if (limpiarPrimero) { setError(''); setExportando(true); }
-    else { setExportando(true); setError(''); }
+  const [altaResolucion, cambiarResolucion] = useState(false);
+  const [progreso, setProgreso] = useState('Preparando lámina 1 de 1…');
+  async function exportar(preparar: (progreso: (actual: number, total: number) => void) => Promise<ResultadoPNG>, { mensajeError, detalleError = true, escala = 1 }: Opciones) {
+    setError(''); setExportando(true);
+    const informarProgreso = (actual: number, total: number) => {
+      const texto = `Preparando lámina ${actual} de ${total}…`;
+      setProgreso(texto); setEstado(texto);
+    };
     try {
       await document.fonts.ready;
-      const resultado = await preparar();
-      const archivos = escala === 1 ? resultado.archivos : resultado.archivos.map(archivo => ({
-        ...archivo, nombre: nombreEscalado(archivo.nombre, escala),
-      }));
-      if (escala > 1) {
-        resultado.estado = 'Alta resolución (2×). ' + resultado.estado.replace(/1080 × (\d+)/g, (_, alto: string) => `2160 × ${Number(alto) * 2}`);
-        resultado.archivos.forEach((archivo, indice) => { resultado.estado = resultado.estado.replaceAll(archivo.nombre, archivos[indice].nombre); });
-      }
-      if (matchMedia('(any-pointer: coarse)').matches) {
-        const compartible = puedeCompartir(archivos);
-        const zip = archivos.length > 1 ? await prepararZIP(archivos) : null;
-        setLote(archivos.length > 1 ? { archivos, zip, compartir: compartible, escala, estado: `${archivos.length} imágenes preparadas. Revisa cómo quedarán antes de guardarlas. ` + avisosArchivos(archivos) } : null);
-        setEstado('Imágenes preparadas. Revisa cómo quedarán antes de guardarlas. ' + avisosArchivos(archivos));
+      const resultado = await preparar(informarProgreso);
+      const archivos = resultado.archivos.map(archivo => ({ ...archivo, nombre: nombreEscalado(archivo.nombre, escala) }));
+      if (!archivos.length) throw new Error('No hay imágenes preparadas.');
+      const zip = archivos.length > 1 ? await prepararZIP(archivos) : null;
+      const nombreZIP = escala > 1 ? 'sagrada-cena-laminas-2x.zip' : 'sagrada-cena-laminas.zip';
+      const informar = (texto: string) => setEstado([texto, avisosArchivos(archivos)].filter(Boolean).join(' '));
+      const descargar = () => {
+        if (zip) descargarPNG(zip, nombreZIP);
+        else descargarPNG(archivos[0].blob, nombreArchivo(archivos[0]));
+        informar(zip ? `Listo. Las ${archivos.length} imágenes se han enviado a descargas en un ZIP.` : 'Listo. Imagen enviada a descargas.');
+      };
+      if (puedeCompartir(archivos)) {
+        informar('Imágenes preparadas. Revisa cómo quedarán antes de guardarlas.');
         confirmarDescargaTactil(archivos, async () => {
-          if (compartible) return compartir(archivos);
-          if (zip) descargarPNG(zip, escala > 1 ? 'sagrada-cena-laminas-2x.zip' : 'sagrada-cena-laminas.zip');
-          else await descargarSecuencia(archivos);
-          informar(archivos, zip ? 'Imágenes reunidas en un ZIP y enviadas a descargas.' : resultado.estado.replaceAll('PNG', archivos[0]?.blob.type === 'image/jpeg' ? 'JPG' : 'PNG'));
-          return true;
-        });
-        return;
-      }
-      if (archivos.length > 1) {
-        const compartible = puedeCompartir(archivos);
-        // Conservamos los blobs para reintentar con un gesto nuevo, sin volver a dibujar.
-        setLote({ archivos, zip: null, compartir: compartible, escala, estado: `${archivos.length} imágenes${escala > 1 ? ' en alta resolución (2×)' : ''} preparadas. Preparando el ZIP… ` + avisosArchivos(archivos) });
-        if (compartible) await compartir(archivos);
-        const zip = await prepararZIP(archivos);
-        setLote(actual => actual?.archivos === archivos ? { ...actual, zip } : actual);
-        if (!compartible) {
-          if (matchMedia('(any-pointer: coarse)').matches) {
-            descargarPNG(zip, escala > 1 ? 'sagrada-cena-laminas-2x.zip' : 'sagrada-cena-laminas.zip');
-            informar(archivos, `${archivos.length} imágenes reunidas en un ZIP. También puedes guardar cada lámina por separado.`);
-          } else {
-            await descargarSecuencia(archivos);
-            informar(archivos, `${archivos.length} imágenes enviadas a descargas. Si falta alguna, usa el ZIP o su botón individual.`);
+          try {
+            // Compartir se invoca antes de cualquier espera para conservar el gesto en iOS.
+            await compartirArchivos(archivos);
+            informar(`Se han entregado ${archivos.length} imágenes al menú de compartir. Comprueba dónde las has guardado.`);
+            return true;
+          } catch (razon) {
+            const cancelado = razon instanceof Error && razon.name === 'AbortError';
+            informar(cancelado ? 'Guardado cancelado. Las imágenes siguen preparadas.' : 'No se ha podido compartir. Vuelve a intentarlo o descarga el ZIP.');
+            return false;
           }
-        }
-      } else {
-        setLote(null);
-        await descargarSecuencia(archivos);
-        informar(archivos, archivos.some(archivo => archivo.blob.type === 'image/jpeg') ? resultado.estado.replaceAll('PNG', 'JPG') : resultado.estado);
-      }
+        }, zip ? descargar : undefined, () => informar('Guardado cancelado. Vuelve a pulsar Descargar cuando quieras intentarlo.'));
+      } else descargar();
     } catch (razon) {
       const detalle = razon instanceof Error ? razon.message : mensajeError;
       setError(escala > 1 ? detalle.startsWith('No se ha podido preparar a 2×') ? detalle : 'No se ha podido preparar a 2×; prueba la descarga normal. ' + detalle : detalleError ? detalle : mensajeError);
     } finally { setExportando(false); }
   }
-  async function guardarLote() {
-    if (!lote || exportando) return;
-    if (confirmarDescargaTactil(lote.archivos, () => compartir(lote.archivos))) return;
-    setExportando(true);
-    try { await compartir(lote.archivos); }
-    finally { setExportando(false); }
-  }
-  return { exportando, exportar, lote, guardarLote };
+  return { exportando, exportar, altaResolucion, cambiarResolucion, progreso };
 }

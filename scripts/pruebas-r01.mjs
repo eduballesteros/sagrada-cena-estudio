@@ -65,7 +65,7 @@ try {
   await page.mouse.move(caja.x + caja.width * .45, caja.y + caja.height * .28); await page.mouse.down();
   await page.mouse.move(caja.x + caja.width * .45 + 40, caja.y + caja.height * .28 + 35, { steps: 8 }); await page.mouse.up(); await quieto();
   assert.notDeepEqual(await tablero.evaluate(c => c.fotoPrueba.args), antes);
-  const descargar = page.getByRole('button', { name: /^Descargar PNG/ });
+  const descargar = page.getByRole('button', { name: /^Descargar (?:imagen|esta lámina)$/ });
   const promesa = page.waitForEvent('download'); await descargar.click();
   const descarga = await promesa; const archivo = path.join(destino, 'descarga-encuadre.png'); await descarga.saveAs(archivo);
   const salida = await fs.readFile(archivo); assert.deepEqual([salida.readUInt32BE(16), salida.readUInt32BE(20)], [1080,1350]);

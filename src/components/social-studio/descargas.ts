@@ -7,7 +7,7 @@ export const archivosCompartibles = (archivos: ArchivoDescarga[]) => archivos.ma
 
 export function puedeCompartir(archivos: ArchivoDescarga[]): boolean {
   try {
-    return matchMedia('(any-pointer: coarse)').matches && !!navigator.share && !!navigator.canShare?.({ files: archivosCompartibles(archivos) });
+    return matchMedia('(pointer: coarse) and (hover: none)').matches && !!navigator.share && !!navigator.canShare?.({ files: archivosCompartibles(archivos) });
   } catch { return false; }
 }
 

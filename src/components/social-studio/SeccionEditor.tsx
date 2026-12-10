@@ -58,7 +58,7 @@ export function ControlesSecciones() {
 }
 
 /** Conserva los controles montados, sus identificadores y la semántica fieldset/legend. */
-export function SeccionEditor({ titulo, seccion, contenido = false, laminas = false, resumen: resumenExplicito, children, className, ...props }: ComponentProps<'fieldset'> & { titulo: ReactNode; seccion: string; contenido?: boolean; laminas?: boolean; resumen?: string }) {
+export function SeccionEditor({ titulo, seccion, contenido = false, laminas = false, resumen: resumenExplicito, children, className, ...props }: ComponentProps<'fieldset'> & { titulo: ReactNode; seccion: string; contenido?: boolean; laminas?: boolean; resumen: string }) {
   const { estado, proyectoAbierto, cambiar, incidencias } = useContext(Contexto);
   const id = useId();
   const clave = seccion + (props.id ? ':' + props.id : '');
@@ -70,17 +70,7 @@ export function SeccionEditor({ titulo, seccion, contenido = false, laminas = fa
     const nodo = grupo.current!;
     function medir() {
       const controles = [...nodo.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('input, textarea, select')];
-      const valores = controles.flatMap(control => {
-        if (control instanceof HTMLInputElement && ['checkbox', 'radio', 'hidden', 'file'].includes(control.type)) return control.type === 'file' ? [...control.files ?? []].map(f => f.name) : [];
-        if (!control.value.trim()) return [];
-        if (control instanceof HTMLSelectElement) return [control.selectedOptions[0]?.textContent?.trim() ?? ''];
-        if (control instanceof HTMLInputElement && control.type === 'range') return [];
-        return [control.value];
-      });
-      const elegidos = [...nodo.querySelectorAll<HTMLElement>('button[aria-pressed="true"], button[aria-current="step"]')].map(boton => boton.textContent?.trim() ?? '');
-      const titular = controles.find(control => /title|titulo|nombre/.test(control.id) && control.value.trim());
-      const zoom = controles.find(control => control instanceof HTMLInputElement && control.type === 'range' && /zoom/i.test(control.labels?.[0]?.textContent ?? control.getAttribute('aria-label') ?? ''));
-      const resumen = (resumenExplicito ?? [...new Set([...(titular ? [titular.value] : []), ...elegidos, ...valores, ...(zoom ? ['zoom ' + Number(zoom.value).toLocaleString('es-ES')] : [])])].join(' · ')).replace(/\s+/g, ' ').slice(0, 180);
+      const resumen = (resumenExplicito ?? '').replace(/\s+/g, ' ').slice(0, 80);
       const invalidos = controles.filter(control => control.getAttribute('aria-invalid') === 'true' || !(control instanceof HTMLInputElement && control.type === 'file') && (control.validity.valueMissing || control.validity.typeMismatch));
       const propias = incidencias.filter(aviso => { const campo = document.getElementById(aviso.campo); return campo && nodo.contains(campo); });
       const alertas = [...nodo.querySelectorAll<HTMLElement>('[role="alert"]')].filter(alerta => alerta.textContent?.trim());
@@ -100,7 +90,7 @@ export function SeccionEditor({ titulo, seccion, contenido = false, laminas = fa
       <summary className={styles.cabeceraSeccion}>
         <span className={styles.tituloSeccion}>{titulo}</span>
         <span className={styles.resumenSeccion}>{lectura.resumen || 'Sin contenido'}</span>
-        <span className={styles.chevronSeccion} aria-hidden="true">⌄</span>
+        <span className={styles.chevronSeccion} aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.5" /></svg></span>
       </summary>
       <fieldset {...props} ref={grupo} className={`${className ?? ''} ${styles.grupoSeccion}`} aria-labelledby={id}>
         <legend id={id} className={styles.srOnly}>{titulo}</legend>{children}

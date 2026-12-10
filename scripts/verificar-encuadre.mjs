@@ -125,7 +125,7 @@ try {
     const r = await tablero().boundingBox(); await pagina.mouse.move(r.x + 30, r.y + 60); await pagina.mouse.wheel(0, -100); await quieto();
     assert.ok(Number(await zoom().inputValue()) > 2);
     await guardar('culto-arrastre-' + formato);
-    const [archivo] = await Promise.all([pagina.waitForEvent('download'), pagina.getByRole('button', { name: /^Descargar PNG/ }).click()]);
+    const [archivo] = await Promise.all([pagina.waitForEvent('download'), pagina.getByRole('button', { name: /^Descargar (?:imagen|esta lámina)$/ }).click()]);
     const ruta = path.join(destino, 'descarga-' + formato + '.png'); await archivo.saveAs(ruta);
     assert.ok((await fs.readFile(ruta)).equals(await fs.readFile(path.join(destino, 'culto-arrastre-' + formato + '.png'))));
     resultados.push({ prueba: 'Arrastre X/Y, extremos cover, captura, teclado, rueda y PNG real', formato, correcto: true });

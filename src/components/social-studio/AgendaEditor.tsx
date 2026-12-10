@@ -10,7 +10,7 @@ export default function AgendaEditor({ valor, onChange, etiqueta, id = 'texto-ro
   const filas = estado.valor === valor ? estado.filas : leer(valor);
   const foco = (indice: number) => requestAnimationFrame(() => document.getElementById(`${id}-${indice}-dia`)?.focus());
   function guardar(nuevas: typeof filas) { const serializado = nuevas.map(fila => `${fila.dia} | ${fila.descripcion}`).join('\n'); setEstado({ valor: serializado, filas: nuevas }); onChange(serializado); }
-  return <SeccionEditor seccion="AgendaEditor-1" titulo={<>{etiqueta} (obligatorio)</>} id={id} tabIndex={-1} className={styles.fieldset} aria-label={etiqueta + ' (obligatorio)'} aria-describedby={descripcion} aria-invalid={invalido}>
+  return <SeccionEditor seccion="AgendaEditor-1" resumen={`${filas.length} actos`} titulo={<>{etiqueta} (obligatorio)</>} id={id} tabIndex={-1} className={styles.fieldset} aria-label={etiqueta + ' (obligatorio)'} aria-describedby={descripcion} aria-invalid={invalido}>
     <p className={styles.help}>Añade un acto por fila con día y descripción. Ambos son obligatorios en cada fila. No necesitas escribir separadores.</p>
     <ol className={styles.sections}>{filas.map((fila, indice) => <li key={indice}>
       <label className={styles.field}>Día del acto {indice + 1} (obligatorio)<input id={`${id}-${indice}-dia`} required value={fila.dia} onChange={evento => guardar(filas.map((item, i) => i === indice ? { ...item, dia: evento.target.value } : item))} /></label>

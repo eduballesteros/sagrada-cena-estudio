@@ -36,7 +36,7 @@ await pagina.addInitScript(() => {
 });
 const quieto = async () => { await pagina.waitForFunction(() => document.querySelector('#lienzo[aria-busy], #lienzo [aria-busy]')?.getAttribute('aria-busy') === 'false'); await pagina.waitForTimeout(70); };
 const campo = id => pagina.locator('#texto-' + id);
-const boton = () => pagina.getByRole('button', { name: /^Descargar PNG/ });
+const boton = () => pagina.getByRole('button', { name: /^Descargar (?:imagen|esta lámina)$/ });
 const lamina = async f => { await pagina.getByRole('button', { name: f === '4-5' ? '1 · Publicación 4:5' : '2 · Historia 9:16', exact: true }).click(); await quieto(); };
 async function datos() {
   await quieto();

@@ -80,6 +80,10 @@ const guardados = [];
 const omitidos = [];
 async function guardar(nombre) {
   await quieto();
+  const panel = pagina.getByRole('region', { name: 'Descargar imágenes', exact: true });
+  const botones = await panel.getByRole('button').allTextContents();
+  if (botones.length < 1 || botones.length > 2 || botones.some(texto => !/^Descargar (imagen|esta lámina|todas \(\d+\))$/.test(texto))) throw new Error('El panel debe ofrecer una o dos acciones de descarga.');
+  if (await panel.getByRole('checkbox', { name: 'Alta resolución (2×) · para imprimir o archivar', exact: true }).isChecked()) throw new Error('La regresión histórica requiere PNG estándar.');
   const datos = await pagina.locator('#lienzo canvas').evaluate((c) => c.toDataURL('image/png'));
   await fs.writeFile(path.join(destino, nombre + '.png'), Buffer.from(datos.split(',')[1], 'base64'));
   guardados.push(nombre);

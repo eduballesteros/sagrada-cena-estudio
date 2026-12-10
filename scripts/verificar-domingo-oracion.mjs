@@ -32,7 +32,7 @@ pagina.on('request', r => { if (['POST', 'PUT', 'PATCH'].includes(r.method())) s
 await pagina.addInitScript(instalarRegistroTintas);
 const quieto = async () => { await pagina.waitForFunction(() => document.querySelector('#lienzo')?.getAttribute('aria-busy') === 'false'); await pagina.waitForTimeout(100); };
 const campo = nombre => pagina.getByRole('textbox', { name: nombreCampo(nombre) });
-const boton = pagina.getByRole('button', { name: 'Descargar PNG', exact: true });
+const boton = pagina.getByRole('button', { name: /^Descargar (?:imagen|esta lámina)$/, exact: true });
 const registrar = caso => { resultados.push({ caso, resultado: 'Correcto' }); console.log(caso); };
 async function guardar(nombre, formato, numero = '') {
   await quieto();

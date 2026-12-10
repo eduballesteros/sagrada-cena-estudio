@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import ts from 'typescript';
+import { leerZIPStore } from './leer-zip-store.mjs';
 
 // Ejecuta los módulos reales en memoria; simula únicamente las superficies del navegador.
 const require = createRequire(import.meta.url), cache = new Map(), entregas = [];
@@ -16,8 +17,8 @@ function cargar(nombre) {
     if (id === 'react') return { useState: valor => [valor, () => {}], useEffect: () => {}, useRef: valor => ({ current: valor }) };
     if (id.endsWith('.css')) return { default: {} };
     if (id === './descargas') return {
-      descargarSecuencia: async archivos => entregas.push(archivos), prepararZIP: async () => new Blob(),
-      puedeCompartir: () => false, nombreEscalado: (nombre, escala) => nombre.replace('.png', `-${escala}x.png`),
+      ...cargar('descargas.ts'),
+      descargarPNG: (blob, nombre) => entregas.push({ blob, nombre }),
     };
     if (id.startsWith('.')) {
       const base = path.resolve(path.dirname(fichero), id);
@@ -107,3 +108,48 @@ assert.equal(aviso(1), ''); assert.match(aviso(1.01), /ampliación leve/); asser
 assert.match(aviso(1.26), /puede perder nitidez/); assert.match(aviso(1.6), /puede perder nitidez/); assert.match(aviso(1.61), /ampliación fuerte/);
 assert.match(aviso(2), /Lámina 2 · fotografía 3/);
 console.log('Calidad de descargas verificada: MIME, calidad JPG, cabeceras, contexto perdido, originales, presupuesto, liberación, respaldo, lote indivisible y umbrales.');
+
+// Transporte real del lote: STORE conserva nombres y bytes, con una única descarga.
+const archivosPrueba = [1, 2, 3].map(i => ({ nombre: `lamina-${i}.png`, blob: new Blob([png(1080, 1350)], { type: 'image/png' }) }));
+await exportador.exportar(async progreso => {
+  archivosPrueba.forEach((_, i) => progreso(i + 1, archivosPrueba.length));
+  assert.match(estado, /Preparando lámina 3 de 3…/);
+  return { archivos: archivosPrueba, estado: '' };
+}, { mensajeError: 'Fallo' });
+assert.equal(entregas.length, anteriores + 2);
+assert.equal(entregas.at(-1).nombre, 'sagrada-cena-laminas.zip');
+const entradas = leerZIPStore(Buffer.from(await entregas.at(-1).blob.arrayBuffer()));
+assert.deepEqual(entradas.map(e => e.nombre), archivosPrueba.map(a => a.nombre));
+for (const [i, entrada] of entradas.entries()) assert.deepEqual(entrada.bytes, Buffer.from(await archivosPrueba[i].blob.arrayBuffer()));
+
+// Un equipo híbrido conserva el flujo de escritorio; solo el puntero grueso sin hover abre la hoja.
+let tactil = false, solicitud, aperturas = 0, compartidos = 0, cancelarCompartir = false;
+globalThis.matchMedia = consulta => ({ matches: tactil && consulta === '(pointer: coarse) and (hover: none)' });
+Object.defineProperty(globalThis, 'navigator', { configurable: true, value: {
+  canShare: ({ files }) => files.every(f => f instanceof File),
+  share: () => { compartidos++; return cancelarCompartir ? Promise.reject(new DOMException('Cancelado', 'AbortError')) : Promise.resolve(); },
+} });
+document.dispatchEvent = evento => { aperturas++; solicitud = evento.detail; evento.preventDefault(); return false; };
+await exportador.exportar(async () => ({ archivos: archivosPrueba, estado: '' }), { escala: 2, mensajeError: 'Fallo' });
+assert.equal(aperturas, 0); assert.equal(compartidos, 0);
+assert.equal(entregas.at(-1).nombre, 'sagrada-cena-laminas-2x.zip');
+assert.deepEqual(leerZIPStore(Buffer.from(await entregas.at(-1).blob.arrayBuffer())).map(e => e.nombre), ['lamina-1-2x.png', 'lamina-2-2x.png', 'lamina-3-2x.png']);
+tactil = true;
+const entregasAntesDeHoja = entregas.length;
+await exportador.exportar(async () => ({ archivos: archivosPrueba, estado: '' }), { mensajeError: 'Fallo' });
+assert.equal(aperturas, 1); assert.equal(compartidos, 0); assert.equal(entregas.length, entregasAntesDeHoja);
+const guardado = solicitud.guardar();
+assert.equal(compartidos, 1, 'Compartir debe invocarse dentro del gesto, antes de esperar');
+assert.equal(await guardado, true);
+cancelarCompartir = true;
+assert.equal(await solicitud.guardar(), false); assert.match(estado, /Guardado cancelado/);
+cancelarCompartir = false;
+assert.equal(await solicitud.guardar(), true);
+const anterioresZIP = entregas.length;
+solicitud.descargarZIP();
+assert.equal(entregas.length, anterioresZIP + 1); assert.equal(aperturas, 1, 'ZIP no debe reabrir el modal');
+solicitud.cancelar(); assert.match(estado, /Guardado cancelado/);
+navigator.canShare = () => false;
+await exportador.exportar(async () => ({ archivos: archivosPrueba, estado: '' }), { mensajeError: 'Fallo' });
+assert.equal(aperturas, 1); assert.equal(entregas.at(-1).nombre, 'sagrada-cena-laminas.zip');
+console.log('Descargas simplificadas verificadas: un ZIP STORE, bytes y nombres, 2×, progreso, escritorio híbrido, compartir síncrono, cancelación, reintento y ZIP directo sin Web Share.');

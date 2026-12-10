@@ -26,7 +26,7 @@ export function SelectorFondo({ disabled, tema, liso, cambiarLiso, galeria, camb
   galeria: boolean; cambiarGaleria: (valor: boolean) => void; elegir: (fondo: Fondo) => void;
   abrir: (archivo: File) => void; nivel: NivelVelo; cambiarNivel: (valor: NivelVelo) => void; children?: ReactNode;
 }) {
-  return <SeccionEditor seccion="SelectorFondo-1" titulo={<>Fondo patrimonial</>} className={styles.fieldset} disabled={disabled}><p className={styles.help}>En claro, Yeserías, Monograma mariano y Damasco se integran como textura suave sobre papel. Los demás fondos y archivos propios se dibujan solo en oscuro.</p>
+  return <SeccionEditor seccion="SelectorFondo-1" resumen={liso ? 'Fondo liso' : 'Fondo patrimonial'} titulo={<>Fondo patrimonial</>} className={styles.fieldset} disabled={disabled}><p className={styles.help}>En claro, Yeserías, Monograma mariano y Damasco se integran como textura suave sobre papel. Los demás fondos y archivos propios se dibujan solo en oscuro.</p>
     <label className={styles.check}><input type="checkbox" checked={liso} onChange={evento => cambiarLiso(evento.target.checked)} />Fondo liso</label>
     {!liso && <><button type="button" className={styles.secondary} aria-expanded={galeria} onClick={() => cambiarGaleria(!galeria)}>Galería de fondos</button>
       {galeria && <GaleriaFondos tema={tema} elegir={elegir} />}

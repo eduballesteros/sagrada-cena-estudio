@@ -1,7 +1,6 @@
 import { SeccionEditor, ControlesSecciones } from './SeccionEditor';
-import { PanelDescargaLote } from './PanelDescargaLote';
+import { PanelDescarga, type OpcionesPanelDescarga } from './PanelDescarga';
 import { liberarLienzo } from './lienzos';
-import { AvisoResolucion } from './AvisoResolucion';
 import PlantillaActo from './PlantillaActo';
 import { useFichaTrabajo } from './useFichaTrabajo';
 import { useCargaImagen } from './useCargaImagen';
@@ -49,9 +48,9 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
   const [posicion, setPosicion] = useState(50);
   const [error, setError] = useState('');
   const [estado, setEstado] = useState('Revisa todos los datos antes de descargar. Completa los datos confirmados del evento.');
-  const { exportando, exportar, lote, guardarLote } = useExportarPNG(setError, setEstado);
+  const { exportando, exportar, altaResolucion, cambiarResolucion, progreso } = useExportarPNG(setError, setEstado);
   const { cargando, cargarImagen, cancelarCarga } = useCargaImagen(abrirFoto, setError);
-  const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
+  const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; todas?: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
   const canvas = useRef<HTMLCanvasElement>(null);
   const grupo = useRef(1);
   const sellos = useRef<Record<string, string>>({});
@@ -89,12 +88,19 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
     if (!base || !canvas.current) return;
     const frame = requestAnimationFrame(() => {
       try {
-        const avisos = renderComposition(canvas.current!, JSON.parse(clave)[0], { ...base.assets, photo: foto, filigrana: filigrana.imagen, detalle: detalleImagen, texture: fondo.imagen ?? base.assets.texture }, readPalette(canvas.current!), base.fonts);
-        setResultado({ clave, avisos, cajas: avisos.cajas });
+        const actual = JSON.parse(clave)[0] as Composition;
+        const avisos = renderComposition(canvas.current!, actual, { ...base.assets, photo: foto, filigrana: filigrana.imagen, detalle: detalleImagen, texture: fondo.imagen ?? base.assets.texture }, readPalette(canvas.current!), base.fonts);
+        const todas = [...avisos];
+        if (actual.evento?.carrusel) {
+          const auxiliar = document.createElement('canvas');
+          try { todas.push(...renderComposition(auxiliar, { ...actual, paginaEvento: 1 - (actual.paginaEvento ?? 0), credit: foto && actual.paginaEvento === 1 ? credito : '' }, { ...base.assets, photo: foto, filigrana: filigrana.imagen, detalle: detalleImagen, texture: fondo.imagen ?? base.assets.texture }, readPalette(canvas.current!), base.fonts)); }
+          finally { liberarLienzo(auxiliar); }
+        }
+        setResultado({ clave, avisos, todas, cajas: avisos.cajas });
       } catch { setError('No se ha podido dibujar el evento. Revisa la fotografía.'); }
     });
     return () => cancelAnimationFrame(frame);
-  }, [clave, base, foto, filigrana.imagen, detalleImagen, fondo.imagen]);
+  }, [clave, base, foto, credito, filigrana.imagen, detalleImagen, fondo.imagen]);
   const entrada = evento.modalidad === 'entrada';
   const originales = eventoInicial(evento.fecha);
   originales.limiteTexto = limiteEvento(evento.limite);
@@ -120,13 +126,14 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
   }
   async function descargar(todas = false, jpg = false, escala = 1) {
     if (!base || !canvas.current || bloqueado) return;
-    await exportar(async () => {
+    await exportar(async (informarProgreso) => {
       const archivos: { blob: Blob; nombre: string }[] = [];
       for (const indice of todas && evento.carrusel ? [0, 1] : [pagina]) {
         const destino = document.createElement('canvas');
         try {
           const avisos = renderComposition(destino, { ...pieza, paginaEvento: indice, credit: foto && indice === 0 ? credito : '' }, { ...base.assets, photo: foto, filigrana: filigrana.imagen, detalle: detalleImagen, texture: fondo.imagen ?? base.assets.texture }, readPalette(canvas.current!), base.fonts, escala);
           if (avisos.length) throw new Error(`Lámina ${indice + 1}: ` + avisos.map(aviso => aviso.message).join(' '));
+          informarProgreso(archivos.length + 1, todas && evento.carrusel ? 2 : 1);
           const blob = await prepararPNG(destino, 'PNG vacío', jpg ? 'image/jpeg' : 'image/png');
           archivos.push({ blob, nombre: nombreEvento(evento, formato, indice) });
         } finally { liberarLienzo(destino); }
@@ -135,14 +142,21 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
     }, { escala, mensajeError: 'No se ha podido descargar el PNG. Inténtalo de nuevo.', limpiarPrimero: true });
   }
   const bloqueado = !evento.titulo.trim() || !base || cargando || exportando || resultado.clave !== clave || resultado.avisos.length > 0;
-  return <MarcoEditor incidenciasSecciones={(resultado.clave === clave ? resultado.avisos : []).map(aviso => ({ campo: ({ title: 'evento-titulo', body: 'evento-subtitulo', details: 'evento-fechaTexto', reference: 'evento-lugar' } as Record<string, string>)[aviso.field] ?? 'evento-titulo', mensaje: aviso.message }))} descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button type="button" className={styles.primary} disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="evento">
+
+  const panelDescarga: OpcionesPanelDescarga = {
+    total: evento.carrusel ? 2 : 1, bloqueado: bloqueado,
+    bloqueadoTodas: bloqueado || !!resultado.todas?.length, ocupado: exportando, progreso,
+    estado, error, altaResolucion, cambiarResolucion, descargar: (todas, escala) => descargar(todas, false, escala),
+    resolucion: resultado.clave === clave ? resultado.avisos : undefined,
+  };
+  return <MarcoEditor incidenciasSecciones={(resultado.clave === clave ? resultado.avisos : []).map(aviso => ({ campo: ({ title: 'evento-titulo', body: 'evento-subtitulo', details: 'evento-fechaTexto', reference: 'evento-lugar' } as Record<string, string>)[aviso.field] ?? 'evento-titulo', mensaje: aviso.message }))} descarga={<PanelDescarga {...panelDescarga} compacto />} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="evento">
     <section className={styles.editor} aria-label="Editor de evento con inscripción">
         <ControlesSecciones />
       <h1>Evento con inscripción</h1>
       <p className={styles.help}>{formato === '4-5' ? 'Publicación · 1080 × 1350' : 'Historia · 1080 × 1920'}. Guarda el proyecto para conservar los datos en este navegador.</p>
 
       <PlantillaActo cambio={cambio} aplicar={nombre => { setEvento({ ...eventoInicial(), titulo: nombre, precios: [] }); grupo.current = 1; sellos.current = {}; setPagina(0); ficha.reiniciar(); }} />
-      <SeccionEditor seccion="EventEditor-1" titulo={<>Composición</>} className={styles.fieldset}>
+      <SeccionEditor seccion="EventEditor-1" resumen={`${tema === 'oscuro' ? 'Oscuro' : 'Claro'} · ${formato.replace('-', ':')}`} titulo={<>Composición</>} className={styles.fieldset}>
         {<div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button type="button" className={styles.secondary} key={valor} aria-pressed={tema === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>}
         <Etiqueta className={styles.field}>Variante del evento<select aria-label="Variante del evento" value={evento.modalidad} onChange={event => { const valor = event.target.value as Evento['modalidad']; if (valor !== evento.modalidad) cambio.solicitar(valor === 'entrada' ? 'Concierto / entrada' : 'Inscripción por grupos', () => { cancelarCarga(); setError(''); sellos.current = {}; grupo.current = 1; setEvento({ ...eventoInicial(), modalidad: valor }); setFoto(null); setCredito(''); setZoom(1); setPositionX(50); setPosicion(50); setPagina(0); setEmblemaParroquial('ninguno'); setDetalle(DETALLE_INICIAL); setDetalleImagen(null); filigrana.reiniciar(); ficha.reiniciar(); cambio.establecerInicio(); }, event.currentTarget); }}><option value="inscripcion">Inscripción por grupos</option><option value="entrada">Concierto / entrada</option></select></Etiqueta>
         <Etiqueta className={styles.field}>Formato<select aria-label="Formato" value={formato} onChange={event => setFormato(event.target.value as Format)}><option value="4-5">Publicación 4:5 · 1080 × 1350</option><option value="9-16">Historia 9:16 · 1080 × 1920</option></select></Etiqueta>
@@ -151,13 +165,13 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
         <SelectorEmblemaParroquial valor={emblemaParroquial} onChange={setEmblemaParroquial} />
       </SeccionEditor>
       {filigrana.control}
-      <SeccionEditor seccion="EventEditor-2" titulo={<>Evento</>} contenido className={styles.fieldset}>
+      <SeccionEditor seccion="EventEditor-2" resumen={evento.titulo || 'Sin titular'} titulo={<>Evento</>} contenido className={styles.fieldset}>
         {texto('antetitulo', 'Antetítulo opcional')}{texto('titulo', 'Título del evento')}{entrada && texto('lema', 'Lema del evento')}
         <Etiqueta className={styles.field}>Fecha del evento<input type="date" value={evento.fecha} onChange={event => fecha('fecha', event.target.value)} /></Etiqueta>
         <button type="button" className={styles.secondary} onClick={() => fecha('fecha', fechaLocal(new Date()))}>Hoy</button>
         {texto('fechaTexto', 'Fecha del evento (texto)')}{entrada && texto('hora', 'Hora del evento')}{texto('lugar', 'Lugar del evento')}
       </SeccionEditor>
-      {!entrada && <SeccionEditor seccion="EventEditor-3" titulo={<>Precios por grupo</>} className={styles.fieldset}>
+      {!entrada && <SeccionEditor seccion="EventEditor-3" resumen={`${evento.precios.length} grupos`} titulo={<>Precios por grupo</>} className={styles.fieldset}>
         <p className={styles.help}>Las columnas sin precios se omiten en el PNG.</p>
         {evento.precios.map((fila, i) => <fieldset className={styles.fieldset} key={fila.id}><legend>Grupo {i + 1}</legend>
           {(['grupo', 'con', 'sin'] as const).map(campo => {
@@ -171,7 +185,7 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
         </fieldset>)}
         <button type="button" id="evento-anadir-grupo" className={styles.secondary} onClick={() => { const id = 'grupo-' + ++grupo.current; cambiar('precios', [...evento.precios, { id, grupo: '', con: '', sin: '' }]); requestAnimationFrame(() => document.getElementById(`evento-${id}-grupo`)?.focus()); }}>Añadir grupo</button>
       </SeccionEditor>}
-      <SeccionEditor seccion="EventEditor-5" titulo={<>{entrada ? 'Entradas' : 'Horarios e inscripción'}</>} className={styles.fieldset}>
+      <SeccionEditor seccion="EventEditor-5" resumen={entrada ? 'Entradas' : 'Horarios e inscripción'} titulo={<>{entrada ? 'Entradas' : 'Horarios e inscripción'}</>} className={styles.fieldset}>
         {entrada ? <>
           <div>
             <Etiqueta className={styles.field}>Etiqueta de precio (opcional)<input id="evento-etiquetaPrecio" placeholder="Por defecto: Entrada" value={evento.etiquetaPrecio ?? ''} onChange={event => cambiar('etiquetaPrecio', event.target.value)} /></Etiqueta>
@@ -187,11 +201,11 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
         <Etiqueta className={styles.field}>Fecha límite de inscripción<input type="date" value={evento.limite} onChange={event => fecha('limite', event.target.value)} /></Etiqueta>
         {texto('limiteTexto', 'Fecha límite (texto)')}{texto('nota', 'Nota breve opcional')}
       </SeccionEditor>
-      <SeccionEditor seccion="EventEditor-6" titulo={<>Estado</>} className={styles.fieldset}>
+      <SeccionEditor seccion="EventEditor-6" resumen={'Estado del evento'} titulo={<>Estado</>} className={styles.fieldset}>
         <Etiqueta className={styles.field}>Sello de estado<select aria-label="Sello de estado" value={evento.estado} onChange={event => { const valor = event.target.value; if (evento.estado) sellos.current[evento.estado] = evento.sello; setEvento({ ...evento, estado: valor, sello: valor ? sellos.current[valor] ?? valor.toLocaleUpperCase('es') : evento.sello }); }}><option value="">Sin sello</option>{['Aplazado', 'Cancelado', 'Completo'].map(valor => <option key={valor}>{valor}</option>)}</select></Etiqueta>
         {evento.estado && texto('sello', 'Texto del sello')}
       </SeccionEditor>
-      <SeccionEditor resumen={`${foto ? 'Fotografía local' : 'Sin fotografía'} · zoom ${zoom.toLocaleString('es-ES')}`} seccion="EventEditor-7" titulo={<>Fotografía opcional</>} className={styles.fieldset}>
+      <SeccionEditor resumen={foto ? `1 foto · zoom ${zoom.toLocaleString('es-ES')}` : 'Falta la foto'} seccion="EventEditor-7" titulo={<>Fotografía opcional</>} className={styles.fieldset}>
         <CampoImagen rotulo="Elegir fotografía" clave={evento.modalidad} abrir={archivo => void cargar(archivo)} />
         <button type="button" className={styles.secondary} onClick={() => { cancelarCarga(); setFoto(null); setError(''); }}>Quitar fotografía</button>
         <Etiqueta className={styles.field}>Modo de imagen<select aria-label="Modo de imagen" value={evento.modoImagen} onChange={event => cambiar('modoImagen', event.target.value as Evento['modoImagen'])}><option value="encuadre">Encuadre: rellena la franja y recorta</option><option value="entera">Sin recortar: imagen completa</option></select></Etiqueta>
@@ -211,16 +225,7 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
         {resultado.clave === clave && resultado.avisos.length > 0 && <div role="alert" className={styles.notice}>{resultado.avisos.map((aviso, i) => <p key={i}>{aviso.message}</p>)}{!evento.carrusel && <button type="button" className={styles.secondary} onClick={() => { cambiar('carrusel', true); setPagina(0); }}>Activar Carrusel de dos láminas</button>}</div>}
         {error && <p role="alert">{error}</p>}
         <p className={styles.help}>{nombreEvento(evento, formato, pagina)}</p>
-        <button type="button" className={styles.primary} disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>
-        <AvisoResolucion resultado={resultado.clave === clave ? resultado.avisos : undefined} />
-        <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, true)}>Descargar JPG (calidad máxima, con compresión)</button>
-          <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, false, 2)}>Descargar en alta resolución (2×)</button>
-          <p className={styles.help}>Para Instagram: PNG 1080 (Instagram reduce todo a 1080 px de ancho). Alta resolución (2×): para archivo, impresión o pantallas grandes.</p>
-          <AvisoResolucion escala={2} resultado={resultado.clave === clave ? resultado.avisos : undefined} />
-        <p className={styles.help}>Si compartes la imagen por mensajería, envíala como archivo o documento.</p>
-        {evento.carrusel && <><button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true)}>Descargar todas las láminas</button>
-          <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true, false, 2)}>Carrusel completo en alta resolución</button><p className={styles.help}>Puedes guardar el lote desde el menú de compartir o descargar un ZIP. Comprueba los dos archivos.</p></>}
-        <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />
+        <PanelDescarga {...panelDescarga} />
         <p role="status" className={styles.status}>{estado}</p>
       </div>
     </section>

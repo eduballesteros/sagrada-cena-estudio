@@ -87,7 +87,7 @@ try {
   await quieto();
 
   comprobar(await leerCanvasNoVacio(), 'Comunicado oficial (lámina 1 de 2) dibuja lienzo válido');
-  comprobar(await pagina.getByRole('button', { name: 'Descargar las 2 láminas', exact: true }).isEnabled(), 'Botón «Descargar las 2 láminas» habilitado');
+  comprobar(await pagina.getByRole('button', { name: 'Descargar todas (2)', exact: true }).isEnabled(), 'Botón «Descargar las 2 láminas» habilitado');
 
   // Guardar proyecto en IndexedDB
   const nombreProyecto = 'Comunicado Cabildo Prueba M11';
@@ -134,7 +134,7 @@ try {
   await pagina.getByRole('button', { name: 'Usar la fecha de hoy', exact: true }).click();
   await quieto();
   comprobar(await leerCanvasNoVacio(), 'Itinerario y horarios dibuja lienzo válido');
-  comprobar(await pagina.getByRole('button', { name: 'Descargar PNG', exact: true }).isEnabled(), 'Itinerario listo para exportar PNG');
+  comprobar(await pagina.getByRole('button', { name: /^Descargar (?:imagen|esta lámina)$/, exact: true }).isEnabled(), 'Itinerario listo para exportar PNG');
 
   await volverAGaleria();
 
@@ -149,7 +149,7 @@ try {
   await pagina.getByRole('button', { name: 'Usar la fecha de hoy', exact: true }).click();
   await quieto();
   comprobar(await leerCanvasNoVacio(), 'Necrológica sobria dibuja lienzo válido');
-  comprobar(await pagina.getByRole('button', { name: 'Descargar PNG', exact: true }).isEnabled(), 'Necrológica lista para exportar PNG');
+  comprobar(await pagina.getByRole('button', { name: /^Descargar (?:imagen|esta lámina)$/, exact: true }).isEnabled(), 'Necrológica lista para exportar PNG');
 
   comprobar(erroresPagina.length === 0, `Sin errores de página (${erroresPagina.length})`);
   comprobar(erroresConsola.length === 0, `Sin errores de consola (${erroresConsola.length})`);

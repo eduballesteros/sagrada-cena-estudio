@@ -1,5 +1,6 @@
 // Verificación funcional y visual del modelo guiado «Carrusel editorial» con contexto aislado.
 import assert from 'node:assert/strict';
+import { leerZIPStore } from './leer-zip-store.mjs';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -88,6 +89,7 @@ async function esperarDescargas(accion, esperadas) {
       const ruta = await d.path();
       const stat = await fs.stat(ruta);
       assert.ok(stat.size > 1000, `Archivo descargado vacío: ${d.suggestedFilename()}`);
+      await d.saveAs(path.join(dirSalida, d.suggestedFilename()));
       nombres.push(d.suggestedFilename());
     }
     return nombres;
@@ -222,15 +224,19 @@ try {
   comprobar(pieRestaurado.includes('La vuelta del Santísimo Cristo de Humildad y Paciencia a Los Terceros.'), 'Pie de publicación restaurado');
   comprobar(alt1Restaurado.includes('Lámina 1 de 5') && alt5Restaurado.includes('sagradacenadesevilla.org'), 'Textos alternativos alt-0..alt-4 restaurados');
 
-  // 6. Probar exportación en 4:5 (PNG individual, JPG individual, carrusel completo)
-  const png45 = await esperarDescargas(() => pagina.getByRole('button', { name: 'Descargar PNG', exact: true }).click(), 1);
+  // 6. Probar exportación en 4:5 (PNG individual, PNG 2× y ZIP completo)
+  const png45 = await esperarDescargas(() => pagina.getByRole('button', { name: /^Descargar (?:imagen|esta lámina)$/, exact: true }).click(), 1);
   comprobar(png45[0].endsWith('-4-5.png') && png45[0].startsWith('carrusel-editorial-publicacion-'), `Descarga PNG 4:5 correcta (${png45[0]})`);
 
-  const jpg45 = await esperarDescargas(() => pagina.getByRole('button', { name: 'Descargar JPG para Instagram (alta calidad)', exact: true }).click(), 1);
-  comprobar(jpg45[0].endsWith('-4-5.jpg'), `Descarga JPG 4:5 correcta (${jpg45[0]})`);
+  await pagina.getByRole('checkbox', { name: 'Alta resolución (2×) · para imprimir o archivar', exact: true }).check();
+  const doble45 = await esperarDescargas(() => pagina.getByRole('button', { name: /^Descargar (?:imagen|esta lámina)$/ }).click(), 1);
+  comprobar(doble45[0].endsWith('-4-5-2x.png'), 'PNG 2× con nombre correcto');
+  await pagina.getByRole('checkbox', { name: 'Alta resolución (2×) · para imprimir o archivar', exact: true }).uncheck();
 
-  const lote45 = await esperarDescargas(() => pagina.getByRole('button', { name: 'Descargar carrusel completo', exact: true }).click(), 5);
-  comprobar(lote45.length === 5 && lote45[0].includes('-01-portada-') && lote45[4].includes('-05-cierre-'), `Descarga carrusel completo 4:5 (5 archivos): ${lote45.join(', ')}`);
+  const lote45 = await esperarDescargas(() => pagina.getByRole('button', { name: 'Descargar todas (5)', exact: true }).click(), 1);
+  comprobar(lote45.length === 1 && lote45[0].endsWith('.zip'), 'Una sola descarga ZIP');
+  const entradas = leerZIPStore(await fs.readFile(path.join(dirSalida, lote45[0])));
+  comprobar(entradas.length === 5 && entradas[0].nombre.includes('-01-portada-') && entradas[4].nombre.includes('-05-cierre-'), 'ZIP con las cinco láminas en orden');
 
   // 7. Cambiar a 9:16 y probar exportación sin errores
   await campo('Formato').selectOption('9-16');
@@ -238,11 +244,13 @@ try {
   const dim916 = await pagina.locator('#lienzo canvas').evaluate(c => ({ w: c.width, h: c.height }));
   comprobar(dim916.w === 1080 && dim916.h === 1920, 'Dimensiones exactas 1080 × 1920 en Historia 9:16');
 
-  const png916 = await esperarDescargas(() => pagina.getByRole('button', { name: 'Descargar PNG', exact: true }).click(), 1);
+  const png916 = await esperarDescargas(() => pagina.getByRole('button', { name: /^Descargar (?:imagen|esta lámina)$/, exact: true }).click(), 1);
   comprobar(png916[0].endsWith('-9-16.png') && png916[0].startsWith('carrusel-editorial-historia-'), `Descarga PNG 9:16 correcta (${png916[0]})`);
 
-  const jpg916 = await esperarDescargas(() => pagina.getByRole('button', { name: 'Descargar JPG para Instagram (alta calidad)', exact: true }).click(), 1);
-  comprobar(jpg916[0].endsWith('-9-16.jpg'), `Descarga JPG 9:16 correcta (${jpg916[0]})`);
+  await pagina.getByRole('checkbox', { name: 'Alta resolución (2×) · para imprimir o archivar', exact: true }).check();
+  const doble916 = await esperarDescargas(() => pagina.getByRole('button', { name: /^Descargar (?:imagen|esta lámina)$/ }).click(), 1);
+  comprobar(doble916[0].endsWith('-9-16-2x.png'), 'PNG 2× con nombre correcto');
+  await pagina.getByRole('checkbox', { name: 'Alta resolución (2×) · para imprimir o archivar', exact: true }).uncheck();
 
   comprobar(escrituras.length === 0, 'Sin peticiones POST, PUT ni PATCH al servidor');
   comprobar(erroresPagina.length === 0, 'Sin errores de página');

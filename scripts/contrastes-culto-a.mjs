@@ -38,7 +38,7 @@ try {
         const radio = p.getByRole('radio', { name: nivel, exact: true });
         // Fuerza un dibujo nuevo aunque ya estuviera seleccionado.
         await p.getByRole('radio', { name: nivel === 'Medio' ? 'Sutil' : 'Medio', exact: true }).check(); await radio.check(); await quieto();
-        assert.ok(await p.getByRole('button', { name: /^Descargar PNG/ }).isEnabled());
+        assert.ok(await p.getByRole('button', { name: /^Descargar (?:imagen|esta lámina)$/ }).isEnabled());
         await p.locator('#lienzo canvas').evaluate(async (c, nombre) => { window.fotoConTexto = c.toDataURL(); window.nombreFoto = nombre; }, `${tema}-${nivel}-${f}`);
         const imagen = await p.evaluate(() => window.fotoConTexto);
         await fs.writeFile(path.join(destino, `adverso-${tema}-${nivel}-${f}.png`), Buffer.from(imagen.split(',')[1], 'base64'));

@@ -95,7 +95,7 @@ try {
     await pagina.getByRole('button', { name: new RegExp('^' + nombre + ' ') }).click();
   };
   const quieto = () => pagina.waitForFunction(() => document.querySelector('#lienzo[aria-busy], #lienzo [aria-busy]')?.getAttribute('aria-busy') === 'false');
-  const descarga = () => pagina.getByRole('button', { name: /^Descargar PNG/ });
+  const descarga = () => pagina.getByRole('button', { name: /^Descargar (?:imagen|esta lámina)$/ });
   await abrir('Culto con Titular');
   await pagina.locator('#texto-title').fill('Señor de la Sagrada Cena');
   await pagina.locator('#texto-eyebrow').fill('Solemne Triduo');
@@ -170,7 +170,7 @@ try {
       for (let longitud = 300; longitud <= 1800; longitud += 100) {
         await pagina.locator('#campana-body').fill('Texto de prueba para la nota. '.repeat(Math.ceil(longitud / 29)));
         await quieto();
-        if (await descarga().isEnabled() && await pagina.getByRole('button', { name: 'Descargar las dos láminas', exact: true }).isDisabled()) { encontrado = true; break; }
+        if (await descarga().isEnabled() && await pagina.getByRole('button', { name: 'Descargar todas (2)', exact: true }).isDisabled()) { encontrado = true; break; }
       }
       assert.ok(encontrado, 'F08: formato activo válido y pareja bloqueada por el inactivo');
       assert.ok(await pagina.getByText(/^La otra lámina no cabe:/).isVisible());

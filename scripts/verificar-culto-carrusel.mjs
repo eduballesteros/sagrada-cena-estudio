@@ -33,7 +33,7 @@ await pagina.addInitScript(() => {
 });
 const quieto = async()=> { await pagina.waitForFunction(() => document.querySelector('#lienzo[aria-busy], #lienzo [aria-busy]')?.getAttribute('aria-busy') === 'false'); await pagina.waitForTimeout(100); };
 const campo = id=>pagina.locator('#'+id);
-const boton = ()=>pagina.getByRole('button',{name:/^Descargar PNG/});
+const boton = ()=>pagina.getByRole('button',{name:/^Descargar (?:imagen|esta lámina)$/});
 const elegir = async nombre=> { await pagina.getByRole('button',{name:nombre,exact:true}).click(); await quieto(); };
 async function guardar(nombre, programa=false) {
   await quieto();

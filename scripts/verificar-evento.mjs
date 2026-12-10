@@ -19,7 +19,7 @@ const comprobar = (nombre, resultado) => { assert.ok(resultado, nombre); casos.p
 async function descargar(nombre) {
   console.log('Comprobando ' + nombre);
   await quieto();
-  const boton = pagina.getByRole('button', { name: 'Descargar PNG', exact: true });
+  const boton = pagina.getByRole('button', { name: /^Descargar (?:imagen|esta lámina)$/, exact: true });
   assert.ok(await boton.isEnabled(), nombre + ': descarga habilitada');
   const espera = pagina.waitForEvent('download'); await boton.click(); const archivo = await espera;
   const ruta = path.join(destino, nombre + '.png'); await archivo.saveAs(ruta);
@@ -90,7 +90,7 @@ try {
   // Contenido que necesita el reparto en dos páginas, sin perder textos ni fotografía.
   await campo('Nota breve opcional').fill('Documentación necesaria para la convivencia y confirmación de asistencia. '.repeat(7));
   await quieto();
-  comprobar('Exceso propone carrusel y bloquea descarga', await pagina.getByRole('button', { name: 'Activar Carrusel de dos láminas', exact: true }).count() === 1 && await pagina.getByRole('button', { name: 'Descargar PNG', exact: true }).isDisabled());
+  comprobar('Exceso propone carrusel y bloquea descarga', await pagina.getByRole('button', { name: 'Activar Carrusel de dos láminas', exact: true }).count() === 1 && await pagina.getByRole('button', { name: /^Descargar (?:imagen|esta lámina)$/, exact: true }).isDisabled());
   const nota = await campo('Nota breve opcional').inputValue();
   await pagina.getByRole('button', { name: 'Activar Carrusel de dos láminas', exact: true }).click();
   await campo('Sello de estado').selectOption('Completo');
@@ -113,7 +113,7 @@ try {
   }
   await campo('Título del evento').fill('Palabralarguisima'.repeat(30));
   await quieto();
-  comprobar('Palabra imposible bloquea descarga sin partirse', await pagina.getByRole('button', { name: 'Descargar PNG', exact: true }).isDisabled());
+  comprobar('Palabra imposible bloquea descarga sin partirse', await pagina.getByRole('button', { name: /^Descargar (?:imagen|esta lámina)$/, exact: true }).isDisabled());
   assert.deepEqual(errores, []);
   // Contraste de cada pareja de texto usada en la pieza, resuelta de los tokens CSS.
   const contrastes = await pagina.locator('#lienzo canvas').evaluate(elemento => {

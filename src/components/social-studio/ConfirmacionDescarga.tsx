@@ -1,28 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { descargarPNG, nombreArchivo } from './descargas';
 import { confirmarDescargaTactil, type SolicitudDescarga } from './confirmacion-descarga';
-import { avisosPNG, type LoteDescarga } from './useExportarPNG';
+import { avisosPNG } from './useExportarPNG';
 import styles from './SocialStudio.module.css';
 
-/** El lote conserva las imágenes preparadas hasta la siguiente exportación. */
-export function PanelDescargaLote({ lote, guardar, ocupado }: { lote: LoteDescarga | null; guardar: () => Promise<void>; ocupado: boolean }) {
-  if (!lote) return null;
-  function descargar(archivos: LoteDescarga['archivos'], blob: Blob, nombre: string) {
-    const accion = async () => { descargarPNG(blob, nombre); return true; };
-    if (!confirmarDescargaTactil(archivos, accion)) void accion();
-  }
-  return <section className={styles.panelDescarga} aria-label="Imágenes preparadas">
-    <p role="status" className={styles.help}>{lote.estado}</p>
-    <p className={styles.help}>{lote.archivos.length} imágenes de la última exportación preparada. Si has editado la pieza, vuelve a exportar. En el menú de compartir puedes elegir «Guardar imágenes» si tu dispositivo lo ofrece. El ZIP conserva los archivos originales.</p>
-    <div className={styles.buttonRow}>
-      {lote.compartir && <button type="button" className={styles.primary} disabled={ocupado} onClick={() => void guardar()}>Guardar las {lote.archivos.length} imágenes</button>}
-      <button type="button" className={styles.secondary} disabled={!lote.zip || ocupado} onClick={() => lote.zip && descargar(lote.archivos, lote.zip, lote.escala > 1 ? 'sagrada-cena-laminas-2x.zip' : 'sagrada-cena-laminas.zip')}>Descargar ZIP{lote.escala > 1 ? ' (2×)' : ''}</button>
-      {lote.archivos.map((archivo, indice) => <button key={indice} type="button" className={styles.secondary} disabled={ocupado} onClick={() => descargar([archivo], archivo.blob, nombreArchivo(archivo))}>Guardar lámina {indice + 1}</button>)}
-    </div>
-  </section>;
-}
-
-/** Una sola hoja por espacio de edición, aunque el panel de lote aparezca dos veces. */
+/** Una sola hoja por espacio de edición, con los blobs finales ya preparados. */
 export function ConfirmacionDescarga({ editar }: { editar: () => void }) {
   const [solicitud, setSolicitud] = useState<(SolicitudDescarga & { urls: string[] }) | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -45,6 +26,7 @@ export function ConfirmacionDescarga({ editar }: { editar: () => void }) {
   }, []);
   useEffect(() => { if (solicitud && !dialogo.current?.open) dialogo.current?.showModal(); }, [solicitud]);
   function cerrar(volver: boolean) {
+    if (volver) solicitud?.cancelar();
     dialogo.current?.close(); liberar(); setSolicitud(null);
     if (volver) editar();
   }
@@ -73,8 +55,9 @@ export function ConfirmacionDescarga({ editar }: { editar: () => void }) {
     </div>
     <p role="status">{mensaje}</p>
     <div className={styles.buttonRow}>
-      <button type="button" className={styles.primary} disabled={ocupado} onClick={() => void guardar()}>Guardar</button>
+      <button type="button" className={styles.primary} disabled={ocupado} onClick={() => void guardar()}>{solicitud && solicitud.archivos.length > 1 ? `Guardar las ${solicitud.archivos.length} imágenes` : 'Guardar imagen'}</button>
       <button type="button" className={styles.secondary} onClick={() => cerrar(true)}>Volver a editar</button>
     </div>
+    {solicitud?.descargarZIP && <details><summary>Otras formas de guardar</summary><button type="button" className={styles.secondary} disabled={ocupado} onClick={() => { solicitud.descargarZIP?.(); cerrar(false); }}>Descargar ZIP</button></details>}
   </dialog>;
 }

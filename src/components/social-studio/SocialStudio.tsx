@@ -4,9 +4,8 @@ import { SeccionEditor, ControlesSecciones, enfocarCampo } from './SeccionEditor
 import { FotosVisuales } from './FotosVisuales';
 import type { EncuadreFoto } from './encuadre';
 
-import { PanelDescargaLote } from './PanelDescargaLote';
+import { PanelDescarga, type OpcionesPanelDescarga } from './PanelDescarga';
 import { liberarLienzo } from './lienzos';
-import { AvisoResolucion } from './AvisoResolucion';
 import { ContextoProyectos, ProveedorProyectos } from './ContextoProyectos';
 import TrabajosGuardados from './TrabajosGuardados';
 import PlantillaActo, { estructuraActo } from './PlantillaActo';
@@ -208,7 +207,7 @@ function Estudio() {
   const [rendered, setRendered] = useState<{ key: string; warnings: Problem[]; cajas?: CajaBloque[]; scope: string }>({ key: '', warnings: [], scope: '' });
   const [error, setError] = useState('');
   const [status, setStatus] = useState('Cargando las fuentes y el escudo…');
-  const { exportando: exporting, exportar, lote, guardarLote } = useExportarPNG(setError, setStatus);
+  const { exportando: exporting, exportar, altaResolucion, cambiarResolucion, progreso } = useExportarPNG(setError, setStatus);
   const [loadingPhoto, setLoadingPhoto] = useState(false);
   const [loadingTexture, setLoadingTexture] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -420,7 +419,7 @@ function Estudio() {
 
   async function descargarLibres(escala = 1) {
     if (!base || !root.current || !ready || exporting || !libresValidadas || incidenciasLibres.some(a => a.length)) return;
-    await exportar(async () => {
+    await exportar(async (informarProgreso) => {
       const archivos: { blob: Blob; nombre: string }[] = [];
       for (const [i, l] of libres.laminas.entries()) {
         const destino = document.createElement('canvas');
@@ -428,6 +427,7 @@ function Estudio() {
           if (!admiteFormatoLibre(l.datos, format)) throw new Error(`Lámina ${i + 1}: la plantilla no admite el formato del proyecto.`);
           const avisos = renderComposition(destino, composicionLibre(l, format), { ...base.assets, photo: l.foto, fotosVisuales: l.fotosAdicionales, texture: l.fondo ?? base.assets.texture, detalle: l.detalle }, readPalette(root.current!), base.fonts, escala);
           if (avisos.length || avisosLaminaLibre(l).length) throw new Error(`Lámina ${i + 1}: revisa el contenido antes de descargar.`);
+          informarProgreso(archivos.length + 1, libres.laminas.length);
           archivos.push({ blob: await prepararPNG(destino, 'PNG vacío'), nombre: nombreLaminaLibre(l.datos, format, i) });
         } finally { liberarLienzo(destino); }
       }
@@ -693,7 +693,7 @@ function Estudio() {
 
   async function downloadSeries(escala = 1) {
     if (!base || !root.current || !ready || exporting || seriesProblems.length) return;
-    await exportar(async () => {
+    await exportar(async (informarProgreso) => {
       // Se comprueban y codifican los siete antes de iniciar la primera descarga.
       const files: { blob: Blob; nombre: string }[] = [];
       for (const [index, item] of seriesTexts.entries()) {
@@ -701,6 +701,7 @@ function Estudio() {
         try {
           const warnings = renderComposition(target, { ...composition, template: 'M07', variant: 0, format: '9-16', text: item }, { ...base.assets, texture: customTexture ?? base.assets.texture, detalle: detalleImagen }, readPalette(root.current!), base.fonts, escala);
           if (warnings.length || !item.title.trim()) throw new Error(modeloDiarias.laminas[index].nombre + ': revisa el contenido antes de descargar.');
+          informarProgreso(files.length + 1, seriesTexts.length);
           const blob = await prepararPNG(target, 'PNG vacío');
           files.push({ blob, nombre: nombreDiaria(seriesDates[index]) });
         } finally { liberarLienzo(target); }
@@ -787,11 +788,12 @@ function Estudio() {
   async function download(jpg = false, escala = 1) {
     if (!base || !canvas.current || !ready || validation.length || rendered.warnings.length || exporting) return;
     const exportFilename = jpg ? filename.replace(/\.png$/i, '.jpg') : filename;
-    await exportar(async () => {
+    await exportar(async (informarProgreso) => {
       const snapshot = document.createElement('canvas');
       try {
         const avisos = renderComposition(snapshot, composition, { ...base.assets, photo, fotosVisuales: fotosAdicionales, filigrana: filigrana.imagen, texture: customTexture ?? base.assets.texture, detalle: detalleImagen }, readPalette(root.current!), base.fonts, escala);
         if (avisos.length) throw new Error('Revisa los textos antes de descargar.');
+        informarProgreso(1, 1);
         const blob = await prepararPNG(snapshot, 'No se puede preparar la imagen.', jpg ? 'image/jpeg' : 'image/png');
 
         return { archivos: [{ blob, nombre: exportFilename }], estado: `PNG preparado: ${exportFilename} · 1080 × ${height} px. Las guías no forman parte del archivo.` };
@@ -801,21 +803,17 @@ function Estudio() {
 
   async function descargarConjunto(escala = 1) {
     if (!model || !base || !root.current || !ready || exporting || validation.length || rendered.warnings.length) return;
-    await exportar(async () => {
+    await exportar(async (informarProgreso) => {
       if (modelId === 'agenda-semanal' && !reviewed) throw new Error('Revisa los actos de la semana y marca la casilla de revisión antes de descargar el conjunto.');
       if (culto && !photo) throw new Error('La portada necesita una fotografía antes de descargar el conjunto.');
       const archivos: { blob: Blob; nombre: string }[] = [];
-      const piezas: { pieza: Composition; nombre: string }[] = culto
-        ? (['4-5', '9-16'] as const).flatMap(formato => (programaCulto ? [0, 1] : [0]).map(pagina => ({
-          pieza: { ...composition, format: formato, ...encuadresCulto[formato], filigrana: !!pagina && filigrana.activa, credit: pagina ? '' : credit, ...(programaCulto ? { cultoCarrusel: { pagina } } : {}) },
-          nombre: nombreSerie(model, { ...model.laminas[0], formato, sufijo: pagina ? '02-programa' : model.laminas[0].sufijo }, day),
-        })))
-        : model.laminas.map((lamina, indice) => ({ pieza: { ...composition, template: lamina.plantilla, variant: lamina.variante, format: lamina.formato, text: weeklyTexts[indice] }, nombre: nombreSerie(model, lamina, week) }));
+      const piezas = piezasConjunto;
       for (const { pieza, nombre } of piezas) {
         const destino = document.createElement('canvas');
         try {
           const avisos = renderComposition(destino, pieza, { ...base.assets, photo, fotosVisuales: fotosAdicionales, texture: customTexture ?? base.assets.texture, filigrana: filigrana.imagen, detalle: detalleImagen }, readPalette(root.current!), base.fonts, escala);
           if (avisos.length || !pieza.text.title.trim()) throw new Error(nombre + ': ' + (avisos.map(aviso => aviso.message).join(' ') || 'Escribe el titular aprobado.'));
+          informarProgreso(archivos.length + 1, piezas.length);
           const blob = await prepararPNG(destino, 'PNG vacío');
           archivos.push({ blob, nombre });
         } finally { liberarLienzo(destino); }
@@ -824,6 +822,41 @@ function Estudio() {
     }, { escala, mensajeError: 'No se puede preparar la descarga conjunta.' });
   }
 
+
+  const piezasConjunto: { pieza: Composition; nombre: string }[] = !model ? [] : culto
+        ? (['4-5', '9-16'] as const).flatMap(formato => (programaCulto ? [0, 1] : [0]).map(pagina => ({
+          pieza: { ...composition, format: formato, ...encuadresCulto[formato], filigrana: !!pagina && filigrana.activa, credit: pagina ? '' : credit, ...(programaCulto ? { cultoCarrusel: { pagina } } : {}) },
+          nombre: nombreSerie(model, { ...model.laminas[0], formato, sufijo: pagina ? '02-programa' : model.laminas[0].sufijo }, day),
+        })))
+        : model.laminas.map((lamina, indice) => ({ pieza: { ...composition, template: lamina.plantilla, variant: lamina.variante, format: lamina.formato, text: weeklyTexts[indice] }, nombre: nombreSerie(model, lamina, week) }));
+
+  const claveConjunto = JSON.stringify([piezasConjunto, assetVersion, reviewed]);
+  const [revisionConjunto, setRevisionConjunto] = useState<{ clave: string; avisos: string[] }>({ clave: '', avisos: [] });
+  useEffect(() => {
+    if (!base || !root.current || !model || seriesView || !(culto || modelId === 'agenda-semanal')) return;
+    const frame = requestAnimationFrame(() => {
+      const auxiliar = document.createElement('canvas');
+      try {
+        const avisos = piezasConjunto.flatMap(({ pieza, nombre }) => {
+          const resultado = renderComposition(auxiliar, pieza, { ...base.assets, photo, fotosVisuales: fotosAdicionales, texture: customTexture ?? base.assets.texture, filigrana: filigrana.imagen, detalle: detalleImagen }, readPalette(root.current!), base.fonts);
+          return [...resultado.map(p => nombre + ': ' + p.message), ...(!pieza.text.title.trim() ? [nombre + ': falta el titular.'] : []), ...(culto && !photo ? ['Falta la fotografía del Titular.'] : [])];
+        });
+        if (modelId === 'agenda-semanal' && !reviewed) avisos.push('Revisa los actos de la semana.');
+        setRevisionConjunto({ clave: claveConjunto, avisos });
+      } catch { setRevisionConjunto({ clave: claveConjunto, avisos: ['No se ha podido validar el conjunto. Revisa las imágenes.'] }); }
+      finally { liberarLienzo(auxiliar); }
+    });
+    return () => cancelAnimationFrame(frame);
+    // La clave recoge todas las piezas y la versión de sus recursos locales.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [claveConjunto, base, modelId, seriesView, culto, editorGuiado]);
+  const conjuntoBloqueado = (culto || modelId === 'agenda-semanal') && (revisionConjunto.clave !== claveConjunto || revisionConjunto.avisos.length > 0);
+  const panelDescarga: OpcionesPanelDescarga = {
+    total: !model ? libres.laminas.length : seriesView ? 7 : culto ? (programaCulto ? 4 : 2) : modelId === 'agenda-semanal' ? model.laminas.length : 1, bloqueado: !ready || exporting || validation.length > 0 || rendered.warnings.length > 0,
+    bloqueadoTodas: !ready || exporting || (!model ? !libresValidadas || incidenciasLibres.some(a => a.length) : seriesView ? seriesProblems.length > 0 : conjuntoBloqueado || validation.length > 0 || rendered.warnings.length > 0), ocupado: exporting, progreso,
+    estado: status, error, altaResolucion, cambiarResolucion, descargar: (todas, escala) => todas ? !model ? descargarLibres(escala) : seriesView ? downloadSeries(escala) : descargarConjunto(escala) : download(false, escala),
+    resolucion: ready ? rendered.warnings : undefined, ayuda: culto ? 'Publicación (4:5) e historia (9:16)' : undefined,
+  };
   if (editorGuiado) {
     const Editor = editoresGuiados[editorGuiado];
     return <div ref={root} className={styles.studio}>{error && <p role="alert" className={styles.notice}>{error}</p>}<Editor key={editorVersion} temaInicial={temaInicialEditor} onRestart={reiniciarEditor} base={base} abrirFoto={localImage} onBack={() => { setEditorGuiado(null); requestAnimationFrame(() => document.getElementById('modelo-' + editorGuiado)?.focus()); }} /></div>;
@@ -905,7 +938,7 @@ function Estudio() {
           <span className={styles.gold}>|</span></span><div><h1>Estudio de Redes</h1><p>@sagradacenadesevilla</p></div></div>
         <div className={styles.headerNote}><span>COMUNICACIÓN · HERRAMIENTA INTERNA</span><p>Una identidad. Cada publicación.</p></div>
       </header>
-      <MarcoEditor modeloSecciones={modelId ?? 'libre'} incidenciasSecciones={messages.flatMap(aviso => controls(aviso).map(campo => ({ campo, mensaje: aviso.message })))} descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exporting} />} descarga={<button type="button" className={styles.primary} aria-describedby="resumen-problemas" onClick={() => void download()} disabled={!ready || exporting || validation.length > 0 || rendered.warnings.length > 0}>{exporting ? 'Preparando PNG…' : `Descargar PNG · 1080 × ${height}`}</button>} ficha={ficha} acciones={<>
+      <MarcoEditor modeloSecciones={modelId ?? 'libre'} incidenciasSecciones={messages.flatMap(aviso => controls(aviso).map(campo => ({ campo, mensaje: aviso.message })))} descarga={<PanelDescarga {...panelDescarga} compacto />} ficha={ficha} acciones={<>
         <button type="button" className={styles.secondary} onClick={event => cambio.solicitar('el inicio', volverInicio, event.currentTarget)}>← Cambiar modelo</button>
         <span className={styles.activeModelBadge}>{model ? model.nombre : 'Composición libre'}</span>
 
@@ -919,12 +952,12 @@ function Estudio() {
 
           {!model && <SelectorLaminasLibres modificadas={ficha.laminasModificadas} libres={libres} formato={format} incidencias={incidenciasLibres} ocupado={exporting || loadingPhoto || loadingTexture} />}
           {culto && <PlantillaActo cambio={cambio} aplicar={nombre => { const estructura = estructuraActo(nombre); setDay(''); setText(estructura.texto); setWeeklyTexts([estructura.texto, estructura.texto]); setProgramaCulto(estructura.programa); diaPrograma.current = estructura.programa?.dias.length ?? 1; ficha.reiniciar(); setLaminaCulto(0); }} />}
-          {model && !daily && !convocatoria && !culto && <SeccionEditor seccion="SocialStudio-1" titulo={<>Semana de la agenda</>} className={styles.fieldset}>
+          {model && !daily && !convocatoria && !culto && <SeccionEditor seccion="SocialStudio-1" resumen={week || 'Sin semana'} titulo={<>Semana de la agenda</>} className={styles.fieldset}>
             <label className={styles.field}>Semana que empieza el lunes… (obligatorio)<input id="fecha-semana" required type="date" value={week} onChange={event => changeWeek(event.target.value)} /><span className={styles.help}>Las fechas se calculan automáticamente. Al cambiar de semana se conservan las descripciones y tendrás que revisarlas de nuevo.</span></label>
             <div className={styles.buttonRow}><button type="button" className={styles.secondary} onClick={() => changeWeek(proximoLunes())}>Próximo lunes</button><button type="button" className={styles.secondary} disabled={!week} onClick={cargarSemanaHabitual}>Cargar semana habitual</button></div>
             <p className={styles.help}>Carga solo los actos habituales de los siete días, para revisarlos. Si ya hay secciones, se pide confirmación antes de sustituirlas. El horario de apertura se aplica por separado.</p>
           </SeccionEditor>}
-          {modelId === 'agenda-semanal' && <SeccionEditor seccion="SocialStudio-2" titulo={<>Agendas diarias de esta semana</>} className={styles.fieldset}>
+          {modelId === 'agenda-semanal' && <SeccionEditor seccion="SocialStudio-2" resumen={seriesView ? '7 láminas' : 'Sin crear'} titulo={<>Agendas diarias de esta semana</>} className={styles.fieldset}>
             <div className={styles.buttonRow}>
               {!seriesTexts.length ? <button type="button" className={styles.secondary} disabled={!base || !week} onClick={generateSeries}>Sacar agendas diarias</button> : <>
                 <button type="button" className={styles.secondary} aria-pressed={!seriesView} onClick={showWeekly}>Volver a la semanal</button>
@@ -940,7 +973,7 @@ function Estudio() {
             </div>}
             {seriesView && <p className={styles.help}>Fecha de esta historia: {seriesDates[slide]}. El fondo y el velo se comparten con la semanal. La atención y las aperturas extraordinarias deben revisarse.</p>}
           </SeccionEditor>}
-          <SeccionEditor seccion="SocialStudio-3" titulo={<>Composición</>} className={styles.fieldset}>
+          <SeccionEditor seccion="SocialStudio-3" resumen={`${temaActual === 'oscuro' ? 'Oscuro' : 'Claro'} · ${template} · ${format.replace('-', ':')}`} titulo={<>Composición</>} className={styles.fieldset}>
             {<div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button type="button" className={styles.secondary} key={valor} aria-pressed={temaActual === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>}
             {(convocatoria || culto) && <label className={styles.field}>Fecha del acto (opcional)<input type="date" value={day} onChange={event => changeConvocatoriaDate(event.target.value)} /><span className={styles.help}>Genera la fecha en castellano. Si editas el texto a mano, se conserva hasta que lo restaures.</span></label>}
             {(convocatoria || culto) && <button type="button" className={styles.secondary} onClick={() => changeConvocatoriaDate(fechaLocal(new Date()))}>Hoy</button>}
@@ -959,7 +992,7 @@ function Estudio() {
             {template === 'M06' && <p className={styles.help}>La portada de Reel siempre usa el lienzo vertical 9:16.</p>}
             <SelectorEmblemaParroquial valor={emblemaParroquial} onChange={setEmblemaParroquial} />
           </SeccionEditor>
-          <SeccionEditor seccion="SocialStudio-4" titulo={<>Contenido</>} contenido className={styles.fieldset}>
+          <SeccionEditor seccion="SocialStudio-4" resumen={text.title || 'Sin titular'} titulo={<>Contenido</>} contenido className={styles.fieldset}>
             {model && !seriesView && (daily || activeSlide?.variante === 2) && <label className={styles.field}>Horario aprobado de temporada (opcional)<select disabled={!daily && !week} value={season} onChange={event => changeSeason(event.target.value as Temporada)}>{Object.keys(temporadas).map(nombre => <option key={nombre}>{nombre}</option>)}</select><button type="button" className={styles.secondary} disabled={!daily && !week} onClick={() => changeSeason(season)}>Aplicar horario de temporada revisado</button><span className={styles.help}>{!daily && !week ? 'Elige la semana para aplicar el horario sin borrar el texto manual. ' : ''}Rellena el horario de apertura con el de la temporada elegida. No cambia solo con la fecha: en Semana Santa, en junio y en cualquier otro cambio, elige la temporada o edita el horario a mano.</span></label>}
             {daily && <SectionEditor nombre={text.details || 'este día'} prefijo="secciones-dia" descripcion={messages.length ? "resumen-problemas" : undefined} horario={horarioDia(seriesView ? seriesDates[slide] : day, season)} secciones={text.secciones ?? []} originales={(seriesView ? textosAgendaDiaria(seriesDates[slide], season, { horarioConfirmado, semana: week, actos: dayDrafts, secciones: weeklySections }) : textosAgendaDiaria(day, season, weeklySession)).secciones ?? []} onChange={secciones => changeSections(secciones)} />}
             {daily && (text.secciones ?? []).filter(item => item.texto.trim()).length >= 6 && <p className={styles.notice} role="status">{text.details}: una historia con más de seis bloques se lee mal; considera dividirla. Aviso orientativo desde seis secciones.</p>}
@@ -994,7 +1027,7 @@ function Estudio() {
             {longStatement && <p className={styles.notice} role="status">Este comunicado es extenso. Conviene dividirlo en dos láminas para facilitar su lectura.</p>}
           </SeccionEditor>
           {(convocatoria || (culto && programaCulto)) && filigrana.control}
-          {culto && programaCulto && <SeccionEditor seccion="SocialStudio-5" titulo={<>Lámina 2 · Programa y horarios</>} className={styles.fieldset}>
+          {culto && programaCulto && <SeccionEditor seccion="SocialStudio-5" resumen={'Programa y horarios'} titulo={<>Lámina 2 · Programa y horarios</>} className={styles.fieldset}>
             <p className={styles.help}>Escribe cada día una sola vez y, debajo, un acto por línea empezando por la hora: «19:30 Misa solemne, oficiada por…» o una franja como «10:30–13:30 Veneración». Las líneas sin hora ocupan las columnas de hora y descripción. El acto y el Titular se toman de la portada.</p>
             {programaCulto.dias.map((dia, i) => <fieldset className={styles.fieldset} key={dia.id}><legend>Día {i + 1}</legend>
               <label className={styles.field}>Día (por ejemplo, «Lunes 7»)<input id={`programa-dia-${i}`} value={dia.dia} onChange={event => cambiarDia(dia.id, 'dia', event.target.value)} /></label>
@@ -1004,7 +1037,7 @@ function Estudio() {
             <button type="button" className={styles.secondary} onClick={() => setProgramaCulto({ ...programaCulto, dias: [...programaCulto.dias, { id: 'dia-' + ++diaPrograma.current, dia: '', actos: '' }] })}>Añadir día</button>
             <label className={styles.field}>Lema o cierre (opcional)<input id="programa-lema" value={programaCulto.lema} onChange={event => setProgramaCulto({ ...programaCulto, lema: event.target.value })} /><span className={styles.help}>Por ejemplo, una invocación latina. Se pinta en mayúsculas en el pie de la lámina, hasta dos líneas.</span></label>
           </SeccionEditor>}
-          {visual && requiredPhoto ? <FotosVisuales fotos={Array.from({ length: cantidadFotos(template) }, (_, pos) => pos ? fotosAdicionales[pos - 1] ?? null : photo)} nombres={[photoName, ...nombresAdicionales]} activa={posicionVisual} seleccionar={setFotoActiva} abrir={(pos, archivo) => void abrirFotoVisual(pos, archivo)} retirar={retirarFotoVisual} encuadre={encuadreVisual} cambiar={cambiarEncuadreVisual} credito={credit} cambiarCredito={setCredit} ocupado={exporting || loadingPhoto} /> : requiredPhoto ? <SeccionEditor seccion="fotografia" titulo={<>Fotografía y encuadre</>} resumen={`${photoName || (photo ? 'Fotografía local' : 'Sin fotografía')} · zoom ${zoom.toLocaleString('es-ES')}`} className={styles.fieldset}>
+          {visual && requiredPhoto ? <FotosVisuales fotos={Array.from({ length: cantidadFotos(template) }, (_, pos) => pos ? fotosAdicionales[pos - 1] ?? null : photo)} nombres={[photoName, ...nombresAdicionales]} activa={posicionVisual} seleccionar={setFotoActiva} abrir={(pos, archivo) => void abrirFotoVisual(pos, archivo)} retirar={retirarFotoVisual} encuadre={encuadreVisual} cambiar={cambiarEncuadreVisual} credito={credit} cambiarCredito={setCredit} ocupado={exporting || loadingPhoto} /> : requiredPhoto ? <SeccionEditor seccion="fotografia" titulo={<>Fotografía y encuadre</>} resumen={photo ? `1 foto · zoom ${zoom.toLocaleString('es-ES')}` : 'Falta la foto'} className={styles.fieldset}>
             {culto && <p className={styles.help}>Los datos, la fotografía y el crédito se comparten. Cada lámina conserva su propio zoom y posición horizontal y vertical.</p>}
             <div className={styles.dropzone} onDragOver={event => event.preventDefault()} onDrop={dropPhoto}>
               <span className={styles.uploadMark} aria-hidden="true">↑</span><strong>Arrastra aquí tu fotografía</strong><span>o elige un archivo de este dispositivo</span>
@@ -1031,7 +1064,7 @@ function Estudio() {
             <p className={styles.help}>Fondo actual: {textureName}</p>
             <button type="button" className={styles.secondary} onClick={() => void chooseBackground(fondoPredeterminado)}>Restaurar</button>
           </details>}
-          {(culto ? (enProgramaCulto ? !fondoLiso && (temaActual === 'oscuro' || tipoFondo((customTexture ?? base?.assets.texture)?.src ?? '') !== 'foto-oscura') : composicionCulto === 'sangre') : resources.veil || (resources.texture && (temaActual === 'oscuro' || tipoFondo((customTexture ?? base?.assets.texture)?.src ?? '') !== 'foto-oscura') && !(template === 'M08' && fondoLiso))) && <SeccionEditor seccion="SocialStudio-8" titulo={<>{culto ? 'Velo de la fotografía' : 'Velo burdeos'}</>} className={styles.fieldset}>
+          {(culto ? (enProgramaCulto ? !fondoLiso && (temaActual === 'oscuro' || tipoFondo((customTexture ?? base?.assets.texture)?.src ?? '') !== 'foto-oscura') : composicionCulto === 'sangre') : resources.veil || (resources.texture && (temaActual === 'oscuro' || tipoFondo((customTexture ?? base?.assets.texture)?.src ?? '') !== 'foto-oscura') && !(template === 'M08' && fondoLiso))) && <SeccionEditor seccion="SocialStudio-8" resumen={nivelVelo} titulo={<>{culto ? 'Velo de la fotografía' : 'Velo burdeos'}</>} className={styles.fieldset}>
             <div className={styles.veilLevels} role="radiogroup" aria-label={culto ? 'Velo de la fotografía' : 'Velo burdeos'} aria-describedby="ayuda-velo">
               {velos.map(velo => <label key={velo.id} className={styles.veilOption}>
                 <input type="radio" name="velo-burdeos" value={velo.id} checked={nivelVelo === velo.id} onChange={() => setNivelVelo(velo.id)} />{velo.nombre}
@@ -1045,33 +1078,11 @@ function Estudio() {
             <div id="resumen-problemas">{messages.length > 0 && <ul className={styles.validation}>{messages.map((problem, index) => <li key={index}><a href={'#' + controls(problem)[0]} onClick={event => { event.preventDefault(); enfocarCampo(controls(problem)[0]); }}>{seriesView ? modeloDiarias.laminas[slide].nombre + ': ' : ''}{problem.message}</a></li>)}</ul>}
               <p className={styles.srOnly} aria-live="polite" aria-atomic="true">{announcement}</p>
             </div>
-            <button type="button" className={styles.primary} aria-describedby="resumen-problemas" onClick={() => void download()} disabled={!ready || exporting || validation.length > 0 || rendered.warnings.length > 0}>{exporting ? 'Preparando PNG…' : `Descargar PNG · 1080 × ${height}`}</button>
-              <AvisoResolucion resultado={ready ? rendered.warnings : undefined} />
-              <button type="button" className={styles.secondary} disabled={!ready || exporting || validation.length > 0 || rendered.warnings.length > 0} onClick={() => void download(true)}>Descargar JPG (calidad máxima, con compresión)</button>
-          <button type="button" className={styles.secondary} disabled={!ready || exporting || validation.length > 0 || rendered.warnings.length > 0} onClick={() => void download(false, 2)}>Descargar en alta resolución (2×)</button>
-          <p className={styles.help}>Para Instagram: PNG 1080 (Instagram reduce todo a 1080 px de ancho). Alta resolución (2×): para archivo, impresión o pantallas grandes.</p>
-          <AvisoResolucion escala={2} resultado={ready ? rendered.warnings : undefined} />
-              <p className={styles.help}>Si compartes la imagen por mensajería, envíala como archivo o documento.</p>
-            {!model && <>
-              {incidenciasLibres.map((avisos, i) => avisos.length > 0 && <p key={i} className={styles.notice}><button type="button" className={styles.textButton} onClick={() => libres.elegir(i)}>Lámina {i + 1} · Revisar</button>: {avisos.join(' ')}</p>)}
-              <AvisoResolucion resultado={libresValidadas ? revisionLibres : undefined} />
-              <AvisoResolucion escala={2} resultado={libresValidadas ? revisionLibres : undefined} />
-              <button type="button" className={styles.secondary} disabled={!ready || exporting || !libresValidadas || incidenciasLibres.some(a => a.length)} onClick={() => void descargarLibres()}>Descargar todas las láminas</button>
-              <button type="button" className={styles.secondary} disabled={!ready || exporting || !libresValidadas || incidenciasLibres.some(a => a.length)} onClick={() => void descargarLibres(2)}>Descargar todas las láminas en alta resolución (2×)</button>
-              <p className={styles.help}>Puedes compartir las imágenes, descargar un ZIP o guardar cada lámina.</p>
-            </>}
-            {seriesView && <>
-              {seriesProblems.length > 0 && <ul className={styles.validation}>{seriesProblems.map((problem, index) => <li key={index}><button type="button" className={styles.textButton} onClick={() => showSeries(problem.index)}>{problem.message}</button></li>)}</ul>}
-              <button type="button" className={styles.secondary} disabled={!ready || exporting || seriesProblems.length > 0} onClick={() => void downloadSeries()}>Descargar las siete</button>
-          <button type="button" className={styles.secondary} disabled={!ready || exporting || seriesProblems.length > 0} onClick={() => void downloadSeries(2)}>Carrusel completo en alta resolución</button>
-              <p className={styles.help}>Se descargan siete archivos PNG. Puedes guardar el lote desde el menú de compartir o descargar un ZIP.</p>
-            </>}
-            {!seriesView && (culto || modelId === 'agenda-semanal') && <><button type="button" className={styles.secondary} disabled={!ready || exporting || validation.length > 0 || rendered.warnings.length > 0} onClick={() => void descargarConjunto()}>Descargar todas las láminas</button>
-          <button type="button" className={styles.secondary} disabled={!ready || exporting || validation.length > 0 || rendered.warnings.length > 0} onClick={() => void descargarConjunto(2)}>Carrusel completo en alta resolución</button><p className={styles.help}>{culto ? 'Incluye Publicación e Historia, con el programa si está activado.' : 'Incluye portada y semana.'} Puedes guardar el lote desde el menú de compartir o descargar un ZIP.</p></>}
-            <p className={styles.help}>Archivo: {filename}</p>
-            <p className={styles.help}>Sin guías, sin compresión de calidad y con las fuentes oficiales.</p>
+            <PanelDescarga {...panelDescarga} />
+            {!model && incidenciasLibres.map((avisos, i) => avisos.length > 0 && <p key={i} className={styles.notice}><button type="button" className={styles.textButton} onClick={() => libres.elegir(i)}>Lámina {i + 1} · Revisar</button>: {avisos.join(' ')}</p>)}
+            {seriesView && seriesProblems.length > 0 && <ul className={styles.validation}>{seriesProblems.map((problema, i) => <li key={i}><button type="button" className={styles.textButton} onClick={() => showSeries(problema.index)}>{problema.message}</button></li>)}</ul>}
+            {!seriesView && model && revisionConjunto.clave === claveConjunto && revisionConjunto.avisos.length > 0 && <p className={styles.help}>{revisionConjunto.avisos.join(' ')}</p>}
             {error && <p role="alert" className={styles.notice}>{error}</p>}
-            <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exporting} />
             <p role="status" className={styles.status}>{status}</p>
           </div>
         </section>

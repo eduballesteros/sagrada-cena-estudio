@@ -1,8 +1,7 @@
 import { SeccionEditor, ControlesSecciones } from './SeccionEditor';
-import { PanelDescargaLote } from './PanelDescargaLote';
+import { PanelDescarga, type OpcionesPanelDescarga } from './PanelDescarga';
 import { liberarLienzo } from './lienzos';
 import { conLienzo } from './lienzos';
-import { AvisoResolucion } from './AvisoResolucion';
 import { useFichaTrabajo } from './useFichaTrabajo';
 import { fondoFicha, abrirFondoFicha } from './ficha-trabajo';
 import { useCargaImagen } from './useCargaImagen';
@@ -44,10 +43,10 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
   const [nivel, setNivel] = useState<NivelVelo>('medio');
   const [encuadres, setEncuadres] = useState<Record<Format, { zoom: number; positionX: number; positionY: number }>>({ '4-5': { zoom: 1, positionX: 50, positionY: 50 }, '9-16': { zoom: 1, positionX: 50, positionY: 50 } });
   const [error, setError] = useState(''), [estado, setEstado] = useState('Introduce la cita, la oración aprobada y la fecha.');
-  const { exportando, exportar, lote, guardarLote } = useExportarPNG(setError, setEstado);
+  const { exportando, exportar, altaResolucion, cambiarResolucion, progreso } = useExportarPNG(setError, setEstado);
   const { cargando, cargarImagen, cancelarCarga } = useCargaImagen(abrirFoto, setError);
   const [guias, setGuias] = useState(true);
-  const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
+  const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; activos?: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
   const canvas = useRef<HTMLCanvasElement>(null);
   useImagenesLocales([imagen]);
   const filigrana = useFiligrana(base?.assets.crest, abrirFoto, !liso && (tema === 'oscuro' || tipoFondo((imagen ?? base?.assets.texture)?.src ?? '') !== 'foto-oscura'));
@@ -84,9 +83,10 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
       const recursos = { ...base.assets, filigrana: filigrana.imagen, texture: imagen ?? base.assets.texture };
       const paleta = readPalette(canvas.current!);
       const avisos = renderComposition(canvas.current!, actual, recursos, paleta, base.fonts);
+      const activos = [...avisos];
       if (actual.domingo!.doble) avisos.push(...conLienzo(auxiliar => renderComposition(auxiliar, { ...actual, domingo: { doble: true, pagina: 1 - actual.domingo!.pagina } }, recursos, paleta, base.fonts)));
       if (actual.format === '9-16' && !actual.domingo!.doble && avisos.length && actual.text.rows.trim()) { setDoble(true); setPagina(0); setEstado('El texto largo se ha repartido en dos historias consecutivas: cita y oración. Revisa ambas antes de descargar.'); }
-      setResultado({ clave, avisos, cajas: avisos.cajas });
+      setResultado({ clave, avisos, activos, cajas: avisos.cajas });
     });
     return () => cancelAnimationFrame(frame);
   }, [clave, base, imagen, filigrana.imagen]);
@@ -102,17 +102,19 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
     ...(doble && !texto.rows.trim() ? ['La segunda lámina necesita una oración.'] : []),
     ...(resultado.clave === clave ? resultado.avisos.map(item => item.message) : []),
   ];
-  const bloqueado = !base || cargando || exportando || resultado.clave !== clave || avisos.length > 0;
+  const bloqueadoTodas = !base || cargando || exportando || resultado.clave !== clave || avisos.length > 0;
+  const bloqueado = !base || cargando || exportando || resultado.clave !== clave || !texto.title.trim() || !fecha || !(pagina ? texto.rows : texto.body).trim() || !!resultado.activos?.length;
   async function descargar(todas = false, jpg = false, escala = 1) {
-    if (bloqueado || !base || !canvas.current) return;
-    await exportar(async () => {
+    if ((todas ? bloqueadoTodas : bloqueado) || !base || !canvas.current) return;
+    await exportar(async (informarProgreso) => {
       const archivos: { nombre: string; blob: Blob }[] = [];
       for (let indice = 0; indice < (doble ? 2 : 1); indice++) {
+        if (!todas && indice !== pagina) continue;
         const destino = document.createElement('canvas');
         try {
           const problemas = renderComposition(destino, { ...pieza, domingo: { doble, pagina: indice } }, { ...base.assets, filigrana: filigrana.imagen, texture: imagen ?? base.assets.texture }, readPalette(canvas.current!), base.fonts, escala);
           if (problemas.length) throw new Error(problemas.map(item => item.message).join(' '));
-          if (!todas && indice !== pagina) continue;
+          informarProgreso(archivos.length + 1, todas && doble ? 2 : 1);
           const blob = await prepararPNG(destino, 'No se ha podido preparar el PNG.', jpg ? 'image/jpeg' : 'image/png');
           archivos.push({ blob, nombre: nombreDomingo(fecha, formato, indice, doble) });
         } finally { liberarLienzo(destino); }
@@ -120,12 +122,19 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
       return { archivos, estado: `${archivos.length} PNG preparados. Comprueba las descargas del navegador.` };
     }, { escala, mensajeError: 'No se ha podido descargar.' });
   }
-  return <MarcoEditor incidenciasSecciones={(resultado.clave === clave ? resultado.avisos : []).map(aviso => ({ campo: aviso.field === 'credit' ? 'domingo-credito' : 'domingo-' + aviso.field, mensaje: aviso.message }))} descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button type="button" className={styles.primary} aria-describedby="domingo-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="domingo">
+
+  const panelDescarga: OpcionesPanelDescarga = {
+    total: doble ? 2 : 1, bloqueado: bloqueado,
+    bloqueadoTodas, ocupado: exportando, progreso,
+    estado, error, altaResolucion, cambiarResolucion, descargar: (todas, escala) => descargar(todas, false, escala),
+    resolucion: resultado.clave === clave ? resultado.avisos : undefined,
+  };
+  return <MarcoEditor incidenciasSecciones={(resultado.clave === clave ? resultado.avisos : []).map(aviso => ({ campo: aviso.field === 'credit' ? 'domingo-credito' : 'domingo-' + aviso.field, mensaje: aviso.message }))} descarga={<PanelDescarga {...panelDescarga} compacto />} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="domingo">
     <section className={styles.editor} aria-label="Editor de Domingo y oración">
         <ControlesSecciones />
       <h1>Domingo y oración</h1><p className={styles.help}>Sagrada Cena · Textos y fotografías conservados en este navegador; guarda el proyecto para conservarlos entre sesiones.</p>
 
-      <SeccionEditor seccion="DomingoEditor-1" titulo={<>Composición</>} className={styles.fieldset} disabled={exportando}>
+      <SeccionEditor seccion="DomingoEditor-1" resumen={`${tema === 'oscuro' ? 'Oscuro' : 'Claro'} · ${formato.replace('-', ':')}`} titulo={<>Composición</>} className={styles.fieldset} disabled={exportando}>
         <div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button type="button" key={valor} id={`domingo-tema-${valor}`} className={styles.secondary} aria-pressed={tema === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>
         <Etiqueta className={styles.field}>Formato<select aria-label="Formato" value={formato} onChange={evento => setFormato(evento.target.value as Format)}><option value="4-5">Publicación 4:5 · 1080 × 1350</option><option value="9-16">Historia 9:16 · 1080 × 1920</option></select></Etiqueta>
         <Etiqueta className={styles.field}>Reparto<select aria-label="Reparto" value={doble ? 'dos' : 'una'} onChange={evento => { setDoble(evento.target.value === 'dos'); setPagina(0); }}><option value="una">Una lámina</option><option value="dos">{formato === '9-16' ? 'Dos historias seguidas (cita y oración)' : 'Carrusel de dos láminas (cita y oración)'}</option></select></Etiqueta>
@@ -134,7 +143,7 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
         <SelectorEmblemaParroquial valor={emblemaParroquial} onChange={setEmblemaParroquial} />
       </SeccionEditor>
       {filigrana.control}
-      <SeccionEditor seccion="DomingoEditor-2" titulo={<>Textos</>} contenido className={styles.fieldset} disabled={exportando}>
+      <SeccionEditor seccion="DomingoEditor-2" resumen={texto.title || 'Sin titular'} titulo={<>Textos</>} contenido className={styles.fieldset} disabled={exportando}>
         <Etiqueta obligatorio className={styles.field}>Fecha de la pieza<input type="date" max="9999-12-31" value={fecha} onChange={evento => setFecha(evento.target.value)} /></Etiqueta>
         <button type="button" className={styles.secondary} onClick={() => setFecha(fechaLocal(new Date()))}>Usar la fecha de hoy</button>
         <Etiqueta className={styles.field}>Tiempo litúrgico sugerido<select value={tiemposLiturgicos.includes(texto.eyebrow) ? texto.eyebrow : ''} onChange={evento => setTexto({ ...texto, eyebrow: evento.target.value })}><option value="" disabled>Texto personalizado</option>{tiemposLiturgicos.map(valor => <option key={valor}>{valor}</option>)}</select></Etiqueta>
@@ -147,16 +156,7 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
 <div className={styles.export}>
         <TextoPublicacion onEditar={() => setVersionBorrador(valor => valor + 1)} laminas={(doble ? [0, 1] : [0]).map(indice => ({ pieza: { ...pieza, domingo: { pagina: indice, doble } }, fecha }))} /><div id="domingo-avisos" aria-live="polite">{avisos.length > 0 && <ul className={styles.validation}>{[...new Set(avisos)].map(aviso => <li key={aviso}>{aviso}</li>)}</ul>}</div>
         {error && <p role="alert" className={styles.notice}>{error}</p>}<p className={styles.help}>{fecha ? nombreDomingo(fecha, formato, pagina, doble) : 'Fecha pendiente'}</p>
-        <button type="button" className={styles.primary} aria-describedby="domingo-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>
-        <AvisoResolucion resultado={resultado.clave === clave ? resultado.avisos : undefined} />
-        <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, true)}>Descargar JPG (calidad máxima, con compresión)</button>
-          <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, false, 2)}>Descargar en alta resolución (2×)</button>
-          <p className={styles.help}>Para Instagram: PNG 1080 (Instagram reduce todo a 1080 px de ancho). Alta resolución (2×): para archivo, impresión o pantallas grandes.</p>
-          <AvisoResolucion escala={2} resultado={resultado.clave === clave ? resultado.avisos : undefined} />
-        <p className={styles.help}>Si compartes la imagen por mensajería, envíala como archivo o documento.</p>
-        {doble && <><button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true)}>Descargar las dos láminas</button>
-          <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true, false, 2)}>Carrusel completo en alta resolución</button></>}
-        <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />
+        <PanelDescarga {...panelDescarga} />
         <p role="status" className={styles.status}>{estado}</p>
       </div>
     </section>

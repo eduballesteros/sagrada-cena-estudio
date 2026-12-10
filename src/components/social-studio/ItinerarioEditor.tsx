@@ -1,8 +1,7 @@
 import { SeccionEditor, ControlesSecciones } from './SeccionEditor';
-import { PanelDescargaLote } from './PanelDescargaLote';
+import { PanelDescarga, type OpcionesPanelDescarga } from './PanelDescarga';
 import { liberarLienzo } from './lienzos';
 import { useEffect, useRef, useState } from 'react';
-import { AvisoResolucion } from './AvisoResolucion';
 import type { CajaBloque } from './cajas';
 import { useCambioTrabajo } from './CambioTrabajo';
 import { SeleccionLienzo } from './EdicionLienzo';
@@ -50,7 +49,7 @@ export default function ItinerarioEditor({
   const [guias, setGuias] = useState(true);
   const [error, setError] = useState('');
   const [estado, setEstado] = useState('Introduce el titular, la fecha y los puntos de paso confirmados.');
-  const { exportando, exportar, lote, guardarLote } = useExportarPNG(setError, setEstado);
+  const { exportando, exportar, altaResolucion, cambiarResolucion, progreso } = useExportarPNG(setError, setEstado);
   const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
   const [versionBorrador, setVersionBorrador] = useState(0);
   const fondo = useFondoOpcional(setError);
@@ -150,11 +149,12 @@ export default function ItinerarioEditor({
 
   async function descargar(jpg = false, escala = 1) {
     if (bloqueado || !base || !canvas.current) return;
-    await exportar(async () => {
+    await exportar(async (informarProgreso) => {
       const destino = document.createElement('canvas');
       try {
         const problemas = renderComposition(destino, pieza, { ...base.assets, texture: fondo.imagen ?? base.assets.texture }, readPalette(canvas.current!), base.fonts, escala);
         if (problemas.length) throw new Error(problemas.map(item => item.message).join(' '));
+        informarProgreso(1, 1);
         const blob = await prepararPNG(destino, 'No se ha podido preparar la imagen.', jpg ? 'image/jpeg' : 'image/png');
         const nombreBase = nombreItinerario(fecha, formato);
         return {
@@ -165,16 +165,20 @@ export default function ItinerarioEditor({
     }, { escala, mensajeError: 'No se ha podido descargar el itinerario.' });
   }
 
+  const panelDescarga: OpcionesPanelDescarga = {
+    total: 1, bloqueado: bloqueado,
+    bloqueadoTodas: bloqueado, ocupado: exportando, progreso,
+    estado, error, altaResolucion, cambiarResolucion, descargar: (todas, escala) => descargar(false, escala),
+    resolucion: resultado.clave === clave ? resultado.avisos : undefined,
+  };
   return (
-    <MarcoEditor incidenciasSecciones={[...(!hayPuntos ? [{ campo: 'itinerario-puntos', mensaje: 'Añade al menos un punto de paso con hora o lugar.' }] : []), ...(resultado.clave === clave ? resultado.avisos : []).map(aviso => ({ campo: ({ title: 'itinerario-titulo', eyebrow: 'itinerario-antetitulo', body: 'itinerario-nota', reference: 'itinerario-subtitulo', rows: 'itinerario-puntos' } as Record<string, string>)[aviso.field] ?? 'itinerario-titulo', mensaje: aviso.message }))]} descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button type="button" className={styles.primary} aria-describedby="itinerario-avisos" disabled={bloqueado} onClick={() => void descargar(false)}>
-            Descargar PNG
-          </button>} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="itinerario">
+    <MarcoEditor incidenciasSecciones={[...(!hayPuntos ? [{ campo: 'itinerario-puntos', mensaje: 'Añade al menos un punto de paso con hora o lugar.' }] : []), ...(resultado.clave === clave ? resultado.avisos : []).map(aviso => ({ campo: ({ title: 'itinerario-titulo', eyebrow: 'itinerario-antetitulo', body: 'itinerario-nota', reference: 'itinerario-subtitulo', rows: 'itinerario-puntos' } as Record<string, string>)[aviso.field] ?? 'itinerario-titulo', mensaje: aviso.message }))]} descarga={<PanelDescarga {...panelDescarga} compacto />} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="itinerario">
       <section className={styles.editor} aria-label="Editor de Itinerario y horarios">
         <ControlesSecciones />
         <h1>Itinerario y horarios</h1>
         <p className={styles.help}>Sagrada Cena · Procesiones, traslados y cultos externos con hasta {MAX_PUNTOS_ITINERARIO} puntos de paso.</p>
 
-        <SeccionEditor seccion="ItinerarioEditor-1" titulo={<>Composición</>} className={styles.fieldset} disabled={exportando}>
+        <SeccionEditor seccion="ItinerarioEditor-1" resumen={`${tema === 'oscuro' ? 'Oscuro' : 'Claro'} · ${formato.replace('-', ':')}`} titulo={<>Composición</>} className={styles.fieldset} disabled={exportando}>
           <div className={styles.buttonRow} role="group" aria-label="Aspecto">
             {(['oscuro', 'claro'] as const).map(valor => (
               <button
@@ -199,7 +203,7 @@ export default function ItinerarioEditor({
           <SelectorEmblemaParroquial valor={emblemaParroquial} onChange={setEmblemaParroquial} />
         </SeccionEditor>
 
-        <SeccionEditor seccion="ItinerarioEditor-2" titulo={<>Cabecera</>} contenido className={styles.fieldset} disabled={exportando}>
+        <SeccionEditor seccion="ItinerarioEditor-2" resumen={datos.titulo || 'Sin titular'} titulo={<>Cabecera</>} contenido className={styles.fieldset} disabled={exportando}>
           <Etiqueta obligatorio className={styles.field}>
             Fecha de la pieza
             <input type="date" max="9999-12-31" value={fecha} onChange={evento => setFecha(evento.target.value)} />
@@ -248,7 +252,7 @@ export default function ItinerarioEditor({
           </Etiqueta>
         </SeccionEditor>
 
-        <SeccionEditor id="itinerario-puntos" tabIndex={-1} seccion="ItinerarioEditor-3" titulo={<>Puntos de paso ({datos.puntos.length} de {MAX_PUNTOS_ITINERARIO})</>} className={styles.fieldset} disabled={exportando}>
+        <SeccionEditor id="itinerario-puntos" tabIndex={-1} seccion="ItinerarioEditor-3" resumen={`${datos.puntos.length} puntos`} titulo={<>Puntos de paso ({datos.puntos.length} de {MAX_PUNTOS_ITINERARIO})</>} className={styles.fieldset} disabled={exportando}>
           <p className={styles.help}>Cuando hay muchos puntos, la pieza reparte la tabla automáticamente en dos bloques limpios sin invadir el pie.</p>
           {datos.puntos.map((punto, indice) => (
             <div key={punto.id} className={styles.fieldset}>
@@ -318,20 +322,7 @@ export default function ItinerarioEditor({
           </div>
           {error && <p role="alert" className={styles.notice}>{error}</p>}
           <p className={styles.help}>{fecha ? nombreItinerario(fecha, formato) : 'Fecha pendiente'}</p>
-          <button type="button" className={styles.primary} aria-describedby="itinerario-avisos" disabled={bloqueado} onClick={() => void descargar(false)}>
-            Descargar PNG
-          </button>
-          <AvisoResolucion resultado={resultado.clave === clave ? resultado.avisos : undefined} />
-          <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true)}>
-            Descargar JPG (calidad máxima, con compresión)
-          </button>
-          <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, 2)}>
-            Descargar en alta resolución (2×)
-          </button>
-          <p className={styles.help}>Para Instagram: PNG 1080 (Instagram reduce todo a 1080 px de ancho). Alta resolución (2×): para archivo, impresión o pantallas grandes.</p>
-          <AvisoResolucion escala={2} resultado={resultado.clave === clave ? resultado.avisos : undefined} />
-          <p className={styles.help}>Si compartes la imagen por mensajería, envíala como archivo o documento.</p>
-          <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />
+          <PanelDescarga {...panelDescarga} />
           <p role="status" className={styles.status}>{estado}</p>
         </div>
       </section>

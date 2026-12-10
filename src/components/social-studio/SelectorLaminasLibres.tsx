@@ -8,7 +8,7 @@ import styles from './SocialStudio.module.css';
 export function SelectorLaminasLibres({ libres, formato, incidencias, ocupado, modificadas }: { libres: ReturnType<typeof useLaminasLibres>; formato: Format; incidencias: string[][]; ocupado: boolean; modificadas: boolean[] }) {
   const [plantilla, setPlantilla] = useState<TemplateId>('M01');
   const compatible = admiteFormatoLibre({ template: plantilla, variant: 0 }, formato);
-  return <SeccionEditor seccion="SelectorLaminasLibres-1" titulo={<>Láminas del proyecto libre</>} laminas className={styles.fieldset} disabled={ocupado}>
+  return <SeccionEditor seccion="SelectorLaminasLibres-1" resumen={`${libres.laminas.length} láminas · activa ${libres.activa + 1}`} titulo={<>Láminas del proyecto libre</>} laminas className={styles.fieldset} disabled={ocupado}>
     <nav className={`${styles.slideSelector} ${styles.laminasLibres}`} aria-label="Láminas de composición libre">
       {libres.laminas.map((lamina, i) => <button id={`lamina-libre-${i}`} type="button" className={styles.secondary} key={i} aria-current={libres.activa === i ? 'step' : undefined} aria-label={`Lámina ${i + 1} · ${lamina.datos.template}${modificadas[i] ? ' · cambios sin guardar' : ''}${incidencias[i]?.length ? ' · Revisar' : ''}`} onClick={() => libres.elegir(i)}>{modificadas[i] && <span className={styles.puntoCambio} aria-hidden="true">● </span>}{i + 1} · {lamina.datos.template}{incidencias[i]?.length ? ' · Revisar' : ''}</button>)}
     </nav>

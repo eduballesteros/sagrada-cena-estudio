@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import type { CajaBloque } from './cajas';
 import styles from './SocialStudio.module.css';
 import { MiniaturaEdicion } from './MiniaturaEdicion';
-import { ConfirmacionDescarga } from './PanelDescargaLote';
+import { ConfirmacionDescarga } from './ConfirmacionDescarga';
 import { desplegarCampo } from './SeccionEditor';
 
 type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
@@ -10,7 +10,7 @@ type Contexto = { activo: string; enfocar: (id: string) => void; resolver: (camp
 const ContextoLienzo = createContext<Contexto>({ activo: '', enfocar: () => {}, resolver: campo => campo });
 
 /** Conserva los nodos del formulario y del lienzo al alternar las dos vistas. */
-export function EspacioEdicion({ children, acciones, avisos, descarga, descargaLote, tipo = 'texto' }: { children: ReactNode; acciones?: ReactNode; avisos?: ReactNode; descarga?: ReactNode; descargaLote?: ReactNode; tipo?: string }) {
+export function EspacioEdicion({ children, acciones, avisos, descarga, tipo = 'texto' }: { children: ReactNode; acciones?: ReactNode; avisos?: ReactNode; descarga?: ReactNode; tipo?: string }) {
   const [vista, setVista] = useState<'editar' | 'revisar'>('editar');
   const [activo, setActivo] = useState('');
   const raiz = useRef<HTMLElement>(null);
@@ -25,8 +25,10 @@ export function EspacioEdicion({ children, acciones, avisos, descarga, descargaL
     const acciones = nodo.querySelector<HTMLElement>('[data-barra-acciones]')!;
     const miniatura = nodo.querySelector<HTMLElement>(`.${styles.miniaturaEdicion}`)!;
     const guardado = nodo.querySelector<HTMLElement>(`.${styles.filaGuardado}`);
+    const descarga = nodo.querySelector<HTMLElement>(`.${styles.descargaMovil}`);
     const medir = () => {
       nodo.style.setProperty('--altura-vistas', `${vistas.getBoundingClientRect().height}px`);
+      if (descarga) nodo.style.setProperty('--altura-descarga', `${descarga.getBoundingClientRect().height}px`);
       const movil = window.matchMedia('(max-width: 640px)').matches;
       const tableta = window.matchMedia('(max-width: 900px)').matches;
       const alturaFija = movil ? guardado?.getBoundingClientRect().height ?? 0 : tableta ? vistas.getBoundingClientRect().height + miniatura.getBoundingClientRect().height : acciones.getBoundingClientRect().height;
@@ -35,6 +37,7 @@ export function EspacioEdicion({ children, acciones, avisos, descarga, descargaL
     const observador = new ResizeObserver(medir);
     observador.observe(vistas); observador.observe(acciones); observador.observe(miniatura); medir();
     if (guardado) observador.observe(guardado);
+    if (descarga) observador.observe(descarga);
     window.addEventListener('resize', medir);
     return () => { observador.disconnect(); window.removeEventListener('resize', medir); };
   }, []);
@@ -81,7 +84,7 @@ export function EspacioEdicion({ children, acciones, avisos, descarga, descargaL
       <MiniaturaEdicion raiz={raiz} revisar={() => cambiar('revisar')} />
       {avisos && <div className={styles.fichaAvisos}>{avisos}</div>}
       {children}
-      {descarga && <aside className={styles.descargaMovil} aria-label="Descarga rápida"><button type="button" className={styles.secondary} onClick={() => cambiar('revisar')}>Ver</button>{descarga}{descargaLote && <details><summary>Guardar lote preparado</summary>{descargaLote}</details>}</aside>}
+      {descarga && <aside className={styles.descargaMovil} aria-label="Descarga rápida"><button type="button" className={styles.secondary} onClick={() => cambiar('revisar')}>Ver</button>{descarga}</aside>}
       <ConfirmacionDescarga editar={() => cambiar('editar')} />
     </main>
   </ContextoLienzo.Provider>;

@@ -38,7 +38,7 @@ async function rellenarTramo(valores) {
 }
 async function guardar(nombre, exportar = true) {
   await quieto();
-  const boton = pagina.getByRole('button', { name: 'Descargar PNG', exact: true });
+  const boton = pagina.getByRole('button', { name: /^Descargar (?:imagen|esta lámina)$/, exact: true });
   assert.equal(await boton.isEnabled(), exportar, nombre);
   const datos = await pagina.locator('#lienzo canvas').evaluate(c => ({ png: c.toDataURL(), ancho: c.width, alto: c.height }));
   const bytes = Buffer.from(datos.png.split(',')[1], 'base64');
@@ -108,7 +108,7 @@ try {
   for (const formato of ['4-5', '9-16']) { await campo('Formato').selectOption(formato); await guardar('breve-' + formato); }
   await campo('Fecha del culto').fill(''); await campo('Día y número').fill('Martes 8'); await campo('Mes').fill('de diciembre');
   assert.match(await pagina.locator('section').first().innerText(), /agenda-culto-historia-9-16.png/);
-  await campo('Crédito fotográfico (opcional)').fill('Crédito largo '.repeat(13)); await quieto(); assert.equal(await pagina.getByRole('button', { name: 'Descargar PNG', exact: true }).isEnabled(), false);
+  await campo('Crédito fotográfico (opcional)').fill('Crédito largo '.repeat(13)); await quieto(); assert.equal(await pagina.getByRole('button', { name: /^Descargar (?:imagen|esta lámina)$/, exact: true }).isEnabled(), false);
   const contrastes = await pagina.evaluate(() => {
     const css = getComputedStyle(document.querySelector('canvas'));
     const color = n => css.getPropertyValue('--color-' + n).trim();

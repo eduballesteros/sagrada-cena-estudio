@@ -1,8 +1,7 @@
 import { SeccionEditor, ControlesSecciones } from './SeccionEditor';
-import { PanelDescargaLote } from './PanelDescargaLote';
+import { PanelDescarga, type OpcionesPanelDescarga } from './PanelDescarga';
 import { liberarLienzo } from './lienzos';
 import { conLienzo } from './lienzos';
-import { AvisoResolucion } from './AvisoResolucion';
 import type { ResolucionImagen } from './remuestreo';
 import { useFichaTrabajo } from './useFichaTrabajo';
 import { fondoFicha, abrirFondoFicha } from './ficha-trabajo';
@@ -49,7 +48,7 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
   const [textura, setTextura] = useState<ImagenTrabajo | null>(null), [liso, setLiso] = useState(true), [galeria, setGaleria] = useState(false);
   const [nivel, setNivel] = useState<NivelVelo>('medio');
   const [error, setError] = useState(''), [estado, setEstado] = useState('Introduce el lema aprobado y la fecha de la pieza.');
-  const { exportando, exportar, lote, guardarLote } = useExportarPNG(setError, setEstado);
+  const { exportando, exportar, altaResolucion, cambiarResolucion, progreso } = useExportarPNG(setError, setEstado);
   const { cargando, cargarImagen, cancelarCarga } = useCargaImagen(abrirFoto, setError);
   const [guias, setGuias] = useState(true), [version, setVersion] = useState(0);
   const [avisosPareja, setAvisosPareja] = useState<string[]>([]);
@@ -111,13 +110,14 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
   const bloqueado = !base || cargando || exportando || resultado.clave !== clave || avisos.length > 0;
   async function descargar(todas = false, jpg = false, escala = 1) {
     if (bloqueado || !base || !canvas.current) return;
-    await exportar(async () => {
+    await exportar(async (informarProgreso) => {
       const archivos: { nombre: string; blob: Blob }[] = [];
       for (const formatoSalida of (todas ? ['4-5', '9-16'] as const : [formato])) {
       const destino = document.createElement('canvas');
       try {
         const problemas = renderComposition(destino, { ...pieza, format: formatoSalida, ...encuadres[formatoSalida] }, { ...base.assets, photo: foto, fotosExtra: extras, filigrana: filigrana.imagen, texture: textura ?? base.assets.texture, detalle: detalleImagen }, readPalette(canvas.current!), base.fonts, escala);
         if (problemas.length) throw new Error(problemas.map(item => item.message).join(' '));
+        informarProgreso(archivos.length + 1, todas ? 2 : 1);
         const blob = await prepararPNG(destino, 'No se puede preparar el PNG.', jpg ? 'image/jpeg' : 'image/png');
         archivos.push({ blob, nombre: nombreCampana(fecha, formatoSalida) });
       } finally { liberarLienzo(destino); }
@@ -125,25 +125,32 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
       return { archivos, estado: 'PNG preparado. Comprueba las descargas del navegador.' };
     }, { escala, mensajeError: 'No se puede descargar el PNG.', limpiarPrimero: true });
   }
-  return <MarcoEditor incidenciasSecciones={(resultado.clave === clave ? resultado.avisos : []).map(aviso => ({ campo: aviso.field === 'credit' ? 'campana-credito' : 'campana-' + aviso.field, mensaje: aviso.message }))} descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button type="button" className={styles.primary} aria-describedby="campana-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="campana">
+
+  const panelDescarga: OpcionesPanelDescarga = {
+    total: 2, bloqueado: bloqueado,
+    bloqueadoTodas: bloqueado || avisosPareja.length > 0, ocupado: exportando, progreso,
+    estado, error, altaResolucion, cambiarResolucion, descargar: (todas, escala) => descargar(todas, false, escala),
+    resolucion: resultado.clave === clave ? resultado.avisos : undefined, ayuda: 'Publicación (4:5) e historia (9:16)',
+  };
+  return <MarcoEditor incidenciasSecciones={(resultado.clave === clave ? resultado.avisos : []).map(aviso => ({ campo: aviso.field === 'credit' ? 'campana-credito' : 'campana-' + aviso.field, mensaje: aviso.message }))} descarga={<PanelDescarga {...panelDescarga} compacto />} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="campana">
     <section className={styles.editor} aria-label="Editor de Campaña">
         <ControlesSecciones />
       <h1>Campaña</h1><p className={styles.help}>Sagrada Cena · Datos y fotografías en este navegador; guarda el proyecto para conservarlos entre sesiones.</p>
 
-      <SeccionEditor seccion="CampanaEditor-1" titulo={<>Composición</>} className={styles.fieldset}>
+      <SeccionEditor seccion="CampanaEditor-1" resumen={`${tema === 'oscuro' ? 'Oscuro' : 'Claro'} · ${formato.replace('-', ':')}`} titulo={<>Composición</>} className={styles.fieldset}>
         <div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button type="button" key={valor} id={`campana-tema-${valor}`} className={styles.secondary} aria-pressed={tema === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>
         <nav className={styles.slideSelector} aria-label="Láminas de Campaña"><button type="button" className={styles.secondary} aria-current={formato === '4-5' ? 'step' : undefined} onClick={() => setFormato('4-5')}>1 · Publicación 4:5</button><button type="button" className={styles.secondary} aria-current={formato === '9-16' ? 'step' : undefined} onClick={() => setFormato('9-16')}>2 · Historia 9:16</button></nav><p className={styles.help}>Las dos láminas comparten datos, imagen y tema. Cada formato conserva su zoom y posición. Puedes guardar ambas imágenes desde el menú de compartir o descargar un ZIP.</p>
         <SelectorEmblemaParroquial valor={emblemaParroquial} onChange={setEmblemaParroquial} />
       </SeccionEditor>
       {filigrana.control}
-      <SeccionEditor seccion="CampanaEditor-2" titulo={<>Textos compartidos</>} contenido className={styles.fieldset}>
+      <SeccionEditor seccion="CampanaEditor-2" resumen={texto.title || 'Sin titular'} titulo={<>Textos compartidos</>} contenido className={styles.fieldset}>
         <Etiqueta obligatorio className={styles.field}>Fecha de la pieza<input type="date" max="9999-12-31" value={fecha} onChange={evento => setFecha(evento.target.value)} /></Etiqueta>
         <button type="button" className={styles.secondary} onClick={() => setFecha(fechaLocal(new Date()))}>Hoy</button>
         {Object.entries(camposCampana).map(([claveCampo, etiqueta]) => { const campo = claveCampo as keyof typeof camposCampana, id = 'campana-' + campo; return <div key={campo}><Etiqueta obligatorio={campo === 'title'} className={styles.field}>{etiqueta}<input id={id} list={campo === 'eyebrow' ? 'campana-tipos' : campo === 'reference' ? 'campana-lugares' : undefined} value={texto[campo]} onChange={evento => setTexto({ ...texto, [campo]: evento.target.value })} /></Etiqueta>{texto[campo] !== '' && <button type="button" className={styles.secondary} aria-label={'Restaurar texto del modelo: ' + etiqueta} onClick={() => { setTexto({ ...texto, [campo]: '' }); document.getElementById(id)?.focus(); }}>Restaurar texto del modelo</button>}</div>; })}
         <datalist id="campana-tipos">{tiposCampana.map(valor => <option key={valor}>{valor}</option>)}</datalist><datalist id="campana-lugares">{lugaresCampana.map(valor => <option key={valor}>{valor}</option>)}</datalist>
         <p className={styles.help}>Los campos opcionales vacíos no se dibujan. Todos los textos admiten restauración.</p>
       </SeccionEditor>
-      <SeccionEditor seccion="CampanaEditor-3" titulo={<>Imagen opcional</>} className={styles.fieldset} disabled={cargando}>
+      <SeccionEditor seccion="CampanaEditor-3" resumen={foto ? `${1 + extras.length} fotos · zoom ${encuadres[formato].zoom.toLocaleString('es-ES')}` : 'Sin foto'} titulo={<>Imagen opcional</>} className={styles.fieldset} disabled={cargando}>
         <CampoImagen rotulo="Elegir imagen local" abrir={archivo => void cargar(archivo)} />
         <button type="button" className={styles.secondary} disabled={!foto} onClick={() => { cancelarCarga(); setFoto(null); setExtras([]); setVersion(valor => valor + 1); }}>Retirar imágenes</button>
         <CampoImagen rotulo="Añadir otra imagen debajo (hasta 3 en total)" disabled={!foto || extras.length >= 2} abrir={archivo => void cargar(archivo, false, true)} />
@@ -162,14 +169,7 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
         <TextoPublicacion onEditar={() => setVersionBorrador(valor => valor + 1)} laminas={(["4-5", "9-16"] as const).map(format => ({ pieza: { ...pieza, format }, foto: !!foto || extras.length > 0, fecha }))} /><div id="campana-avisos" aria-live="polite">{avisos.length > 0 && <ul className={styles.validation}>{avisos.map(aviso => <li key={aviso}>{aviso}</li>)}</ul>}</div>
         {avisosPareja.length > 0 && <p className={styles.help}>La otra lámina no cabe: {avisosPareja.join(' ')}</p>}
         {error && <p role="alert" className={styles.notice}>{error}</p>}<p className={styles.help}>{fecha ? nombreCampana(fecha, formato) : 'Fecha pendiente'}</p>
-        <button type="button" className={styles.primary} aria-describedby="campana-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>
-        <AvisoResolucion resultado={resultado.clave === clave ? resultado.avisos : undefined} />
-        <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, true)}>Descargar JPG (calidad máxima, con compresión)</button>
-          <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, false, 2)}>Descargar en alta resolución (2×)</button>
-          <p className={styles.help}>Para Instagram: PNG 1080 (Instagram reduce todo a 1080 px de ancho). Alta resolución (2×): para archivo, impresión o pantallas grandes.</p>
-          <AvisoResolucion escala={2} resultado={resultado.clave === clave ? resultado.avisos : undefined} />
-        <p className={styles.help}>Si compartes la imagen por mensajería, envíala como archivo o documento.</p><button type="button" className={styles.secondary} disabled={bloqueado || avisosPareja.length > 0} onClick={() => void descargar(true)}>Descargar las dos láminas</button>
-          <button type="button" className={styles.secondary} disabled={bloqueado || avisosPareja.length > 0} onClick={() => void descargar(true, false, 2)}>Carrusel completo en alta resolución</button><PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />
+        <PanelDescarga {...panelDescarga} />
 <p role="status" className={styles.status}>{estado}</p>
       </div>
     </section>

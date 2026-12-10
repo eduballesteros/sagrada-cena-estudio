@@ -1,3 +1,4 @@
+import { leerZIPStore } from './leer-zip-store.mjs';
 import { nombreCampo, instalarRegistroTintas, mismosPixeles, urlEstudio } from './apoyo-verificacion.mjs';
 // Verificación de Crónica mediante controles y descargas reales; un único Chrome.
 import fs from 'node:fs/promises';
@@ -47,7 +48,7 @@ async function guardar(nombre, formato, portada = true, total = 1, numero = 1) {
   assert.equal(lienzo.tintas.some(t => /^\d{2} \| \d{2}$/.test(t.valor)), total > 1);
   if (total > 1) assert.ok(lienzo.tintas.some(t => t.valor === `${String(numero).padStart(2, '0')} | ${String(total).padStart(2, '0')}`));
   const descarga = pagina.waitForEvent('download');
-  await pagina.getByRole('button', { name: 'Descargar PNG', exact: true }).click();
+  await pagina.getByRole('button', { name: /^Descargar (?:imagen|esta lámina)$/, exact: true }).click();
   const archivo = await descarga;
   await archivo.saveAs(path.join(destino, nombre + '.png'));
   const bytes = await fs.readFile(path.join(destino, nombre + '.png'));
@@ -74,7 +75,7 @@ try {
   }
   await pagina.getByRole('button', { name: /^Crónica / }).click();
   assert.ok(await pagina.getByRole('button', { name: 'Oscuro', exact: true }).getAttribute('aria-pressed') === 'true');
-  assert.ok(await pagina.getByRole('button', { name: 'Descargar PNG', exact: true }).isDisabled());
+  assert.ok(await pagina.getByRole('button', { name: /^Descargar (?:imagen|esta lámina)$/, exact: true }).isDisabled());
   comprobar('Sin foto: descarga bloqueada; miniatura Canvas y tema oscuro inicial');
   await pagina.locator('#cronica-titulo').fill('Convivencia con la Banda de Música');
   await pagina.getByLabel(nombreCampo("Fecha del acto")).fill('2026-11-15');
@@ -101,16 +102,16 @@ try {
   await pagina.getByLabel(nombreCampo("Fecha del acto")).fill('2026-11-15');
   const titulo = pagina.getByLabel(nombreCampo("Título de la crónica"));
   await titulo.fill('Convivencia de los hermanos con la Banda de Música de Sevilla');
-  await quieto(); assert.ok(await pagina.getByRole('button', { name: 'Descargar PNG', exact: true }).isEnabled());
+  await quieto(); assert.ok(await pagina.getByRole('button', { name: /^Descargar (?:imagen|esta lámina)$/, exact: true }).isEnabled());
   comprobar('Título de 60 caracteres ajustado sin partir palabras');
   await titulo.fill('Inabarcable'.repeat(50)); await quieto();
-  assert.ok(await pagina.getByRole('button', { name: 'Descargar PNG', exact: true }).isDisabled());
+  assert.ok(await pagina.getByRole('button', { name: /^Descargar (?:imagen|esta lámina)$/, exact: true }).isDisabled());
   await pagina.getByRole('button', { name: 'Restaurar texto del modelo: Título de la crónica', exact: true }).click();
   await titulo.fill('Convivencia con la Banda de Música');
   comprobar('Título excesivo bloqueado y restaurado');
   for (let i = 2; i <= 5; i++) {
     await pagina.getByRole('button', { name: 'Añadir fotografía', exact: true }).click();
-    assert.ok(await pagina.getByRole('button', { name: 'Descargar PNG', exact: true }).isDisabled());
+    assert.ok(await pagina.getByRole('button', { name: /^Descargar (?:imagen|esta lámina)$/, exact: true }).isDisabled());
     await fotoPlana(i % 2 ? 'chapel' : 'white');
     await pagina.getByLabel(nombreCampo('Crédito fotográfico · lámina ' + i)).fill('Prueba ' + i);
     await pagina.getByLabel(nombreCampo("Zoom")).fill(String(1 + i / 10));
@@ -146,7 +147,7 @@ try {
     comprobar('Encuadres independientes por fotografía y formato');
   }
   await titulo.fill('Inabarcable'.repeat(50)); await quieto();
-  assert.ok(await pagina.getByRole('button', { name: 'Descargar PNG', exact: true }).isDisabled());
+  assert.ok(await pagina.getByRole('button', { name: /^Descargar (?:imagen|esta lámina)$/, exact: true }).isDisabled());
   await pagina.getByRole('button', { name: 'Restaurar texto del modelo: Título de la crónica', exact: true }).click();
   await titulo.fill('Convivencia con la Banda de Música');
   comprobar('Exceso de portada bloquea también desde una lámina adicional');
@@ -160,12 +161,14 @@ try {
   const descargas = [];
   const registrar = descarga => descargas.push(descarga);
   pagina.on('download', registrar);
-  await pagina.getByRole('button', { name: 'Descargar carrusel completo', exact: true }).click();
-  await pagina.waitForFunction(() => [...document.querySelectorAll('[role=status]')].some(n=>n.textContent.includes('3 PNG preparados')));
-  assert.equal(descargas.length, 3);
-  for (const [i, descarga] of descargas.entries()) await descarga.saveAs(path.join(destino, 'lote-' + (i + 1) + '.png'));
+  await pagina.getByRole('button', { name: /^Descargar todas \(\d+\)$/, exact: true }).click();
+  await pagina.waitForFunction(() => [...document.querySelectorAll('[role=status]')].some(n=>n.textContent.includes('3 imágenes se han enviado a descargas en un ZIP')));
+  assert.equal(descargas.length, 1);
+  const entradas = leerZIPStore(await fs.readFile(await descargas[0].path()));
+  assert.equal(entradas.length, 3);
+  for (const [i, entrada] of entradas.entries()) await fs.writeFile(path.join(destino, 'lote-' + (i + 1) + '.png'), entrada.bytes);
   pagina.off('download', registrar);
-  comprobar('Carrusel reducido de cuatro a tres; descarga conjunta real de los tres PNG');
+  comprobar('Carrusel reducido de cuatro a tres; un ZIP con los tres PNG');
   assert.deepEqual(subidas, []);
   comprobar('Ninguna petición de subida durante cargas y exportaciones');
   assert.deepEqual(errores, []);

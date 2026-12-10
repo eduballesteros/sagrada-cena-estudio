@@ -200,7 +200,7 @@ export function DetalleIlustradoControl({
   }
 
   return (
-    <SeccionEditor seccion="DetalleIlustradoControl-1" titulo={<>Detalle ilustrado (IA Gemini 3 o local)</>} className={styles.fieldset} disabled={ocupado}>
+    <SeccionEditor seccion="DetalleIlustradoControl-1" resumen={config.posicion === 'ninguno' ? 'No mostrar' : POSICIONES.find(p => p.valor === config.posicion)?.etiqueta ?? 'Detalle local'} titulo={<>Detalle ilustrado (IA Gemini 3 o local)</>} className={styles.fieldset} disabled={ocupado}>
       <p className={styles.help}>
         Genera un motivo acorde al tema actual con Gemini 3 (Nano Banana 2 / Pro) o elige una imagen local. Tus fotografías nunca salen del navegador.
       </p>

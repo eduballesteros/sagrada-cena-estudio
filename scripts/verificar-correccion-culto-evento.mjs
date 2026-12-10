@@ -31,7 +31,7 @@ const quieto = async () => { await pagina.waitForFunction(() => document.querySe
 const abrir = async () => { await pagina.goto(urlEstudio); await pagina.getByRole('status').filter({ hasText: 'Estudio preparado' }).waitFor({ timeout: 60000 }); };
 async function guardar(nombre) {
   await quieto();
-  const boton = pagina.getByRole('button', { name: /^Descargar PNG/ });
+  const boton = pagina.getByRole('button', { name: /^Descargar (?:imagen|esta lámina)$/ });
   assert.ok(await boton.isEnabled(), nombre + ': descarga habilitada');
   const lienzo = await pagina.locator('#lienzo canvas').evaluate(c => ({ datos:c.toDataURL(), tintas:c.tintas, alto:c.height }));
   assert.deepEqual(lienzo.tintas.filter(t => t.x0<79.5 || t.x1>1000.5 || t.y0<(lienzo.alto===1350?71.5:249.5) || t.y1>(lienzo.alto===1350?1278.5:(t.y0>=1640?1816.5:1616.5))), [], nombre + ': zona segura');
@@ -66,7 +66,7 @@ try {
   if (await pagina.getByRole('dialog').count()) await pagina.getByRole('button',{name:/^Descartar y cambiar a /}).click();
   assert.equal(await campo('Precio único').inputValue(),'');
   comprobaciones.push('Cancelar conserva grupos y entradas; confirmar sustituye la modalidad y oculta autobús en entrada');
-  await campo('Título del evento').fill('Palabralarguisima'.repeat(30)); await quieto(); assert.ok(await pagina.getByRole('button',{name:'Descargar PNG',exact:true}).isDisabled());
+  await campo('Título del evento').fill('Palabralarguisima'.repeat(30)); await quieto(); assert.ok(await pagina.getByRole('button',{name:/^Descargar (?:imagen|esta lámina)$/,exact:true}).isDisabled());
   comprobaciones.push('Evento bloquea una palabra imposible');
   await abrir(); await pagina.getByRole('button',{name:/^Culto con Titular /}).click();
   await pagina.locator('input[type=date]').fill('2026-12-07');
@@ -78,7 +78,7 @@ try {
   comprobaciones.push('Sustituir la fotografía del culto conserva el crédito');
   for (const [id,v] of Object.entries({eyebrow:'Veneración y devoto besamanos a',title:'Nuestra Señora del Subterráneo',body:'Reina de Cielos y Tierra',details:'7 y 8 de diciembre',openingHours:'',rows:'Lunes 7: veneración y vigilia\nMartes 8: besamanos y Eucaristía',reference:'Iglesia de Ntra. Sra. de Consolación (Los Terceros)'})) await pagina.locator('#texto-'+id).fill(v);
   for (const [f,n] of [['4-5','1 · Publicación 4:5'],['9-16','2 · Historia 9:16']]) { await pagina.getByRole('button',{name:n,exact:true}).click(); await guardar('besamanos-'+f); }
-  await pagina.locator('#texto-rows').fill('Acto muy extenso de veneración y vigilia con detalles. '.repeat(60)); await quieto(); assert.ok(await pagina.getByRole('button',{name:/^Descargar PNG/}).isDisabled());
+  await pagina.locator('#texto-rows').fill('Acto muy extenso de veneración y vigilia con detalles. '.repeat(60)); await quieto(); assert.ok(await pagina.getByRole('button',{name:/^Descargar (?:imagen|esta lámina)$/}).isDisabled());
   comprobaciones.push('Culto bloquea un programa que excede la zona segura');
   assert.deepEqual(errores,[]); assert.deepEqual(peticionesPost,[]);
   const imagen = async p => 'data:image/png;base64,'+(await fs.readFile(p)).toString('base64');

@@ -1,3 +1,4 @@
+import { leerZIPStore } from './leer-zip-store.mjs';
 import { nombreCampo, mismosPixeles, urlEstudio } from './apoyo-verificacion.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -52,7 +53,7 @@ try {
     const secciones = await leerSecciones();
     textos.push({ title: await campo('title').inputValue(), details: await campo('details').inputValue(), secciones });
     const espera = pagina.waitForEvent('download');
-    await esperar(); await pagina.getByRole('button', { name: /Descargar PNG/ }).click();
+    await esperar(); await pagina.getByRole('button', { name: /^Descargar (?:imagen|esta lámina)$/ }).click();
     const descarga = await espera;
     assert.equal(descarga.suggestedFilename(), nombres[i]);
     await descarga.saveAs(path.join(salida, nombres[i]));
@@ -81,13 +82,15 @@ try {
   casos.push({ caso: 'Edición independiente y restauración', resultado: 'Semanal idéntica en bytes, miércoles intacto; martes restaurado con foco en el campo' });
   const descargas = [];
   const recibir = d => descargas.push(d);
-  pagina.on('download', recibir); await pulsar('Descargar las siete');
-  await pagina.waitForFunction(() => [...document.querySelectorAll('[role=status]')].some(e => e.textContent.startsWith('Siete PNG preparados')));
+  pagina.on('download', recibir); await pulsar('Descargar todas (7)');
+  await pagina.waitForFunction(() => [...document.querySelectorAll('[role=status]')].some(e => e.textContent.includes('7 imágenes se han enviado a descargas en un ZIP')));
   await pagina.waitForTimeout(600);
-  assert.equal(descargas.length, 7);
-  for (let i = 0; i < 7; i++) { assert.equal(descargas[i].suggestedFilename(), nombres[i]); const archivo = await descargas[i].path(); assert.ok(await mismosPixeles(imagenes[i], await fs.readFile(archivo))); }
+  assert.equal(descargas.length, 1);
+  const entradas = leerZIPStore(await fs.readFile(await descargas[0].path()));
+  assert.equal(entradas.length, 7);
+  for (let i = 0; i < 7; i++) { assert.equal(entradas[i].nombre, nombres[i]); assert.ok(await mismosPixeles(imagenes[i], entradas[i].bytes)); }
   pagina.off('download', recibir);
-  casos.push({ caso: 'Descargar las siete', resultado: 'Siete archivos, nombres y bytes coincidentes con las descargas individuales' });
+  casos.push({ caso: 'Descargar todas (7)', resultado: 'Un ZIP STORE con siete imágenes, nombres y píxeles coincidentes con las descargas individuales' });
   await pulsar('Volver a la semanal');
   await pagina.locator('#secciones-1 li').last().locator('textarea').fill('Acto cambiado 20:00 h');
   await pagina.getByRole('status').filter({ hasText: 'Las diarias ya sacadas no se han actualizado' }).waitFor();
@@ -98,12 +101,12 @@ try {
   await pulsar('2 · Martes'); assert.ok((await leerSecciones()).some(s => s.texto.includes('Acto cambiado 20:00 h')));
   casos.push({ caso: 'Cambio semanal y regeneración', resultado: 'Aviso visible; cancelar conserva, confirmar sustituye con los datos actuales' });
   await pulsar('4 · Jueves'); await pagina.locator('#secciones-dia li').last().locator('textarea').fill(Array(40).fill('Culto de prueba 20:30 h').join('\n')); await esperar();
-  assert.ok(await pagina.getByRole('button', { name: /Descargar PNG/ }).isDisabled());
-  assert.ok(await pagina.getByRole('button', { name: 'Descargar las siete', exact: true }).isDisabled());
+  assert.ok(await pagina.getByRole('button', { name: /^Descargar (?:imagen|esta lámina)$/ }).isDisabled());
+  assert.ok(await pagina.getByRole('button', { name: 'Descargar todas (7)', exact: true }).isDisabled());
   assert.ok((await pagina.locator('ul').allTextContents()).some(t => t.includes('Jueves:')));
   await pulsar('1 · Lunes'); await esperar();
-  assert.ok(await pagina.getByRole('button', { name: /Descargar PNG/ }).isEnabled());
-  assert.ok(await pagina.getByRole('button', { name: 'Descargar las siete', exact: true }).isDisabled());
+  assert.ok(await pagina.getByRole('button', { name: /^Descargar (?:imagen|esta lámina)$/ }).isEnabled());
+  assert.ok(await pagina.getByRole('button', { name: 'Descargar todas (7)', exact: true }).isDisabled());
   casos.push({ caso: 'Día que no cabe', resultado: 'Jueves señalado; descarga individual del jueves y conjunta bloqueadas; lunes descargable' });
   await pagina.getByRole('radio', { name: 'Foto más visible', exact: true }).check();
   await pagina.locator('summary').filter({ hasText: 'Fondos patrimoniales' }).click();

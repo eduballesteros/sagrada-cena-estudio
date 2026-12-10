@@ -1,9 +1,8 @@
 import { SeccionEditor, ControlesSecciones } from './SeccionEditor';
-import { PanelDescargaLote } from './PanelDescargaLote';
+import { PanelDescarga, type OpcionesPanelDescarga } from './PanelDescarga';
 import { liberarLienzo } from './lienzos';
 import { conLienzo } from './lienzos';
 import { useEffect, useRef, useState } from 'react';
-import { AvisoResolucion } from './AvisoResolucion';
 import type { CajaBloque } from './cajas';
 import { useCambioTrabajo } from './CambioTrabajo';
 import {
@@ -50,8 +49,8 @@ export default function ComunicadoEditor({
   const [guias, setGuias] = useState(true);
   const [error, setError] = useState('');
   const [estado, setEstado] = useState('Redacta el comunicado oficial aprobado y selecciona la fecha.');
-  const { exportando, exportar, lote, guardarLote } = useExportarPNG(setError, setEstado);
-  const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
+  const { exportando, exportar, altaResolucion, cambiarResolucion, progreso } = useExportarPNG(setError, setEstado);
+  const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; activos?: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
   const [versionBorrador, setVersionBorrador] = useState(0);
   const fondo = useFondoOpcional(setError);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -105,6 +104,7 @@ export default function ComunicadoEditor({
       const paleta = readPalette(canvas.current!);
       const recursos = { ...base.assets, texture: fondo.imagen ?? base.assets.texture };
       const avisos = renderComposition(canvas.current!, actual, recursos, paleta, base.fonts);
+      const activos = [...avisos];
       if (actual.comunicado!.datos.doble) {
         avisos.push(
           ...conLienzo(auxiliar => renderComposition(
@@ -116,7 +116,7 @@ export default function ComunicadoEditor({
           )),
         );
       }
-      setResultado({ clave, avisos, cajas: avisos.cajas });
+      setResultado({ clave, avisos, activos, cajas: avisos.cajas });
     });
     return () => cancelAnimationFrame(frame);
   }, [clave, base, fondo.imagen]);
@@ -128,11 +128,12 @@ export default function ComunicadoEditor({
     ...(!fecha ? ['Elige la fecha de la pieza para nombrar la descarga.'] : []),
     ...(resultado.clave === clave ? resultado.avisos.map(item => item.message) : []),
   ];
-  const bloqueado = !base || exportando || resultado.clave !== clave || avisos.length > 0;
+  const bloqueadoTodas = !base || exportando || resultado.clave !== clave || avisos.length > 0;
+  const bloqueado = !base || exportando || resultado.clave !== clave || !datos.titulo.trim() || !fecha || !(paginaSegura ? datos.cuerpo2 : datos.cuerpo1).trim() || !!resultado.activos?.length;
 
   async function descargar(todas = false, jpg = false, escala = 1) {
-    if (bloqueado || !base || !canvas.current) return;
-    await exportar(async () => {
+    if ((todas ? bloqueadoTodas : bloqueado) || !base || !canvas.current) return;
+    await exportar(async (informarProgreso) => {
       const archivos: { nombre: string; blob: Blob }[] = [];
       const total = datos.doble ? 2 : 1;
       const paleta = readPalette(canvas.current!);
@@ -148,6 +149,7 @@ export default function ComunicadoEditor({
             base.fonts, escala,
           );
           if (problemas.length) throw new Error(problemas.map(item => item.message).join(' '));
+          informarProgreso(archivos.length + 1, todas && datos.doble ? 2 : 1);
           const blob = await prepararPNG(destino, 'No se ha podido preparar la imagen.', jpg ? 'image/jpeg' : 'image/png');
           const nombreBase = nombreComunicado(fecha, formato, indice, datos.doble);
           archivos.push({ blob, nombre: jpg ? nombreBase.replace(/\.png$/i, '.jpg') : nombreBase });
@@ -160,16 +162,20 @@ export default function ComunicadoEditor({
     }, { escala, mensajeError: 'No se ha podido descargar el comunicado.' });
   }
 
+  const panelDescarga: OpcionesPanelDescarga = {
+    total: datos.doble ? 2 : 1, bloqueado: bloqueado,
+    bloqueadoTodas, ocupado: exportando, progreso,
+    estado, error, altaResolucion, cambiarResolucion, descargar: (todas, escala) => descargar(todas, false, escala),
+    resolucion: resultado.clave === clave ? resultado.avisos : undefined,
+  };
   return (
-    <MarcoEditor incidenciasSecciones={(resultado.clave === clave ? resultado.avisos : []).map(aviso => ({ campo: ({ title: 'comunicado-titulo', body: 'comunicado-cuerpo1', rows: 'comunicado-cuerpo2', reference: 'comunicado-cierre', eyebrow: 'comunicado-antetitulo' } as Record<string, string>)[aviso.field] ?? 'comunicado-titulo', mensaje: aviso.message }))} descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button type="button" className={styles.primary} aria-describedby="comunicado-avisos" disabled={bloqueado} onClick={() => void descargar(false, false)}>
-            Descargar PNG
-          </button>} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="comunicado">
+    <MarcoEditor incidenciasSecciones={(resultado.clave === clave ? resultado.avisos : []).map(aviso => ({ campo: ({ title: 'comunicado-titulo', body: 'comunicado-cuerpo1', rows: 'comunicado-cuerpo2', reference: 'comunicado-cierre', eyebrow: 'comunicado-antetitulo' } as Record<string, string>)[aviso.field] ?? 'comunicado-titulo', mensaje: aviso.message }))} descarga={<PanelDescarga {...panelDescarga} compacto />} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="comunicado">
       <section className={styles.editor} aria-label="Editor de Comunicado oficial">
         <ControlesSecciones />
         <h1>Comunicado oficial</h1>
         <p className={styles.help}>Sagrada Cena · Comunicado institucional de una o dos láminas (01 | 02) con paginación automática.</p>
 
-        <SeccionEditor seccion="ComunicadoEditor-1" titulo={<>Composición</>} className={styles.fieldset} disabled={exportando}>
+        <SeccionEditor seccion="ComunicadoEditor-1" resumen={`${tema === 'oscuro' ? 'Oscuro' : 'Claro'} · ${formato.replace('-', ':')}`} titulo={<>Composición</>} className={styles.fieldset} disabled={exportando}>
           <div className={styles.buttonRow} role="group" aria-label="Aspecto">
             {(['claro', 'oscuro'] as const).map(valor => (
               <button
@@ -224,7 +230,7 @@ export default function ComunicadoEditor({
           <SelectorEmblemaParroquial valor={emblemaParroquial} onChange={setEmblemaParroquial} />
         </SeccionEditor>
 
-        <SeccionEditor seccion="ComunicadoEditor-2" titulo={<>Textos del comunicado</>} contenido className={styles.fieldset} disabled={exportando}>
+        <SeccionEditor seccion="ComunicadoEditor-2" resumen={datos.titulo || 'Sin titular'} titulo={<>Textos del comunicado</>} contenido className={styles.fieldset} disabled={exportando}>
           <Etiqueta obligatorio className={styles.field}>
             Fecha de la pieza
             <input type="date" max="9999-12-31" value={fecha} onChange={evento => setFecha(evento.target.value)} />
@@ -320,26 +326,7 @@ export default function ComunicadoEditor({
           </div>
           {error && <p role="alert" className={styles.notice}>{error}</p>}
           <p className={styles.help}>{fecha ? nombreComunicado(fecha, formato, paginaSegura, datos.doble) : 'Fecha pendiente'}</p>
-          <button type="button" className={styles.primary} aria-describedby="comunicado-avisos" disabled={bloqueado} onClick={() => void descargar(false, false)}>
-            Descargar PNG
-          </button>
-          <AvisoResolucion resultado={resultado.clave === clave ? resultado.avisos : undefined} />
-          <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, true)}>
-            Descargar JPG (calidad máxima, con compresión)
-          </button>
-          <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, false, 2)}>
-            Descargar en alta resolución (2×)
-          </button>
-          <p className={styles.help}>Para Instagram: PNG 1080 (Instagram reduce todo a 1080 px de ancho). Alta resolución (2×): para archivo, impresión o pantallas grandes.</p>
-          <AvisoResolucion escala={2} resultado={resultado.clave === clave ? resultado.avisos : undefined} />
-          <p className={styles.help}>Si compartes la imagen por mensajería, envíala como archivo o documento.</p>
-          {datos.doble && (
-            <><button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true, false)}>
-              Descargar las 2 láminas
-            </button>
-          <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true, false, 2)}>Carrusel completo en alta resolución</button></>
-          )}
-          <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />
+          <PanelDescarga {...panelDescarga} />
           <p role="status" className={styles.status}>{estado}</p>
         </div>
       </section>

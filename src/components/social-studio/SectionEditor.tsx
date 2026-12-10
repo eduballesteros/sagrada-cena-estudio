@@ -17,7 +17,7 @@ export default function SectionEditor({ nombre, prefijo, secciones, originales, 
     [copia[indice], copia[indice + desplazamiento]] = [copia[indice + desplazamiento], copia[indice]];
     onChange(copia); foco(`${prefijo}-${secciones[indice].id}-titulo`);
   }
-  return <SeccionEditor seccion="SectionEditor-1" titulo={<>Secciones de {nombre}</>} className={styles.fieldset} id={prefijo} tabIndex={-1} aria-describedby={descripcion}>
+  return <SeccionEditor seccion="SectionEditor-1" resumen={`${secciones.length} secciones`} titulo={<>Secciones de {nombre}</>} className={styles.fieldset} id={prefijo} tabIndex={-1} aria-describedby={descripcion}>
     <ol className={styles.sections}>
       {secciones.map((seccion, indice) => {
         const id = `${prefijo}-${seccion.id}`;

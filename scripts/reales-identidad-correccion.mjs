@@ -22,7 +22,7 @@ const quieto = async () => { await pagina.waitForFunction(() => document.querySe
 const abrir = async () => { await pagina.goto('http://127.0.0.1:3103'); await pagina.getByRole('status').filter({ hasText: 'Estudio preparado' }).waitFor({ timeout: 60000 }); };
 async function guardar(nombre) {
   await quieto();
-  const boton = pagina.getByRole('button', { name: /^Descargar PNG/ });
+  const boton = pagina.getByRole('button', { name: /^Descargar (?:imagen|esta lámina)$/ });
   assert.ok(await boton.isEnabled(), nombre + ': descarga habilitada');
   const lienzo = await pagina.locator('#lienzo canvas').evaluate(c => ({ datos:c.toDataURL(), tintas:c.tintas, alto:c.height }));
   assert.deepEqual(lienzo.tintas.filter(t => t.x0<79.5 || t.x1>1000.5 || t.y0<(lienzo.alto===1350?71.5:249.5) || t.y1>(lienzo.alto===1350?1278.5:1580.5)), [], nombre + ': zona segura');
@@ -52,7 +52,7 @@ try {
   await campo('Variante del evento').selectOption('entrada');
   assert.equal(await campo('Precio único').inputValue(),'7 €');
   comprobaciones.push('Alternar variantes conserva grupos y campos de entrada; oculta autobús en entrada');
-  await campo('Título del evento').fill('Palabralarguisima'.repeat(30)); await quieto(); assert.ok(await pagina.getByRole('button',{name:'Descargar PNG',exact:true}).isDisabled());
+  await campo('Título del evento').fill('Palabralarguisima'.repeat(30)); await quieto(); assert.ok(await pagina.getByRole('button',{name:/^Descargar (?:imagen|esta lámina)$/,exact:true}).isDisabled());
   comprobaciones.push('Evento bloquea una palabra imposible');
   await abrir(); await pagina.getByRole('button',{name:/^Culto con Titular /}).click();
   await pagina.locator('input[type=date]').fill('2026-12-07');
@@ -81,7 +81,7 @@ try {
     }
   }
   comprobaciones.push('Culto oscuro permite patrimonio y los tres niveles de velo en ambos formatos');
-  await pagina.locator('#texto-rows').fill('Acto muy extenso de veneración y vigilia con detalles. '.repeat(60)); await quieto(); assert.ok(await pagina.getByRole('button',{name:/^Descargar PNG/}).isDisabled());
+  await pagina.locator('#texto-rows').fill('Acto muy extenso de veneración y vigilia con detalles. '.repeat(60)); await quieto(); assert.ok(await pagina.getByRole('button',{name:/^Descargar (?:imagen|esta lámina)$/}).isDisabled());
   comprobaciones.push('Culto bloquea un programa que excede la zona segura');
   assert.deepEqual(errores,[]); assert.deepEqual(peticionesPost,[]);
   await fs.writeFile(path.join(destino,'resultados.json'),JSON.stringify({exportaciones,comprobaciones,errores,peticionesPost,servidor:'Instancia previa reutilizada'},null,2));

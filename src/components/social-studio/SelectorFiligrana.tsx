@@ -35,7 +35,7 @@ export function useFiligrana(escudo: ImagenTrabajo | undefined, abrirFoto: (arch
     setOpcion('ninguno'); setPropio(null); setError(''); setCargando(false);
   }
 
-  const control = <SeccionEditor seccion="SelectorFiligrana-1" titulo={<>Símbolo de fondo (filigrana)</>} className={styles.fieldset}>
+  const control = <SeccionEditor seccion="SelectorFiligrana-1" resumen={imagen ? 'Mostrar símbolo' : 'No mostrar'} titulo={<>Símbolo de fondo (filigrana)</>} className={styles.fieldset}>
     {patrimonio && <p className={styles.help}>Con fondo patrimonial se omite la filigrana para evitar solapes. La selección se conserva y vuelve a verse al elegir fondo liso.</p>}
     <Etiqueta className={styles.field}>Símbolo<select aria-label="Símbolo de fondo" value={opcion} onChange={evento => setOpcion(evento.target.value as Opcion)}>
       <option value="ninguno">Ninguno</option>

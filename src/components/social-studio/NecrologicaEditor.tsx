@@ -1,8 +1,7 @@
 import { SeccionEditor, ControlesSecciones } from './SeccionEditor';
-import { PanelDescargaLote } from './PanelDescargaLote';
+import { PanelDescarga, type OpcionesPanelDescarga } from './PanelDescarga';
 import { liberarLienzo } from './lienzos';
 import { useEffect, useRef, useState } from 'react';
-import { AvisoResolucion } from './AvisoResolucion';
 import type { CajaBloque } from './cajas';
 import { useCambioTrabajo } from './CambioTrabajo';
 import { SeleccionLienzo } from './EdicionLienzo';
@@ -50,7 +49,7 @@ export default function NecrologicaEditor({
   const [guias, setGuias] = useState(true);
   const [error, setError] = useState('');
   const [estado, setEstado] = useState('Introduce el nombre completo, la fecha y el texto de recuerdo aprobado.');
-  const { exportando, exportar, lote, guardarLote } = useExportarPNG(setError, setEstado);
+  const { exportando, exportar, altaResolucion, cambiarResolucion, progreso } = useExportarPNG(setError, setEstado);
   const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
   const [versionBorrador, setVersionBorrador] = useState(0);
   const fondo = useFondoOpcional(setError);
@@ -114,11 +113,12 @@ export default function NecrologicaEditor({
 
   async function descargar(jpg = false, escala = 1) {
     if (bloqueado || !base || !canvas.current) return;
-    await exportar(async () => {
+    await exportar(async (informarProgreso) => {
       const destino = document.createElement('canvas');
       try {
         const problemas = renderComposition(destino, pieza, { ...base.assets, texture: fondo.imagen ?? base.assets.texture }, readPalette(canvas.current!), base.fonts, escala);
         if (problemas.length) throw new Error(problemas.map(item => item.message).join(' '));
+        informarProgreso(1, 1);
         const blob = await prepararPNG(destino, 'No se ha podido preparar la imagen.', jpg ? 'image/jpeg' : 'image/png');
         const nombreBase = nombreNecrologica(fecha, formato);
         return {
@@ -129,16 +129,20 @@ export default function NecrologicaEditor({
     }, { escala, mensajeError: 'No se ha podido descargar la necrológica.' });
   }
 
+  const panelDescarga: OpcionesPanelDescarga = {
+    total: 1, bloqueado: bloqueado,
+    bloqueadoTodas: bloqueado, ocupado: exportando, progreso,
+    estado, error, altaResolucion, cambiarResolucion, descargar: (todas, escala) => descargar(false, escala),
+    resolucion: resultado.clave === clave ? resultado.avisos : undefined,
+  };
   return (
-    <MarcoEditor incidenciasSecciones={(resultado.clave === clave ? resultado.avisos : []).map(aviso => ({ campo: ({ title: 'necrologica-nombre', body: 'necrologica-texto', details: 'necrologica-misa', reference: 'necrologica-jaculatoria', eyebrow: 'necrologica-antetitulo' } as Record<string, string>)[aviso.field] ?? 'necrologica-nombre', mensaje: aviso.message }))} descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button type="button" className={styles.primary} aria-describedby="necrologica-avisos" disabled={bloqueado} onClick={() => void descargar(false)}>
-            Descargar PNG
-          </button>} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="necrologica">
+    <MarcoEditor incidenciasSecciones={(resultado.clave === clave ? resultado.avisos : []).map(aviso => ({ campo: ({ title: 'necrologica-nombre', body: 'necrologica-texto', details: 'necrologica-misa', reference: 'necrologica-jaculatoria', eyebrow: 'necrologica-antetitulo' } as Record<string, string>)[aviso.field] ?? 'necrologica-nombre', mensaje: aviso.message }))} descarga={<PanelDescarga {...panelDescarga} compacto />} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="necrologica">
       <section className={styles.editor} aria-label="Editor de Necrológica sobria">
         <ControlesSecciones />
         <h1>Necrológica sobria</h1>
         <p className={styles.help}>Sagrada Cena · Composición solemne sin fotografía con cruz lineal oro en cabecera.</p>
 
-        <SeccionEditor seccion="NecrologicaEditor-1" titulo={<>Composición</>} className={styles.fieldset} disabled={exportando}>
+        <SeccionEditor seccion="NecrologicaEditor-1" resumen={`${tema === 'oscuro' ? 'Oscuro' : 'Claro'} · ${formato.replace('-', ':')}`} titulo={<>Composición</>} className={styles.fieldset} disabled={exportando}>
           <div className={styles.buttonRow} role="group" aria-label="Aspecto">
             {(['oscuro', 'claro'] as const).map(valor => (
               <button
@@ -163,7 +167,7 @@ export default function NecrologicaEditor({
           <SelectorEmblemaParroquial valor={emblemaParroquial} onChange={setEmblemaParroquial} />
         </SeccionEditor>
 
-        <SeccionEditor seccion="NecrologicaEditor-2" titulo={<>Textos</>} contenido className={styles.fieldset} disabled={exportando}>
+        <SeccionEditor seccion="NecrologicaEditor-2" resumen={datos.nombre || 'Sin nombre'} titulo={<>Textos</>} contenido className={styles.fieldset} disabled={exportando}>
           <Etiqueta obligatorio className={styles.field}>
             Fecha de la pieza
             <input type="date" max="9999-12-31" value={fecha} onChange={evento => setFecha(evento.target.value)} />
@@ -264,20 +268,7 @@ export default function NecrologicaEditor({
           </div>
           {error && <p role="alert" className={styles.notice}>{error}</p>}
           <p className={styles.help}>{fecha ? nombreNecrologica(fecha, formato) : 'Fecha pendiente'}</p>
-          <button type="button" className={styles.primary} aria-describedby="necrologica-avisos" disabled={bloqueado} onClick={() => void descargar(false)}>
-            Descargar PNG
-          </button>
-          <AvisoResolucion resultado={resultado.clave === clave ? resultado.avisos : undefined} />
-          <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true)}>
-            Descargar JPG (calidad máxima, con compresión)
-          </button>
-          <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, 2)}>
-            Descargar en alta resolución (2×)
-          </button>
-          <p className={styles.help}>Para Instagram: PNG 1080 (Instagram reduce todo a 1080 px de ancho). Alta resolución (2×): para archivo, impresión o pantallas grandes.</p>
-          <AvisoResolucion escala={2} resultado={resultado.clave === clave ? resultado.avisos : undefined} />
-          <p className={styles.help}>Si compartes la imagen por mensajería, envíala como archivo o documento.</p>
-          <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />
+          <PanelDescarga {...panelDescarga} />
           <p role="status" className={styles.status}>{estado}</p>
         </div>
       </section>

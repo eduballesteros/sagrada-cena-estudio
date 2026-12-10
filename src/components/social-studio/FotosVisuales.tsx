@@ -10,7 +10,7 @@ export function FotosVisuales({ fotos, nombres, activa, seleccionar, abrir, reti
   encuadre: EncuadreFoto; cambiar: (valor: EncuadreFoto) => void;
   credito: string; cambiarCredito: (valor: string) => void; ocupado: boolean;
 }) {
-  return <SeccionEditor seccion="fotografia" titulo={<>Fotografías y encuadres de esta lámina</>} resumen={`${nombres.filter(Boolean).join(' · ') || 'Sin fotografías'} · zoom ${encuadre.zoom.toLocaleString('es-ES')}`} className={styles.fieldset} disabled={ocupado}>
+  return <SeccionEditor seccion="fotografia" titulo={<>Fotografías y encuadres de esta lámina</>} resumen={fotos.some(Boolean) ? `${fotos.filter(Boolean).length} fotos · zoom ${encuadre.zoom.toLocaleString('es-ES')}` : 'Falta la foto'} className={styles.fieldset} disabled={ocupado}>
     <div className={styles.slideSelector} role="group" aria-label="Fotografía que se encuadra">{fotos.map((_, pos) => <button key={pos} type="button" className={styles.secondary} aria-pressed={activa === pos} onClick={() => seleccionar(pos)}>Foto {pos + 1}{fotos[pos] ? '' : ' · Pendiente'}</button>)}</div>
     <p className={styles.help}>Selecciona una posición para mover esa foto en la vista previa. Cada posición conserva su encuadre en cada formato.</p>
     <div className={styles.dropzone} onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); const archivo = e.dataTransfer.files[0]; if (archivo) abrir(activa, archivo); }}>

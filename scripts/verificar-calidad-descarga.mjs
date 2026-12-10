@@ -23,9 +23,9 @@ const abrir = async () => { await pagina.goto(process.env.ESTUDIO_URL || 'http:/
 const pequena = await sharp({ create: { width: 120, height: 160, channels: 3, background: '#8b0000' } }).png().toBuffer();
 const exif = await Promise.all([6,8].map(async orientacion => ({ orientacion, bytes: [...await sharp({ create: { width: 80, height: 120, channels: 3, background: '#c5a059' } }).withMetadata({ orientation: orientacion }).jpeg().toBuffer()] })));
 const exifGrande = [...await sharp({ create: { width: 7000, height: 8, channels: 3, background: '#8b0000' } }).withMetadata({ orientation: 6 }).jpeg().toBuffer()];
-async function descarga(nombre, w, h, jpg = true) {
+async function descarga(nombre, w, h, jpg = false) {
   await quieto();
-  const boton = pagina.getByRole('button', { name: jpg ? 'Descargar JPG para Instagram (alta calidad)' : /^Descargar PNG/ });
+  const boton = pagina.getByRole('button', { name: /^Descargar (?:imagen|esta lámina)$/ });
   comprobar(await boton.isEnabled(), nombre + ': descarga habilitada; ' + await pagina.locator('[role="alert"], [id$="avisos"]').allTextContents());
   const [archivo] = await Promise.all([pagina.waitForEvent('download'), boton.click()]);
   const fichero = path.join(destino, nombre + (jpg ? '.jpg' : '.png'));

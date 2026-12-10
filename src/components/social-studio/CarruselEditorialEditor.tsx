@@ -1,8 +1,7 @@
 import { SeccionEditor, ControlesSecciones } from './SeccionEditor';
-import { PanelDescargaLote } from './PanelDescargaLote';
+import { PanelDescarga, type OpcionesPanelDescarga } from './PanelDescarga';
 import { liberarLienzo } from './lienzos';
 import { useEffect, useRef, useState } from 'react';
-import { AvisoResolucion } from './AvisoResolucion';
 import type { ResolucionImagen } from './remuestreo';
 import type { CajaBloque } from './cajas';
 import { useCambioTrabajo } from './CambioTrabajo';
@@ -110,8 +109,8 @@ export default function CarruselEditorialEditor({
   const [cargas, setCargas] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [estado, setEstado] = useState('Combina portada, cronología, foto-relato y cierre. Cada lámina tiene su propio tipo y tema.');
-  const { exportando, exportar, lote, guardarLote } = useExportarPNG(setError, setEstado);
-  const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[]; resoluciones: ResolucionImagen[] }>({ clave: '', avisos: [], resoluciones: [] });
+  const { exportando, exportar, altaResolucion, cambiarResolucion, progreso } = useExportarPNG(setError, setEstado);
+  const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; activos?: Problem[]; cajas?: CajaBloque[]; resoluciones: ResolucionImagen[] }>({ clave: '', avisos: [], resoluciones: [] });
   const [guias, setGuias] = useState(true);
 
   const secuencia = useRef(2);
@@ -253,6 +252,7 @@ export default function CarruselEditorialEditor({
           paleta,
           base.fonts,
         );
+        const activos = [...avisos];
         // Validamos también el resto de láminas en lienzos auxiliares para evitar errores ocultos al descargar el carrusel
         const todosAvisos: Problem[] = [...avisos];
         const resoluciones = avisos.resoluciones.map(r => ({ ...r, recurso: `Lámina ${indiceActivo + 1} · ${r.recurso}` }));
@@ -272,7 +272,7 @@ export default function CarruselEditorialEditor({
             }
             resoluciones.push(...resAux.resoluciones.map(r => ({ ...r, recurso: `Lámina ${idx + 1} · ${r.recurso}` })));
           });
-          setResultado({ clave, avisos: todosAvisos, cajas: avisos.cajas, resoluciones });
+          setResultado({ clave, avisos: todosAvisos, activos, cajas: avisos.cajas, resoluciones });
         } finally { liberarLienzo(aux); }
       } catch {
         setError('No se ha podido dibujar la lámina. Revisa la fotografía o el fondo.');
@@ -476,16 +476,19 @@ export default function CarruselEditorialEditor({
 
   const avisosRender = resultado.clave === clave ? resultado.avisos.map(item => item.message) : [];
   const avisos = [...new Set([...avisosValidacion, ...avisosRender])];
-  const bloqueado = !base || cargas.length > 0 || exportando || resultado.clave !== clave || avisos.length > 0;
+  const avisosActivos = avisosValidacion.filter(aviso => aviso.startsWith(`Lámina ${indiceActivo + 1} (`));
+  const bloqueadoTodas = !base || cargas.length > 0 || exportando || resultado.clave !== clave || avisos.length > 0;
+  const bloqueado = !base || cargas.length > 0 || exportando || resultado.clave !== clave || avisosActivos.length > 0 || !!resultado.activos?.length;
   const nombreArchivoActual = nombreCarruselEditorial(fecha, formato, indiceActivo, laminaActiva.tipo);
 
   async function descargar(todas = false, jpg = false, escala = 1) {
-    if (bloqueado || !base || !canvas.current) return;
+    if ((todas ? bloqueadoTodas : bloqueado) || !base || !canvas.current) return;
     await exportar(
-      async () => {
+      async (informarProgreso) => {
         const archivos: { blob: Blob; nombre: string }[] = [];
         const paleta = readPalette(canvas.current!);
         for (const [idx, item] of laminas.entries()) {
+          if (!todas && idx !== indiceActivo) continue;
           const destino = document.createElement('canvas');
           try {
             const problemas = renderComposition(
@@ -498,8 +501,8 @@ export default function CarruselEditorialEditor({
             if (problemas.length) {
               throw new Error(`Lámina ${idx + 1}: ${problemas.map(p => p.message).join(' ')}`);
             }
-            if (!todas && idx !== indiceActivo) continue;
             const tipoMime = jpg ? 'image/jpeg' : 'image/png';
+            informarProgreso(archivos.length + 1, todas ? laminas.length : 1);
             const blob = await prepararPNG(destino, 'No se ha podido preparar la imagen.', tipoMime);
             const baseNombre = nombreCarruselEditorial(fecha, formato, idx, item.tipo);
             archivos.push({ blob, nombre: jpg ? baseNombre.replace(/\.png$/i, '.jpg') : baseNombre });
@@ -514,16 +517,14 @@ export default function CarruselEditorialEditor({
     );
   }
 
+  const panelDescarga: OpcionesPanelDescarga = {
+    total: laminas.length, bloqueado: bloqueado,
+    bloqueadoTodas, ocupado: exportando, progreso,
+    estado, error, altaResolucion, cambiarResolucion, descargar: (todas, escala) => descargar(todas, false, escala),
+    resolucion: resultado.clave === clave ? resultado : undefined,
+  };
   return (
-    <MarcoEditor incidenciasSecciones={[...(laminaUsaFoto(laminaActiva.tipo) && !laminaActiva.imagen ? [{ campo: 'editorial-foto', mensaje: 'Falta la fotografía de esta lámina.' }] : []), ...(resultado.clave === clave ? resultado.avisos : []).map(aviso => ({ campo: ({ title: 'editorial-titulo', body: 'editorial-cuerpo', eyebrow: 'editorial-antetitulo', photo: 'editorial-foto', credit: 'editorial-credito' } as Record<string, string>)[aviso.field] ?? 'editorial-titulo', mensaje: aviso.message }))]} descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button
-            type="button"
-            className={styles.primary}
-            aria-describedby="editorial-avisos"
-            disabled={bloqueado}
-            onClick={() => void descargar(false, false)}
-          >
-            Descargar PNG
-          </button>} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="editorial">
+    <MarcoEditor incidenciasSecciones={[...(laminaUsaFoto(laminaActiva.tipo) && !laminaActiva.imagen ? [{ campo: 'editorial-foto', mensaje: 'Falta la fotografía de esta lámina.' }] : []), ...(resultado.clave === clave ? resultado.avisos : []).map(aviso => ({ campo: ({ title: 'editorial-titulo', body: 'editorial-cuerpo', eyebrow: 'editorial-antetitulo', photo: 'editorial-foto', credit: 'editorial-credito' } as Record<string, string>)[aviso.field] ?? 'editorial-titulo', mensaje: aviso.message }))]} descarga={<PanelDescarga {...panelDescarga} compacto />} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="editorial">
       <section className={styles.editor} aria-label="Editor de Carrusel editorial">
         <ControlesSecciones />
         <h1>Carrusel editorial</h1>
@@ -531,7 +532,7 @@ export default function CarruselEditorialEditor({
           Carrusel narrativo de 2 a 8 láminas con tipos y temas independientes. Todo permanece en este navegador; guarda el proyecto para retomarlo con sus fotografías.
         </p>
 
-        <SeccionEditor seccion="CarruselEditorialEditor-1" titulo={<>Carrusel · {laminas.length} de 8 láminas</>} laminas className={styles.fieldset} disabled={exportando}>
+        <SeccionEditor seccion="CarruselEditorialEditor-1" resumen={`${laminas.length} láminas · activa ${indiceActivo + 1}`} titulo={<>Carrusel · {laminas.length} de 8 láminas</>} laminas className={styles.fieldset} disabled={exportando}>
           <Etiqueta className={styles.field}>
             Formato
             <select aria-label="Formato" value={formato} onChange={e => setFormato(e.target.value as Format)}>
@@ -580,7 +581,7 @@ export default function CarruselEditorialEditor({
           </div>
         </SeccionEditor>
 
-        <SeccionEditor seccion="CarruselEditorialEditor-2" titulo={<>Lámina {indiceActivo + 1} · Diseño y contenido</>} contenido className={styles.fieldset} disabled={exportando}>
+        <SeccionEditor seccion="CarruselEditorialEditor-2" resumen={laminaActiva.titulo || 'Sin titular'} titulo={<>Lámina {indiceActivo + 1} · Diseño y contenido</>} contenido className={styles.fieldset} disabled={exportando}>
           <Etiqueta className={styles.field}>
             Tipo de lámina
             <select
@@ -723,7 +724,7 @@ export default function CarruselEditorialEditor({
         </SeccionEditor>
 
         {laminaUsaFoto(laminaActiva.tipo) && (
-          <SeccionEditor seccion="CarruselEditorialEditor-4" titulo={<>Fotografía · lámina {indiceActivo + 1}</>} className={styles.fieldset} disabled={exportando}>
+          <SeccionEditor seccion="CarruselEditorialEditor-4" resumen={laminaActiva.imagen ? `1 foto · zoom ${laminaActiva.encuadres[formato].zoom.toLocaleString('es-ES')}` : 'Falta la foto'} titulo={<>Fotografía · lámina {indiceActivo + 1}</>} className={styles.fieldset} disabled={exportando}>
             {laminaActiva.tipo === 'portada' && (
               <Etiqueta className={styles.field}>
                 Velo de portada
@@ -837,30 +838,7 @@ export default function CarruselEditorialEditor({
             </p>
           )}
           <p className={styles.help}>{nombreArchivoActual}</p>
-          <button
-            type="button"
-            className={styles.primary}
-            aria-describedby="editorial-avisos"
-            disabled={bloqueado}
-            onClick={() => void descargar(false, false)}
-          >
-            Descargar PNG
-          </button>
-          <AvisoResolucion resultado={resultado.clave === clave ? resultado : undefined} />
-          <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, true)}>
-            Descargar JPG (calidad máxima, con compresión)
-          </button>
-          <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, false, 2)}>
-            Descargar en alta resolución (2×)
-          </button>
-          <p className={styles.help}>Para Instagram: PNG 1080 (Instagram reduce todo a 1080 px de ancho). Alta resolución (2×): para archivo, impresión o pantallas grandes.</p>
-          <AvisoResolucion escala={2} resultado={resultado.clave === clave ? resultado : undefined} />
-          <p className={styles.help}>Si compartes la imagen por mensajería, envíala como archivo o documento.</p>
-          <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true, false)}>
-            Descargar carrusel completo
-          </button>
-          <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true, false, 2)}>Carrusel completo en alta resolución</button>
-          <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />
+          <PanelDescarga {...panelDescarga} />
           <p role="status" className={styles.status}>
             {estado}
           </p>
