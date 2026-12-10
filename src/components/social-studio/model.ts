@@ -1,6 +1,6 @@
 import type { Seccion } from './secciones';
 
-export const SEDE_CANONICA = 'Iglesia Ntra Sra de Consolación (Los Terceros)';
+export const SEDE_CANONICA = 'Iglesia de Nuestra Señora de Consolación (Los Terceros)';
 
 export type TemplateId = 'M01' | 'M02' | 'M02B' | 'M03' | 'M04' | 'M05' | 'M06' | 'M07' | 'M08' | 'M09' | 'M10' | 'M11' | 'M12' | 'M13' | 'M14' | 'M15' | 'M16';
 export type Format = '4-5' | '9-16';

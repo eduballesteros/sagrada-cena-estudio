@@ -25,16 +25,19 @@
   --color-gold: #c5a059;
   --color-chapel: #1c1311; /* penumbra de capilla: fondo del velario */
   --color-gold-light: #dcc28c;
-  --color-gold-text: #85652a; /* oro para texto sobre fondos claros (contraste AA 4,6:1 sobre beige) */
+  --color-gold-text: #85652a; /* contraste 5,09:1 sobre papel; 3,89:1 sobre beige, insuficiente para texto normal */
 
   /* Superficies y texto */
   --color-paper: #faf8f5;
   --color-white: #ffffff;
   --color-wash: #f3eee6;
   --color-ink: #2b2b2b;
+  --color-lead: #5b5346;
   --color-muted: #665e57;
   --color-line: #e2dacd;
   --color-line-strong: #cfc3b0;
+  --color-message-success: #1e492f;
+  --color-message-error: #7e191f;
 
   /* Roles */
   --color-accent: var(--color-gold); /* ornamentos, filetes */
@@ -47,6 +50,7 @@
   --color-line-on-dark: #7d3045;
   --color-focus: var(--color-burgundy);
   --color-focus-on-dark: var(--color-gold-light); /* foco sobre burdeos (contraste 6:1 con #800020) */
+  --color-selection: var(--color-gold-light);
 
   /* Tipografía */
   --font-display: var(--font-serif), 'Cinzel', 'Trajan Pro', Georgia, 'Times New Roman', serif;

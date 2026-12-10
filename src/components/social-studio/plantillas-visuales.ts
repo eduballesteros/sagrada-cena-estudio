@@ -22,7 +22,8 @@ export function dibujarPlantillaVisual(ctx: CanvasRenderingContext2D, c: Composi
     if (pos === (c.fotoActiva ?? 0)) registrarFoto(ctx, x, y, w, alto, imagen.naturalWidth * escala, imagen.naturalHeight * escala);
   };
   type Bloque = { campo: FieldId; tamano: number; familia?: string; cursiva?: boolean; color?: string; mayusculas?: boolean; divisor?: boolean; tracking?: number; peso?: string; leading?: number };
-  const titular = (tamano: number): Bloque => ({ campo: 'title', tamano, familia: f.display, mayusculas: true, color: r.titulo, leading: 1.14 });
+  const titular = (tamano: number): Bloque => ({ campo: 'title', tamano, familia: f.display, color: r.titulo, leading: 1.14 });
+  const tracking = (b: Bloque, tamano: number) => b.campo === 'title' && b.familia === f.display ? -.005 * tamano : b.tracking ?? 0;
   const antetitulo: Bloque = { campo: 'eyebrow', tamano: 26, mayusculas: true, color: r.acento, tracking: 3.64 };
   const cuerpo = (tamano = 30, cursiva = false): Bloque => ({ campo: 'body', tamano, cursiva, familia: cursiva ? f.editorial : f.text, leading: cursiva ? 1.25 : 1.4 });
   const referencia: Bloque = { campo: 'reference', tamano: 30, familia: f.editorial, cursiva: true, color: r.secundario };
@@ -37,8 +38,8 @@ export function dibujarPlantillaVisual(ctx: CanvasRenderingContext2D, c: Composi
     function medir(reduccion: number, hueco: number) {
       const medidas = activos.map(b => {
         const tam = Math.max(minimo, b.tamano - reduccion);
-        ctx.font = `${b.cursiva ? 'italic ' : ''}${b.peso ?? (b.campo === 'title' && !b.cursiva ? '600' : b.campo === 'eyebrow' ? '700' : '400')} ${tam}px ${b.familia ?? f.text}`;
-        ctx.letterSpacing = `${b.tracking ?? 0}px`;
+        ctx.font = `${b.cursiva ? 'italic ' : ''}${b.peso ?? (b.campo === 'eyebrow' ? '700' : '400')} ${tam}px ${b.familia ?? f.text}`;
+        ctx.letterSpacing = `${tracking(b, tam)}px`;
         const fuente = ctx.font, valor = b.mayusculas ? c.text[b.campo].toLocaleUpperCase('es') : c.text[b.campo];
         const lineas: string[] = [];
         let excede = false;
@@ -73,7 +74,7 @@ export function dibujarPlantillaVisual(ctx: CanvasRenderingContext2D, c: Composi
       ctx.save(); antes(y); ctx.restore();
     }
     for (const m of ajuste.medidas) {
-      ctx.font = m.fuente; ctx.letterSpacing = `${m.b.tracking ?? 0}px`;
+      ctx.font = m.fuente; ctx.letterSpacing = `${tracking(m.b, m.tam)}px`;
       if (fondoTitular && m.b.campo === 'title') {
         ctx.fillStyle = r.fondo;
         rectanguloNitido(ctx, x - 20, y - 10, Math.min(w + 40, Math.max(...m.lineas.map(anchoTinta)) + 40), m.alto + 20);
@@ -94,8 +95,8 @@ export function dibujarPlantillaVisual(ctx: CanvasRenderingContext2D, c: Composi
     foto(0, 0, 0, 1080, h);
     const inicio = historia ? 820 : 520, primerTexto = historia ? 1100 : 720;
     const velo = ctx.createLinearGradient(0, inicio, 0, h);
-    const tono = tema === 'claro' ? p['burgundy-band'] : p['burgundy-darker'];
-    velo.addColorStop(0, tono + '00'); velo.addColorStop((primerTexto - inicio) / (h - inicio), tono + 'f5'); velo.addColorStop(1, tono);
+    const tono = p['burgundy-band'];
+    velo.addColorStop(0, tono + '00'); velo.addColorStop((primerTexto - inicio) / (h - inicio), tono + 'f5'); velo.addColorStop(1, tema === 'oscuro' ? p['burgundy-deep'] : tono);
     ctx.fillStyle = velo; rectanguloNitido(ctx, 0, inicio, 1080, h - inicio);
     componer(80, primerTexto, 920, [{ ...antetitulo, color: p['gold-light'] }, { ...titular(88), leading: 1.02, color: p.white }, { ...cuerpo(34, true), color: p['on-dark'] }, { ...referencia, color: p['on-dark-muted'] }], false, 18);
   } else if (id === 'M10') {
@@ -106,7 +107,9 @@ export function dibujarPlantillaVisual(ctx: CanvasRenderingContext2D, c: Composi
   } else if (id === 'M11') {
     const banda = historia ? 1040 : 700;
     foto(0, 0, 0, 1080, banda);
-    ctx.fillStyle = tema === 'claro' ? p['burgundy-deep'] : p['burgundy-band']; rectanguloNitido(ctx, 0, banda, 1080, h - banda);
+    const fondo = ctx.createLinearGradient(0, banda, 0, h);
+    fondo.addColorStop(0, p['burgundy-band']); fondo.addColorStop(1, p['burgundy-deep']);
+    ctx.fillStyle = tema === 'claro' ? p['burgundy-band'] : fondo; rectanguloNitido(ctx, 0, banda, 1080, h - banda);
     ctx.fillStyle = p.gold; rectanguloNitido(ctx, 0, banda, 1080, 4);
     componer(80, banda + 40, 920, [{ ...antetitulo, color: p['gold-light'] }, { ...titular(70), leading: 1.04, color: p.white }, { ...cuerpo(30, true), color: p['on-dark'] }, { ...referencia, color: p['on-dark-muted'] }], false, 14);
   } else if (id === 'M12') {
@@ -115,7 +118,7 @@ export function dibujarPlantillaVisual(ctx: CanvasRenderingContext2D, c: Composi
   } else if (id === 'M13') {
     const inicio = historia ? 310 : 132, alto = historia ? 820 : 620;
     if (!historia) foto(0, 80, inicio, 920, alto);
-    const dibujado = componer(80, inicio + alto - 62, 900, [{ ...titular(120), leading: 1, tracking: 2.4 }, { ...antetitulo, familia: f.editorial, tamano: 36, peso: '400', tracking: 0, cursiva: true, mayusculas: false, color: r.secundario }, cuerpo(28), referencia], false, 24, true, { antes: historia ? y => foto(0, 80, inicio, 920, y - inicio + 62) : undefined });
+    const dibujado = componer(80, inicio + alto - 62, 900, [{ ...titular(120), leading: 1 }, { ...antetitulo, familia: f.editorial, tamano: 36, peso: '400', tracking: 0, cursiva: true, mayusculas: false, color: r.secundario }, cuerpo(28), referencia], false, 24, true, { antes: historia ? y => foto(0, 80, inicio, 920, y - inicio + 62) : undefined });
     if (historia && !dibujado) foto(0, 80, inicio, 920, alto);
   } else if (id === 'M14') {
     const imagen = a.texture, escala = Math.max(1080 / imagen.naturalWidth, h / imagen.naturalHeight);

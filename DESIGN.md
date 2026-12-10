@@ -1,5 +1,30 @@
 # Hermandad de la Sagrada Cena de Sevilla · Sistema de diseño
 
+## Correcciones de identidad aprobadas · 10 de diciembre de 2026
+
+Esta norma sustituye las indicaciones históricas afectadas de este documento.
+Los titulares Cinzel del motor común y M09–M16 conservan la caja del contenido,
+sin mayúsculas forzadas, con tracking −0,005 em calculado al tamaño final.
+M09–M16 usan peso 400; M14 conserva su cita Cormorant cursiva. Antetítulos y
+microcabeceras Lato versales y firma mantienen sus mayúsculas y tracking.
+Las muestras de `contenido.ts` ya tienen los titulares en caja normal.
+
+Los fondos oscuros M09–M16 usan banda → profundo. M09 lleva ese degradado
+en el velo oscuro y conserva banda en claro; M11 usa banda en claro y banda →
+profundo en oscuro, con tinta clara.
+M07 conserva solo el escudo de cabecera: se eliminan el central y el del pie.
+M06 y las cabeceras heráldicas M02/0, M02/2 y M08 conservan la firma inferior
+sin repetir el escudo.
+No se modifican dimensiones ni reservas de contenido, firma o zonas seguras.
+
+La sede es «Iglesia de Nuestra Señora de Consolación (Los Terceros)».
+Solo en el pie compartido con un crédito que no quepa se permite
+«Iglesia de Ntra. Sra. de Consolación (Los Terceros)». Se mide la misma sede
+para dibujarla y reservar el crédito; si aun así no cabe, se bloquea la descarga.
+Se añaden los tokens web lead, message-success, message-error y selection sin
+aplicarlos a nuevos elementos. La revisión visual y la referencia quedan a cargo
+de Claude; no se ejecutan regresión ni Playwright en este encargo.
+
 ## Plantillas visuales genéricas M09–M16 · 10 de diciembre de 2026
 
 La composición libre añade ocho plantillas de una variante, con tema Claro/Oscuro
@@ -27,7 +52,8 @@ Firma de historia sin cambios: filete y=1640, escudo y=1664–1776 y sede/crédi
 desde y=1788. Las fotos a sangre pueden extenderse fuera de la zona segura.
 
 M09 y M11 conservan el burdeos inferior en ambos temas y usan siempre tinta clara
-en ese bloque y en la firma. Claro usa banda/profundo, Oscuro nocturno/banda.
+en ese bloque y en la firma. M09 usa banda en claro y banda → profundo en
+oscuro; M11, banda en claro y banda → profundo en oscuro.
 En M09 el velo alcanza el 96 % al empezar los textos para asegurar legibilidad
 incluso sobre fotos claras; la zona superior permanece limpia. M14 limita la
 opacidad patrimonial a 0,10 en claro y 0,21 en oscuro. Oro ornamental solo en
@@ -359,7 +385,7 @@ La composición «Foto a sangre con velo» (`sangre`) y el resto de modelos perm
 
 ## Pie con sede canónica y asistente de ilustración · bloque C · 4 de diciembre de 2026
 
-Esta norma añade a todas las firmas institucionales «Iglesia Ntra Sra de Consolación
+Esta norma añade a todas las firmas institucionales «Iglesia de Nuestra Señora de Consolación
 (Los Terceros)», sin mayúsculas forzadas. El nombre se centraliza en SEDE_CANONICA
 (model.ts), también para las listas de lugares. No cambia la Capilla Sacramental.
 
@@ -452,8 +478,8 @@ Campaña y Evento externo usan el mismo límite. Domingo conserva su reserva de
 Las fotos adicionales de Crónica conservan su composición sin lockup, con
 paginación y crédito protegidos en la nueva posición. Las plantillas libres
 M01–M08/M02B usan el pie común en historias, incluidas las antiguas firmas
-centradas de M02/0, M06, M07 y M08. En M07 se mantiene el escudo editorial
-grande de 200 px, ahora en y=1390–1590, y los actos disponen de y=570–1360;
+centradas de M02/0, M06, M07 y M08. Tras la corrección del 10/12, M07 conserva
+solo el escudo de cabecera y los actos disponen de y=570–1360;
 el primer bloque sigue sin bajar de y=648. M08 termina sus datos en y=1584.
 No se introduce un hueco superior adicional para trasladar el contenido.
 
@@ -861,7 +887,7 @@ Contraste calculado por luminancia relativa sRGB, colores opacos (no garantiza u
 |---|---|---|
 | `#C5A059` / `#FAF8F5` | 2,32:1 | No utilizar para texto |
 | `#85652A` / `#FAF8F5` | 5,09:1 | Apto para cuerpo normal a 4,5:1 |
-| `#85652A` / `#E2DACD` | 3,89:1 | No apto para texto normal; contradice el comentario actual del CSS |
+| `#85652A` / `#E2DACD` | 3,89:1 | No apto para texto normal; comentario del CSS corregido el 10/12 |
 | `#DCC28C` / `#800020` | 6,26:1 | Acento legible sobre banda |
 | `#FFFFFF` / `#800020` | 10,83:1 | Texto social preferente |
 | `#8B0000` / `#FAF8F5` | 9,44:1 | Acción y títulos sobre papel |
@@ -874,7 +900,7 @@ el resultado: medir el color compuesto. Los catálogos incluyen un comprobador p
 
 | Familia y procedencia | Regla |
 |---|---|
-| Cinzel · `--font-display` | Titulares de identidad en capitales romanas. Producción carga la variable 400–900 mediante `next/font/local`. Los títulos de contenido no llevan todos `text-transform: uppercase`; no describirlo como un comportamiento global existente. |
+| Cinzel · `--font-display` | Titulares con la caja original del contenido y tracking −0,005 em en el motor común y M09–M16; peso 400 en M09–M16. Producción carga la variable 400–900 mediante `next/font/local`. La auditoría web registra titulares 400 con `text-transform: none`. |
 | Lato · `--font-text` | Cuerpo 400, etiquetas y botones 700. Producción carga únicamente 400/700 normales: las cursivas actuales pueden sintetizarse. |
 | Cormorant Garamond | Extensión para subtítulos en minúsculas y firma institucional; 400 cursiva y 700 para días/apartados. No existe un token CSS de esta familia en producción. No sustituir Cinzel silenciosamente. |
 

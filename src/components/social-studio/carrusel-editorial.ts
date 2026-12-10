@@ -4,7 +4,8 @@ import { limitar, registrarFoto } from './encuadre';
 import { imagenFiltrada } from './filtros';
 import { tipoFondo } from './fondos';
 import { divisorIdentidad, medirIdentidad, microcabecera, pintarIdentidad, remateInferior, remateSuperior, resolverTema } from './identidad';
-import { SEDE_CANONICA, geometriaPie, nombreDescarga, safeArea, type Format, type Problem } from './model';
+import { geometriaPie, nombreDescarga, safeArea, type Format, type Problem } from './model';
+import { sedeParaFirma } from './sede-canonica';
 import { dibujarImagenNitida, dibujarRecurso, rectanguloNitido, registrarResolucion } from './remuestreo';
 import type { Assets, Composition, Fonts, Palette, Tema } from './render';
 import { pintarTexto } from './texto-lienzo';
@@ -519,15 +520,17 @@ export function dibujarCarruselEditorial(
   });
   ctx.restore();
 
-  // Sede canónica
+  // Sede canónica: la misma denominación se usa para dibujar y reservar el crédito.
+  const creditoTexto = laminaUsaFoto(lamina.tipo) && assets.photo && lamina.credito.trim() ? `Foto: ${lamina.credito.trim()}` : '';
+  const sedeTexto = sedeParaFirma(ctx, fuentes.text, creditoTexto, segura.right - sede.x, sede.tamano);
   ctx.save();
   font(sede.tamano, fuentes.text, '400', false);
   ctx.letterSpacing = '0px';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = lamina.tipo === 'portada' ? roles.texto : roles.secundario;
-  const medSede = ctx.measureText(SEDE_CANONICA);
-  pintarTexto(ctx, SEDE_CANONICA, sede.x, footerLineY + sede.desplazamientoY + medSede.actualBoundingBoxAscent);
+  const medSede = ctx.measureText(sedeTexto);
+  pintarTexto(ctx, sedeTexto, sede.x, footerLineY + sede.desplazamientoY + medSede.actualBoundingBoxAscent);
   ctx.restore();
 
   // Paginación NN | TT
@@ -543,12 +546,11 @@ export function dibujarCarruselEditorial(
   ctx.restore();
 
   // Crédito fotográfico opcional (en portada y foto-relato cuando hay foto)
-  const creditoTexto = laminaUsaFoto(lamina.tipo) && assets.photo && lamina.credito.trim() ? `Foto: ${lamina.credito.trim()}` : '';
   if (creditoTexto) {
     ctx.save();
     font(sede.tamano, fuentes.text, '400', false);
     ctx.letterSpacing = '0px';
-    const anchoSede = ctx.measureText(SEDE_CANONICA).width;
+    const anchoSede = ctx.measureText(sedeTexto).width;
     const anchoCredito = segura.right - (sede.x + anchoSede + 24);
     let tamCredito = 20;
     for (;;) {
