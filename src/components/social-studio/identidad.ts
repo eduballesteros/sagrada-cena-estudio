@@ -6,7 +6,7 @@ import type { TemplateId } from './model';
 
 /** Conserva la familia luminosa u oscura de cada variante histórica. */
 export function temaPlantilla(id: TemplateId, variante = 0): Tema {
-  return id === 'M02B' || id === 'M04' || (id === 'M03' && (variante === 1 || variante === 2)) || (id === 'M05' && variante === 1) ? 'claro' : 'oscuro';
+  return ['M10', 'M13', 'M15'].includes(id) || id === 'M02B' || id === 'M04' || (id === 'M03' && (variante === 1 || variante === 2)) || (id === 'M05' && variante === 1) ? 'claro' : 'oscuro';
 }
 
 /** Roles de tinta y superficies; las fotografías conservan sus velos. */

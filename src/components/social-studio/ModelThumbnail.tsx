@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { readPalette, renderComposition, type Assets, type Composition, type Fonts } from './render';
 import styles from './SocialStudio.module.css';
+import { esPlantillaVisual } from './model';
 import { liberarLienzo } from './lienzos';
 
 let temporal: HTMLCanvasElement | undefined;
@@ -23,6 +24,10 @@ export default function ModelThumbnail({ composition, base }: { composition: Com
   useEffect(() => {
     if (!canvas.current || !base) return;
     const pieza = JSON.parse(clave) as Composition;
+    if (esPlantillaVisual(pieza.template)) {
+      dibujarMiniatura(canvas.current, pieza, { ...base.assets, photo: base.assets.texture, fotosVisuales: [base.assets.texture, base.assets.texture] }, readPalette(canvas.current), base.fonts);
+      return;
+    }
     if (pieza.cronica) {
       dibujarMiniatura(canvas.current, pieza, { ...base.assets, photo: base.assets.texture }, readPalette(canvas.current), base.fonts);
       return;

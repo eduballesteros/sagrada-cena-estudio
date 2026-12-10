@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { templates, type Format, type TemplateId } from './model';
+import { gruposPlantillas, templates, type Format, type TemplateId } from './model';
 import { admiteFormatoLibre, MAX_LAMINAS_LIBRES } from './laminas-libres';
 import type { useLaminasLibres } from './useLaminasLibres';
 import styles from './SocialStudio.module.css';
@@ -13,7 +13,7 @@ export function SelectorLaminasLibres({ libres, formato, incidencias, ocupado }:
       {libres.laminas.map((lamina, i) => <button id={`lamina-libre-${i}`} type="button" className={styles.secondary} key={i} aria-current={libres.activa === i ? 'step' : undefined} onClick={() => libres.elegir(i)}>Lámina {i + 1} · {lamina.datos.template}{incidencias[i]?.length ? ' · Revisar' : ''}</button>)}
     </nav>
     <p className={styles.help}>{libres.laminas.length} de {MAX_LAMINAS_LIBRES} láminas. Todas comparten el formato {formato === '4-5' ? '4:5' : '9:16'}. Cada una conserva sus textos, imágenes y encuadre.</p>
-    <label className={styles.field}>Plantilla para la nueva lámina<select value={plantilla} onChange={e => setPlantilla(e.target.value as TemplateId)}>{templates.filter(t => t.id !== 'M07' && t.id !== 'M08').map(t => <option key={t.id} value={t.id}>{t.id} · {t.name}</option>)}</select></label>
+    <label className={styles.field}>Plantilla para la nueva lámina<select value={plantilla} onChange={e => setPlantilla(e.target.value as TemplateId)}>{gruposPlantillas.map(grupo => <optgroup key={grupo.nombre} label={grupo.nombre}>{templates.filter(t => (grupo.ids as readonly string[]).includes(t.id)).map(t => <option key={t.id} value={t.id}>{t.id} · {t.name}</option>)}</optgroup>)}</select></label>
     {!compatible && <p className={styles.notice} role="status">{plantilla} no admite el formato del proyecto. Elige otra plantilla o cambia el formato común antes de añadirla.</p>}
     <div className={styles.buttonRow}>
       <button type="button" className={styles.secondary} disabled={!compatible || libres.laminas.length >= MAX_LAMINAS_LIBRES} onClick={() => libres.anadir(plantilla)}>Añadir lámina</button>

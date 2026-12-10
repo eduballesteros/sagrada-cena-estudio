@@ -217,3 +217,10 @@
   .slideSelector { flex-wrap: nowrap; overflow-x: auto; padding-bottom: var(--space-2); max-width: 100%; }
   .slideSelector > button { flex: 0 0 auto; }
 }
+
+/* Carriles por familia: las miniaturas conservan su tamaño en el móvil. */
+.libreDetails h4 { margin: var(--space-5) 0 var(--space-2); font: 700 16px/1.4 var(--font-text); color: var(--color-burgundy); }
+@media (max-width: 640px) {
+  .libreGallery { display: grid; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(200px, 72vw); overflow-x: auto; padding-bottom: var(--space-3); scroll-snap-type: x proximity; }
+  .libreGallery .modelCard { scroll-snap-align: start; }
+}

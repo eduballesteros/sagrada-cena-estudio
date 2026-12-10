@@ -1,5 +1,8 @@
 'use client';
 
+import { FotosVisuales } from './FotosVisuales';
+import type { EncuadreFoto } from './encuadre';
+
 import { PanelDescargaLote } from './PanelDescargaLote';
 import { liberarLienzo } from './lienzos';
 import { AvisoResolucion } from './AvisoResolucion';
@@ -42,7 +45,7 @@ import CampanaEditor from './CampanaEditor';
 import DomingoEditor from './DomingoEditor';
 
 import { useContext, useEffect, useEffectEvent, useRef, useState, type DragEvent } from 'react';
-import { medidasFormato, destinoPlantilla, etiquetaDestino, formatosPermitidos, type Destino, type PerfilDestino, variantResources, type Problem, contentWarnings, downloadName, emptyText, fields, templates, visibleFields, type FieldId, type Format, type StudioText, type TemplateId } from './model';
+import { esPlantillaVisual, cantidadFotos, gruposPlantillas, medidasFormato, destinoPlantilla, etiquetaDestino, formatosPermitidos, type Destino, type PerfilDestino, variantResources, type Problem, contentWarnings, downloadName, emptyText, fields, templates, visibleFields, type FieldId, type Format, type StudioText, type TemplateId } from './model';
 import { readPalette, renderComposition, type Assets, type Composition, type Fonts } from './render';
 import { useFiligrana } from './SelectorFiligrana';
 import { SelectorEmblemaParroquial } from './SelectorEmblemaParroquial';
@@ -163,6 +166,17 @@ function Estudio() {
   const [detalleImagen, setDetalleImagen] = useState<ImagenTrabajo | null>(null);
   const [text, setText] = useState<StudioText>({ ...emptyText });
   const [photo, setPhoto] = useState<ImagenTrabajo | null>(null);
+  const [fotosAdicionales, setFotosAdicionales] = useState<(ImagenTrabajo | null)[]>([]);
+  const [nombresAdicionales, setNombresAdicionales] = useState<string[]>([]);
+  const [encuadresFotos, setEncuadresFotos] = useState<Record<Format, EncuadreFoto>[]>([]);
+  const [fotoActiva, setFotoActiva] = useState(0);
+  const visual = esPlantillaVisual(template);
+  const posicionVisual = fotoActiva < cantidadFotos(template) ? fotoActiva : 0;
+  const encuadreVisual = encuadresFotos[posicionVisual]?.[format] ?? { zoom: 1, positionX: 50, positionY: 50 };
+  const fotoVisual = posicionVisual ? fotosAdicionales[posicionVisual - 1] : photo;
+  function cambiarEncuadreVisual(valor: EncuadreFoto) {
+    setEncuadresFotos(anterior => Array.from({ length: Math.max(cantidadFotos(template), anterior.length) }, (_, pos) => ({ ...(anterior[pos] ?? { '4-5': { zoom: 1, positionX: 50, positionY: 50 }, '9-16': { zoom: 1, positionX: 50, positionY: 50 } }), ...(pos === posicionVisual ? { [format]: valor } : {}) })));
+  }
   const [photoName, setPhotoName] = useState('Ninguna fotografía seleccionada');
   const [customTexture, setCustomTexture] = useState<ImagenTrabajo | null>(null);
   const [textureName, setTextureName] = useState<string>(fondoPredeterminado.nombre);
@@ -209,6 +223,7 @@ function Estudio() {
     cancelarImagenesLocales(); ++photoRequest.current; ++textureRequest.current;
     setLoadingPhoto(false); setLoadingTexture(false); setError('');
     const d = lamina.datos;
+    setFotosAdicionales(lamina.fotosAdicionales ?? []); setNombresAdicionales(lamina.nombresAdicionales ?? []); setEncuadresFotos(d.encuadresFotos ?? []); setFotoActiva(0);
     setTemplate(d.template); setVariant(d.variant); setText(d.text); setTema(d.tema);
     setCredit(d.credit); setZoom(d.zoom); setPositionX(d.positionX); setPositionY(d.positionY);
     setPosicionXM04(d.posicionXM04); setPosicionM04(d.posicionM04); setNivelVelo(d.nivelVelo);
@@ -218,11 +233,11 @@ function Estudio() {
     setAssetVersion(v => v + 1);
   }
   const libreActual: LaminaLibre = {
-    datos: { template, variant, text, tema: tema ?? temaPlantilla(template, variant), credit, zoom, positionX, positionY, posicionXM04, posicionM04, nivelVelo, fondo: fondoId === 'propio' ? '' : fondoId, fondoLiso, isTitular, crop, emblemaParroquial, detalle },
-    foto: photo, fondo: customTexture, detalle: detalleImagen, fotoNombre: photoName, fondoNombre: textureName,
+    datos: { encuadresFotos, template, variant, text, tema: tema ?? temaPlantilla(template, variant), credit, zoom, positionX, positionY, posicionXM04, posicionM04, nivelVelo, fondo: fondoId === 'propio' ? '' : fondoId, fondoLiso, isTitular, crop, emblemaParroquial, detalle },
+    fotosAdicionales, nombresAdicionales, foto: photo, fondo: customTexture, detalle: detalleImagen, fotoNombre: photoName, fondoNombre: textureName,
   };
   const libres = useLaminasLibres(libreActual, aplicarLibre, reordenarPublicacionLibre);
-  useImagenesLocales([photo, customTexture, detalleImagen, ...(!modelId ? libres.laminas.flatMap(l => [l.foto, l.fondo, l.detalle]) : [])]);
+  useImagenesLocales([photo, ...fotosAdicionales, customTexture, detalleImagen, ...(!modelId ? libres.laminas.flatMap(l => [l.foto, ...(l.fotosAdicionales ?? []), l.fondo, l.detalle]) : [])]);
   const fondosFichaLibre = useRef<(ImagenTrabajo | null)[]>([]);
   function restaurarLaminasLibres(datos: DatosLaminaLibre[], activa: number, recursos: Record<string, { imagen: ImagenTrabajo; nombre: string }> = {}) {
     if (!datos.length) { libres.reiniciar(); return; }
@@ -238,7 +253,7 @@ function Estudio() {
     if (culto) setEncuadresCulto(anterior => ({ ...anterior, [format]: valor }));
     else { setZoom(valor.zoom); (encuadreM04 ? setPosicionXM04 : setPositionX)(valor.positionX); (encuadreM04 ? setPosicionM04 : setPositionY)(valor.positionY); }
   }
-  const composition: Composition = { tema: temaActual, ...(culto ? { cultoTitular: true, cultoComposicion: composicionCulto, ...(programaCulto ? { cultoCarrusel: { pagina: laminaCulto }, programaCulto } : {}) } : {}), ...((convocatoria || (culto && programaCulto && laminaCulto === 1)) && filigrana.activa ? { filigrana: true } : {}), template, variant, format, text, zoom: zoomFoto, positionX: posicionHorizontal, positionY: posicionFoto, opacity, credit: culto && programaCulto && laminaCulto === 1 ? '' : credit, nivelVelo, ...(template === 'M08' || culto ? { fondoLiso } : {}), emblemaParroquial, detalle };
+  const composition: Composition = { ...(visual ? { encuadresFotos, fotoActiva: posicionVisual } : {}), tema: temaActual, ...(culto ? { cultoTitular: true, cultoComposicion: composicionCulto, ...(programaCulto ? { cultoCarrusel: { pagina: laminaCulto }, programaCulto } : {}) } : {}), ...((convocatoria || (culto && programaCulto && laminaCulto === 1)) && filigrana.activa ? { filigrana: true } : {}), template, variant, format, text, zoom: zoomFoto, positionX: posicionHorizontal, positionY: posicionFoto, opacity, credit: culto && programaCulto && laminaCulto === 1 ? '' : credit, nivelVelo, ...(template === 'M08' || culto ? { fondoLiso } : {}), emblemaParroquial, detalle };
   const renderKey = JSON.stringify([composition, assetVersion]);
   const sourceKey = JSON.stringify([week, season, dayDrafts, dayHeaders, weeklyTexts]);
   const seriesStale = seriesTexts.length > 0 && seriesSource !== sourceKey;
@@ -247,7 +262,7 @@ function Estudio() {
   const nombreBase = (convocatoria || culto) && model && activeSlide ? nombreSerie(model, { ...activeSlide, formato: format, sufijo: culto && programaCulto && laminaCulto === 1 ? '02-programa' : activeSlide.sufijo }, day) : seriesView ? nombreDiaria(seriesDates[slide]) : model && activeSlide ? nombreSerie(model, activeSlide, daily || culto ? day : week) : downloadName(template, format, variant, text.number);
   const filename = model ? nombreBase : nombreLaminaLibre(libreActual.datos, format, libres.activa);
   const [versionBorrador, setVersionBorrador] = useState(0);
-  const cambio = useCambioTrabajo(JSON.stringify([!modelId ? libres.laminas.map(l => [l.datos, l.foto?.src, l.fondo?.src, l.detalle?.src]) : null, versionBorrador, modelId, composicionCulto, programaCulto, laminaCulto, model ? weeklyTexts : text, seriesTexts, seriesDates, day, week, season, dayDrafts, dayHeaders, photo?.src, fondoId === 'propio' ? customTexture?.src : null, fondoId, credit, encuadresCulto, zoom, positionX, posicionXM04, positionY, posicionM04, nivelVelo, temaActual, fondoLiso, format, isTitular, loadingPhoto, loadingTexture, filigrana.clave, emblemaParroquial, detalle, detalleImagen?.src]));
+  const cambio = useCambioTrabajo(JSON.stringify([!modelId ? libres.laminas.map(l => [l.datos, l.foto?.src, l.fotosAdicionales?.map(f => f?.src), l.fondo?.src, l.detalle?.src]) : null, versionBorrador, modelId, composicionCulto, programaCulto, laminaCulto, model ? weeklyTexts : text, seriesTexts, seriesDates, day, week, season, dayDrafts, dayHeaders, photo?.src, fondoId === 'propio' ? customTexture?.src : null, fondoId, credit, encuadresCulto, zoom, positionX, posicionXM04, positionY, posicionM04, nivelVelo, temaActual, fondoLiso, format, isTitular, loadingPhoto, loadingTexture, filigrana.clave, emblemaParroquial, detalle, detalleImagen?.src]));
   const conservarEncuadreFicha = useRef(false);
   const ficha = useFichaTrabajo(modelId ?? 'libre', {
     modelId: [modelId, setModelId],
@@ -290,6 +305,7 @@ function Estudio() {
     emblemaParroquial: [emblemaParroquial, (valor: PosicionEmblemaParroquial) => setEmblemaParroquial(valor ?? 'ninguno')],
     detalle: [detalle, (valor: ConfigDetalle) => setDetalle(valor ?? DETALLE_INICIAL)],
     ...(!modelId ? {
+      encuadresFotos: [encuadresFotos, (valor: Record<Format, EncuadreFoto>[]) => setEncuadresFotos(valor ?? [])] as const,
       laminasLibres: [libres.laminas.map(l => l.datos), (datos: DatosLaminaLibre[]) => { if (!datos.length) libres.reiniciar(); } ] as const,
       laminaLibreActiva: [libres.activa, () => {}] as const,
     } : {}),
@@ -298,7 +314,7 @@ function Estudio() {
     cargando: loadingPhoto || loadingTexture || filigrana.cargando,
     activo: vistaActual === 'editor' && !editorGuiado,
     restaurarRecursos: (r, d) => { if (!d.modelId && d.laminasLibres?.length) { restaurarLaminasLibres(d.laminasLibres, d.laminaLibreActiva ?? 0, r); conservarEncuadreFicha.current = false; return; } setPhoto(r.foto?.imagen ?? null); setPhotoName(r.foto?.nombre ?? 'Ninguna fotografía seleccionada'); if (r.fondo) { setCustomTexture(r.fondo.imagen); setTextureName(r.fondo.nombre); setFondoId('propio'); } filigrana.recuperarPropio(r.filigrana?.imagen ?? null); setDetalleImagen(r.detalle?.imagen ?? null); setAssetVersion(v => v + 1); conservarEncuadreFicha.current = false; },
-    recargar: !modelId ? libres.laminas.flatMap((l, i) => { const pendientes = [l.foto ? 'fotografía' : '', !l.datos.fondo && l.fondo ? 'fondo propio' : '', l.detalle ? 'detalle ilustrado' : ''].filter(Boolean); return pendientes.length ? [`Lámina ${i + 1}: ${pendientes.join(', ')}`] : []; }) : [...(photo ? ['Fotografía principal'] : []), ...(fondoId === 'propio' ? ['Fondo propio'] : []), ...(filigrana.opcion === 'propio' ? ['Símbolo de filigrana'] : []), ...(detalleImagen ? ['Detalle ilustrado'] : [])],
+    recargar: !modelId ? libres.laminas.flatMap((l, i) => { const pendientes = [l.foto ? 'fotografía 1' : '', ...(l.fotosAdicionales ?? []).flatMap((f, pos) => f ? [`fotografía ${pos + 2}`] : []), !l.datos.fondo && l.fondo ? 'fondo propio' : '', l.detalle ? 'detalle ilustrado' : ''].filter(Boolean); return pendientes.length ? [`Lámina ${i + 1}: ${pendientes.join(', ')}`] : []; }) : [...(photo ? ['Fotografía principal'] : []), ...(fondoId === 'propio' ? ['Fondo propio'] : []), ...(filigrana.opcion === 'propio' ? ['Símbolo de filigrana'] : []), ...(detalleImagen ? ['Detalle ilustrado'] : [])],
     preparar: async d => {
       const fondo = await abrirFondoFicha(d.fondo);
       const fondosLibres: (ImagenTrabajo | null)[] = [];
@@ -306,6 +322,7 @@ function Estudio() {
       return () => {
         fondosFichaLibre.current = fondosLibres;
         conservarEncuadreFicha.current = true; cancelarImagenesLocales(); photoRequest.current++; textureRequest.current++;
+        setFotosAdicionales([]); setNombresAdicionales([]); setFotoActiva(0);
         setLoadingPhoto(false); setLoadingTexture(false); setPhoto(null); setPhotoName('Ninguna fotografía seleccionada');
         setCustomTexture(fondo); setFondoId(d.fondo || 'propio'); setTextureName(d.fondo || 'Fondo propio pendiente');
         setDetalleImagen(null); filigrana.restaurar(d.simbolo);
@@ -331,7 +348,7 @@ function Estudio() {
   const height = medidasFormato(format).alto;
   const perfilActual = model?.destino ?? destinoPlantilla(template, variant);
   const ready = base !== null && rendered.key === renderKey && !loadingPhoto && !loadingTexture;
-  const validation = contentWarnings(template, variant, text);
+  const validation = visual ? avisosLaminaLibre(libreActual) : contentWarnings(template, variant, text);
   if (activeSlide?.textos.rows?.origen === 'precargado' && !reviewed) validation.push({ field: 'review', message: 'Revisa los actos de esta semana y marca la casilla antes de descargar.' });
   if (culto && !text.eyebrow.trim()) validation.push({ field: 'eyebrow', message: 'Escribe el título del acto antes de descargar.' });
   if (modelId === 'agenda-semanal' && !week || daily && !(seriesView ? seriesDates[slide] : day)) validation.push({ field: 'details', message: 'Selecciona la fecha confirmada de la agenda.' });
@@ -375,7 +392,7 @@ function Estudio() {
   }, [announcementKey]);
   const longStatement = template === 'M02B' && text.body.length > (format === '4-5' ? 800 : 1100);
 
-  const claveLibres = JSON.stringify([format, !modelId && libres.laminas.map(l => [l.datos, l.foto?.src, l.fondo?.src, l.detalle?.src])]);
+  const claveLibres = JSON.stringify([format, !modelId && libres.laminas.map(l => [l.datos, l.foto?.src, l.fotosAdicionales?.map(f => f?.src), l.fondo?.src, l.detalle?.src])]);
   const [revisionLibres, setRevisionLibres] = useState<{ clave: string; avisos: string[][] }>({ clave: '', avisos: [] });
   const libresValidadas = revisionLibres.clave === claveLibres;
   const incidenciasLibres = libresValidadas ? revisionLibres.avisos : libres.laminas.map(l => avisosLaminaLibre(l).map(a => a.message));
@@ -385,7 +402,7 @@ function Estudio() {
     try {
       const avisos = libres.laminas.map(l => {
         const problemas = avisosLaminaLibre(l).map(a => a.message);
-        const resultado = renderComposition(auxiliar, composicionLibre(l, format), { ...base.assets, photo: l.foto, texture: l.fondo ?? base.assets.texture, detalle: l.detalle }, readPalette(root.current!), base.fonts);
+        const resultado = renderComposition(auxiliar, composicionLibre(l, format), { ...base.assets, photo: l.foto, fotosVisuales: l.fotosAdicionales, texture: l.fondo ?? base.assets.texture, detalle: l.detalle }, readPalette(root.current!), base.fonts);
         return [...new Set([...problemas, ...resultado.map(a => a.message)])];
       });
       setRevisionLibres({ clave: claveLibres, avisos });
@@ -405,7 +422,7 @@ function Estudio() {
         const destino = document.createElement('canvas');
         try {
           if (!admiteFormatoLibre(l.datos, format)) throw new Error(`Lámina ${i + 1}: la plantilla no admite el formato del proyecto.`);
-          const avisos = renderComposition(destino, composicionLibre(l, format), { ...base.assets, photo: l.foto, texture: l.fondo ?? base.assets.texture, detalle: l.detalle }, readPalette(root.current!), base.fonts, escala);
+          const avisos = renderComposition(destino, composicionLibre(l, format), { ...base.assets, photo: l.foto, fotosVisuales: l.fotosAdicionales, texture: l.fondo ?? base.assets.texture, detalle: l.detalle }, readPalette(root.current!), base.fonts, escala);
           if (avisos.length || avisosLaminaLibre(l).length) throw new Error(`Lámina ${i + 1}: revisa el contenido antes de descargar.`);
           archivos.push({ blob: await prepararPNG(destino, 'PNG vacío'), nombre: nombreLaminaLibre(l.datos, format, i) });
         } finally { liberarLienzo(destino); }
@@ -436,14 +453,15 @@ function Estudio() {
     const frame = requestAnimationFrame(() => {
       try {
         const snapshot = JSON.parse(renderKey)[0] as Composition;
-        const warnings = renderComposition(canvas.current!, snapshot, { ...base.assets, photo, filigrana: filigrana.imagen, texture: customTexture ?? base.assets.texture, detalle: detalleImagen }, readPalette(root.current!), base.fonts);
+        const warnings = renderComposition(canvas.current!, snapshot, { ...base.assets, photo, fotosVisuales: fotosAdicionales, filigrana: filigrana.imagen, texture: customTexture ?? base.assets.texture, detalle: detalleImagen }, readPalette(root.current!), base.fonts);
         setRendered({ key: renderKey, warnings, cajas: warnings.cajas, scope: snapshot.template + ':' + snapshot.variant });
       } catch { setError('No se ha podido dibujar la pieza. Prueba con una fotografía más pequeña o recarga la página.'); }
     });
     return () => cancelAnimationFrame(frame);
-  }, [renderKey, base, photo, customTexture, filigrana.imagen, detalleImagen, editorGuiado, vistaActual]);
+  }, [renderKey, base, photo, fotosAdicionales, customTexture, filigrana.imagen, detalleImagen, editorGuiado, vistaActual]);
 
   function startModel(id: string, abrirEditor = true) {
+    setFotosAdicionales([]); setNombresAdicionales([]); setEncuadresFotos([]); setFotoActiva(0);
     setTurnoDetalleLibre(++solicitudDetalleLibre.current); libres.reiniciar();
     cambio.establecerInicio(); conservarEncuadreFicha.current = false; ficha.reiniciar(vistaActual === 'editor' && !editorGuiado); setVersionBorrador(0); filigrana.reiniciar(); setTemaInicialEditor(undefined);
     if (id === 'portada-reel') { abrirLibre('M06', 'modelo-portada-reel'); return; }
@@ -686,6 +704,27 @@ function Estudio() {
       return { archivos: files, estado: 'Siete PNG preparados. Comprueba los archivos guardados; también puedes descargar el ZIP o cada lámina.' };
     }, { escala, mensajeError: 'No se han podido preparar las siete descargas.' });
   }
+  async function abrirFotoVisual(pos: number, archivo?: File) {
+    const solicitud = ++photoRequest.current;
+    setLoadingPhoto(true); setError('');
+    try {
+      const imagen = archivo ? await localImage(archivo) : await loadImage(defaultPhoto);
+      if (solicitud !== photoRequest.current) { liberarImagen(imagen); return; }
+      if (pos === 0) { setPhoto(imagen); setPhotoName(archivo?.name ?? 'Encarnación · archivo'); }
+      else {
+        setFotosAdicionales(anterior => [0, 1].map(i => i === pos - 1 ? imagen : anterior[i] ?? null));
+        setNombresAdicionales(anterior => [0, 1].map(i => i === pos - 1 ? archivo?.name ?? 'Encarnación · archivo' : anterior[i] ?? 'Ninguna fotografía seleccionada'));
+      }
+      setAssetVersion(v => v + 1);
+    } catch (error) { if (solicitud === photoRequest.current && !cargaCancelada(error)) setError(imageError(error)); }
+    finally { if (solicitud === photoRequest.current) setLoadingPhoto(false); }
+  }
+  function retirarFotoVisual(pos: number) {
+    ++photoRequest.current; cancelarImagenesLocales(); setLoadingPhoto(false);
+    if (!pos) { setPhoto(null); setPhotoName('Ninguna fotografía seleccionada'); }
+    else { setFotosAdicionales(anterior => anterior.map((foto, i) => i === pos - 1 ? null : foto)); setNombresAdicionales(anterior => anterior.map((nombre, i) => i === pos - 1 ? 'Ninguna fotografía seleccionada' : nombre)); }
+    setAssetVersion(v => v + 1);
+  }
   async function chooseImage(file: File | undefined, texture = false) {
     if (!file) return;
     const request = texture ? ++textureRequest.current : ++photoRequest.current;
@@ -747,7 +786,7 @@ function Estudio() {
     await exportar(async () => {
       const snapshot = document.createElement('canvas');
       try {
-        const avisos = renderComposition(snapshot, composition, { ...base.assets, photo, filigrana: filigrana.imagen, texture: customTexture ?? base.assets.texture, detalle: detalleImagen }, readPalette(root.current!), base.fonts, escala);
+        const avisos = renderComposition(snapshot, composition, { ...base.assets, photo, fotosVisuales: fotosAdicionales, filigrana: filigrana.imagen, texture: customTexture ?? base.assets.texture, detalle: detalleImagen }, readPalette(root.current!), base.fonts, escala);
         if (avisos.length) throw new Error('Revisa los textos antes de descargar.');
         const blob = await prepararPNG(snapshot, 'No se puede preparar la imagen.', jpg ? 'image/jpeg' : 'image/png');
 
@@ -771,7 +810,7 @@ function Estudio() {
       for (const { pieza, nombre } of piezas) {
         const destino = document.createElement('canvas');
         try {
-          const avisos = renderComposition(destino, pieza, { ...base.assets, photo, texture: customTexture ?? base.assets.texture, filigrana: filigrana.imagen, detalle: detalleImagen }, readPalette(root.current!), base.fonts, escala);
+          const avisos = renderComposition(destino, pieza, { ...base.assets, photo, fotosVisuales: fotosAdicionales, texture: customTexture ?? base.assets.texture, filigrana: filigrana.imagen, detalle: detalleImagen }, readPalette(root.current!), base.fonts, escala);
           if (avisos.length || !pieza.text.title.trim()) throw new Error(nombre + ': ' + (avisos.map(aviso => aviso.message).join(' ') || 'Escribe el titular aprobado.'));
           const blob = await prepararPNG(destino, 'PNG vacío');
           archivos.push({ blob, nombre });
@@ -825,20 +864,23 @@ function Estudio() {
           <section className={styles.libreSection} aria-labelledby="libre-titulo">
             <div className={styles.libreCabecera}>
               <div>
-                <h3 id="libre-titulo">Composición libre (M01–M06)</h3>
+                <h3 id="libre-titulo">Composición libre</h3>
                 <p className={styles.help}>Para piezas fuera de catálogo: comunicados extensos (M02B), efemérides (M03), portadas de Reel (M06) o composiciones a medida.</p>
               </div>
               <button id="composicion-libre" type="button" className={styles.secondary} onClick={() => abrirLibre(undefined, 'composicion-libre')}>Abrir composición libre</button>
             </div>
             <details className={styles.libreDetails}>
-              <summary>Ver y elegir una plantilla oficial (M01–M06)</summary>
-              <div className={styles.libreGallery} role="group" aria-label="Plantillas oficiales de composición libre">
-                {plantillasLibres.map(item => <button id={'plantilla-libre-' + item.id} key={item.id} type="button" className={styles.modelCard} onClick={() => abrirLibre(item.id, 'plantilla-libre-' + item.id)}>
+              <summary>Ver y elegir una plantilla</summary>
+              <div>
+              {gruposPlantillas.map(grupo => <section key={grupo.nombre} aria-label={grupo.nombre}><h4>{grupo.nombre}</h4>
+              <div className={styles.libreGallery}>
+                {plantillasLibres.filter(item => (grupo.ids as readonly string[]).includes(item.id)).map(item => <button id={'plantilla-libre-' + item.id} key={item.id} type="button" className={styles.modelCard} onClick={() => abrirLibre(item.id, 'plantilla-libre-' + item.id)}>
                   <ModelThumbnail base={base} composition={{ template: item.id, variant: 0, format: item.destino.recomendado, text: muestra(item.id), zoom: 1, positionY: 50, opacity: .88, credit: '' }} />
                   <strong>{item.id} · {item.name}</strong>
-                  <span>Úsala para {usos[item.id]}</span>
+                  <span>{esPlantillaVisual(item.id) ? 'Composición genérica para cualquier contenido.' : `Úsala para ${usos[item.id]}`}</span>
                   <span className={styles.destinoTag}>{etiquetaDestino(item.destino)} · Recomendado: {item.destino.recomendado === '4-5' ? '4:5' : '9:16'}</span>
                 </button>)}
+              </div></section>)}
               </div>
             </details>
           </section>
@@ -906,7 +948,7 @@ function Estudio() {
             {daily && !seriesView && <label className={styles.field}>Día de la agenda (obligatorio)<input type="date" value={day} onChange={event => changeDay(event.target.value)} /><span className={styles.help}>La fecha, el horario, la atención y los cultos se actualizan si no se han editado a mano. La atención solo se rellena desde una semana coincidente disponible en esta sesión.</span></label>}
             {daily && !seriesView && <button type="button" className={styles.secondary} onClick={() => changeDay(fechaLocal(new Date()))}>Hoy</button>}
             {!model && <>
-              <label className={styles.field}>Plantilla oficial<select aria-label="Plantilla oficial" value={template} onChange={event => chooseTemplate(event.target.value as TemplateId, event.currentTarget)}>{templates.filter(item => item.id !== 'M07' && item.id !== 'M08').map(item => <option key={item.id} value={item.id}>{item.id} · {item.name} · {etiquetaDestino(item.destino)}</option>)}</select></label>
+              <label className={styles.field}>Plantilla oficial<select aria-label="Plantilla oficial" value={template} onChange={event => chooseTemplate(event.target.value as TemplateId, event.currentTarget)}>{gruposPlantillas.map(grupo => <optgroup key={grupo.nombre} label={grupo.nombre}>{templates.filter(item => (grupo.ids as readonly string[]).includes(item.id)).map(item => <option key={item.id} value={item.id}>{item.id} · {item.name} · {etiquetaDestino(item.destino)}</option>)}</optgroup>)}</select></label>
               <label className={styles.field}>Variante<select aria-label="Variante" value={variant} onChange={event => cambiarVariante(Number(event.target.value), event.currentTarget)}>{selected.variants.map((name, index) => <option value={index} key={name}>{name} · {etiquetaDestino(destinoPlantilla(template, index))}</option>)}</select></label>
             </>}
             <p className={styles.help}>Destino: {etiquetaDestino(perfilActual)}. Formato recomendado: {perfilActual.recomendado === '4-5' ? '4:5' : '9:16'}.</p>
@@ -939,7 +981,7 @@ function Estudio() {
               </div>;
               if (template === 'M02' && variant > 0 && id === 'rows') return <div key={id}><AgendaEditor valor={text.rows} onChange={valor => changeField('rows', valor)} etiqueta={label} descripcion={problemProps('texto-rows')['aria-describedby']} invalido={problemProps('texto-rows')['aria-invalid']} />{fieldProblems('texto-rows')}</div>;
               return <div key={id}>
-                <label className={styles.field}>{label}{obligatorio ? ' (obligatorio)' : ' (opcional)'}{fields[id].multiline && !((convocatoria || culto) && id === 'openingHours') ? <textarea id={`texto-${id}`} {...problemProps(`texto-${id}`, `ayuda-${id}`)} aria-label={label + (obligatorio ? ' (obligatorio)' : ' (opcional)')} required={obligatorio} rows={id === 'rows' ? 8 : 5} value={text[id]} maxLength={maximum} placeholder={convocatoria ? label : daily ? id === 'body' ? 'Ej.: Hermano Mayor, Mayordomía y Secretaría · 19:30-21:30 h' : label : fields[id].placeholder} onChange={event => changeField(id, event.target.value)} /> : <input list={culto ? id === 'title' ? 'titulares-culto' : id === 'eyebrow' ? 'actos-culto' : id === 'reference' ? 'lugares-culto' : undefined : convocatoria && id === 'reference' ? 'lugares-convocatoria' : undefined} id={`texto-${id}`} {...problemProps(`texto-${id}`, `ayuda-${id}`)} aria-label={label + (obligatorio ? ' (obligatorio)' : ' (opcional)')} required={obligatorio} value={text[id]} maxLength={maximum} placeholder={convocatoria ? label : daily ? id === 'body' ? 'Ej.: Hermano Mayor, Mayordomía y Secretaría · 19:30-21:30 h' : label : fields[id].placeholder} onChange={event => changeField(id, event.target.value)} onBlur={culto && id === 'openingHours' ? () => { const hora = text.openingHours.trim().match(/^(\d{1,2}):(\d{2})(?:\s*h)?$/); if (hora) changeField(id, `${hora[1].padStart(2, '0')}:${hora[2]} h`); } : undefined} />}
+                <label className={styles.field}>{label}{obligatorio ? ' (obligatorio)' : ' (opcional)'}{(fields[id].multiline || visual && id === 'title') && !((convocatoria || culto) && id === 'openingHours') ? <textarea id={`texto-${id}`} {...problemProps(`texto-${id}`, `ayuda-${id}`)} aria-label={label + (obligatorio ? ' (obligatorio)' : ' (opcional)')} required={obligatorio} rows={id === 'rows' ? 8 : visual && id === 'title' ? 3 : 5} value={text[id]} maxLength={maximum} placeholder={convocatoria ? label : daily ? id === 'body' ? 'Ej.: Hermano Mayor, Mayordomía y Secretaría · 19:30-21:30 h' : label : fields[id].placeholder} onChange={event => changeField(id, event.target.value)} /> : <input list={culto ? id === 'title' ? 'titulares-culto' : id === 'eyebrow' ? 'actos-culto' : id === 'reference' ? 'lugares-culto' : undefined : convocatoria && id === 'reference' ? 'lugares-convocatoria' : undefined} id={`texto-${id}`} {...problemProps(`texto-${id}`, `ayuda-${id}`)} aria-label={label + (obligatorio ? ' (obligatorio)' : ' (opcional)')} required={obligatorio} value={text[id]} maxLength={maximum} placeholder={convocatoria ? label : daily ? id === 'body' ? 'Ej.: Hermano Mayor, Mayordomía y Secretaría · 19:30-21:30 h' : label : fields[id].placeholder} onChange={event => changeField(id, event.target.value)} onBlur={culto && id === 'openingHours' ? () => { const hora = text.openingHours.trim().match(/^(\d{1,2}):(\d{2})(?:\s*h)?$/); if (hora) changeField(id, `${hora[1].padStart(2, '0')}:${hora[2]} h`); } : undefined} />}
                   {fieldProblems(`texto-${id}`)}<span id={`ayuda-${id}`} className={styles.help}>{culto && id === 'rows' ? programaCulto ? 'Resumen breve para la portada. El programa completo se escribe en la lámina 2; no se copia automáticamente. Vacío se omite.' : 'Un día y sus actos por renglón. Vacío se omite.' : id === 'rows' ? 'Un acto por línea. Separa el día o año de la descripción con |.' : source?.origen === 'generado' ? 'Fecha calculada desde el selector; si la editas a mano, se conserva hasta que la restaures.' : ayudaCampo(id, obligatorio)}</span>
                 </label>
                 {changed && <button type="button" className={styles.secondary} aria-label={`Restaurar texto del modelo: ${label}`} onClick={() => { changeField(id, original); document.getElementById(`texto-${id}`)?.focus(); }}>Restaurar texto del modelo</button>}
@@ -961,7 +1003,7 @@ function Estudio() {
             <button type="button" className={styles.secondary} onClick={() => setProgramaCulto({ ...programaCulto, dias: [...programaCulto.dias, { id: 'dia-' + ++diaPrograma.current, dia: '', actos: '' }] })}>Añadir día</button>
             <label className={styles.field}>Lema o cierre (opcional)<input id="programa-lema" value={programaCulto.lema} onChange={event => setProgramaCulto({ ...programaCulto, lema: event.target.value })} /><span className={styles.help}>Por ejemplo, una invocación latina. Se pinta en mayúsculas en el pie de la lámina, hasta dos líneas.</span></label>
           </fieldset>}
-          {requiredPhoto ? <fieldset className={styles.fieldset}>
+          {visual && requiredPhoto ? <FotosVisuales fotos={Array.from({ length: cantidadFotos(template) }, (_, pos) => pos ? fotosAdicionales[pos - 1] ?? null : photo)} nombres={[photoName, ...nombresAdicionales]} activa={posicionVisual} seleccionar={setFotoActiva} abrir={(pos, archivo) => void abrirFotoVisual(pos, archivo)} retirar={retirarFotoVisual} encuadre={encuadreVisual} cambiar={cambiarEncuadreVisual} credito={credit} cambiarCredito={setCredit} ocupado={exporting || loadingPhoto} /> : requiredPhoto ? <fieldset className={styles.fieldset}>
             <legend>Fotografía y encuadre</legend>
             {culto && <p className={styles.help}>Los datos, la fotografía y el crédito se comparten. Cada lámina conserva su propio zoom y posición horizontal y vertical.</p>}
             <div className={styles.dropzone} onDragOver={event => event.preventDefault()} onDrop={dropPhoto}>
@@ -1036,7 +1078,7 @@ function Estudio() {
           <div className={styles.previewHeading}><div className={styles.sectionHeading}><span>02</span><h2 id="preview-title">Tu publicación</h2></div><span className={styles.dimensions}>1080 × {height} PX</span></div>
           {model && !convocatoria && <nav className={styles.slideSelector} aria-label="Láminas de la serie">{model.laminas.map((lamina, index) => <button key={lamina.id} type="button" className={styles.secondary} aria-current={slide === index ? 'step' : undefined} onClick={() => chooseSlide(index)}>{index + 1} · {lamina.nombre}</button>)}</nav>}
           <div className={styles.previewControls}><button type="button" aria-pressed={guides} onClick={() => setGuides(!guides)} className={styles.secondary}>{guides ? 'Ocultar zonas seguras' : 'Mostrar zonas seguras'}</button>{format === '9-16' && <button type="button" aria-pressed={crop} onClick={() => setCrop(!crop)} className={styles.secondary}>{crop ? 'Ocultar recorte 3:4' : 'Mostrar recorte 3:4'}</button>}</div>
-          <LienzoFoto foto={!!photo && requiredPhoto} encuadre={{ zoom: zoomFoto, positionX: posicionHorizontal, positionY: posicionFoto }} cambiar={cambiarEncuadre} className={styles.artboard} style={{ aspectRatio: `1080 / ${height}`, maxWidth: `min(520px, max(240px, calc((100dvh - 360px) * ${1080 / height})))` }} aria-busy={!ready}>
+          <LienzoFoto foto={!!(visual ? fotoVisual : photo) && requiredPhoto} encuadre={visual ? encuadreVisual : { zoom: zoomFoto, positionX: posicionHorizontal, positionY: posicionFoto }} cambiar={visual ? cambiarEncuadreVisual : cambiarEncuadre} className={styles.artboard} style={{ aspectRatio: `1080 / ${height}`, maxWidth: `min(520px, max(240px, calc((100dvh - 360px) * ${1080 / height})))` }} aria-busy={!ready}>
             <canvas ref={canvas} className={styles.canvas} width="1080" height={height} role="img" aria-label={`${selected.name}. ${text.title || 'Titular pendiente'}. ${daily ? (text.secciones ?? []).map(item => item.titulo + '. ' + item.texto).join('. ') : visibleFields(template, variant).filter(id => id !== 'title').map(id => text[id]).filter(Boolean).join('. ')}. Firma de la Hermandad de la Sagrada Cena de Sevilla.`} />
             <SeleccionLienzo cajas={ready ? rendered.cajas : undefined} alto={height} />
             {guides && <GuiaZonaSegura formato={format} reel={template === 'M06'} leyenda="ZONA SEGURA · 80 PX" />}

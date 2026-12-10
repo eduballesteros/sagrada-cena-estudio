@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const raiz = fileURLToPath(new URL('../src/components/social-studio/', import.meta.url));
 const modulos = new Map();
 let estados = [], cursor = 0;
-function cargar(nombre) {
+export function cargar(nombre) {
   if (nombre === 'react') return { useState(inicial) {
     const indice = cursor++;
     if (!(indice in estados)) estados[indice] = inicial;
@@ -108,6 +108,11 @@ assert.equal(recursosLaminasLibres([catalogo])['libre-0-fondo'], null, 'Los fond
 globalThis.requestAnimationFrame = () => 0;
 let actual = primera, ultimoOrden;
 function renderizar() { cursor = 0; return ejecutarHook(actual, l => { actual = l; }, indices => { ultimoOrden = indices; }); }
+/** Permite comprobar otras colecciones con las mismas transiciones reales del hook. */
+export function simularLibre(inicial) {
+  estados = []; actual = inicial; ultimoOrden = undefined;
+  return { renderizar, editar: lamina => { actual = lamina; }, get actual() { return actual; }, get orden() { return ultimoOrden; } };
+}
 let editor = renderizar(); editor.anadir('M02B'); editor = renderizar();
 assert.equal(editor.activa, 1); assert.equal(editor.laminas.length, 2);
 actual = { ...actual, datos: { ...actual.datos, text: { ...actual.datos.text, title: 'Título independiente' } } };

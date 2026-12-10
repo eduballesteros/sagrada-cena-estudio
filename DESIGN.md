@@ -1,5 +1,63 @@
 # Hermandad de la Sagrada Cena de Sevilla · Sistema de diseño
 
+## Plantillas visuales genéricas M09–M16 · 10 de diciembre de 2026
+
+La composición libre añade ocho plantillas de una variante, con tema Claro/Oscuro
+y formatos 1080 × 1350 y 1080 × 1920. No asignan un uso editorial concreto.
+Los bocetos aprobados y sus medidas proceden de `.orq/bocetos-visuales/bocetos2.html`.
+El módulo `plantillas-visuales.ts` dibuja el contenido; `render.ts` conserva la firma
+institucional común, sede, crédito, paginación y registros de resolución.
+
+| Grupo | Plantilla | Geometría en 4:5 |
+|---|---|---|
+| Foto protagonista | M09 · Portada a sangre | Foto completa, velo burdeos desde y=520, textos desde y=720, titular Cinzel 88 px y apoyo Cormorant cursiva 34 px. |
+| Foto protagonista | M10 · Foto enmarcada | Foto 840 × 760 en (120, 120), filete oro separado 10 px, título centrado desde y=930. |
+| Foto protagonista | M11 · Foto y bloque de color | Foto hasta y=700; bloque burdeos, filete oro de 4 px y textos desde y=740. |
+| Foto protagonista | M12 · Ventana vertical | Foto en x=600–1000, y=0–1078; textos en x=80–560 desde y=300. |
+| Tipográficas | M13 · Titular que cruza | Foto en (80, 132), 920 × 620; titular Cinzel 120 px sobre caja del fondo desde y=690. Antetítulo como subtítulo cursivo debajo. |
+| Tipográficas | M14 · Tipográfica | Patrimonio velado del catálogo, comilla, texto Cormorant cursiva 60 px, divisor y referencia Lato en mayúsculas. No requiere foto. |
+| Varias fotos | M15 · Díptico | Dos fotos 452 × 660 en (80, 132) y (548, 132), calle 16 px; textos desde y=826. |
+| Varias fotos | M16 · Mosaico | Foto 524 × 696 en (80, 132); dos de 380 × 340 en (620, 132) y (620, 488); textos desde y=860. |
+
+Historias: contenido editorial entre y=250 y 1580. M10 usa foto desde y=300,
+840 × 920; M13 desde y=310, 920 × 820; M15 y M16 desde y=310, con 250 px
+adicionales de altura total. M12 limita su ventana a y=250–1580. M09 conserva
+foto a sangre y lleva los textos a y=1100; M11 inicia su banda en y=1040.
+Firma de historia sin cambios: filete y=1640, escudo y=1664–1776 y sede/crédito
+desde y=1788. Las fotos a sangre pueden extenderse fuera de la zona segura.
+
+M09 y M11 conservan el burdeos inferior en ambos temas y usan siempre tinta clara
+en ese bloque y en la firma. Claro usa banda/profundo, Oscuro nocturno/banda.
+En M09 el velo alcanza el 96 % al empezar los textos para asegurar legibilidad
+incluso sobre fotos claras; la zona superior permanece limpia. M14 limita la
+opacidad patrimonial a 0,10 en claro y 0,21 en oscuro. Oro ornamental solo en
+filetes y rombos; la comilla sobre papel usa `gold-text`.
+
+El ajuste reduce primero los huecos hasta 4 px y después las fuentes, con mínimos
+de 26 px en publicación y 28 px en historia. Los créditos nuevos tienen mínimo
+18 px. Si falta espacio o una palabra no cabe, se omite el grupo que desborda y se
+añade un `Problem` que bloquea la exportación; nunca se entrega texto recortado.
+Los titulares de estas plantillas admiten saltos de línea explícitos.
+
+Galería y ambos selectores comparten las familias Oficiales (M01–M06, incluido
+M02B), Foto protagonista, Tipográficas y Varias fotos. En móvil cada familia
+utiliza un carril horizontal de miniaturas `ModelThumbnail`.
+
+Cada foto de M09–M16 conserva zoom y posiciones por formato. M15/M16 guardan
+dos/tres fotos por lámina, incluidos sus originales locales; duplicar comparte
+imágenes y separa datos y listas. Detalle del contrato en
+[proyectos locales](docs/proyectos-locales.md). La selección de posición en el
+formulario dirige el arrastre, la rueda, el teclado y «Mover foto con el dedo»
+del componente `LienzoFoto` a esa fotografía.
+
+Comprobación sin navegador: `node scripts/verificar-plantillas-visuales.mjs`.
+La igualdad de los 38 PNG históricos y la revisión visual quedan pendientes de
+Claude: no se ha arrancado el servidor ni ejecutado la regresión. El script añade
+32 casos al final (ocho plantillas × dos formatos × dos temas), conservando el
+orden y los nombres anteriores. `npm run regresion -- referencia --solo visuales`
+permite crear su referencia aparte, en `regresion-plantillas-visuales`, después
+de revisar las nuevas piezas. No regenera la referencia histórica.
+
 ## Composición libre con varias láminas · 10 de diciembre de 2026
 
 La composición libre permite entre 1 y 10 láminas con plantillas oficiales M01–M06,
@@ -28,7 +86,7 @@ acompañan las operaciones de mover, duplicar y eliminar.
 Persistencia y compatibilidad: [proyectos locales](docs/proyectos-locales.md).
 Comprobación sin navegador: `node scripts/verificar-libre-multilamina.mjs`.
 Las 38 piezas deben conservar sus bytes; la comprobación visual queda pendiente
-de ejecutar en el entorno con navegador, sin modificar el script de regresión.
+de ejecutar en el entorno con navegador. M09–M16 añaden sus casos al final del script.
 
 ## M11 y M12 · Comunicado oficial, Portada de Reel, Itinerario y Necrológica · 9 de diciembre de 2026
 

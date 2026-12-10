@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const raiz = fileURLToPath(new URL('../src/components/social-studio/', import.meta.url));
 const modulos = new Map();
-function cargar(nombre) {
+export function cargar(nombre) {
   const ruta = path.resolve(raiz, nombre.endsWith('.ts') ? nombre : nombre + '.ts');
   if (modulos.has(ruta)) return modulos.get(ruta);
   const salida = ts.transpileModule(fs.readFileSync(ruta, 'utf8'), {
@@ -22,7 +22,7 @@ function cargar(nombre) {
 }
 
 const auxiliares = [];
-function crearLienzo(k = 1) {
+export function crearLienzo(k = 1) {
   const canvas = { width: 1080 * k, height: 1350 * k };
   let transformacion = { a: k, b: 0, c: 0, d: k, e: 0, f: 0 };
   const dibujos = [], textos = [], rectangulos = [], pila = [];
@@ -42,7 +42,7 @@ function crearLienzo(k = 1) {
     },
     createLinearGradient: () => ({ addColorStop() {} }),
     createRadialGradient: () => ({ addColorStop() {} }),
-    beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, stroke() {}, fill() {}, clip() {}, strokeRect() {},
+    rect() {}, beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, stroke() {}, fill() {}, clip() {}, strokeRect() {},
   };
   canvas.getContext = () => contexto;
   return { canvas, ctx: contexto };

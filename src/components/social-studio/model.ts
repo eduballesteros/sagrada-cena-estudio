@@ -2,7 +2,7 @@ import type { Seccion } from './secciones';
 
 export const SEDE_CANONICA = 'Iglesia Ntra Sra de Consolación (Los Terceros)';
 
-export type TemplateId = 'M01' | 'M02' | 'M02B' | 'M03' | 'M04' | 'M05' | 'M06' | 'M07' | 'M08';
+export type TemplateId = 'M01' | 'M02' | 'M02B' | 'M03' | 'M04' | 'M05' | 'M06' | 'M07' | 'M08' | 'M09' | 'M10' | 'M11' | 'M12' | 'M13' | 'M14' | 'M15' | 'M16';
 export type Format = '4-5' | '9-16';
 export type TramoAgendaCulto = { id: string; hora: string; descripcion: string; nota: string };
 export type FieldId = 'eyebrow' | 'title' | 'details' | 'body' | 'reference' | 'rows' | 'cta' | 'number' | 'openingHours';
@@ -31,7 +31,23 @@ export const templates: { id: TemplateId; name: string; variants: string[]; dest
   { id: 'M06', name: 'Portada de Reel', destino: perfilesDestino.historia, variants: ['Portada centrada'] },
   { id: 'M07', name: 'Agenda diaria', destino: perfilesDestino.historia, variants: ['Historia diaria'] },
   { id: 'M08', name: 'Convocatoria', destino: perfilesDestino.ambos, variants: ['Convocatoria'] },
+  { id: 'M09', name: 'Portada a sangre', destino: perfilesDestino.ambos, variants: ['Composición visual'] },
+  { id: 'M10', name: 'Foto enmarcada', destino: perfilesDestino.ambos, variants: ['Composición visual'] },
+  { id: 'M11', name: 'Foto y bloque de color', destino: perfilesDestino.ambos, variants: ['Composición visual'] },
+  { id: 'M12', name: 'Ventana vertical', destino: perfilesDestino.ambos, variants: ['Composición visual'] },
+  { id: 'M13', name: 'Titular que cruza', destino: perfilesDestino.ambos, variants: ['Composición visual'] },
+  { id: 'M14', name: 'Tipográfica', destino: perfilesDestino.ambos, variants: ['Composición visual'] },
+  { id: 'M15', name: 'Díptico', destino: perfilesDestino.ambos, variants: ['Composición visual'] },
+  { id: 'M16', name: 'Mosaico', destino: perfilesDestino.ambos, variants: ['Composición visual'] },
 ];
+export const esPlantillaVisual = (id: TemplateId) => /^M(?:09|1[0-6])$/.test(id);
+export const cantidadFotos = (id: TemplateId) => id === 'M16' ? 3 : id === 'M15' ? 2 : id === 'M14' ? 0 : 1;
+export const gruposPlantillas = [
+  { nombre: 'Oficiales', ids: ['M01', 'M02', 'M02B', 'M03', 'M04', 'M05', 'M06'] },
+  { nombre: 'Foto protagonista', ids: ['M09', 'M10', 'M11', 'M12'] },
+  { nombre: 'Tipográficas', ids: ['M13', 'M14'] },
+  { nombre: 'Varias fotos', ids: ['M15', 'M16'] },
+] as const;
 
 export function destinoPlantilla(id: TemplateId, variante = 0): PerfilDestino {
   const plantilla = templates.find(item => item.id === id)!;
@@ -49,6 +65,14 @@ export const variantResources: Record<TemplateId, readonly { photo: boolean; tex
   M06: [{ photo: false, texture: true, veil: false }],
   M07: [{ photo: false, texture: true, veil: false }],
   M08: [{ photo: false, texture: true, veil: false }],
+  M09: [{ photo: true, texture: false, veil: false }],
+  M10: [{ photo: true, texture: false, veil: false }],
+  M11: [{ photo: true, texture: false, veil: false }],
+  M12: [{ photo: true, texture: false, veil: false }],
+  M13: [{ photo: true, texture: false, veil: false }],
+  M14: [{ photo: false, texture: true, veil: false }],
+  M15: [{ photo: true, texture: false, veil: false }],
+  M16: [{ photo: true, texture: false, veil: false }],
 };
 
 export type Problem = { field: FieldId | 'photo' | 'credit' | 'titular' | 'review'; message: string; day?: string; row?: number; part?: 'header' | 'acts'; marca?: { inicio: number; fin: number; etiqueta: string } };
@@ -66,6 +90,7 @@ export const fields: Record<FieldId, { label: string; placeholder: string; max: 
 };
 
 export function visibleFields(id: TemplateId, variant: number): FieldId[] {
+  if (esPlantillaVisual(id)) return ['eyebrow', 'title', 'body', 'reference', 'number'];
   switch (id) {
     case 'M01': return ['eyebrow', 'title', 'details', 'reference'];
     case 'M02': return variant === 0 ? ['eyebrow', 'title', 'reference'] : variant === 2 ? ['title', 'rows', 'openingHours'] : ['eyebrow', 'title', 'rows', 'reference'];
@@ -76,6 +101,7 @@ export function visibleFields(id: TemplateId, variant: number): FieldId[] {
     case 'M06': return ['eyebrow', 'title', 'reference'];
     case 'M07': return ['title', 'details', 'eyebrow', 'openingHours', 'reference', 'body', 'cta', 'rows'];
     case 'M08': return ['eyebrow', 'title', 'details', 'openingHours', 'reference', 'body'];
+    default: return ['eyebrow', 'title', 'body', 'reference', 'number'];
   }
 }
 
@@ -105,7 +131,7 @@ export function contentWarnings(id: TemplateId, variant: number, text: StudioTex
       if (!entry.day || !(id === 'M02' && variant === 2 ? entry.description.replace(/^\*/, '').trim() : entry.description)) warnings.push({ field: 'rows', day: entry.day, row: entry.row, part: !entry.day ? 'header' : 'acts', message: `Fila ${entry.row}: completa el día o año y la descripción del acto.` });
     });
   }
-  if (id === 'M03' && text.number.trim() && !validNumber(text.number)) warnings.push({ field: 'number', message: 'La numeración debe tener el formato NN | TT, con 1 ≤ NN ≤ TT y dos cifras en cada parte (por ejemplo, 02 | 04). Déjala vacía para exportar sin paginación.' });
+  if ((id === 'M03' || esPlantillaVisual(id)) && text.number.trim() && !validNumber(text.number)) warnings.push({ field: 'number', message: 'La numeración debe tener el formato NN | TT, con 1 ≤ NN ≤ TT y dos cifras en cada parte (por ejemplo, 02 | 04). Déjala vacía para exportar sin paginación.' });
   return warnings;
 }
 

@@ -22,7 +22,7 @@ export function useLaminasLibres(actual: LaminaLibre, aplicar: (lamina: LaminaLi
     duplicar: () => {
       if (laminas.length >= MAX_LAMINAS_LIBRES) return;
       reordenarPublicacion([...laminas.map((_, i) => i).slice(0, activa + 1), activa, ...laminas.map((_, i) => i).slice(activa + 1)]);
-      sustituir([...laminas.slice(0, activa + 1), { ...actual, datos: structuredClone(actual.datos) }, ...laminas.slice(activa + 1)], activa + 1);
+      sustituir([...laminas.slice(0, activa + 1), { ...actual, datos: structuredClone(actual.datos), fotosAdicionales: actual.fotosAdicionales?.slice(), nombresAdicionales: actual.nombresAdicionales?.slice() }, ...laminas.slice(activa + 1)], activa + 1);
     },
     eliminar: () => {
       if (laminas.length <= 1) return;

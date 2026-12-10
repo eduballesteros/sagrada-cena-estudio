@@ -1,3 +1,5 @@
+import { dibujarPlantillaVisual } from './plantillas-visuales';
+import type { EncuadreFoto } from './encuadre';
 import { iniciarEscala, redondearPixel, sueloPixel } from './escala-lienzo';
 import { imagenFiltrada } from './filtros';
 import { pintarTexto } from './texto-lienzo';
@@ -21,7 +23,7 @@ import { dibujarCulto } from './culto-titular';
 import { dibujarProgramaCulto, type ProgramaCulto } from './culto-programa';
 import { dibujarCronica } from './cronica';
 import { pintarFiligrana } from './filigrana';
-import { SEDE_CANONICA, geometriaPie, medidasFormato, variantResources, type Problem, type FieldId, agendaGroups, agendaRows, contentWarnings, safeArea, validNumber, type Format, type StudioText, type TemplateId } from './model';
+import { esPlantillaVisual, SEDE_CANONICA, geometriaPie, medidasFormato, variantResources, type Problem, type FieldId, agendaGroups, agendaRows, contentWarnings, safeArea, validNumber, type Format, type StudioText, type TemplateId } from './model';
 import { parametrosVelo, type NivelVelo } from './velos';
 import { tipoFondo } from './fondos';
 import { bloquesDiarios, lineaSeccion } from './secciones';
@@ -32,6 +34,8 @@ export type Tema = 'claro' | 'oscuro';
 export type Fonts = { display: string; text: string; editorial: string };
 export type Composition = {
   template: TemplateId; variant: number; format: Format; text: StudioText;
+  encuadresFotos?: Record<Format, EncuadreFoto>[];
+  fotoActiva?: number;
   zoom: number; positionX?: number; positionY: number; opacity: number; credit: string;
   tema?: Tema;
   nivelVelo?: NivelVelo;
@@ -59,7 +63,7 @@ export type Composition = {
   emblemaParroquial?: PosicionEmblemaParroquial;
   detalle?: ConfigDetalle;
 };
-export type Assets = { colaborador?: ImagenTrabajo | null; crest: ImagenTrabajo; texture: ImagenTrabajo; parish: ImagenTrabajo; photo: ImagenTrabajo | null; /** Imágenes apiladas bajo la principal (Campaña, hasta dos). */ fotosExtra?: ImagenTrabajo[]; filigrana?: ImagenTrabajo | null; detalle?: ImagenTrabajo | null };
+export type Assets = { fotosVisuales?: (ImagenTrabajo | null)[]; colaborador?: ImagenTrabajo | null; crest: ImagenTrabajo; texture: ImagenTrabajo; parish: ImagenTrabajo; photo: ImagenTrabajo | null; /** Imágenes apiladas bajo la principal (Campaña, hasta dos). */ fotosExtra?: ImagenTrabajo[]; filigrana?: ImagenTrabajo | null; detalle?: ImagenTrabajo | null };
 
 export function readPalette(element: Element): Palette {
   const css = getComputedStyle(element);
@@ -95,16 +99,16 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   const safe = safeArea(format, id === 'M06');
   const { footerY, footerLineY, contentEnd, creditoY, sede } = geometriaPie(format);
   const programaCulto = !!composition.cultoTitular && composition.cultoCarrusel?.pagina === 1 && !!composition.programaCulto;
-  const number = composition.comunicado?.datos.doble ? `${String(composition.comunicado.pagina + 1).padStart(2, '0')} | 02` : composition.cultoCarrusel ? `${String(composition.cultoCarrusel.pagina + 1).padStart(2, '0')} | 02` : composition.domingo?.doble ? `${String(composition.domingo.pagina + 1).padStart(2, '0')} | 02` : composition.cronica ? composition.cronica.total > 1 ? `${String(composition.cronica.pagina + 1).padStart(2, '0')} | ${String(composition.cronica.total).padStart(2, '0')}` : '' : composition.evento?.carrusel ? `${String((composition.paginaEvento ?? 0) + 1).padStart(2, '0')} | 02` : id === 'M03' && validNumber(t.number) ? t.number.trim() : '';
+  const number = composition.comunicado?.datos.doble ? `${String(composition.comunicado.pagina + 1).padStart(2, '0')} | 02` : composition.cultoCarrusel ? `${String(composition.cultoCarrusel.pagina + 1).padStart(2, '0')} | 02` : composition.domingo?.doble ? `${String(composition.domingo.pagina + 1).padStart(2, '0')} | 02` : composition.cronica ? composition.cronica.total > 1 ? `${String(composition.cronica.pagina + 1).padStart(2, '0')} | ${String(composition.cronica.total).padStart(2, '0')}` : '' : composition.evento?.carrusel ? `${String((composition.paginaEvento ?? 0) + 1).padStart(2, '0')} | 02` : (id === 'M03' || esPlantillaVisual(id)) && validNumber(t.number) ? t.number.trim() : '';
   const tema = composition.tema ?? (composition.evento ? 'claro' : temaPlantilla(id, v));
-  const roles = resolverTema(palette, tema);
+  const roles = resolverTema(palette, id === 'M09' || id === 'M11' ? 'oscuro' : tema);
   const light = tema ? tema === 'claro' : !!composition.cultoTitular || id === 'M02B' || id === 'M04' || (id === 'M03' && (v === 1 || v === 2)) || (id === 'M05' && v === 1);
   const ink = roles?.texto ?? (light ? palette.ink : palette.white);
   const heading = roles?.firma ?? (light ? palette.burgundy : palette.white);
   ctx.fillStyle = roles?.fondo ?? (light ? palette.paper : palette['burgundy-band']);
   if (tema === 'oscuro' && !programaCulto) {
     const fondo = ctx.createLinearGradient(0, 0, 0, height);
-    fondo.addColorStop(0, palette['burgundy-band']); fondo.addColorStop(1, palette['burgundy-deep']);
+    fondo.addColorStop(0, palette[esPlantillaVisual(id) ? 'burgundy-deep' : 'burgundy-band']); fondo.addColorStop(1, palette[esPlantillaVisual(id) ? 'burgundy-darker' : 'burgundy-deep']);
     ctx.fillStyle = fondo;
   }
   rectanguloNitido(ctx, 0, 0, 1080, height);
@@ -124,7 +128,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
   const resources = variantResources[id][v];
   const usesTexture = composition.comunicado || composition.itinerario || composition.necrologica || composition.evento || composition.externo || composition.campana || composition.domingo ? composition.fondoLiso === false : composition.cultoTitular ? programaCulto && composition.fondoLiso === false : resources.texture && !(id === 'M08' && composition.fondoLiso !== false);
   const tipoPatrimonio = tipoFondo(assets.texture.src);
-  const patrimonioVisible = usesTexture && (tema === 'oscuro' || tipoPatrimonio !== 'foto-oscura');
+  const patrimonioVisible = id !== 'M14' && usesTexture && (tema === 'oscuro' || tipoPatrimonio !== 'foto-oscura');
   if (patrimonioVisible) {
     ctx.fillStyle = light ? palette.paper : palette['burgundy-band']; rectanguloNitido(ctx, 0, 0, 1080, height);
     const parametros = parametrosVelo(composition.nivelVelo);
@@ -183,7 +187,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
 
   const heraldicaSuperior = id === 'M07' || id === 'M08' || id === 'M06' || (id === 'M02' && (v === 0 || v === 2));
   const micro = !composition.evento && !composition.cultoTitular && !heraldicaSuperior;
-  if (!composition.evento && !composition.cultoTitular && !composition.cronica) {
+  if (!esPlantillaVisual(id) && !composition.evento && !composition.cultoTitular && !composition.cronica) {
     remateSuperior(ctx, palette, tema);
     if (micro) {
       microcabecera(ctx, palette, fonts, tema, safe.top);
@@ -256,7 +260,9 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     }
     return alto + 20;
   }
-  if (composition.externo) {
+  if (esPlantillaVisual(id)) {
+    warnings.push(...dibujarPlantillaVisual(ctx, composition, assets, palette, fonts));
+  } else if (composition.externo) {
     warnings.push(...dibujarExterno(ctx, composition, assets, palette, fonts));
   } else if (composition.campana) {
     warnings.push(...dibujarCampana(ctx, composition, assets, palette, fonts));
@@ -671,7 +677,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
         let tamCredito = 20;
         for (;;) {
           font(tamCredito, fonts.text, '400');
-          if (ctx!.measureText(credits).width <= anchoCredito || tamCredito <= 16) break;
+          if (ctx!.measureText(credits).width <= anchoCredito || tamCredito <= (esPlantillaVisual(id) ? 18 : 16)) break;
           tamCredito--;
         }
         const cabe = ctx!.measureText(credits).width <= anchoCredito && !/[\r\n]/.test(credits);

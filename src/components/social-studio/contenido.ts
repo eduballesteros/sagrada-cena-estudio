@@ -2,6 +2,14 @@ import { emptyText, fields, type FieldId, type StudioText, type TemplateId } fro
 
 /** Vocabulario del formulario; nunca se incorpora al contenido de una pieza. */
 const etiquetas: Record<TemplateId, Partial<Record<FieldId, string>>> = {
+  M09: { eyebrow: 'Antetítulo', reference: 'Referencia' },
+  M10: { eyebrow: 'Antetítulo', reference: 'Referencia' },
+  M11: { eyebrow: 'Antetítulo', reference: 'Referencia' },
+  M12: { eyebrow: 'Antetítulo', reference: 'Referencia' },
+  M13: { eyebrow: 'Antetítulo', reference: 'Referencia' },
+  M14: { eyebrow: 'Antetítulo', reference: 'Referencia' },
+  M15: { eyebrow: 'Antetítulo', reference: 'Referencia' },
+  M16: { eyebrow: 'Antetítulo', reference: 'Referencia' },
   M01: { eyebrow: 'Tipo de culto', title: 'Título del culto', details: 'Fecha y hora', reference: 'Lugar y predicador' },
   M02: { eyebrow: 'Tipo de agenda', title: 'Título de la agenda', reference: 'Periodo de la agenda', rows: 'Actos de la semana' },
   M02B: { eyebrow: 'Tipo de comunicado', title: 'Título del comunicado', body: 'Texto del comunicado', reference: 'Firma o referencia' },
@@ -43,5 +51,16 @@ export function ayudaCampo(campo: string, obligatorio = false) {
 }
 /** Datos ficticios exclusivos de la galería, sin conexión con el estado del editor. */
 export function muestra(plantilla: TemplateId): StudioText {
+  const visuales: Partial<Record<TemplateId, Partial<StudioText>>> = {
+    M09: { eyebrow: 'Antetítulo', title: 'Titular\ngrande', body: 'Una línea de texto libre' },
+    M10: { title: 'Titular sobrio', body: 'Pie de foto o texto breve' },
+    M11: { eyebrow: 'Antetítulo', title: 'Titular a\ndos líneas', body: 'Texto libre de apoyo' },
+    M12: { eyebrow: 'Antetítulo', title: 'Titular que dialoga con la imagen', body: 'Texto libre: una o dos frases que acompañan.' },
+    M13: { title: 'Titular', eyebrow: 'Subtítulo en cursiva', body: 'Texto libre de apoyo, breve.' },
+    M14: { title: 'Un texto protagonista: una frase, un lema o una cita.', reference: 'Firma o referencia' },
+    M15: { title: 'Titular libre', body: 'Texto libre de apoyo.' },
+    M16: { title: 'Titular libre', body: 'Texto libre' },
+  };
+  if (visuales[plantilla]) return { ...emptyText, ...visuales[plantilla] };
   return { ...emptyText, eyebrow: 'MUESTRA · SIN VALIDEZ', title: plantilla === 'M05' ? 'Una reflexión compartida' : plantilla === 'M02' || plantilla === 'M07' ? 'Agenda de muestra' : 'Título de muestra', details: 'Fecha confirmada · HH:MM h', reference: 'Lugar o fuente de muestra', body: 'Contenido de muestra para conocer la composición.', rows: 'Día de muestra | Acto de muestra', openingHours: '', number: '' };
 }

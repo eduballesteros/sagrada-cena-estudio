@@ -4,6 +4,7 @@
 //   npm run regresion -- referencia   guarda el estado actual como referencia
 //   npm run regresion                 compara el estado actual con la referencia
 //   npm run regresion -- comprobar --solo agenda   limita los casos a los que contienen «agenda»
+//   npm run regresion -- referencia --solo visuales   referencia independiente para M09–M16
 //
 // Casos: 29 combinaciones de plantilla, variante y formato (M01–M06), las dos láminas de la agenda
 // semanal y las siete agendas diarias de la semana del 30/11/2026. Usa siempre los mismos datos y la
@@ -28,7 +29,7 @@ if (!['referencia', 'comprobar'].includes(modo)) {
   process.exit(2);
 }
 
-const raiz = path.join(auditoria, 'regresion');
+const raiz = path.join(auditoria, solo === 'visuales' ? 'regresion-plantillas-visuales' : 'regresion');
 const dirReferencia = path.join(raiz, 'referencia');
 const dirActual = path.join(raiz, 'actual');
 const destino = modo === 'referencia' ? dirReferencia : dirActual;
@@ -79,7 +80,7 @@ async function guardar(nombre) {
   await fs.writeFile(path.join(destino, nombre + '.png'), Buffer.from(datos.split(',')[1], 'base64'));
   guardados.push(nombre);
 }
-const incluye = (nombre) => !solo || nombre.includes(solo);
+const incluye = (nombre) => !solo || (solo === 'visuales' ? /^M(?:09|1[0-6])(?:-|$)/.test(nombre) : nombre.includes(solo));
 
 try {
   await abrir();
@@ -157,6 +158,35 @@ try {
       }
     } else {
       omitidos.push('diarias (no existe «Sacar agendas diarias»)');
+    }
+  }
+  // 3. M09–M16 se añaden después de los 38 casos históricos, sin renombrarlos.
+  const visuales = ['M09', 'M10', 'M11', 'M12', 'M13', 'M14', 'M15', 'M16'];
+  if (visuales.some(id => incluye(id))) {
+    await abrir();
+    await pagina.getByRole('button', { name: 'Abrir composición libre', exact: true }).click();
+    for (const id of visuales) {
+      for (const formato of ['4-5', '9-16']) for (const tema of ['claro', 'oscuro']) {
+        const nombre = id + '-0-' + formato + '-' + tema;
+        if (!incluye(nombre)) continue;
+        await selector('Plantilla oficial').selectOption(id);
+        if (await pagina.getByRole('dialog').count()) await pagina.getByRole('button', { name: /^Descartar y cambiar a / }).click();
+        if (await selector('Formato').inputValue() !== formato) await selector('Formato').selectOption(formato);
+        await pagina.getByRole('group', { name: 'Aspecto', exact: true }).getByRole('button', { name: tema === 'claro' ? 'Claro' : 'Oscuro', exact: true }).click();
+        const fotos = id === 'M14' ? 0 : id === 'M16' ? 3 : id === 'M15' ? 2 : 1;
+        for (let pos = 0; pos < fotos; pos++) {
+          await pagina.getByRole('group', { name: 'Fotografía que se encuadra' }).getByRole('button', { name: new RegExp('^Foto ' + (pos + 1) + '( · Pendiente)?$') }).click();
+          await pagina.getByRole('button', { name: 'Usar Encarnación · archivo', exact: true }).click();
+          await quieto();
+        }
+        await pagina.locator('#texto-title').fill(id === 'M09' ? 'Titular\ngrande' : id === 'M14' ? 'Un texto protagonista: una frase, un lema o una cita.' : id === 'M13' ? 'Titular' : 'Titular libre');
+        await pagina.locator('#texto-eyebrow').fill(['M09', 'M11', 'M12'].includes(id) ? 'Antetítulo' : id === 'M13' ? 'Subtítulo en cursiva' : '');
+        await pagina.locator('#texto-body').fill(id === 'M14' ? '' : 'Texto libre de apoyo.');
+        await pagina.locator('#texto-reference').fill(id === 'M14' ? 'Firma o referencia' : '');
+        await pagina.locator('#texto-number').fill('02 | 05');
+        if (fotos) await pagina.locator('#credit').fill('Autoría');
+        await guardar(nombre);
+      }
     }
   }
 } finally {

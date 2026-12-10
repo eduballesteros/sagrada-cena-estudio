@@ -45,6 +45,35 @@ proyectos y borradores se conservan exclusivamente en el navegador.
 
 ### Composición libre con varias láminas
 
+Las plantillas genéricas M09–M16 se guardan en la misma ficha versión 1 y en los
+mismos almacenes IndexedDB v2. No requieren migración de la base ni subida de fotos.
+M15 conserva dos fotografías y M16 tres, todas por lámina.
+
+El campo opcional `encuadresFotos` de cada elemento contiene hasta tres posiciones,
+en orden: principal, segunda y tercera. Cada posición contiene `4-5` y `9-16`,
+con `{ zoom, positionX, positionY }`. La raíz refleja también los encuadres de la
+activa. Si no existe el campo, se conserva el encuadre principal histórico y se
+inicializan las posiciones nuevas al usarlas. Se validan zoom 1–3 y posiciones
+0–100; una ficha incompleta o con claves ajenas se rechaza antes de aplicarla.
+
+Las claves `libre-N-foto` se mantienen. Se añaden `libre-N-foto-2` y
+`libre-N-foto-3`; N sigue siendo el índice desde cero de la lámina. Los recursos
+conservan nombre original y Blob en `contenidos`, mediante el guardado existente.
+Reordenar o borrar reconstruye las claves desde el orden actual; duplicar conserva
+los recursos originales y copia de forma independiente los datos y las listas.
+La liberación de imágenes contempla todas las posiciones de todas las láminas;
+una imagen compartida permanece mientras exista otra referencia en el proyecto.
+
+Los JSON y borradores no contienen fotos: conservan los encuadres y la ficha
+portátil enumera las fotografías que habrá que recargar por lámina y posición.
+Abrir una ficha no reutiliza imágenes adicionales de la sesión anterior.
+La selección de foto activa para arrastrar es un control de sesión y no se guarda.
+
+Verificación sin navegador: `node scripts/verificar-plantillas-visuales.mjs`.
+Comprueba contratos, recursos por posición, compatibilidad, límites y cálculos
+Canvas. La escritura y reapertura reales de IndexedDB y la igualdad de píxeles
+deben comprobarse en el navegador.
+
 La ficha `libre` incorpora `datos.laminasLibres` (1–10 elementos) y
 `datos.laminaLibreActiva` (índice desde cero). `datos.format` es común a toda la
 colección; se valida cada combinación de plantilla y variante contra ese formato.
@@ -114,7 +143,7 @@ real; esos casos requieren la revisión en navegador descrita en el resumen del 
 
 Modelos: Comunicado oficial, Itinerario y horarios, Necrológica sobria, Carrusel editorial, Crónica, Agenda especial de culto, Evento externo, Campaña, Domingo y
 oración, Evento con inscripción, Agenda semanal con su serie diaria, Agenda diaria,
-Convocatoria, Culto con Titular y Composición libre M01–M06 (incluido M02B y el acceso directo Portada de Reel a M06).
+Convocatoria, Culto con Titular y Composición libre M01–M06 y M09–M16 (incluido M02B y el acceso directo Portada de Reel a M06).
 Las plantillas libres comparten el mismo contrato y conservan sus láminas/variantes.
 
 ## Verificación reproducible
