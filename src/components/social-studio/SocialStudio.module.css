@@ -48,6 +48,8 @@
 .convocatoriaCard > strong, .convocatoriaCard > span, .convocatoriaCard > canvas:only-of-type { grid-column: 1 / -1; }
 .slideSelector { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
 .slideSelector [aria-current] { border-color: var(--color-burgundy); color: var(--color-burgundy); background: var(--color-wash); }
+.laminasLibres { flex-wrap: nowrap; overflow-x: auto; padding: 4px; margin-bottom: 16px; }
+.laminasLibres button { flex-shrink: 0; min-height: 44px; border-radius: 0; }
 .field input[readonly] { background: var(--color-paper); }
 .field { display: grid; gap: 8px; margin-bottom: 20px; font-weight: 700; font-size: 14px; }
 .field input:not([type='range']), .field select, .field textarea { width: 100%; min-width: 0; min-height: 48px; padding: 11px 12px; border: 1px solid var(--color-line-strong); background: var(--color-white); font-size: 16px; font-weight: 400; }

@@ -12,6 +12,11 @@ const encuadre = { zoom: 1, positionX: 50, positionY: 50 };
 const encuadreCronica = { zoom: 1, positionX: 50, posicion: 50 };
 const seccion = { id: '', tipo: '', titulo: '', texto: '', destacado: false, historica: { linea: '', titulo: '', texto: '', grupo: '' } };
 const especiales: Record<string, Esquema> = {
+  laminasLibres: [{
+    template: '', variant: 0, text: texto, tema: '', credit: '', zoom: 1, positionX: 50, positionY: 50,
+    posicionXM04: 50, posicionM04: 35, nivelVelo: '', fondo: '', fondoLiso: true, isTitular: false, crop: true,
+    emblemaParroquial: '', detalle: { posicion: '', tamano: '', fundir: true },
+  }],
   tramos: [{ id: '', hora: '', descripcion: '', nota: '' }],
   puntos: [{ id: '', hora: '', lugar: '' }],
   hitos: [{ id: '', etiqueta: '', descripcion: '' }],
@@ -70,7 +75,7 @@ export function validarDatos(valor: unknown, muestra: unknown, ruta = 'datos', c
   }
   if (typeof esquema === 'boolean') { if (typeof valor !== 'boolean') fallo(ruta); return; }
   if (Array.isArray(esquema)) {
-    if (!Array.isArray(valor) || valor.length > (clave === 'fotos' ? 5 : clave === 'laminas' ? 8 : clave === 'puntos' ? 16 : 100)) fallo(ruta);
+    if (!Array.isArray(valor) || valor.length > (clave === 'laminasLibres' ? 10 : clave === 'fotos' ? 5 : clave === 'laminas' ? 8 : clave === 'puntos' ? 16 : 100)) fallo(ruta);
     if (clave === 'seccionesDias' && valor.length !== 7) fallo(ruta);
     const ids = valor.filter(v => v && typeof v === 'object' && 'id' in v).map(v => v.id);
     if (new Set(ids).size !== ids.length) fallo(ruta + ' (identificadores repetidos)');
@@ -79,10 +84,11 @@ export function validarDatos(valor: unknown, muestra: unknown, ruta = 'datos', c
   }
   if (!valor || typeof valor !== 'object' || Array.isArray(valor)) fallo(ruta);
   const registro = valor as Record<string, unknown>, patron = esquema as Record<string, unknown>;
-  const opcionales = ['secciones', 'seccionesDias', 'historica', 'destacado', 'horarioConfirmado', 'emblemaParroquial', 'detalle', 'etiquetaPrecio', 'etiquetaVenta', 'liso', 'fondo', 'nivel'];
+  const opcionales = ['laminasLibres', 'laminaLibreActiva', 'secciones', 'seccionesDias', 'historica', 'destacado', 'horarioConfirmado', 'emblemaParroquial', 'detalle', 'etiquetaPrecio', 'etiquetaVenta', 'liso', 'fondo', 'nivel'];
   const permitidas = Object.keys(patron);
   if (['text', 'texto'].includes(clave) || /(?:weeklyTexts|seriesTexts)\.\d+$/.test(ruta)) permitidas.push('secciones', 'seccionesDias');
-  if (Object.keys(registro).some(k => !permitidas.includes(k)) || Object.keys(patron).some(k => !(k in registro) && !opcionales.includes(k))) fallo(ruta);
+  const laminaLibre = /^datos\.laminasLibres\.\d+$/.test(ruta);
+  if (Object.keys(registro).some(k => !permitidas.includes(k)) || Object.keys(patron).some(k => !(k in registro) && (laminaLibre || !opcionales.includes(k)))) fallo(ruta);
   for (const [k, v] of Object.entries(registro)) validarDatos(v, patron[k], ruta + '.' + k, k);
 }
 export function leerFicha<T>(contenido: string, modelo: string, muestra: T): { datos: T; publicacion: PublicacionFicha; recargar: string[] } {
@@ -93,6 +99,19 @@ export function leerFicha<T>(contenido: string, modelo: string, muestra: T): { d
   if (ficha.modelo !== modelo) throw new Error('Esta ficha pertenece a otro modelo. Abre primero su editor.');
   validarDatos(ficha.datos, muestra);
   const d = ficha.datos;
+  if (modelo === 'libre') {
+    // Las fichas anteriores conservan la pieza raíz como única lámina.
+    if (!('laminasLibres' in d)) { d.laminasLibres = []; d.laminaLibreActiva = 0; }
+    else {
+      if (!d.laminasLibres.length || !Number.isInteger(d.laminaLibreActiva) || d.laminaLibreActiva < 0 || d.laminaLibreActiva >= d.laminasLibres.length) fallo('laminasLibres');
+      for (const l of d.laminasLibres) {
+        const plantilla = templates.find(p => p.id === l.template && !['M07', 'M08'].includes(p.id));
+        if (!plantilla || !Number.isInteger(l.variant) || !plantilla.variants[l.variant] || !formatosPermitidos(destinoPlantilla(l.template, l.variant)).includes(d.format)) fallo('plantilla, variante o formato de lámina libre');
+      }
+      const activa = d.laminasLibres[d.laminaLibreActiva];
+      if (activa.template !== d.template || activa.variant !== d.variant) fallo('lámina libre activa');
+    }
+  }
   if (modelo === 'cronica' && d.fotos.some((f: { id: number }) => !Number.isInteger(f.id) || f.id < 1)) fallo('fotografías');
   if (modelo === 'carrusel-editorial') {
     if (!Array.isArray(d.laminas) || d.laminas.length < 2 || d.laminas.length > 8 || d.laminas.some((l: { id: number }) => !Number.isInteger(l.id) || l.id < 1) || !d.laminas.some((l: { id: number }) => l.id === d.activa)) fallo('laminas');

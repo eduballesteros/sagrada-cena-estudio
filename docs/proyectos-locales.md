@@ -43,6 +43,41 @@ proyectos y borradores se conservan exclusivamente en el navegador.
 
 ## Contrato y recursos
 
+### Composición libre con varias láminas
+
+La ficha `libre` incorpora `datos.laminasLibres` (1–10 elementos) y
+`datos.laminaLibreActiva` (índice desde cero). `datos.format` es común a toda la
+colección; se valida cada combinación de plantilla y variante contra ese formato.
+Los campos históricos de la raíz reflejan la lámina activa. Las fichas anteriores
+sin colección se abren como una única lámina a partir de esos campos, usando las
+claves antiguas de recursos (`foto`, `fondo`, `detalle`, `filigrana`).
+
+Cada elemento conserva plantilla, variante, textos, tema, crédito, zoom y posiciones
+(incluida la posición especial de M04), fondo del catálogo o propio, velo, fondo liso,
+confirmación de Titular, recorte de perfil, emblema y configuración del detalle.
+Los recursos nuevos usan claves `libre-0-foto`, `libre-0-fondo`, `libre-0-detalle`,
+etcétera, según el orden guardado. Un fondo del catálogo se abre por identificador;
+las fotografías, fondos propios y detalles se conservan como Blob con su nombre
+original. Duplicar una lámina comparte la imagen en memoria, pero sus campos y
+futuras sustituciones son independientes. Las imágenes se liberan solo cuando
+ninguna lámina las utiliza.
+
+Se mantienen la versión 1 de ficha y la versión 2 de IndexedDB: el contrato
+genérico de `useFichaTrabajo` y `proyectos-locales` ya admite las claves por lámina
+y guarda todos los recursos en la misma transacción. No se necesita migrar la base.
+Guardar, guardar copia, JSON y autoguardado incluyen toda la colección y la lámina
+activa. Los borradores y JSON siguen sin incluir imágenes propias; al abrirlos,
+ninguna lámina reutiliza fotografías de la sesión anterior. Las ediciones del pie
+y de los diez alternativos se guardan en `publicacion` como hasta ahora.
+
+Comprobación local sin navegador: `node scripts/verificar-libre-multilamina.mjs`.
+Cubre fichas antiguas y nuevas, rechazo de formatos y estructuras inválidos,
+restauración de recursos por posición, encuadres, nombres estándar/2× y operaciones
+del hook entre los límites de una y diez láminas. No comprueba píxeles ni IndexedDB
+real; esos casos requieren la revisión en navegador descrita en el resumen del encargo.
+
+### Almacenamiento común
+
 - Base IndexedDB `sagrada-cena-proyectos`, versión **2**, con tres almacenes.
 - `proyectos`, clave `id`: solo `id`, `nombre`, `modelo`, `creadoEn`, `actualizadoEn`,
   `miniatura`, `cantidadRecursos` y `bytesRecursos`. Índice `actualizadoEn` para

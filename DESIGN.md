@@ -1,5 +1,35 @@
 # Hermandad de la Sagrada Cena de Sevilla · Sistema de diseño
 
+## Composición libre con varias láminas · 10 de diciembre de 2026
+
+La composición libre permite entre 1 y 10 láminas con plantillas oficiales M01–M06,
+incluida M02B. Cada lámina conserva plantilla, variante, textos, fotografía, crédito,
+encuadres, tema, fondo, velo, emblema y detalle ilustrado. Al añadir, se elige plantilla:
+empieza sin fotografía ni textos y hereda crédito, fondo y opciones comunes. Duplicar
+copia los datos y comparte los recursos originales hasta sustituirlos.
+
+El formato 4:5 o 9:16 es común al proyecto. Con varias láminas, cambiar plantilla,
+variante o formato nunca ajusta silenciosamente la proporción: se rechaza una
+combinación incompatible con un aviso. Con una sola lámina se conserva el flujo
+histórico de cambio de plantilla y variante, incluido su diálogo de descarte.
+
+El selector reutiliza `.slideSelector` con carril horizontal, foco visible, botones
+de al menos 44 px y esquinas rectas. «Revisar» identifica incidencias de cada lámina;
+el lote queda bloqueado hasta corregirlas todas, mientras la descarga individual
+depende solo de la activa. La validación utiliza un auxiliar reutilizado en serie
+y liberado con `liberarLienzo`. El motor, las firmas y las zonas seguras no cambian.
+
+PNG, JPG y PNG 2× individuales llevan número de lámina:
+`libre-01-m01-00-publicacion-4-5.png`. El lote PNG estándar o 2× utiliza el flujo
+existente de compartir, ZIP y descarga por lámina; alta resolución añade `-2x`.
+El texto de Instagram considera todas las láminas y sus alternativos editados
+acompañan las operaciones de mover, duplicar y eliminar.
+
+Persistencia y compatibilidad: [proyectos locales](docs/proyectos-locales.md).
+Comprobación sin navegador: `node scripts/verificar-libre-multilamina.mjs`.
+Las 38 piezas deben conservar sus bytes; la comprobación visual queda pendiente
+de ejecutar en el entorno con navegador, sin modificar el script de regresión.
+
 ## M11 y M12 · Comunicado oficial, Portada de Reel, Itinerario y Necrológica · 9 de diciembre de 2026
 
 Se incorporan cuatro nuevos accesos editoriales en la galería principal sin alterar ninguna de las 38 piezas de regresión ni las plantillas libres existentes:
