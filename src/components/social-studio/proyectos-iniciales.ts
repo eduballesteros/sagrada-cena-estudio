@@ -11,7 +11,7 @@ type DefinicionSemilla = {
   recursos: { clave: string; nombre: string; ruta: string }[];
 };
 
-const MARCA_SEMILLAS = 'sagrada-cena-semillas-v2';
+const MARCA_SEMILLAS = 'sagrada-cena-semillas-v3';
 
 const SEMILLAS: DefinicionSemilla[] = [
   {
@@ -38,6 +38,29 @@ const SEMILLAS: DefinicionSemilla[] = [
     miniaturaRuta: '/proyectos-iniciales/retiro-adviento/miniatura.png',
     recursos: [
       { clave: 'foto', nombre: 'convento-santa-maria-jesus.png', ruta: '/proyectos-iniciales/retiro-adviento/convento-santa-maria-jesus.png' },
+    ],
+  },
+  {
+    id: 'semilla-formacion-rosario-2026',
+    nombre: 'Formación · Rezo del Santo Rosario (diez composiciones)',
+    modelo: 'libre',
+    creadoEn: '2026-12-10T13:00:00.000Z',
+    actualizadoEn: '2026-12-10T13:00:00.000Z',
+    fichaRuta: '/proyectos-iniciales/formacion-rosario/ficha.json',
+    miniaturaRuta: '/proyectos-iniciales/formacion-rosario/miniatura.png',
+    recursos: [
+      { clave: 'libre-0-foto', nombre: 'besamanos-subterraneo-20.jpg', ruta: '/proyectos-iniciales/formacion-rosario/besamanos-subterraneo-20.jpg' },
+      { clave: 'libre-1-foto', nombre: 'besamanos-subterraneo-23.jpg', ruta: '/proyectos-iniciales/formacion-rosario/besamanos-subterraneo-23.jpg' },
+      { clave: 'libre-2-foto', nombre: 'besamanos-subterraneo-18.jpg', ruta: '/proyectos-iniciales/formacion-rosario/besamanos-subterraneo-18.jpg' },
+      { clave: 'libre-3-foto', nombre: 'besamanos-subterraneo-07.jpg', ruta: '/proyectos-iniciales/formacion-rosario/besamanos-subterraneo-07.jpg' },
+      { clave: 'libre-4-foto', nombre: 'besamanos-subterraneo-19.jpg', ruta: '/proyectos-iniciales/formacion-rosario/besamanos-subterraneo-19.jpg' },
+      { clave: 'libre-5-foto', nombre: 'besamanos-subterraneo-07.jpg', ruta: '/proyectos-iniciales/formacion-rosario/besamanos-subterraneo-07.jpg' },
+      { clave: 'libre-6-foto', nombre: 'besamanos-subterraneo-20.jpg', ruta: '/proyectos-iniciales/formacion-rosario/besamanos-subterraneo-20.jpg' },
+      { clave: 'libre-8-foto', nombre: 'besamanos-subterraneo-17.jpg', ruta: '/proyectos-iniciales/formacion-rosario/besamanos-subterraneo-17.jpg' },
+      { clave: 'libre-8-foto-2', nombre: 'besamanos-subterraneo-24.jpg', ruta: '/proyectos-iniciales/formacion-rosario/besamanos-subterraneo-24.jpg' },
+      { clave: 'libre-9-foto', nombre: 'besamanos-subterraneo-19.jpg', ruta: '/proyectos-iniciales/formacion-rosario/besamanos-subterraneo-19.jpg' },
+      { clave: 'libre-9-foto-2', nombre: 'besamanos-subterraneo-06.jpg', ruta: '/proyectos-iniciales/formacion-rosario/besamanos-subterraneo-06.jpg' },
+      { clave: 'libre-9-foto-3', nombre: 'besamanos-subterraneo-24.jpg', ruta: '/proyectos-iniciales/formacion-rosario/besamanos-subterraneo-24.jpg' },
     ],
   },
 ];

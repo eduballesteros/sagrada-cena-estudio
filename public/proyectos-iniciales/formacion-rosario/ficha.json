@@ -1,0 +1,488 @@
+{
+  "aplicacion": "Sagrada Cena",
+  "version": 1,
+  "modelo": "libre",
+  "datos": {
+    "modelId": null,
+    "day": "",
+    "weeklySession": null,
+    "seriesView": false,
+    "seriesTexts": [],
+    "seriesDates": [],
+    "seriesSource": "",
+    "seriesSlide": 0,
+    "fondoLiso": true,
+    "horarioConfirmado": false,
+    "season": "Invierno",
+    "dayDrafts": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "dayHeaders": [
+      "Lunes",
+      "Martes",
+      "Miércoles",
+      "Jueves",
+      "Viernes",
+      "Sábado",
+      "Domingo"
+    ],
+    "week": "",
+    "weeklySlide": 0,
+    "weeklyTexts": [],
+    "reviewed": false,
+    "template": "M09",
+    "variant": 0,
+    "format": "4-5",
+    "text": {
+      "eyebrow": "Formación",
+      "title": "Rezo del\nSanto Rosario",
+      "details": "",
+      "body": "Imparte N. H. D. Antonio Jesús del Castillo Fernández",
+      "reference": "Plaza Ponce de León, 10 · 19:30 h",
+      "rows": "",
+      "cta": "",
+      "number": "",
+      "openingHours": ""
+    },
+    "credit": "",
+    "encuadresCulto": {
+      "4-5": {
+        "zoom": 1,
+        "positionX": 50,
+        "positionY": 18
+      },
+      "9-16": {
+        "zoom": 1,
+        "positionX": 50,
+        "positionY": 18
+      }
+    },
+    "composicionCulto": "sangre",
+    "programaCulto": null,
+    "laminaCulto": 0,
+    "zoom": 1,
+    "positionX": 50,
+    "positionY": 50,
+    "posicionXM04": 50,
+    "posicionM04": 35,
+    "nivelVelo": "medio",
+    "crop": true,
+    "isTitular": false,
+    "tema": "oscuro",
+    "fondo": "capilla-sacramental",
+    "simbolo": "ninguno",
+    "emblemaParroquial": "ninguno",
+    "detalle": {
+      "posicion": "ninguno",
+      "tamano": "mediano",
+      "fundir": true
+    },
+    "encuadresFotos": [],
+    "laminasLibres": [
+      {
+        "encuadresFotos": [],
+        "template": "M09",
+        "variant": 0,
+        "text": {
+          "eyebrow": "Formación",
+          "title": "Rezo del\nSanto Rosario",
+          "details": "",
+          "body": "Imparte N. H. D. Antonio Jesús del Castillo Fernández",
+          "reference": "Plaza Ponce de León, 10 · 19:30 h",
+          "rows": "",
+          "cta": "",
+          "number": "",
+          "openingHours": ""
+        },
+        "tema": "oscuro",
+        "credit": "",
+        "zoom": 1,
+        "positionX": 50,
+        "positionY": 50,
+        "posicionXM04": 50,
+        "posicionM04": 35,
+        "nivelVelo": "medio",
+        "fondo": "capilla-sacramental",
+        "fondoLiso": true,
+        "isTitular": false,
+        "crop": true,
+        "emblemaParroquial": "ninguno",
+        "detalle": {
+          "posicion": "ninguno",
+          "tamano": "mediano",
+          "fundir": true
+        }
+      },
+      {
+        "encuadresFotos": [],
+        "template": "M09",
+        "variant": 0,
+        "text": {
+          "eyebrow": "Formación",
+          "title": "Rezo del\nSanto Rosario",
+          "details": "",
+          "body": "Imparte N. H. D. Antonio Jesús del Castillo Fernández",
+          "reference": "Plaza Ponce de León, 10 · 19:30 h",
+          "rows": "",
+          "cta": "",
+          "number": "",
+          "openingHours": ""
+        },
+        "tema": "oscuro",
+        "credit": "",
+        "zoom": 1,
+        "positionX": 50,
+        "positionY": 50,
+        "posicionXM04": 50,
+        "posicionM04": 35,
+        "nivelVelo": "medio",
+        "fondo": "capilla-sacramental",
+        "fondoLiso": true,
+        "isTitular": false,
+        "crop": true,
+        "emblemaParroquial": "ninguno",
+        "detalle": {
+          "posicion": "ninguno",
+          "tamano": "mediano",
+          "fundir": true
+        }
+      },
+      {
+        "encuadresFotos": [],
+        "template": "M10",
+        "variant": 0,
+        "text": {
+          "eyebrow": "Formación",
+          "title": "Rezo del Santo Rosario",
+          "details": "",
+          "body": "Imparte N. H. D. Antonio Jesús del Castillo Fernández",
+          "reference": "Plaza Ponce de León, 10 · 19:30 h",
+          "rows": "",
+          "cta": "",
+          "number": "",
+          "openingHours": ""
+        },
+        "tema": "claro",
+        "credit": "",
+        "zoom": 1,
+        "positionX": 50,
+        "positionY": 50,
+        "posicionXM04": 50,
+        "posicionM04": 35,
+        "nivelVelo": "medio",
+        "fondo": "capilla-sacramental",
+        "fondoLiso": true,
+        "isTitular": false,
+        "crop": true,
+        "emblemaParroquial": "ninguno",
+        "detalle": {
+          "posicion": "ninguno",
+          "tamano": "mediano",
+          "fundir": true
+        }
+      },
+      {
+        "encuadresFotos": [],
+        "template": "M10",
+        "variant": 0,
+        "text": {
+          "eyebrow": "Formación",
+          "title": "Rezo del Santo Rosario",
+          "details": "",
+          "body": "Imparte N. H. D. Antonio Jesús del Castillo Fernández",
+          "reference": "Plaza Ponce de León, 10 · 19:30 h",
+          "rows": "",
+          "cta": "",
+          "number": "",
+          "openingHours": ""
+        },
+        "tema": "oscuro",
+        "credit": "",
+        "zoom": 1,
+        "positionX": 50,
+        "positionY": 50,
+        "posicionXM04": 50,
+        "posicionM04": 35,
+        "nivelVelo": "medio",
+        "fondo": "capilla-sacramental",
+        "fondoLiso": true,
+        "isTitular": false,
+        "crop": true,
+        "emblemaParroquial": "ninguno",
+        "detalle": {
+          "posicion": "ninguno",
+          "tamano": "mediano",
+          "fundir": true
+        }
+      },
+      {
+        "encuadresFotos": [],
+        "template": "M11",
+        "variant": 0,
+        "text": {
+          "eyebrow": "Formación",
+          "title": "Rezo del\nSanto Rosario",
+          "details": "",
+          "body": "Imparte N. H. D. Antonio Jesús del Castillo Fernández",
+          "reference": "Plaza Ponce de León, 10 · 19:30 h",
+          "rows": "",
+          "cta": "",
+          "number": "",
+          "openingHours": ""
+        },
+        "tema": "oscuro",
+        "credit": "",
+        "zoom": 1,
+        "positionX": 50,
+        "positionY": 50,
+        "posicionXM04": 50,
+        "posicionM04": 35,
+        "nivelVelo": "medio",
+        "fondo": "capilla-sacramental",
+        "fondoLiso": true,
+        "isTitular": false,
+        "crop": true,
+        "emblemaParroquial": "ninguno",
+        "detalle": {
+          "posicion": "ninguno",
+          "tamano": "mediano",
+          "fundir": true
+        }
+      },
+      {
+        "encuadresFotos": [],
+        "template": "M12",
+        "variant": 0,
+        "text": {
+          "eyebrow": "Formación",
+          "title": "Rezo del\nSanto Rosario",
+          "details": "",
+          "body": "Imparte N. H. D. Antonio Jesús del Castillo Fernández",
+          "reference": "Plaza Ponce de León, 10 · 19:30 h",
+          "rows": "",
+          "cta": "",
+          "number": "",
+          "openingHours": ""
+        },
+        "tema": "claro",
+        "credit": "",
+        "zoom": 1,
+        "positionX": 50,
+        "positionY": 50,
+        "posicionXM04": 50,
+        "posicionM04": 35,
+        "nivelVelo": "medio",
+        "fondo": "capilla-sacramental",
+        "fondoLiso": true,
+        "isTitular": false,
+        "crop": true,
+        "emblemaParroquial": "ninguno",
+        "detalle": {
+          "posicion": "ninguno",
+          "tamano": "mediano",
+          "fundir": true
+        }
+      },
+      {
+        "encuadresFotos": [],
+        "template": "M13",
+        "variant": 0,
+        "text": {
+          "eyebrow": "Formación · Rezo del Santo Rosario",
+          "title": "Rosario",
+          "details": "",
+          "body": "Imparte N. H. D. Antonio Jesús del Castillo Fernández",
+          "reference": "Plaza Ponce de León, 10 · 19:30 h",
+          "rows": "",
+          "cta": "",
+          "number": "",
+          "openingHours": ""
+        },
+        "tema": "claro",
+        "credit": "",
+        "zoom": 1,
+        "positionX": 50,
+        "positionY": 50,
+        "posicionXM04": 50,
+        "posicionM04": 35,
+        "nivelVelo": "medio",
+        "fondo": "capilla-sacramental",
+        "fondoLiso": true,
+        "isTitular": false,
+        "crop": true,
+        "emblemaParroquial": "ninguno",
+        "detalle": {
+          "posicion": "ninguno",
+          "tamano": "mediano",
+          "fundir": true
+        }
+      },
+      {
+        "encuadresFotos": [],
+        "template": "M14",
+        "variant": 0,
+        "text": {
+          "eyebrow": "",
+          "title": "Formación: Rezo del Santo Rosario",
+          "details": "",
+          "body": "",
+          "reference": "N. H. D. Antonio Jesús del Castillo Fernández · Plaza Ponce de León, 10 · 19:30 h",
+          "rows": "",
+          "cta": "",
+          "number": "",
+          "openingHours": ""
+        },
+        "tema": "oscuro",
+        "credit": "",
+        "zoom": 1,
+        "positionX": 50,
+        "positionY": 50,
+        "posicionXM04": 50,
+        "posicionM04": 35,
+        "nivelVelo": "medio",
+        "fondo": "capilla-sacramental",
+        "fondoLiso": true,
+        "isTitular": false,
+        "crop": true,
+        "emblemaParroquial": "ninguno",
+        "detalle": {
+          "posicion": "ninguno",
+          "tamano": "mediano",
+          "fundir": true
+        }
+      },
+      {
+        "encuadresFotos": [],
+        "template": "M15",
+        "variant": 0,
+        "text": {
+          "eyebrow": "Formación",
+          "title": "Rezo del Santo Rosario",
+          "details": "",
+          "body": "Imparte N. H. D. Antonio Jesús del Castillo Fernández",
+          "reference": "Plaza Ponce de León, 10 · 19:30 h",
+          "rows": "",
+          "cta": "",
+          "number": "",
+          "openingHours": ""
+        },
+        "tema": "claro",
+        "credit": "",
+        "zoom": 1,
+        "positionX": 50,
+        "positionY": 50,
+        "posicionXM04": 50,
+        "posicionM04": 35,
+        "nivelVelo": "medio",
+        "fondo": "capilla-sacramental",
+        "fondoLiso": true,
+        "isTitular": false,
+        "crop": true,
+        "emblemaParroquial": "ninguno",
+        "detalle": {
+          "posicion": "ninguno",
+          "tamano": "mediano",
+          "fundir": true
+        }
+      },
+      {
+        "encuadresFotos": [],
+        "template": "M16",
+        "variant": 0,
+        "text": {
+          "eyebrow": "Formación",
+          "title": "Rezo del Santo Rosario",
+          "details": "",
+          "body": "Imparte N. H. D. Antonio Jesús del Castillo Fernández",
+          "reference": "Plaza Ponce de León, 10 · 19:30 h",
+          "rows": "",
+          "cta": "",
+          "number": "",
+          "openingHours": ""
+        },
+        "tema": "oscuro",
+        "credit": "",
+        "zoom": 1,
+        "positionX": 50,
+        "positionY": 50,
+        "posicionXM04": 50,
+        "posicionM04": 35,
+        "nivelVelo": "medio",
+        "fondo": "capilla-sacramental",
+        "fondoLiso": true,
+        "isTitular": false,
+        "crop": true,
+        "emblemaParroquial": "ninguno",
+        "detalle": {
+          "posicion": "ninguno",
+          "tamano": "mediano",
+          "fundir": true
+        }
+      }
+    ],
+    "laminaLibreActiva": 0
+  },
+  "publicacion": {
+    "pie": {
+      "texto": "Formación\n\nRezo del\nSanto Rosario\n\nImparte N. H. D. Antonio Jesús del Castillo Fernández\n\nPlaza Ponce de León, 10 · 19:30 h\n\nRezo del Santo Rosario\n\nFormación · Rezo del Santo Rosario\n\nRosario\n\nFormación: Rezo del Santo Rosario\n\nN. H. D. Antonio Jesús del Castillo Fernández · Plaza Ponce de León, 10 · 19:30 h\n\nSagrada Cena · Iglesia de Nuestra Señora de Consolación (Los Terceros)\n\n@sagradacenadesevilla",
+      "origen": "{\"pie\":\"Formación\\n\\nRezo del\\nSanto Rosario\\n\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\n\\nPlaza Ponce de León, 10 · 19:30 h\\n\\nRezo del Santo Rosario\\n\\nFormación · Rezo del Santo Rosario\\n\\nRosario\\n\\nFormación: Rezo del Santo Rosario\\n\\nN. H. D. Antonio Jesús del Castillo Fernández · Plaza Ponce de León, 10 · 19:30 h\\n\\nSagrada Cena · Iglesia de Nuestra Señora de Consolación (Los Terceros)\\n\\n@sagradacenadesevilla\",\"alternativos\":[\"Sagrada Cena. Lámina 1 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 2 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 3 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 4 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 5 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 6 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 7 de 10.\\nFormación · Rezo del Santo Rosario\\nRosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 8 de 10.\\nFormación: Rezo del Santo Rosario\\nN. H. D. Antonio Jesús del Castillo Fernández · Plaza Ponce de León, 10 · 19:30 h\",\"Sagrada Cena. Lámina 9 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 10 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\"]}"
+    },
+    "alt-0": {
+      "texto": "Sagrada Cena. Lámina 1 de 10.\nFormación\nRezo del\nSanto Rosario\nImparte N. H. D. Antonio Jesús del Castillo Fernández\nPlaza Ponce de León, 10 · 19:30 h\n[Describe brevemente la fotografía]",
+      "origen": "{\"pie\":\"Formación\\n\\nRezo del\\nSanto Rosario\\n\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\n\\nPlaza Ponce de León, 10 · 19:30 h\\n\\nRezo del Santo Rosario\\n\\nFormación · Rezo del Santo Rosario\\n\\nRosario\\n\\nFormación: Rezo del Santo Rosario\\n\\nN. H. D. Antonio Jesús del Castillo Fernández · Plaza Ponce de León, 10 · 19:30 h\\n\\nSagrada Cena · Iglesia de Nuestra Señora de Consolación (Los Terceros)\\n\\n@sagradacenadesevilla\",\"alternativos\":[\"Sagrada Cena. Lámina 1 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 2 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 3 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 4 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 5 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 6 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 7 de 10.\\nFormación · Rezo del Santo Rosario\\nRosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 8 de 10.\\nFormación: Rezo del Santo Rosario\\nN. H. D. Antonio Jesús del Castillo Fernández · Plaza Ponce de León, 10 · 19:30 h\",\"Sagrada Cena. Lámina 9 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 10 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\"]}"
+    },
+    "alt-1": {
+      "texto": "Sagrada Cena. Lámina 2 de 10.\nFormación\nRezo del\nSanto Rosario\nImparte N. H. D. Antonio Jesús del Castillo Fernández\nPlaza Ponce de León, 10 · 19:30 h\n[Describe brevemente la fotografía]",
+      "origen": "{\"pie\":\"Formación\\n\\nRezo del\\nSanto Rosario\\n\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\n\\nPlaza Ponce de León, 10 · 19:30 h\\n\\nRezo del Santo Rosario\\n\\nFormación · Rezo del Santo Rosario\\n\\nRosario\\n\\nFormación: Rezo del Santo Rosario\\n\\nN. H. D. Antonio Jesús del Castillo Fernández · Plaza Ponce de León, 10 · 19:30 h\\n\\nSagrada Cena · Iglesia de Nuestra Señora de Consolación (Los Terceros)\\n\\n@sagradacenadesevilla\",\"alternativos\":[\"Sagrada Cena. Lámina 1 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 2 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 3 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 4 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 5 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 6 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 7 de 10.\\nFormación · Rezo del Santo Rosario\\nRosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 8 de 10.\\nFormación: Rezo del Santo Rosario\\nN. H. D. Antonio Jesús del Castillo Fernández · Plaza Ponce de León, 10 · 19:30 h\",\"Sagrada Cena. Lámina 9 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 10 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\"]}"
+    },
+    "alt-2": {
+      "texto": "Sagrada Cena. Lámina 3 de 10.\nFormación\nRezo del Santo Rosario\nImparte N. H. D. Antonio Jesús del Castillo Fernández\nPlaza Ponce de León, 10 · 19:30 h\n[Describe brevemente la fotografía]",
+      "origen": "{\"pie\":\"Formación\\n\\nRezo del\\nSanto Rosario\\n\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\n\\nPlaza Ponce de León, 10 · 19:30 h\\n\\nRezo del Santo Rosario\\n\\nFormación · Rezo del Santo Rosario\\n\\nRosario\\n\\nFormación: Rezo del Santo Rosario\\n\\nN. H. D. Antonio Jesús del Castillo Fernández · Plaza Ponce de León, 10 · 19:30 h\\n\\nSagrada Cena · Iglesia de Nuestra Señora de Consolación (Los Terceros)\\n\\n@sagradacenadesevilla\",\"alternativos\":[\"Sagrada Cena. Lámina 1 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 2 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 3 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 4 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 5 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 6 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 7 de 10.\\nFormación · Rezo del Santo Rosario\\nRosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 8 de 10.\\nFormación: Rezo del Santo Rosario\\nN. H. D. Antonio Jesús del Castillo Fernández · Plaza Ponce de León, 10 · 19:30 h\",\"Sagrada Cena. Lámina 9 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 10 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\"]}"
+    },
+    "alt-3": {
+      "texto": "Sagrada Cena. Lámina 4 de 10.\nFormación\nRezo del Santo Rosario\nImparte N. H. D. Antonio Jesús del Castillo Fernández\nPlaza Ponce de León, 10 · 19:30 h\n[Describe brevemente la fotografía]",
+      "origen": "{\"pie\":\"Formación\\n\\nRezo del\\nSanto Rosario\\n\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\n\\nPlaza Ponce de León, 10 · 19:30 h\\n\\nRezo del Santo Rosario\\n\\nFormación · Rezo del Santo Rosario\\n\\nRosario\\n\\nFormación: Rezo del Santo Rosario\\n\\nN. H. D. Antonio Jesús del Castillo Fernández · Plaza Ponce de León, 10 · 19:30 h\\n\\nSagrada Cena · Iglesia de Nuestra Señora de Consolación (Los Terceros)\\n\\n@sagradacenadesevilla\",\"alternativos\":[\"Sagrada Cena. Lámina 1 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 2 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 3 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 4 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 5 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 6 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 7 de 10.\\nFormación · Rezo del Santo Rosario\\nRosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 8 de 10.\\nFormación: Rezo del Santo Rosario\\nN. H. D. Antonio Jesús del Castillo Fernández · Plaza Ponce de León, 10 · 19:30 h\",\"Sagrada Cena. Lámina 9 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 10 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\"]}"
+    },
+    "alt-4": {
+      "texto": "Sagrada Cena. Lámina 5 de 10.\nFormación\nRezo del\nSanto Rosario\nImparte N. H. D. Antonio Jesús del Castillo Fernández\nPlaza Ponce de León, 10 · 19:30 h\n[Describe brevemente la fotografía]",
+      "origen": "{\"pie\":\"Formación\\n\\nRezo del\\nSanto Rosario\\n\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\n\\nPlaza Ponce de León, 10 · 19:30 h\\n\\nRezo del Santo Rosario\\n\\nFormación · Rezo del Santo Rosario\\n\\nRosario\\n\\nFormación: Rezo del Santo Rosario\\n\\nN. H. D. Antonio Jesús del Castillo Fernández · Plaza Ponce de León, 10 · 19:30 h\\n\\nSagrada Cena · Iglesia de Nuestra Señora de Consolación (Los Terceros)\\n\\n@sagradacenadesevilla\",\"alternativos\":[\"Sagrada Cena. Lámina 1 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 2 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 3 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 4 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 5 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 6 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 7 de 10.\\nFormación · Rezo del Santo Rosario\\nRosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 8 de 10.\\nFormación: Rezo del Santo Rosario\\nN. H. D. Antonio Jesús del Castillo Fernández · Plaza Ponce de León, 10 · 19:30 h\",\"Sagrada Cena. Lámina 9 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 10 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\"]}"
+    },
+    "alt-5": {
+      "texto": "Sagrada Cena. Lámina 6 de 10.\nFormación\nRezo del\nSanto Rosario\nImparte N. H. D. Antonio Jesús del Castillo Fernández\nPlaza Ponce de León, 10 · 19:30 h\n[Describe brevemente la fotografía]",
+      "origen": "{\"pie\":\"Formación\\n\\nRezo del\\nSanto Rosario\\n\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\n\\nPlaza Ponce de León, 10 · 19:30 h\\n\\nRezo del Santo Rosario\\n\\nFormación · Rezo del Santo Rosario\\n\\nRosario\\n\\nFormación: Rezo del Santo Rosario\\n\\nN. H. D. Antonio Jesús del Castillo Fernández · Plaza Ponce de León, 10 · 19:30 h\\n\\nSagrada Cena · Iglesia de Nuestra Señora de Consolación (Los Terceros)\\n\\n@sagradacenadesevilla\",\"alternativos\":[\"Sagrada Cena. Lámina 1 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 2 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 3 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 4 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 5 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 6 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 7 de 10.\\nFormación · Rezo del Santo Rosario\\nRosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 8 de 10.\\nFormación: Rezo del Santo Rosario\\nN. H. D. Antonio Jesús del Castillo Fernández · Plaza Ponce de León, 10 · 19:30 h\",\"Sagrada Cena. Lámina 9 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 10 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\"]}"
+    },
+    "alt-6": {
+      "texto": "Sagrada Cena. Lámina 7 de 10.\nFormación · Rezo del Santo Rosario\nRosario\nImparte N. H. D. Antonio Jesús del Castillo Fernández\nPlaza Ponce de León, 10 · 19:30 h\n[Describe brevemente la fotografía]",
+      "origen": "{\"pie\":\"Formación\\n\\nRezo del\\nSanto Rosario\\n\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\n\\nPlaza Ponce de León, 10 · 19:30 h\\n\\nRezo del Santo Rosario\\n\\nFormación · Rezo del Santo Rosario\\n\\nRosario\\n\\nFormación: Rezo del Santo Rosario\\n\\nN. H. D. Antonio Jesús del Castillo Fernández · Plaza Ponce de León, 10 · 19:30 h\\n\\nSagrada Cena · Iglesia de Nuestra Señora de Consolación (Los Terceros)\\n\\n@sagradacenadesevilla\",\"alternativos\":[\"Sagrada Cena. Lámina 1 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 2 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 3 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 4 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 5 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 6 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 7 de 10.\\nFormación · Rezo del Santo Rosario\\nRosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 8 de 10.\\nFormación: Rezo del Santo Rosario\\nN. H. D. Antonio Jesús del Castillo Fernández · Plaza Ponce de León, 10 · 19:30 h\",\"Sagrada Cena. Lámina 9 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 10 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\"]}"
+    },
+    "alt-7": {
+      "texto": "Sagrada Cena. Lámina 8 de 10.\nFormación: Rezo del Santo Rosario\nN. H. D. Antonio Jesús del Castillo Fernández · Plaza Ponce de León, 10 · 19:30 h",
+      "origen": "{\"pie\":\"Formación\\n\\nRezo del\\nSanto Rosario\\n\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\n\\nPlaza Ponce de León, 10 · 19:30 h\\n\\nRezo del Santo Rosario\\n\\nFormación · Rezo del Santo Rosario\\n\\nRosario\\n\\nFormación: Rezo del Santo Rosario\\n\\nN. H. D. Antonio Jesús del Castillo Fernández · Plaza Ponce de León, 10 · 19:30 h\\n\\nSagrada Cena · Iglesia de Nuestra Señora de Consolación (Los Terceros)\\n\\n@sagradacenadesevilla\",\"alternativos\":[\"Sagrada Cena. Lámina 1 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 2 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 3 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 4 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 5 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 6 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 7 de 10.\\nFormación · Rezo del Santo Rosario\\nRosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 8 de 10.\\nFormación: Rezo del Santo Rosario\\nN. H. D. Antonio Jesús del Castillo Fernández · Plaza Ponce de León, 10 · 19:30 h\",\"Sagrada Cena. Lámina 9 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 10 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\"]}"
+    },
+    "alt-8": {
+      "texto": "Sagrada Cena. Lámina 9 de 10.\nFormación\nRezo del Santo Rosario\nImparte N. H. D. Antonio Jesús del Castillo Fernández\nPlaza Ponce de León, 10 · 19:30 h\n[Describe brevemente la fotografía]",
+      "origen": "{\"pie\":\"Formación\\n\\nRezo del\\nSanto Rosario\\n\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\n\\nPlaza Ponce de León, 10 · 19:30 h\\n\\nRezo del Santo Rosario\\n\\nFormación · Rezo del Santo Rosario\\n\\nRosario\\n\\nFormación: Rezo del Santo Rosario\\n\\nN. H. D. Antonio Jesús del Castillo Fernández · Plaza Ponce de León, 10 · 19:30 h\\n\\nSagrada Cena · Iglesia de Nuestra Señora de Consolación (Los Terceros)\\n\\n@sagradacenadesevilla\",\"alternativos\":[\"Sagrada Cena. Lámina 1 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 2 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 3 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 4 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 5 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 6 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 7 de 10.\\nFormación · Rezo del Santo Rosario\\nRosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 8 de 10.\\nFormación: Rezo del Santo Rosario\\nN. H. D. Antonio Jesús del Castillo Fernández · Plaza Ponce de León, 10 · 19:30 h\",\"Sagrada Cena. Lámina 9 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 10 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\"]}"
+    },
+    "alt-9": {
+      "texto": "Sagrada Cena. Lámina 10 de 10.\nFormación\nRezo del Santo Rosario\nImparte N. H. D. Antonio Jesús del Castillo Fernández\nPlaza Ponce de León, 10 · 19:30 h\n[Describe brevemente la fotografía]",
+      "origen": "{\"pie\":\"Formación\\n\\nRezo del\\nSanto Rosario\\n\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\n\\nPlaza Ponce de León, 10 · 19:30 h\\n\\nRezo del Santo Rosario\\n\\nFormación · Rezo del Santo Rosario\\n\\nRosario\\n\\nFormación: Rezo del Santo Rosario\\n\\nN. H. D. Antonio Jesús del Castillo Fernández · Plaza Ponce de León, 10 · 19:30 h\\n\\nSagrada Cena · Iglesia de Nuestra Señora de Consolación (Los Terceros)\\n\\n@sagradacenadesevilla\",\"alternativos\":[\"Sagrada Cena. Lámina 1 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 2 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 3 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 4 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 5 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 6 de 10.\\nFormación\\nRezo del\\nSanto Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 7 de 10.\\nFormación · Rezo del Santo Rosario\\nRosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 8 de 10.\\nFormación: Rezo del Santo Rosario\\nN. H. D. Antonio Jesús del Castillo Fernández · Plaza Ponce de León, 10 · 19:30 h\",\"Sagrada Cena. Lámina 9 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\",\"Sagrada Cena. Lámina 10 de 10.\\nFormación\\nRezo del Santo Rosario\\nImparte N. H. D. Antonio Jesús del Castillo Fernández\\nPlaza Ponce de León, 10 · 19:30 h\\n[Describe brevemente la fotografía]\"]}"
+    }
+  },
+  "recargar": [
+    "Lámina 1: fotografía 1",
+    "Lámina 2: fotografía 1",
+    "Lámina 3: fotografía 1",
+    "Lámina 4: fotografía 1",
+    "Lámina 5: fotografía 1",
+    "Lámina 6: fotografía 1",
+    "Lámina 7: fotografía 1",
+    "Lámina 9: fotografía 1, fotografía 2",
+    "Lámina 10: fotografía 1, fotografía 2, fotografía 3"
+  ]
+}
