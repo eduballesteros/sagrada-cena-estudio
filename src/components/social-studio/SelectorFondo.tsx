@@ -1,9 +1,12 @@
+import { useState, type ReactNode } from 'react';
 import CampoImagen from './CampoImagen';
 /* Las miniaturas son recursos locales del catálogo; el original se abre al elegirlo. */
 /* eslint-disable @next/next/no-img-element */
-import type { ReactNode } from 'react';
 import Etiqueta from './Etiqueta';
 import { fondos, miniaturaFondo, type Fondo } from './fondos';
+import { abrirFondoFicha, fondoFicha } from './ficha-trabajo';
+import { localImage, useImagenesLocales, type ImagenTrabajo } from './imagenes-locales';
+import { useCargaImagen } from './useCargaImagen';
 import { velos, type NivelVelo } from './velos';
 import styles from './SocialStudio.module.css';
 
@@ -30,4 +33,54 @@ export function SelectorFondo({ disabled, tema, liso, cambiarLiso, galeria, camb
       {children}
       <Etiqueta className={styles.field}>Velo<select aria-label="Velo" value={nivel} onChange={evento => cambiarNivel(evento.target.value as NivelVelo)}>{velos.map(item => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select></Etiqueta></>}
   </fieldset>;
+}
+
+/** Estado y control compartidos de fondo patrimonial opcional (liso por defecto). */
+export function useFondoOpcional(onError: (mensaje: string) => void, abrirFoto: (archivo: File) => Promise<ImagenTrabajo> = localImage) {
+  const [liso, setLiso] = useState(true);
+  const [galeria, setGaleria] = useState(false);
+  const [nivel, setNivel] = useState<NivelVelo>('medio');
+  const [imagen, setImagen] = useState<ImagenTrabajo | null>(null);
+  const { cargando, cargarImagen, cancelarCarga } = useCargaImagen(abrirFoto, onError);
+  useImagenesLocales([imagen]);
+
+  async function elegirCatalogo(fondo: Fondo) {
+    await cargarImagen(fondo.ruta, img => { setImagen(img); setLiso(false); });
+  }
+  async function abrirLocal(archivo: File) {
+    await cargarImagen(archivo, img => { setImagen(img); setLiso(false); });
+  }
+
+  return {
+    liso, setLiso,
+    galeria, setGaleria,
+    nivel, setNivel,
+    imagen, setImagen,
+    cargando, cancelarCarga,
+    elegirCatalogo, abrirLocal,
+    fondoId: fondoFicha(imagen),
+    recursoPropio: imagen && !fondoFicha(imagen) ? imagen : null,
+    prepararFicha: async (fondoId?: string) => {
+      const catalogo = fondoId ? await abrirFondoFicha(fondoId) : null;
+      return () => { cancelarCarga(); setImagen(catalogo); };
+    },
+    restaurarRecurso: (recurso?: { imagen: ImagenTrabajo }) => {
+      if (recurso?.imagen) setImagen(recurso.imagen);
+    },
+    clave: JSON.stringify([liso, nivel, imagen?.src ?? '']),
+    control: (tema: 'claro' | 'oscuro', disabled = false) => (
+      <SelectorFondo
+        disabled={disabled || cargando}
+        tema={tema}
+        liso={liso}
+        cambiarLiso={setLiso}
+        galeria={galeria}
+        cambiarGaleria={setGaleria}
+        elegir={fondo => void elegirCatalogo(fondo)}
+        abrir={archivo => void abrirLocal(archivo)}
+        nivel={nivel}
+        cambiarNivel={setNivel}
+      />
+    ),
+  };
 }

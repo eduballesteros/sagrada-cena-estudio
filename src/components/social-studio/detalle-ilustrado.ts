@@ -1,3 +1,4 @@
+import { liberarLienzo } from './lienzos';
 import { temaPlantilla } from './identidad';
 import { geometriaPie, safeArea } from './model';
 import { dibujarRecurso } from './remuestreo';
@@ -99,28 +100,30 @@ export function dibujarDetalleIlustrado(
 
   // En tema oscuro aplicamos una máscara radial suave en un canvas auxiliar para difuminar los bordes.
   const aux = document.createElement('canvas');
-  aux.width = ancho;
-  aux.height = alto;
-  const auxCtx = aux.getContext('2d', { colorSpace: 'srgb' });
-  if (!auxCtx) {
-    dibujarRecurso(ctx, imagen, x, y, ancho, alto, 'detalle ilustrado');
-    return;
-  }
+  try {
+    aux.width = ancho;
+    aux.height = alto;
+    const auxCtx = aux.getContext('2d', { colorSpace: 'srgb' });
+    if (!auxCtx) {
+      dibujarRecurso(ctx, imagen, x, y, ancho, alto, 'detalle ilustrado');
+      return;
+    }
 
-  dibujarRecurso(auxCtx, imagen, 0, 0, ancho, alto);
-  auxCtx.save();
-  auxCtx.globalCompositeOperation = 'destination-in';
-  auxCtx.translate(ancho / 2, alto / 2);
-  auxCtx.scale(1, alto / ancho);
-  const radio = ancho / 2;
-  const mascara = auxCtx.createRadialGradient(0, 0, radio * 0.48, 0, 0, radio);
-  mascara.addColorStop(0, 'rgba(0, 0, 0, 1)');
-  mascara.addColorStop(0.74, 'rgba(0, 0, 0, 0.92)');
-  mascara.addColorStop(0.92, 'rgba(0, 0, 0, 0.35)');
-  mascara.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  auxCtx.fillStyle = mascara;
-  auxCtx.fillRect(-radio, -radio, radio * 2, radio * 2);
-  auxCtx.restore();
+    dibujarRecurso(auxCtx, imagen, 0, 0, ancho, alto);
+    auxCtx.save();
+    auxCtx.globalCompositeOperation = 'destination-in';
+    auxCtx.translate(ancho / 2, alto / 2);
+    auxCtx.scale(1, alto / ancho);
+    const radio = ancho / 2;
+    const mascara = auxCtx.createRadialGradient(0, 0, radio * 0.48, 0, 0, radio);
+    mascara.addColorStop(0, 'rgba(0, 0, 0, 1)');
+    mascara.addColorStop(0.74, 'rgba(0, 0, 0, 0.92)');
+    mascara.addColorStop(0.92, 'rgba(0, 0, 0, 0.35)');
+    mascara.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    auxCtx.fillStyle = mascara;
+    auxCtx.fillRect(-radio, -radio, radio * 2, radio * 2);
+    auxCtx.restore();
 
-  ctx.drawImage(aux, Math.round(x), Math.round(y), ancho, alto);
+    ctx.drawImage(aux, Math.round(x), Math.round(y), ancho, alto);
+  } finally { liberarLienzo(aux); }
 }

@@ -1,3 +1,6 @@
+import { PanelDescargaLote } from './PanelDescargaLote';
+import { liberarLienzo } from './lienzos';
+import { conLienzo } from './lienzos';
 import { AvisoResolucion } from './AvisoResolucion';
 import { useFichaTrabajo } from './useFichaTrabajo';
 import { fondoFicha, abrirFondoFicha } from './ficha-trabajo';
@@ -40,7 +43,7 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
   const [nivel, setNivel] = useState<NivelVelo>('medio');
   const [encuadres, setEncuadres] = useState<Record<Format, { zoom: number; positionX: number; positionY: number }>>({ '4-5': { zoom: 1, positionX: 50, positionY: 50 }, '9-16': { zoom: 1, positionX: 50, positionY: 50 } });
   const [error, setError] = useState(''), [estado, setEstado] = useState('Introduce la cita, la oración aprobada y la fecha.');
-  const { exportando, exportar } = useExportarPNG(setError, setEstado);
+  const { exportando, exportar, lote, guardarLote } = useExportarPNG(setError, setEstado);
   const { cargando, cargarImagen, cancelarCarga } = useCargaImagen(abrirFoto, setError);
   const [guias, setGuias] = useState(true);
   const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
@@ -80,7 +83,7 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
       const recursos = { ...base.assets, filigrana: filigrana.imagen, texture: imagen ?? base.assets.texture };
       const paleta = readPalette(canvas.current!);
       const avisos = renderComposition(canvas.current!, actual, recursos, paleta, base.fonts);
-      if (actual.domingo!.doble) avisos.push(...renderComposition(document.createElement('canvas'), { ...actual, domingo: { doble: true, pagina: 1 - actual.domingo!.pagina } }, recursos, paleta, base.fonts));
+      if (actual.domingo!.doble) avisos.push(...conLienzo(auxiliar => renderComposition(auxiliar, { ...actual, domingo: { doble: true, pagina: 1 - actual.domingo!.pagina } }, recursos, paleta, base.fonts)));
       if (actual.format === '9-16' && !actual.domingo!.doble && avisos.length && actual.text.rows.trim()) { setDoble(true); setPagina(0); setEstado('El texto largo se ha repartido en dos historias consecutivas: cita y oración. Revisa ambas antes de descargar.'); }
       setResultado({ clave, avisos, cajas: avisos.cajas });
     });
@@ -105,16 +108,18 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
       const archivos: { nombre: string; blob: Blob }[] = [];
       for (let indice = 0; indice < (doble ? 2 : 1); indice++) {
         const destino = document.createElement('canvas');
-        const problemas = renderComposition(destino, { ...pieza, domingo: { doble, pagina: indice } }, { ...base.assets, filigrana: filigrana.imagen, texture: imagen ?? base.assets.texture }, readPalette(canvas.current!), base.fonts);
-        if (problemas.length) throw new Error(problemas.map(item => item.message).join(' '));
-        if (!todas && indice !== pagina) continue;
-        const blob = await prepararPNG(destino, 'No se ha podido preparar el PNG.', jpg ? 'image/jpeg' : 'image/png');
-        archivos.push({ blob, nombre: nombreDomingo(fecha, formato, indice, doble) });
+        try {
+          const problemas = renderComposition(destino, { ...pieza, domingo: { doble, pagina: indice } }, { ...base.assets, filigrana: filigrana.imagen, texture: imagen ?? base.assets.texture }, readPalette(canvas.current!), base.fonts);
+          if (problemas.length) throw new Error(problemas.map(item => item.message).join(' '));
+          if (!todas && indice !== pagina) continue;
+          const blob = await prepararPNG(destino, 'No se ha podido preparar el PNG.', jpg ? 'image/jpeg' : 'image/png');
+          archivos.push({ blob, nombre: nombreDomingo(fecha, formato, indice, doble) });
+        } finally { liberarLienzo(destino); }
       }
       return { archivos, estado: `${archivos.length} PNG preparados. Comprueba las descargas del navegador.` };
     }, { mensajeError: 'No se ha podido descargar.' });
   }
-  return <MarcoEditor ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="domingo">
+  return <MarcoEditor descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button type="button" className={styles.primary} aria-describedby="domingo-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="domingo">
     <section className={styles.editor} aria-label="Editor de Domingo y oración">
       <h1>Domingo y oración</h1><p className={styles.help}>Sagrada Cena · Textos y fotografías conservados en este navegador; guarda el proyecto para conservarlos entre sesiones.</p>
 
@@ -145,6 +150,7 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
         <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, true)}>Descargar JPG para Instagram (alta calidad)</button>
         <p className={styles.help}>Si compartes la imagen por mensajería, envíala como Documento o en HD para conservar la calidad.</p>
         {doble && <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true)}>Descargar las dos láminas</button>}
+        <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />
         <p role="status" className={styles.status}>{estado}</p>
       </div>
     </section>

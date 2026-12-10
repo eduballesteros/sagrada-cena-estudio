@@ -1,3 +1,5 @@
+import { PanelDescargaLote } from './PanelDescargaLote';
+import { liberarLienzo } from './lienzos';
 import { useEffect, useRef, useState } from 'react';
 import { AvisoResolucion } from './AvisoResolucion';
 import type { CajaBloque } from './cajas';
@@ -106,7 +108,7 @@ export default function CarruselEditorialEditor({
   const [cargas, setCargas] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [estado, setEstado] = useState('Combina portada, cronología, foto-relato y cierre. Cada lámina tiene su propio tipo y tema.');
-  const { exportando, exportar } = useExportarPNG(setError, setEstado);
+  const { exportando, exportar, lote, guardarLote } = useExportarPNG(setError, setEstado);
   const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
   const [guias, setGuias] = useState(true);
 
@@ -250,21 +252,23 @@ export default function CarruselEditorialEditor({
         );
         // Validamos también el resto de láminas en lienzos auxiliares para evitar errores ocultos al descargar el carrusel
         const todosAvisos: Problem[] = [...avisos];
-        laminas.forEach((l, idx) => {
-          if (idx === indiceActivo) return;
-          const aux = document.createElement('canvas');
-          const resAux = renderComposition(
-            aux,
-            construirPieza(l, idx),
-            { ...base.assets, photo: l.imagen, texture: l.fondoImagen ?? base.assets.texture },
-            paleta,
-            base.fonts,
-          );
-          for (const p of resAux) {
-            todosAvisos.push({ ...p, message: `Lámina ${idx + 1} (${etiquetaTipoLamina(l.tipo)}): ${p.message}` });
-          }
-        });
-        setResultado({ clave, avisos: todosAvisos, cajas: avisos.cajas });
+        const aux = document.createElement('canvas');
+        try {
+          laminas.forEach((l, idx) => {
+            if (idx === indiceActivo) return;
+            const resAux = renderComposition(
+              aux,
+              construirPieza(l, idx),
+              { ...base.assets, photo: l.imagen, texture: l.fondoImagen ?? base.assets.texture },
+              paleta,
+              base.fonts,
+            );
+            for (const p of resAux) {
+              todosAvisos.push({ ...p, message: `Lámina ${idx + 1} (${etiquetaTipoLamina(l.tipo)}): ${p.message}` });
+            }
+          });
+          setResultado({ clave, avisos: todosAvisos, cajas: avisos.cajas });
+        } finally { liberarLienzo(aux); }
       } catch {
         setError('No se ha podido dibujar la lámina. Revisa la fotografía o el fondo.');
       }
@@ -477,25 +481,27 @@ export default function CarruselEditorialEditor({
         const paleta = readPalette(canvas.current!);
         for (const [idx, item] of laminas.entries()) {
           const destino = document.createElement('canvas');
-          const problemas = renderComposition(
-            destino,
-            construirPieza(item, idx),
-            { ...base.assets, photo: item.imagen, texture: item.fondoImagen ?? base.assets.texture },
-            paleta,
-            base.fonts,
-          );
-          if (problemas.length) {
-            throw new Error(`Lámina ${idx + 1}: ${problemas.map(p => p.message).join(' ')}`);
-          }
-          if (!todas && idx !== indiceActivo) continue;
-          const tipoMime = jpg ? 'image/jpeg' : 'image/png';
-          const blob = await prepararPNG(destino, 'No se ha podido preparar la imagen.', tipoMime);
-          const baseNombre = nombreCarruselEditorial(fecha, formato, idx, item.tipo);
-          archivos.push({ blob, nombre: jpg ? baseNombre.replace(/\.png$/i, '.jpg') : baseNombre });
+          try {
+            const problemas = renderComposition(
+              destino,
+              construirPieza(item, idx),
+              { ...base.assets, photo: item.imagen, texture: item.fondoImagen ?? base.assets.texture },
+              paleta,
+              base.fonts,
+            );
+            if (problemas.length) {
+              throw new Error(`Lámina ${idx + 1}: ${problemas.map(p => p.message).join(' ')}`);
+            }
+            if (!todas && idx !== indiceActivo) continue;
+            const tipoMime = jpg ? 'image/jpeg' : 'image/png';
+            const blob = await prepararPNG(destino, 'No se ha podido preparar la imagen.', tipoMime);
+            const baseNombre = nombreCarruselEditorial(fecha, formato, idx, item.tipo);
+            archivos.push({ blob, nombre: jpg ? baseNombre.replace(/\.png$/i, '.jpg') : baseNombre });
+          } finally { liberarLienzo(destino); }
         }
         return {
           archivos,
-          estado: `${archivos.length} ${jpg ? 'JPG' : 'PNG'} preparados. Comprueba los archivos descargados; el navegador puede pedir permiso para varias descargas.`,
+          estado: `${archivos.length} ${jpg ? 'JPG' : 'PNG'} preparados. Comprueba los archivos descargados; puedes guardar el lote desde el menú de compartir o descargar un ZIP.`,
         };
       },
       { mensajeError: 'No se ha podido descargar el carrusel editorial.' },
@@ -503,7 +509,15 @@ export default function CarruselEditorialEditor({
   }
 
   return (
-    <MarcoEditor ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="editorial">
+    <MarcoEditor descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button
+            type="button"
+            className={styles.primary}
+            aria-describedby="editorial-avisos"
+            disabled={bloqueado}
+            onClick={() => void descargar(false, false)}
+          >
+            Descargar PNG
+          </button>} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="editorial">
       <section className={styles.editor} aria-label="Editor de Carrusel editorial">
         <h1>Carrusel editorial</h1>
         <p className={styles.help}>
@@ -836,6 +850,7 @@ export default function CarruselEditorialEditor({
           <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true, false)}>
             Descargar carrusel completo
           </button>
+          <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />
           <p role="status" className={styles.status}>
             {estado}
           </p>

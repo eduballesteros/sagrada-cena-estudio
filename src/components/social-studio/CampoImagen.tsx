@@ -6,7 +6,7 @@ import styles from './SocialStudio.module.css';
 export default function CampoImagen({ rotulo, abrir, obligatorio = false, presentacion = 'campo', clave, ...input }: Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'type' | 'accept'> & {
   rotulo: ReactNode; abrir: (archivo: File) => void; obligatorio?: boolean; presentacion?: 'campo' | 'boton'; clave?: Key;
 }) {
-  const control = <input {...input} key={clave} type="file" accept="image/jpeg,image/png,image/webp" onChange={evento => {
+  const control = <input {...input} key={clave} type="file" accept="image/*" onChange={evento => {
     const archivo = evento.target.files?.[0];
     if (archivo) abrir(archivo);
     evento.target.value = '';

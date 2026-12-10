@@ -1,3 +1,5 @@
+import { PanelDescargaLote } from './PanelDescargaLote';
+import { liberarLienzo } from './lienzos';
 import { useEffect, useRef, useState } from 'react';
 import { AvisoResolucion } from './AvisoResolucion';
 import type { CajaBloque } from './cajas';
@@ -20,6 +22,8 @@ import {
 } from './necrologica';
 import { readPalette, renderComposition, type Assets, type Composition, type Fonts, type Tema } from './render';
 import { SelectorEmblemaParroquial } from './SelectorEmblemaParroquial';
+import { useFondoOpcional } from './SelectorFondo';
+import type { NivelVelo } from './velos';
 import styles from './SocialStudio.module.css';
 import TextoPublicacion from './TextoPublicacion';
 import { prepararPNG, useExportarPNG } from './useExportarPNG';
@@ -45,12 +49,13 @@ export default function NecrologicaEditor({
   const [guias, setGuias] = useState(true);
   const [error, setError] = useState('');
   const [estado, setEstado] = useState('Introduce el nombre completo, la fecha y el texto de recuerdo aprobado.');
-  const { exportando, exportar } = useExportarPNG(setError, setEstado);
+  const { exportando, exportar, lote, guardarLote } = useExportarPNG(setError, setEstado);
   const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
   const [versionBorrador, setVersionBorrador] = useState(0);
+  const fondo = useFondoOpcional(setError);
   const canvas = useRef<HTMLCanvasElement>(null);
 
-  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, tema, formato, fecha, emblemaParroquial, datos]));
+  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, tema, formato, fecha, emblemaParroquial, datos, fondo.clave]));
   const ficha = useFichaTrabajo('necrologica', {
     tema: [tema, setTema],
     formato: [formato, setFormato],
@@ -61,7 +66,16 @@ export default function NecrologicaEditor({
     misa: [datos.misa, (valor: string) => setDatos(prev => ({ ...prev, misa: valor }))],
     jaculatoria: [datos.jaculatoria, (valor: string) => setDatos(prev => ({ ...prev, jaculatoria: valor }))],
     emblemaParroquial: [emblemaParroquial, (valor: PosicionEmblemaParroquial) => setEmblemaParroquial(valor ?? 'ninguno')],
-  }, cambio);
+    liso: [fondo.liso, (valor: boolean) => fondo.setLiso(valor ?? true)],
+    nivel: [fondo.nivel, (valor: NivelVelo) => fondo.setNivel(valor ?? 'medio')],
+    fondo: [fondo.fondoId, () => {}],
+  }, cambio, {
+    recursos: { fondo: fondo.recursoPropio },
+    cargando: fondo.cargando,
+    recargar: fondo.recursoPropio ? ['Fondo propio local'] : [],
+    preparar: async d => fondo.prepararFicha(d.fondo),
+    restaurarRecursos: r => fondo.restaurarRecurso(r.fondo),
+  });
 
   const pieza: Composition = {
     template: 'M05',
@@ -69,7 +83,8 @@ export default function NecrologicaEditor({
     format: formato,
     text: emptyText,
     tema,
-    fondoLiso: true,
+    fondoLiso: fondo.liso,
+    nivelVelo: fondo.nivel,
     zoom: 1,
     positionY: 50,
     opacity: 0.88,
@@ -77,17 +92,17 @@ export default function NecrologicaEditor({
     necrologica: datos,
     emblemaParroquial,
   };
-  const clave = JSON.stringify(pieza);
+  const clave = JSON.stringify([pieza, fondo.imagen?.src ?? '']);
 
   useEffect(() => {
     if (!base || !canvas.current) return;
     const frame = requestAnimationFrame(() => {
-      const actual = JSON.parse(clave) as Composition;
-      const avisos = renderComposition(canvas.current!, actual, base.assets, readPalette(canvas.current!), base.fonts);
+      const actual = JSON.parse(clave)[0] as Composition;
+      const avisos = renderComposition(canvas.current!, actual, { ...base.assets, texture: fondo.imagen ?? base.assets.texture }, readPalette(canvas.current!), base.fonts);
       setResultado({ clave, avisos, cajas: avisos.cajas });
     });
     return () => cancelAnimationFrame(frame);
-  }, [clave, base]);
+  }, [clave, base, fondo.imagen]);
 
   const avisos = [
     ...(!datos.nombre.trim() ? ['Escribe el nombre completo.'] : []),
@@ -100,19 +115,23 @@ export default function NecrologicaEditor({
     if (bloqueado || !base || !canvas.current) return;
     await exportar(async () => {
       const destino = document.createElement('canvas');
-      const problemas = renderComposition(destino, pieza, base.assets, readPalette(canvas.current!), base.fonts);
-      if (problemas.length) throw new Error(problemas.map(item => item.message).join(' '));
-      const blob = await prepararPNG(destino, 'No se ha podido preparar la imagen.', jpg ? 'image/jpeg' : 'image/png');
-      const nombreBase = nombreNecrologica(fecha, formato);
-      return {
-        archivos: [{ blob, nombre: jpg ? nombreBase.replace(/\.png$/i, '.jpg') : nombreBase }],
-        estado: '1 PNG preparado. Comprueba las descargas del navegador.',
-      };
+      try {
+        const problemas = renderComposition(destino, pieza, { ...base.assets, texture: fondo.imagen ?? base.assets.texture }, readPalette(canvas.current!), base.fonts);
+        if (problemas.length) throw new Error(problemas.map(item => item.message).join(' '));
+        const blob = await prepararPNG(destino, 'No se ha podido preparar la imagen.', jpg ? 'image/jpeg' : 'image/png');
+        const nombreBase = nombreNecrologica(fecha, formato);
+        return {
+          archivos: [{ blob, nombre: jpg ? nombreBase.replace(/\.png$/i, '.jpg') : nombreBase }],
+          estado: '1 PNG preparado. Comprueba las descargas del navegador.',
+        };
+      } finally { liberarLienzo(destino); }
     }, { mensajeError: 'No se ha podido descargar la necrológica.' });
   }
 
   return (
-    <MarcoEditor ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="necrologica">
+    <MarcoEditor descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button type="button" className={styles.primary} aria-describedby="necrologica-avisos" disabled={bloqueado} onClick={() => void descargar(false)}>
+            Descargar PNG
+          </button>} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="necrologica">
       <section className={styles.editor} aria-label="Editor de Necrológica sobria">
         <h1>Necrológica sobria</h1>
         <p className={styles.help}>Sagrada Cena · Composición solemne sin fotografía con cruz lineal oro en cabecera.</p>
@@ -232,6 +251,8 @@ export default function NecrologicaEditor({
           </button>
         </fieldset>
 
+        {fondo.control(tema, exportando)}
+
         <div className={styles.export}>
           <TextoPublicacion onEditar={() => setVersionBorrador(valor => valor + 1)} laminas={[{ pieza, fecha }]} />
           <div id="necrologica-avisos" aria-live="polite">
@@ -251,6 +272,7 @@ export default function NecrologicaEditor({
             Descargar JPG para Instagram (alta calidad)
           </button>
           <p className={styles.help}>Si compartes la imagen por mensajería, envíala como Documento o en HD para conservar la calidad.</p>
+          <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />
           <p role="status" className={styles.status}>{estado}</p>
         </div>
       </section>

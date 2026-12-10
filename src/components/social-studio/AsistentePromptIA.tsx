@@ -1,3 +1,4 @@
+import { liberarLienzo } from './lienzos';
 import { useEffect, useRef, useState } from 'react';
 import { zonaFoto } from './encuadre';
 import { readPalette, renderComposition, type Assets, type Composition, type Fonts } from './render';
@@ -39,12 +40,14 @@ export default function AsistentePromptIA({ pieza, recursos, fuentes, integrarPa
     if (!abierto || !recursos || !fuentes) return;
     const frame = requestAnimationFrame(() => {
       const lienzo = document.createElement('canvas');
-      const muestra = JSON.parse(clave) as Composition;
-      // Se mide la portada con imagen, aunque aún no se haya cargado ninguna.
-      if (muestra.evento) muestra.paginaEvento = 0;
-      const avisos = renderComposition(lienzo, muestra, { ...recursos, photo: recursos.photo ?? recursos.crest }, readPalette(detalle.current!), fuentes);
-      const zona = zonaFoto(lienzo);
-      setMedidas(avisos.length === 0 && zona ? { clave, ancho: zona.ancho, alto: zona.alto } : null);
+      try {
+        const muestra = JSON.parse(clave) as Composition;
+        // Se mide la portada con imagen, aunque aún no se haya cargado ninguna.
+        if (muestra.evento) muestra.paginaEvento = 0;
+        const avisos = renderComposition(lienzo, muestra, { ...recursos, photo: recursos.photo ?? recursos.crest }, readPalette(detalle.current!), fuentes);
+        const zona = zonaFoto(lienzo);
+        setMedidas(avisos.length === 0 && zona ? { clave, ancho: zona.ancho, alto: zona.alto } : null);
+      } finally { liberarLienzo(lienzo); }
     });
     return () => cancelAnimationFrame(frame);
   }, [abierto, clave, recursos, fuentes]);

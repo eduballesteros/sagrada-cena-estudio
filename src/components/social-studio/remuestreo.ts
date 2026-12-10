@@ -1,8 +1,13 @@
 import type { ImagenTrabajo } from './imagenes-locales';
+import { liberarLienzo } from './lienzos';
 
 type Fuente = ImagenTrabajo | HTMLCanvasElement;
 export type ResolucionImagen = { recurso: string; factorAmpliacion: number; nativos: [number, number]; recomendados: [number, number] };
 const reducciones = new WeakMap<Fuente, HTMLCanvasElement[]>();
+export function liberarReducciones(imagen: Fuente) {
+  reducciones.get(imagen)?.forEach(liberarLienzo);
+  reducciones.delete(imagen);
+}
 const resoluciones = new WeakMap<HTMLCanvasElement, ResolucionImagen[]>();
 export function iniciarResoluciones(canvas: HTMLCanvasElement) { resoluciones.set(canvas, []); }
 export const resolucionLienzo = (canvas: HTMLCanvasElement) => resoluciones.get(canvas) ?? [];
@@ -28,12 +33,16 @@ export function dibujarImagenNitida(ctx: CanvasRenderingContext2D, imagen: Fuent
       const [w, h] = dimensiones(fuente);
       siguiente = document.createElement('canvas');
       siguiente.width = Math.max(1, Math.ceil(w / 2)); siguiente.height = Math.max(1, Math.ceil(h / 2));
-      // Evita diferencias de redondeo entre la textura acelerada y su lectura al reabrir proyectos.
-      const auxiliar = siguiente.getContext('2d', { colorSpace: 'srgb', willReadFrequently: true });
-      if (!auxiliar) break;
-      auxiliar.imageSmoothingEnabled = true; auxiliar.imageSmoothingQuality = 'high';
-      auxiliar.drawImage(fuente, 0, 0, siguiente.width, siguiente.height);
-      niveles.push(siguiente);
+      try {
+        const auxiliar = siguiente.getContext('2d', { colorSpace: 'srgb', willReadFrequently: true });
+        if (!auxiliar) break;
+        auxiliar.imageSmoothingEnabled = true; auxiliar.imageSmoothingQuality = 'high';
+        auxiliar.drawImage(fuente, 0, 0, siguiente.width, siguiente.height);
+        niveles.push(siguiente);
+      } finally {
+        // Los niveles válidos viven con el recurso y se liberan al retirarlo.
+        if (!niveles.includes(siguiente)) liberarLienzo(siguiente);
+      }
     }
     fuente = siguiente; nivel++;
   }

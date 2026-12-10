@@ -119,7 +119,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     ctx!.restore();
   }
   const resources = variantResources[id][v];
-  const usesTexture = composition.comunicado || composition.itinerario || composition.necrologica ? false : composition.externo ? composition.fondoLiso === false : composition.campana ? composition.fondoLiso === false : composition.domingo ? composition.fondoLiso === false : composition.cultoTitular ? false : resources.texture && !(id === 'M08' && composition.fondoLiso !== false);
+  const usesTexture = composition.comunicado || composition.itinerario || composition.necrologica || composition.evento || composition.externo || composition.campana || composition.domingo ? composition.fondoLiso === false : composition.cultoTitular ? programaCulto && composition.fondoLiso === false : resources.texture && !(id === 'M08' && composition.fondoLiso !== false);
   const tipoPatrimonio = tipoFondo(assets.texture.src);
   const patrimonioVisible = usesTexture && (tema === 'oscuro' || tipoPatrimonio !== 'foto-oscura');
   if (patrimonioVisible) {

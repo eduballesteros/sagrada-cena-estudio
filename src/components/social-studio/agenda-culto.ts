@@ -1,4 +1,7 @@
-import { dibujarRecurso, rectanguloNitido } from './remuestreo';
+import { dibujarImagenNitida, dibujarRecurso, rectanguloNitido } from './remuestreo';
+import { imagenFiltrada } from './filtros';
+import { tipoFondo } from './fondos';
+import { parametrosVelo } from './velos';
 import { resultadoDibujo, textoConCaja } from './cajas';
 import { dibujarFoto } from './encuadre';
 import { SEDE_CANONICA, type Problem, type TramoAgendaCulto } from './model';
@@ -59,6 +62,24 @@ export function dibujarAgendaCulto(ctx: CanvasRenderingContext2D, c: Composition
   ctx.save(); ctx.fillStyle = p.chapel; rectanguloNitido(ctx, 0, 0, 568, alto);
   if (a.photo) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 568, alto); ctx.clip(); dibujarFoto(ctx, a.photo, c, 0, 0, 568, alto); ctx.restore(); }
   ctx.fillStyle = oscuro ? p['burgundy-deep'] : p.paper; rectanguloNitido(ctx, 568, 0, 512, alto);
+  const tipoPatrimonio = tipoFondo(a.texture.src);
+  if (c.fondoLiso === false && (oscuro || tipoPatrimonio !== 'foto-oscura')) {
+    const parametros = parametrosVelo(c.nivelVelo);
+    const fuente = tipoPatrimonio === 'textura' ? a.texture : imagenFiltrada(ctx, a.texture);
+    const escala = Math.max(512 / a.texture.naturalWidth, alto / a.texture.naturalHeight);
+    const sw = 512 / escala, sh = alto / escala;
+    const sx = (a.texture.naturalWidth - sw) * 0.5, sy = (a.texture.naturalHeight - sh) * 0.5;
+    ctx.save(); ctx.beginPath(); ctx.rect(568, 0, 512, alto); ctx.clip();
+    ctx.globalAlpha = parametros.imagenPatrimonial;
+    dibujarImagenNitida(ctx, fuente, sx, sy, sw, sh, 568, 0, 512, alto);
+    const velo = ctx.createLinearGradient(0, 0, 0, alto);
+    velo.addColorStop(0, oscuro ? p['burgundy-band'] : p.paper);
+    velo.addColorStop(1, oscuro ? p['burgundy-deep'] : p.paper);
+    const minimo = !oscuro ? .90 : tipoPatrimonio === 'foto-clara' ? .78 : parametros.veloPatrimonial;
+    ctx.globalAlpha = Math.max(parametros.veloPatrimonial, minimo);
+    ctx.fillStyle = velo; rectanguloNitido(ctx, 568, 0, 512, alto);
+    ctx.restore();
+  }
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.letterSpacing = '0px';
   function medir(valor: string, tamano: number, cursiva = false, campo = '', color = tinta, w = ancho) {
     const fuente = `${cursiva ? 'italic ' : ''}400 ${tamano}px ${f.editorial}`;

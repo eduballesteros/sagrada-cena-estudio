@@ -1,3 +1,6 @@
+import { liberarLienzo } from './lienzos';
+import { dibujarImagenNitida, liberarReducciones } from './remuestreo';
+import { liberarFiltros } from './filtros';
 import { useEffect, useRef } from 'react';
 
 export type ImagenTrabajo = HTMLImageElement | (ImageBitmap & { naturalWidth: number; naturalHeight: number; src: string });
@@ -8,8 +11,8 @@ class ErrorImagen extends Error {
 }
 const mensajes: Record<Fallo, string> = {
   lectura: 'No se puede leer el archivo. Vuelve a elegirlo desde este dispositivo o elige otra imagen.',
-  formato: 'El formato no está admitido. Guarda la imagen como JPG o PNG y vuelve a elegirla. También se admite WebP.',
-  tamano: 'La imagen supera los 20 MB o los 48 megapíxeles. Reduce el tamaño o las dimensiones y vuelve a elegirla.',
+  formato: 'El formato no está admitido. HEIC y HEIF necesitan convertirse a JPG o PNG antes de abrirlos. Guarda la imagen como JPG o PNG y vuelve a elegirla. También se admite WebP.',
+  tamano: 'La imagen supera los 20 MB o los 52 megapíxeles. Reduce el tamaño o las dimensiones y vuelve a elegirla.',
   danada: 'El archivo está dañado o incompleto. Vuelve a guardarlo como JPG o PNG o elige otra imagen.',
 };
 export const imageError = (error: unknown) => mensajes[error instanceof ErrorImagen ? error.tipo : 'lectura'];
@@ -110,6 +113,7 @@ export function cancelarImagenesLocales() { generacion++; cancelarDecode?.(); }
 export const esperarImagenesLocales = () => turno;
 export function liberarImagen(imagen: ImagenTrabajo | null) {
   if (imagen && propias.delete(imagen)) {
+    liberarReducciones(imagen); liberarFiltros(imagen);
     if ('close' in imagen) imagen.close();
     else imagen.removeAttribute('src');
   }
@@ -128,10 +132,10 @@ export function localImage(archivo: File): Promise<ImagenTrabajo> {
     comprobar();
     let [ancho, alto] = dimensionesCabecera(buffer);
     if (!ancho || !alto) throw new ErrorImagen('danada');
-    if (ancho * alto > 48_000_000) throw new ErrorImagen('tamano');
+    if (ancho * alto > 52_000_000) throw new ErrorImagen('tamano');
     if ([5, 6, 7, 8].includes(orientacionCabecera(buffer))) [ancho, alto] = [alto, ancho];
     const escala = Math.min(1, ladoTrabajo / Math.max(ancho, alto));
-    let bitmap: ImageBitmap | undefined, imagen: HTMLImageElement | undefined, lienzo: HTMLCanvasElement | undefined;
+    let imagen: HTMLImageElement | undefined, lienzo: HTMLCanvasElement | undefined;
     const urls: string[] = [];
     async function abrir(blob: Blob) {
       const url = URL.createObjectURL(blob); urls.push(url);
@@ -144,28 +148,22 @@ export function localImage(archivo: File): Promise<ImagenTrabajo> {
     try {
       if (escala === 1) await abrir(archivo);
       else {
-        // El decodificador puede necesitar memoria nativa transitoria; nunca se solapa con otro.
-        if (typeof createImageBitmap === 'function') bitmap = await createImageBitmap(archivo, { imageOrientation: 'from-image', colorSpaceConversion: 'default', resizeWidth: Math.round(ancho * escala), resizeHeight: Math.round(alto * escala), resizeQuality: 'high' });
-        else await abrir(archivo);
+        // decode respeta EXIF; el remuestreo usa la misma ruta Canvas en todos los motores.
+        await abrir(archivo);
         comprobar();
-        if (bitmap) {
-          const trabajo = Object.assign(bitmap, { naturalWidth: bitmap.width, naturalHeight: bitmap.height, src: `local:${id}` });
-          propias.add(trabajo); bitmap = undefined;
-          originales.set(trabajo, archivo);
-          return trabajo;
-        }
         lienzo = document.createElement('canvas');
         const fuente = imagen!;
         lienzo.width = Math.round(imagen!.naturalWidth * escala);
         lienzo.height = Math.round(imagen!.naturalHeight * escala);
         const contexto = lienzo.getContext('2d');
         if (!contexto) throw new ErrorImagen('lectura');
-        contexto.imageSmoothingQuality = 'high';
-        contexto.drawImage(fuente, 0, 0, lienzo.width, lienzo.height);
+        try {
+          dibujarImagenNitida(contexto, fuente, 0, 0, fuente.naturalWidth, fuente.naturalHeight, 0, 0, lienzo.width, lienzo.height);
+        } finally { liberarReducciones(fuente); }
         imagen?.removeAttribute('src'); imagen = undefined;
         const blob = await new Promise<Blob>((resolve, reject) => lienzo!.toBlob(b => b ? resolve(b) : reject(new ErrorImagen('lectura')), 'image/png'));
         comprobar();
-        lienzo.width = lienzo.height = 0;
+        liberarLienzo(lienzo);
         await abrir(blob);
       }
       comprobar();
@@ -178,8 +176,8 @@ export function localImage(archivo: File): Promise<ImagenTrabajo> {
       throw error instanceof ErrorImagen ? error : new ErrorImagen('danada');
     } finally {
       cancelarDecode = undefined;
-      bitmap?.close();
-      if (lienzo) lienzo.width = lienzo.height = 0;
+      if (imagen) liberarReducciones(imagen);
+      if (lienzo) liberarLienzo(lienzo);
       urls.forEach(url => URL.revokeObjectURL(url));
     }
   });

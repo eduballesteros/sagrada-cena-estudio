@@ -1,6 +1,8 @@
-import { createContext, useContext, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { liberarLienzo } from './lienzos';
+import { createContext, useContext, useEffect, useEffectEvent, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { ContextoProyectos } from './ContextoProyectos';
-import { guardarProyecto, errorProyecto, type ProyectoLocal, type FichaProyecto } from './proyectos-locales';
+import { guardarProyecto, errorProyecto, crearIdProyecto, obtenerBorrador, guardarBorrador, eliminarBorrador, solicitarPersistenciaAlmacenamiento, type BorradorProyecto, type ProyectoLocal, type FichaProyecto } from './proyectos-locales';
+import { modelos } from './modelos';
 import { archivoImagen, localImage, liberarImagen, type ImagenTrabajo } from './imagenes-locales';
 import type { useCambioTrabajo } from './CambioTrabajo';
 import { leerFicha, MAX_FICHA, type PublicacionFicha } from './ficha-trabajo';
@@ -10,7 +12,7 @@ type ContextoFicha = { ediciones: PublicacionFicha; editar: Dispatch<SetStateAct
 type Par<T> = readonly [T, (valor: T) => void];
 type Pares<T> = { [K in keyof T]: Par<T[K]> };
 export const ContextoPublicacion = createContext<ContextoFicha | null>(null);
-export type FichaEditor = { acciones: React.ReactNode; avisos: React.ReactNode; publicacion: ContextoFicha; reiniciar: () => void };
+export type FichaEditor = { acciones: React.ReactNode; avisos: React.ReactNode; publicacion: ContextoFicha; reiniciar: (limpiarBorrador?: boolean) => void };
 type RecursosAbiertos = Record<string, { imagen: ImagenTrabajo; nombre: string }>;
 /** Fichas portátiles y proyectos completos: toda la persistencia se realiza en el navegador. */
 export function useFichaTrabajo<T extends Record<string, unknown>>(modelo: string, pares: Pares<T>, cambio: ReturnType<typeof useCambioTrabajo>, opciones: {
@@ -18,11 +20,14 @@ export function useFichaTrabajo<T extends Record<string, unknown>>(modelo: strin
   recursos?: Record<string, ImagenTrabajo | null | undefined>;
   restaurarRecursos?: (recursos: RecursosAbiertos, datos: T) => void;
   cargando?: boolean;
+  activo?: boolean;
 } = {}): FichaEditor {
   const proyectos = useContext(ContextoProyectos);
   const [proyecto, setProyecto] = useState<ProyectoLocal | null>(null);
   const [nombre, setNombre] = useState('');
-  const [guardada, setGuardada] = useState('');
+  const [guardada, setGuardada] = useState<string | null>(null);
+  const [borrador, setBorrador] = useState<BorradorProyecto | null>(null);
+  const [borradorLeido, setBorradorLeido] = useState(false);
   const restaurando = useRef(false);
   const solicitud = useRef(0);
   useEffect(() => () => { solicitud.current++; }, [modelo]);
@@ -32,12 +37,12 @@ export function useFichaTrabajo<T extends Record<string, unknown>>(modelo: strin
   const entrada = useRef<HTMLInputElement>(null);
   const datos = Object.fromEntries(Object.entries(pares).map(([k, par]) => [k, (par as Par<unknown>)[0]])) as T;
   const clave = JSON.stringify([modelo, datos, ediciones, nombre, Object.entries(opciones.recursos ?? {}).map(([k, imagen]) => [k, imagen?.src])]);
+  if (guardada === null) setGuardada(clave);
+  const hayCambios = guardada !== null && guardada !== clave;
   const claveVigente = useRef(clave);
   useEffect(() => { claveVigente.current = clave; });
   // La carga se consume una sola vez; la instancia conserva su identidad al volver a guardar.
-  useEffect(() => {
-    const pendiente = proyectos.pendiente;
-    if (!pendiente || pendiente.modelo !== modelo) return;
+  const restaurarPendiente = useEffectEvent((pendiente: ProyectoLocal) => {
     proyectos.abrir(null);
     const numero = ++solicitud.current;
     const abiertos: RecursosAbiertos = {};
@@ -70,6 +75,9 @@ export function useFichaTrabajo<T extends Record<string, unknown>>(modelo: strin
     void restaurar();
   });
   useEffect(() => {
+    if (proyectos.pendiente?.modelo === modelo) restaurarPendiente(proyectos.pendiente);
+  }, [proyectos.pendiente, modelo]);
+  useEffect(() => {
     if (restaurando.current) { restaurando.current = false; setGuardada(clave); cambio.establecerInicio(); }
   }, [clave, cambio]);
   function crearFicha(): FichaProyecto {
@@ -79,8 +87,56 @@ export function useFichaTrabajo<T extends Record<string, unknown>>(modelo: strin
     leerFicha(contenido, modelo, datos);
     return ficha;
   }
+  const consultarBorrador = useEffectEvent(() => {
+    let activo = true;
+    if (opciones.activo === false) return () => {};
+    const numero = solicitud.current;
+    const vigente = () => activo && numero === solicitud.current;
+    const abriendoProyecto = proyectos.pendiente?.modelo === modelo;
+    Promise.resolve().then(async () => {
+      if (!vigente()) return;
+      setBorrador(null); setBorradorLeido(false);
+      return abriendoProyecto ? undefined : obtenerBorrador(modelo);
+    }).then(valor => { if (vigente()) setBorrador(valor ?? null); })
+      .catch(() => { /* El guardado explícito sigue disponible si falla la recuperación. */ })
+      .finally(() => { if (vigente()) setBorradorLeido(true); });
+    return () => { activo = false; };
+  });
+  useEffect(() => consultarBorrador(), [modelo, opciones.activo]);
+  const autoguardar = useEffectEvent(() => {
+    try {
+      const ficha = crearFicha();
+      void guardarBorrador({ modelo, nombre, ficha, actualizadoEn: new Date().toISOString() })
+        .catch(() => setMensaje('No se ha podido guardar el borrador automático. Puedes guardar el proyecto o una ficha JSON.'));
+    } catch { /* Una ficha incompleta se volverá a intentar tras la siguiente edición. */ }
+  });
+  useEffect(() => {
+    if (!hayCambios || ocupado || opciones.cargando || opciones.activo === false || !borradorLeido || borrador) return;
+    const temporizador = window.setTimeout(() => autoguardar(), 2500);
+    return () => window.clearTimeout(temporizador);
+  }, [clave, hayCambios, ocupado, opciones.cargando, opciones.activo, borradorLeido, borrador]);
+  async function descartarBorrador() {
+    try { await eliminarBorrador(modelo); setBorrador(null); }
+    catch (e) { setError(errorProyecto(e)); }
+  }
+  async function recuperarBorrador() {
+    if (!borrador) return;
+    const numero = ++solicitud.current;
+    setOcupado(true); setError('');
+    try {
+      const ficha = leerFicha(JSON.stringify(borrador.ficha), modelo, datos);
+      const aplicar = await opciones.preparar?.(ficha.datos);
+      if (numero !== solicitud.current) return;
+      aplicar?.();
+      for (const k of Object.keys(pares) as (keyof T)[]) pares[k][1](ficha.datos[k]);
+      editar(ficha.publicacion); actual.current = ficha.publicacion;
+      setNombre(borrador.nombre); setBorrador(null);
+      setMensaje('Borrador recuperado. Las fotografías no se incluyen en el autoguardado: vuelve a seleccionarlas antes de guardar el proyecto.');
+    } catch (e) { if (numero === solicitud.current) setError(e instanceof Error ? e.message : errorProyecto(e)); }
+    finally { if (numero === solicitud.current) setOcupado(false); }
+  }
   async function guardarLocal(copia = false) {
-    if (!nombre.trim()) { setError('Escribe un nombre para el proyecto.'); return; }
+    const nombreGuardado = nombre.trim() || ((modelos.find(m => m.id === modelo)?.nombre ?? (modelo === 'libre' ? 'Composición libre' : modelo)) + ' · ' + new Date().toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' }));
     let ficha: FichaProyecto;
     try { ficha = crearFicha(); }
     catch (e) { setError(e instanceof Error ? e.message : 'Revisa los datos antes de guardar el proyecto.'); return; }
@@ -105,17 +161,27 @@ export function useFichaTrabajo<T extends Record<string, unknown>>(modelo: strin
       const lienzo = document.querySelector<HTMLCanvasElement>('#lienzo canvas');
       let miniatura: Blob | null = null;
       if (lienzo?.width) {
-        const reducido = document.createElement('canvas'); reducido.width = 216; reducido.height = Math.round(lienzo.height * 216 / lienzo.width);
-        reducido.getContext('2d')?.drawImage(lienzo, 0, 0, reducido.width, reducido.height);
-        miniatura = await new Promise<Blob | null>(resolve => reducido.toBlob(resolve, 'image/webp', 0.7));
+        const reducido = document.createElement('canvas');
+        try {
+          reducido.width = 216; reducido.height = Math.round(lienzo.height * 216 / lienzo.width);
+          reducido.getContext('2d')?.drawImage(lienzo, 0, 0, reducido.width, reducido.height);
+          miniatura = await new Promise<Blob | null>(resolve => reducido.toBlob(resolve, 'image/webp', 0.7));
+        } finally { liberarLienzo(reducido); }
       }
       const ahora = new Date().toISOString();
-      const guardado: ProyectoLocal = { id: !copia && proyecto ? proyecto.id : crypto.randomUUID(), nombre: nombre.trim(), modelo, creadoEn: !copia && proyecto ? proyecto.creadoEn : ahora, actualizadoEn: ahora, ficha, recursos, miniatura };
+      const guardado: ProyectoLocal = { id: !copia && proyecto ? proyecto.id : crearIdProyecto(), nombre: nombreGuardado, modelo, creadoEn: !copia && proyecto ? proyecto.creadoEn : ahora, actualizadoEn: ahora, ficha, recursos, miniatura };
+      void solicitarPersistenciaAlmacenamiento();
       await guardarProyecto(guardado);
+      let borradorLimpio = true;
+      try { await eliminarBorrador(modelo); } catch { borradorLimpio = false; }
       if (numero !== solicitud.current) return;
-      setProyecto(guardado); setGuardada(clave);
+      setProyecto(guardado); setBorrador(null);
+      // El nombre sugerido pertenece al estado guardado, sin ocultar ediciones durante la escritura.
+      const partes = JSON.parse(clave); partes[3] = nombreGuardado;
+      setGuardada(JSON.stringify(partes));
+      if (claveVigente.current === clave) setNombre(nombreGuardado);
       if (claveVigente.current === clave) cambio.establecerInicio();
-      setMensaje(copia ? 'Copia guardada en este navegador.' : 'Proyecto guardado en este navegador.');
+      setMensaje((copia ? 'Copia guardada en este navegador.' : 'Proyecto guardado en este navegador.') + (borradorLimpio ? '' : ' No se ha podido limpiar el borrador anterior.'));
     } catch (e) { if (numero === solicitud.current) setError(errorProyecto(e)); }
     finally { if (numero === solicitud.current) setOcupado(false); }
   }
@@ -144,7 +210,7 @@ export function useFichaTrabajo<T extends Record<string, unknown>>(modelo: strin
         aplicarRecursos?.();
         for (const k of Object.keys(pares) as (keyof T)[]) pares[k][1](ficha.datos[k]);
         editar(ficha.publicacion);
-        actual.current = ficha.publicacion; setProyecto(null); setGuardada(''); setNombre('');
+        actual.current = ficha.publicacion; setProyecto(null); setNombre('');
         setMensaje(ficha.recargar.length ? 'Ficha abierta. Vuelve a cargar: ' + ficha.recargar.join('; ') + '. Revisa los encuadres y créditos.' : 'Ficha abierta. Revisa los datos antes de descargar.');
       }, entrada.current?.previousElementSibling as HTMLElement);
     } catch (e) { if (numero === solicitud.current) setError((e instanceof Error ? e.message : 'No se ha podido abrir la ficha.') + ' Se conserva tu trabajo en curso.'); }
@@ -159,9 +225,18 @@ export function useFichaTrabajo<T extends Record<string, unknown>>(modelo: strin
     <input ref={entrada} type="file" accept=".json,application/json" aria-label="Archivo de ficha de trabajo" hidden onChange={evento => { void abrir(evento.target.files?.[0]); evento.target.value = ''; }} />
   </>;
   const avisos = <>
-    <p role="status" className={styles.help}>{proyecto && guardada === clave && !opciones.cargando ? 'Guardado en este navegador · ' + new Date(proyecto.actualizadoEn).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }) : 'Cambios sin guardar'}</p>
+    <p role="status" className={styles.help}>{proyecto && guardada === clave && !opciones.cargando ? 'Guardado en este navegador · ' + new Date(proyecto.actualizadoEn).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }) : hayCambios ? 'Cambios sin guardar' : 'Trabajo nuevo · Sin cambios'}</p>
+    {borrador && !proyecto && <div className={styles.notice}><p>Hay un borrador anterior de este modelo, sin fotografías.</p><div className={styles.buttonRow}><button type="button" className={styles.secondary} disabled={ocupado} onClick={() => void recuperarBorrador()}>Recuperar borrador</button><button type="button" className={styles.secondary} disabled={ocupado} onClick={() => void descartarBorrador()}>Descartar</button></div></div>}
     {error && <p role="alert" className={styles.notice}>{error}</p>}
     {mensaje && <p role="status" className={styles.help}>{mensaje}</p>}
   </>;
-  return { acciones, avisos, publicacion: { ediciones, editar, capturar: valor => { actual.current = valor; } }, reiniciar: () => { solicitud.current++; setProyecto(null); setNombre(''); setGuardada(''); setOcupado(false); editar({}); actual.current = null; setMensaje(''); setError(''); } };
+  return {
+    acciones, avisos, publicacion: { ediciones, editar, capturar: valor => { actual.current = valor; } },
+    reiniciar: (limpiarBorrador = true) => {
+      solicitud.current++;
+      setProyecto(null); setNombre(''); setGuardada(null); setBorrador(null); setBorradorLeido(true);
+      if (limpiarBorrador) void eliminarBorrador(modelo).catch(() => setError('No se ha podido limpiar el borrador anterior.'));
+      setOcupado(false); editar({}); actual.current = null; setMensaje(''); setError('');
+    },
+  };
 }

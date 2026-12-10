@@ -1,3 +1,5 @@
+import { PanelDescargaLote } from './PanelDescargaLote';
+import { liberarLienzo } from './lienzos';
 import { AvisoResolucion } from './AvisoResolucion';
 import PlantillaActo from './PlantillaActo';
 import { useFichaTrabajo } from './useFichaTrabajo';
@@ -15,6 +17,8 @@ import { useCambioTrabajo } from './CambioTrabajo';
 import { LienzoFoto } from './LienzoFoto';
 import { useFiligrana } from './SelectorFiligrana';
 import { SelectorEmblemaParroquial } from './SelectorEmblemaParroquial';
+import { useFondoOpcional } from './SelectorFondo';
+import type { NivelVelo } from './velos';
 import type { PosicionEmblemaParroquial } from './emblema-parroquial';
 import { DetalleIlustradoControl } from './DetalleIlustradoControl';
 import { DETALLE_INICIAL, type ConfigDetalle } from './detalle-ilustrado';
@@ -44,7 +48,7 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
   const [posicion, setPosicion] = useState(50);
   const [error, setError] = useState('');
   const [estado, setEstado] = useState('Revisa todos los datos antes de descargar. Completa los datos confirmados del evento.');
-  const { exportando, exportar } = useExportarPNG(setError, setEstado);
+  const { exportando, exportar, lote, guardarLote } = useExportarPNG(setError, setEstado);
   const { cargando, cargarImagen, cancelarCarga } = useCargaImagen(abrirFoto, setError);
   const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -53,7 +57,8 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
   useImagenesLocales([foto, detalleImagen]);
   const filigrana = useFiligrana(base?.assets.crest, abrirFoto);
   const [versionBorrador, setVersionBorrador] = useState(0);
-  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, formato, evento, foto?.src, credito, zoom, positionX, posicion, tema, cargando, filigrana.clave, emblemaParroquial, detalle, detalleImagen?.src]));
+  const fondo = useFondoOpcional(setError, abrirFoto);
+  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, formato, evento, foto?.src, credito, zoom, positionX, posicion, tema, cargando, filigrana.clave, emblemaParroquial, detalle, detalleImagen?.src, fondo.clave]));
   const conservarEncuadreFicha = useRef(false);
   const ficha = useFichaTrabajo('evento-inscripcion', {
     evento: [evento, setEvento],
@@ -66,26 +71,29 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
     posicion: [posicion, setPosicion],
     simbolo: [filigrana.opcion, () => {}],
     emblemaParroquial: [emblemaParroquial, (valor: PosicionEmblemaParroquial) => setEmblemaParroquial(valor ?? 'ninguno')],
-    detalle: [detalle, (valor: ConfigDetalle) => setDetalle(valor ?? DETALLE_INICIAL)]
+    detalle: [detalle, (valor: ConfigDetalle) => setDetalle(valor ?? DETALLE_INICIAL)],
+    liso: [fondo.liso, (valor: boolean) => fondo.setLiso(valor ?? true)],
+    nivel: [fondo.nivel, (valor: NivelVelo) => fondo.setNivel(valor ?? 'medio')],
+    fondo: [fondo.fondoId, () => {}],
   }, cambio, {
-    recursos: { foto, filigrana: filigrana.propio, detalle: detalleImagen },
-    cargando: cargando || filigrana.cargando,
-    restaurarRecursos: r => { setFoto(r.foto?.imagen ?? null); filigrana.recuperarPropio(r.filigrana?.imagen ?? null); setDetalleImagen(r.detalle?.imagen ?? null); conservarEncuadreFicha.current = false; },
-    recargar: [...(foto ? ['Fotografía del evento'] : []), ...(filigrana.opcion === 'propio' ? ['Símbolo de filigrana'] : []), ...(detalleImagen ? ['Detalle ilustrado'] : [])],
-    preparar: async d => { return () => { conservarEncuadreFicha.current = true; cancelarCarga(); setFoto(null); setDetalleImagen(null); filigrana.restaurar(d.simbolo); grupo.current = Math.max(1, ...d.evento.precios.map(f => Number(f.id.replace('grupo-', '')) || 1)); sellos.current = {}; }; },
+    recursos: { foto, filigrana: filigrana.propio, detalle: detalleImagen, fondo: fondo.recursoPropio },
+    cargando: cargando || filigrana.cargando || fondo.cargando,
+    restaurarRecursos: r => { setFoto(r.foto?.imagen ?? null); filigrana.recuperarPropio(r.filigrana?.imagen ?? null); setDetalleImagen(r.detalle?.imagen ?? null); fondo.restaurarRecurso(r.fondo); conservarEncuadreFicha.current = false; },
+    recargar: [...(foto ? ['Fotografía del evento'] : []), ...(filigrana.opcion === 'propio' ? ['Símbolo de filigrana'] : []), ...(detalleImagen ? ['Detalle ilustrado'] : []), ...(fondo.recursoPropio ? ['Fondo propio local'] : [])],
+    preparar: async d => { const aplicarFondo = await fondo.prepararFicha(d.fondo); return () => { conservarEncuadreFicha.current = true; cancelarCarga(); setFoto(null); setDetalleImagen(null); aplicarFondo(); filigrana.restaurar(d.simbolo); grupo.current = Math.max(1, ...d.evento.precios.map(f => Number(f.id.replace('grupo-', '')) || 1)); sellos.current = {}; }; },
   });
-  const pieza: Composition = { tema, template: 'M04', variant: 0, format: formato, text: { ...emptyText }, evento, paginaEvento: evento.carrusel ? pagina : 0, filigrana: filigrana.activa, zoom, positionX, positionY: posicion, opacity: .88, credit: foto && (!evento.carrusel || pagina === 0) ? credito : '', emblemaParroquial, detalle };
-  const clave = JSON.stringify(pieza);
+  const pieza: Composition = { tema, template: 'M04', variant: 0, format: formato, text: { ...emptyText }, evento, paginaEvento: evento.carrusel ? pagina : 0, filigrana: filigrana.activa, fondoLiso: fondo.liso, nivelVelo: fondo.nivel, zoom, positionX, positionY: posicion, opacity: .88, credit: foto && (!evento.carrusel || pagina === 0) ? credito : '', emblemaParroquial, detalle };
+  const clave = JSON.stringify([pieza, fondo.imagen?.src ?? '']);
   useEffect(() => {
     if (!base || !canvas.current) return;
     const frame = requestAnimationFrame(() => {
       try {
-        const avisos = renderComposition(canvas.current!, JSON.parse(clave), { ...base.assets, photo: foto, filigrana: filigrana.imagen, detalle: detalleImagen }, readPalette(canvas.current!), base.fonts);
+        const avisos = renderComposition(canvas.current!, JSON.parse(clave)[0], { ...base.assets, photo: foto, filigrana: filigrana.imagen, detalle: detalleImagen, texture: fondo.imagen ?? base.assets.texture }, readPalette(canvas.current!), base.fonts);
         setResultado({ clave, avisos, cajas: avisos.cajas });
       } catch { setError('No se ha podido dibujar el evento. Revisa la fotografía.'); }
     });
     return () => cancelAnimationFrame(frame);
-  }, [clave, base, foto, filigrana.imagen, detalleImagen]);
+  }, [clave, base, foto, filigrana.imagen, detalleImagen, fondo.imagen]);
   const entrada = evento.modalidad === 'entrada';
   const originales = eventoInicial(evento.fecha);
   originales.limiteTexto = limiteEvento(evento.limite);
@@ -115,16 +123,18 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
       const archivos: { blob: Blob; nombre: string }[] = [];
       for (const indice of todas && evento.carrusel ? [0, 1] : [pagina]) {
         const destino = document.createElement('canvas');
-        const avisos = renderComposition(destino, { ...pieza, paginaEvento: indice, credit: foto && indice === 0 ? credito : '' }, { ...base.assets, photo: foto, filigrana: filigrana.imagen, detalle: detalleImagen }, readPalette(canvas.current!), base.fonts);
-        if (avisos.length) throw new Error(`Lámina ${indice + 1}: ` + avisos.map(aviso => aviso.message).join(' '));
-        const blob = await prepararPNG(destino, 'PNG vacío', jpg ? 'image/jpeg' : 'image/png');
-        archivos.push({ blob, nombre: nombreEvento(evento, formato, indice) });
+        try {
+          const avisos = renderComposition(destino, { ...pieza, paginaEvento: indice, credit: foto && indice === 0 ? credito : '' }, { ...base.assets, photo: foto, filigrana: filigrana.imagen, detalle: detalleImagen, texture: fondo.imagen ?? base.assets.texture }, readPalette(canvas.current!), base.fonts);
+          if (avisos.length) throw new Error(`Lámina ${indice + 1}: ` + avisos.map(aviso => aviso.message).join(' '));
+          const blob = await prepararPNG(destino, 'PNG vacío', jpg ? 'image/jpeg' : 'image/png');
+          archivos.push({ blob, nombre: nombreEvento(evento, formato, indice) });
+        } finally { liberarLienzo(destino); }
       }
-      return { archivos, estado: 'PNG preparados. El navegador puede pedir permiso para varias descargas; comprueba todos los archivos.' };
+      return { archivos, estado: 'PNG preparados. Comprueba los archivos guardados; también puedes descargar el ZIP o cada lámina.' };
     }, { mensajeError: 'No se ha podido descargar el PNG. Inténtalo de nuevo.', limpiarPrimero: true });
   }
   const bloqueado = !evento.titulo.trim() || !base || cargando || exportando || resultado.clave !== clave || resultado.avisos.length > 0;
-  return <MarcoEditor ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="evento">
+  return <MarcoEditor descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button type="button" className={styles.primary} disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="evento">
     <section className={styles.editor} aria-label="Editor de evento con inscripción">
       <h1>Evento con inscripción</h1>
       <p className={styles.help}>{formato === '4-5' ? 'Publicación · 1080 × 1350' : 'Historia · 1080 × 1920'}. Guarda el proyecto para conservar los datos en este navegador.</p>
@@ -190,6 +200,7 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
         <Etiqueta className={styles.field}>Crédito fotográfico opcional<input id="evento-credito" value={credito} onChange={event => setCredito(event.target.value)} /></Etiqueta>
         {credito && <button type="button" className={styles.secondary} aria-label="Restaurar texto del modelo: crédito fotográfico" onClick={() => { setCredito(''); document.getElementById('evento-credito')?.focus(); }}>Restaurar texto del modelo</button>}
       </fieldset>
+      {fondo.control(tema, exportando || cargando)}
       <AsistentePromptIA pieza={pieza} recursos={base ? { ...base.assets, photo: foto } : null} fuentes={base?.fonts} integrarPapel />
       <DetalleIlustradoControl tema={tema} config={detalle} onChangeConfig={setDetalle} imagen={detalleImagen} onImagen={setDetalleImagen} abrirFoto={abrirFoto} />
       <div className={styles.export}>
@@ -202,7 +213,8 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
         <AvisoResolucion resultado={resultado.clave === clave ? resultado.avisos : undefined} />
         <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, true)}>Descargar JPG para Instagram (alta calidad)</button>
         <p className={styles.help}>Si compartes la imagen por mensajería, envíala como Documento o en HD para conservar la calidad.</p>
-        {evento.carrusel && <><button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true)}>Descargar todas las láminas</button><p className={styles.help}>El navegador puede pedir permiso para varias descargas. Comprueba los dos archivos.</p></>}
+        {evento.carrusel && <><button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true)}>Descargar todas las láminas</button><p className={styles.help}>Puedes guardar el lote desde el menú de compartir o descargar un ZIP. Comprueba los dos archivos.</p></>}
+        <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />
         <p role="status" className={styles.status}>{estado}</p>
       </div>
     </section>

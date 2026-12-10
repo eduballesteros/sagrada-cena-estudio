@@ -108,7 +108,7 @@ try {
             select.add(new Option('Composición histórica 9:16', '9-16'));
           });
           if (await selector('Formato').inputValue() !== formato) await selector('Formato').selectOption(formato);
-          if (await campo('Posición vertical').count()) await campo('Posición vertical').fill(id === 'M04' && formato === '4-5' ? '35' : '50');
+          if (await campo('Posición vertical').count()) await campo('Posición vertical').first().fill(id === 'M04' && formato === '4-5' ? '35' : '50');
           for (const [n, valor] of TEXTOS) {
             const control = pagina.locator('#texto-' + n);
             if (!await control.count()) continue;

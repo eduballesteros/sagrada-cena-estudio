@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import '@/styles/variables.css';
 import styles from './layout.module.css';
@@ -16,6 +16,8 @@ const editorial = localFont({ src: [
   { path: '../../public/fonts/cormorant-garamond-latin-700-normal.woff2', weight: '700', style: 'normal' },
   { path: '../../public/fonts/cormorant-garamond-latin-400-italic.woff2', weight: '400', style: 'italic' },
 ], variable: '--font-editorial', display: 'block' });
+
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover' };
 
 export const metadata: Metadata = {
   title: 'Estudio de Redes · Sagrada Cena de Sevilla',

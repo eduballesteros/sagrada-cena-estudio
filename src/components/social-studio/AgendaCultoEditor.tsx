@@ -1,3 +1,5 @@
+import { PanelDescargaLote } from './PanelDescargaLote';
+import { liberarLienzo } from './lienzos';
 import { AvisoResolucion } from './AvisoResolucion';
 import { useEffect, useRef, useState } from 'react';
 import { useFichaTrabajo } from './useFichaTrabajo';
@@ -17,6 +19,8 @@ import { actosCulto, titularesCulto, lugaresCulto } from './modelos';
 import { emptyText, medidasFormato, type Format, type TramoAgendaCulto } from './model';
 import { readPalette, renderComposition, type Assets, type Composition, type Fonts, type Tema } from './render';
 import { SelectorEmblemaParroquial } from './SelectorEmblemaParroquial';
+import { useFondoOpcional } from './SelectorFondo';
+import type { NivelVelo } from './velos';
 import type { PosicionEmblemaParroquial } from './emblema-parroquial';
 import styles from './SocialStudio.module.css';
 
@@ -29,31 +33,35 @@ export default function AgendaCultoEditor({ base, onBack, onRestart, temaInicial
   const [encuadres, setEncuadres] = useState({ '4-5': { zoom: 1, positionX: 50, positionY: 18 }, '9-16': { zoom: 1, positionX: 50, positionY: 18 } });
   const [error, setError] = useState(''), [estado, setEstado] = useState('Completa los horarios confirmados de la jornada.');
   const { cargando, cargarImagen, cancelarCarga } = useCargaImagen(abrirFoto, setError);
-  const { exportando, exportar } = useExportarPNG(setError, setEstado);
+  const { exportando, exportar, lote, guardarLote } = useExportarPNG(setError, setEstado);
   const [resultado, setResultado] = useState<{ clave: string; avisos: ResultadoDibujo } | null>(null);
   const [versionTexto, setVersionTexto] = useState(0), [guias, setGuias] = useState(true);
+  const fondo = useFondoOpcional(setError, abrirFoto);
   const canvas = useRef<HTMLCanvasElement>(null);
   useImagenesLocales([foto]);
-  const pieza: Composition = { template: 'M01', variant: 0, format: formato, text: texto, tema, agendaCulto: { tramos }, ...encuadres[formato], opacity: 1, credit: credito, emblemaParroquial };
-  const clave = JSON.stringify(pieza);
-  const cambio = useCambioTrabajo(JSON.stringify([pieza, fecha, foto?.src, encuadres, versionTexto, cargando]));
+  const pieza: Composition = { template: 'M01', variant: 0, format: formato, text: texto, tema, fondoLiso: fondo.liso, nivelVelo: fondo.nivel, agendaCulto: { tramos }, ...encuadres[formato], opacity: 1, credit: credito, emblemaParroquial };
+  const clave = JSON.stringify([pieza, fondo.imagen?.src ?? '']);
+  const cambio = useCambioTrabajo(JSON.stringify([pieza, fecha, foto?.src, encuadres, versionTexto, cargando, fondo.clave]));
   const ficha = useFichaTrabajo('agenda-culto', {
     tema: [tema, setTema], formato: [formato, setFormato], texto: [texto, setTexto], fecha: [fecha, setFecha],
     tramos: [tramos, setTramos], credito: [credito, setCredito], encuadres: [encuadres, setEncuadres],
     emblemaParroquial: [emblemaParroquial, (valor: PosicionEmblemaParroquial) => setEmblemaParroquial(valor ?? 'ninguno')],
+    liso: [fondo.liso, (valor: boolean) => fondo.setLiso(valor ?? true)],
+    nivel: [fondo.nivel, (valor: NivelVelo) => fondo.setNivel(valor ?? 'medio')],
+    fondo: [fondo.fondoId, () => {}],
   }, cambio, {
-    recargar: foto ? ['Fotografía de agenda especial de culto'] : [], recursos: { foto }, cargando,
-    preparar: async d => () => { cancelarCarga(); setFoto(null); secuencia.current = Math.max(0, ...d.tramos.map(t => Number(t.id.replace('tramo-', '')) || 0)); },
-    restaurarRecursos: r => setFoto(r.foto?.imagen ?? null),
+    recargar: [...(foto ? ['Fotografía de agenda especial de culto'] : []), ...(fondo.recursoPropio ? ['Fondo propio local'] : [])], recursos: { foto, fondo: fondo.recursoPropio }, cargando: cargando || fondo.cargando,
+    preparar: async d => { const aplicarFondo = await fondo.prepararFicha(d.fondo); return () => { cancelarCarga(); setFoto(null); aplicarFondo(); secuencia.current = Math.max(0, ...d.tramos.map(t => Number(t.id.replace('tramo-', '')) || 0)); }; },
+    restaurarRecursos: r => { setFoto(r.foto?.imagen ?? null); fondo.restaurarRecurso(r.fondo); },
   });
   useEffect(() => {
     if (!base || !canvas.current) return;
     const frame = requestAnimationFrame(() => {
-      try { setResultado({ clave, avisos: renderComposition(canvas.current!, JSON.parse(clave), { ...base.assets, photo: foto }, readPalette(canvas.current!), base.fonts) }); }
+      try { setResultado({ clave, avisos: renderComposition(canvas.current!, JSON.parse(clave)[0], { ...base.assets, photo: foto, texture: fondo.imagen ?? base.assets.texture }, readPalette(canvas.current!), base.fonts) }); }
       catch { setError('No se puede dibujar la agenda. Revisa la fotografía.'); }
     });
     return () => cancelAnimationFrame(frame);
-  }, [clave, base, foto]);
+  }, [clave, base, foto, fondo.imagen]);
   function enfocar(id: string) { requestAnimationFrame(() => document.getElementById(id)?.focus()); }
   function mover(indice: number, direccion: number) {
     const siguiente = [...tramos], destino = indice + direccion;
@@ -66,12 +74,14 @@ export default function AgendaCultoEditor({ base, onBack, onRestart, temaInicial
     if (bloqueado || !base || !canvas.current) return;
     await exportar(async () => {
       const salida = document.createElement('canvas');
-      const problemas = renderComposition(salida, pieza, { ...base.assets, photo: foto }, readPalette(canvas.current!), base.fonts);
-      if (problemas.length) throw new Error(problemas.map(p => p.message).join(' '));
-      return { archivos: [{ nombre: nombreAgendaCulto(fecha, formato), blob: await prepararPNG(salida, 'No se puede preparar el PNG.', jpg ? 'image/jpeg' : 'image/png') }], estado: 'PNG preparado. Comprueba las descargas del navegador.' };
+      try {
+        const problemas = renderComposition(salida, pieza, { ...base.assets, photo: foto, texture: fondo.imagen ?? base.assets.texture }, readPalette(canvas.current!), base.fonts);
+        if (problemas.length) throw new Error(problemas.map(p => p.message).join(' '));
+        return { archivos: [{ nombre: nombreAgendaCulto(fecha, formato), blob: await prepararPNG(salida, 'No se puede preparar el PNG.', jpg ? 'image/jpeg' : 'image/png') }], estado: 'PNG preparado. Comprueba las descargas del navegador.' };
+      } finally { liberarLienzo(salida); }
     }, { mensajeError: 'No se puede descargar la agenda.', limpiarPrimero: true });
   }
-  return <MarcoEditor ficha={ficha} tipo="agenda-culto" navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }}>
+  return <MarcoEditor descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button type="button" className={styles.primary} aria-describedby="agenda-culto-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>} ficha={ficha} tipo="agenda-culto" navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }}>
     <section className={styles.editor} aria-label="Editor de Agenda especial de culto">
       <h1>Agenda especial de culto</h1><p className={styles.help}>Datos compartidos y fotografía local. Cada formato conserva su encuadre.</p>
       <fieldset className={styles.fieldset}><legend>Composición</legend>
@@ -100,6 +110,7 @@ export default function AgendaCultoEditor({ base, onBack, onRestart, temaInicial
         {(['zoom', 'positionX', 'positionY'] as const).map(campo => <label className={styles.field} key={campo}>{campo === 'zoom' ? 'Zoom' : campo === 'positionX' ? 'Posición horizontal' : 'Posición vertical'}<input type="range" disabled={!foto} min={campo === 'zoom' ? 1 : 0} max={campo === 'zoom' ? 3 : 100} step={campo === 'zoom' ? .01 : 1} value={encuadres[formato][campo]} onChange={e => setEncuadres({ ...encuadres, [formato]: { ...encuadres[formato], [campo]: Number(e.target.value) } })} /></label>)}
         <p className={styles.help}>La fotografía permanece en este navegador. Revisa el crédito al sustituirla. Sin foto se conserva la base de penumbra.</p>
       </fieldset>
+      {fondo.control(tema, exportando || cargando)}
       <div className={styles.export}><TextoPublicacion onEditar={() => setVersionTexto(v => v + 1)} laminas={[{ pieza, foto: !!foto }]} />
         <div id="agenda-culto-avisos" aria-live="polite">{avisos.length > 0 && <ul className={styles.validation}>{avisos.map((a, i) => <li key={i}>{a.message}</li>)}</ul>}</div>
         <p className={styles.help}>{nombreAgendaCulto(fecha, formato)}</p>
@@ -107,7 +118,8 @@ export default function AgendaCultoEditor({ base, onBack, onRestart, temaInicial
         <AvisoResolucion resultado={resultado?.clave === clave ? resultado.avisos : undefined} />
         <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true)}>Descargar JPG para Instagram (alta calidad)</button>
         <p className={styles.help}>Si compartes la imagen por mensajería, envíala como Documento o en HD para conservar la calidad.</p>
-        {error && <p role="alert" className={styles.notice}>{error}</p>}<p role="status" className={styles.status}>{estado}</p>
+        {error && <p role="alert" className={styles.notice}>{error}</p>}<PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />
+<p role="status" className={styles.status}>{estado}</p>
       </div>
     </section>
     <VistaPreviaEditor formato={formato} guias={guias} alternarGuias={() => setGuias(!guias)} aria-busy={resultado?.clave !== clave || cargando}>

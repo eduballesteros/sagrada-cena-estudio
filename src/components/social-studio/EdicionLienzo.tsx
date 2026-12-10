@@ -7,7 +7,7 @@ type Contexto = { activo: string; enfocar: (id: string) => void; resolver: (camp
 const ContextoLienzo = createContext<Contexto>({ activo: '', enfocar: () => {}, resolver: campo => campo });
 
 /** Conserva los nodos del formulario y del lienzo al alternar las dos vistas. */
-export function EspacioEdicion({ children, acciones, avisos, tipo = 'texto' }: { children: ReactNode; acciones?: ReactNode; avisos?: ReactNode; tipo?: string }) {
+export function EspacioEdicion({ children, acciones, avisos, descarga, descargaLote, tipo = 'texto' }: { children: ReactNode; acciones?: ReactNode; avisos?: ReactNode; descarga?: ReactNode; descargaLote?: ReactNode; tipo?: string }) {
   const [vista, setVista] = useState<'editar' | 'revisar'>('editar');
   const [activo, setActivo] = useState('');
   const raiz = useRef<HTMLElement>(null);
@@ -22,7 +22,7 @@ export function EspacioEdicion({ children, acciones, avisos, tipo = 'texto' }: {
     const acciones = nodo.querySelector<HTMLElement>('[data-barra-acciones]')!;
     const medir = () => {
       nodo.style.setProperty('--altura-vistas', `${vistas.getBoundingClientRect().height}px`);
-      nodo.style.setProperty('--altura-barras', `${vistas.getBoundingClientRect().height + acciones.getBoundingClientRect().height}px`);
+      nodo.style.setProperty('--altura-barras', `${vistas.getBoundingClientRect().height}px`);
     };
     const observador = new ResizeObserver(medir);
     observador.observe(vistas); observador.observe(acciones); medir();
@@ -68,6 +68,7 @@ export function EspacioEdicion({ children, acciones, avisos, tipo = 'texto' }: {
       <div data-barra-acciones className={styles.restartBar}>{acciones}<a className={styles.quickGuide} href="/guia-comunicacion.html" target="_blank" rel="noreferrer" aria-label="Guía rápida (se abre en otra pestaña)">Guía rápida</a></div>
       {avisos && <div className={styles.fichaAvisos}>{avisos}</div>}
       {children}
+      {descarga && <div className={styles.descargaMovil} aria-label="Descarga rápida">{descarga}{descargaLote && <details open><summary>Guardar lote preparado</summary>{descargaLote}</details>}</div>}
     </main>
   </ContextoLienzo.Provider>;
 }

@@ -1,3 +1,6 @@
+import { PanelDescargaLote } from './PanelDescargaLote';
+import { liberarLienzo } from './lienzos';
+import { conLienzo } from './lienzos';
 import { AvisoResolucion } from './AvisoResolucion';
 import { useFichaTrabajo } from './useFichaTrabajo';
 import { fondoFicha, abrirFondoFicha } from './ficha-trabajo';
@@ -37,7 +40,7 @@ export default function ExternoEditor({ base, onBack, onRestart, temaInicial, ab
   const [textura, setTextura] = useState<ImagenTrabajo | null>(null), [liso, setLiso] = useState(true), [galeria, setGaleria] = useState(false);
   const [nivel, setNivel] = useState<NivelVelo>('medio');
   const [error, setError] = useState(''), [estado, setEstado] = useState('Introduce entidad, fecha y lugar confirmados antes de publicar.');
-  const { exportando, exportar } = useExportarPNG(setError, setEstado);
+  const { exportando, exportar, lote, guardarLote } = useExportarPNG(setError, setEstado);
   const { cargando, cargarImagen, cancelarCarga } = useCargaImagen(abrirFoto, setError);
   const [guias, setGuias] = useState(true), [version, setVersion] = useState(0);
   const [avisosPareja, setAvisosPareja] = useState<string[]>([]);
@@ -76,7 +79,7 @@ export default function ExternoEditor({ base, onBack, onRestart, temaInicial, ab
         const avisos = renderComposition(canvas.current!, actual, { ...base.assets, photo: foto, colaborador: logo, texture: textura ?? base.assets.texture }, readPalette(canvas.current!), base.fonts);
         setResultado({ clave, avisos, cajas: avisos.cajas });
         const otroFormato = actual.format === '4-5' ? '9-16' : '4-5';
-        const otra = renderComposition(document.createElement('canvas'), { ...actual, format: otroFormato, ...encuadres[otroFormato] }, { ...base.assets, photo: foto, colaborador: logo, texture: textura ?? base.assets.texture }, readPalette(canvas.current!), base.fonts);
+        const otra = conLienzo(auxiliar => renderComposition(auxiliar, { ...actual, format: otroFormato, ...encuadres[otroFormato] }, { ...base.assets, photo: foto, colaborador: logo, texture: textura ?? base.assets.texture }, readPalette(canvas.current!), base.fonts));
         setAvisosPareja(otra.map(item => `${otroFormato}: ${item.message}`));
       } catch { setError('No se puede dibujar el evento externo. Revisa la imagen y vuelve a intentarlo.'); }
     });
@@ -96,21 +99,23 @@ export default function ExternoEditor({ base, onBack, onRestart, temaInicial, ab
       const archivos: { nombre: string; blob: Blob }[] = [];
       for (const formatoSalida of (todas ? ['4-5', '9-16'] as const : [formato])) {
       const destino = document.createElement('canvas');
-      const problemas = renderComposition(destino, { ...pieza, format: formatoSalida, ...encuadres[formatoSalida] }, { ...base.assets, photo: foto, colaborador: logo, texture: textura ?? base.assets.texture }, readPalette(canvas.current!), base.fonts);
-      if (problemas.length) throw new Error(problemas.map(item => item.message).join(' '));
-      const blob = await prepararPNG(destino, 'No se puede preparar el PNG.', jpg ? 'image/jpeg' : 'image/png');
-      archivos.push({ blob, nombre: nombreExterno(fecha, formatoSalida) });
-      }
+      try {
+        const problemas = renderComposition(destino, { ...pieza, format: formatoSalida, ...encuadres[formatoSalida] }, { ...base.assets, photo: foto, colaborador: logo, texture: textura ?? base.assets.texture }, readPalette(canvas.current!), base.fonts);
+        if (problemas.length) throw new Error(problemas.map(item => item.message).join(' '));
+        const blob = await prepararPNG(destino, 'No se puede preparar el PNG.', jpg ? 'image/jpeg' : 'image/png');
+        archivos.push({ blob, nombre: nombreExterno(fecha, formatoSalida) });
+      } finally { liberarLienzo(destino); }
+    }
       return { archivos, estado: 'PNG preparado. Comprueba las descargas del navegador.' };
     }, { mensajeError: 'No se puede descargar el PNG.', limpiarPrimero: true });
   }
-  return <MarcoEditor ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="externo">
+  return <MarcoEditor descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button type="button" className={styles.primary} aria-describedby="externo-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="externo">
     <section className={styles.editor} aria-label="Editor de Evento externo">
       <h1>Evento externo</h1><p className={styles.help}>Sagrada Cena · Datos y fotografías en este navegador; guarda el proyecto para conservarlos entre sesiones.</p>
 
       <fieldset className={styles.fieldset}><legend>Composición</legend>
         <div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button type="button" key={valor} id={`externo-tema-${valor}`} className={styles.secondary} aria-pressed={tema === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>
-        <nav className={styles.slideSelector} aria-label="Láminas de Evento externo"><button type="button" className={styles.secondary} aria-current={formato === '4-5' ? 'step' : undefined} onClick={() => setFormato('4-5')}>1 · Publicación 4:5</button><button type="button" className={styles.secondary} aria-current={formato === '9-16' ? 'step' : undefined} onClick={() => setFormato('9-16')}>2 · Historia 9:16</button></nav><p className={styles.help}>Las dos láminas comparten datos, imagen y tema. Cada formato conserva su zoom y posición. El navegador puede pedir permiso para descargar las dos.</p>
+        <nav className={styles.slideSelector} aria-label="Láminas de Evento externo"><button type="button" className={styles.secondary} aria-current={formato === '4-5' ? 'step' : undefined} onClick={() => setFormato('4-5')}>1 · Publicación 4:5</button><button type="button" className={styles.secondary} aria-current={formato === '9-16' ? 'step' : undefined} onClick={() => setFormato('9-16')}>2 · Historia 9:16</button></nav><p className={styles.help}>Las dos láminas comparten datos, imagen y tema. Cada formato conserva su zoom y posición. Puedes guardar ambas imágenes desde el menú de compartir o descargar un ZIP.</p>
         <SelectorEmblemaParroquial valor={emblemaParroquial} onChange={setEmblemaParroquial} />
       </fieldset>
       <fieldset className={styles.fieldset}><legend>Textos compartidos</legend>
@@ -139,7 +144,8 @@ export default function ExternoEditor({ base, onBack, onRestart, temaInicial, ab
         <button type="button" className={styles.primary} aria-describedby="externo-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>
         <AvisoResolucion resultado={resultado.clave === clave ? resultado.avisos : undefined} />
         <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, true)}>Descargar JPG para Instagram (alta calidad)</button>
-        <p className={styles.help}>Si compartes la imagen por mensajería, envíala como Documento o en HD para conservar la calidad.</p><button type="button" className={styles.secondary} disabled={bloqueado || avisosPareja.length > 0} onClick={() => void descargar(true)}>Descargar las dos láminas</button><p role="status" className={styles.status}>{estado}</p>
+        <p className={styles.help}>Si compartes la imagen por mensajería, envíala como Documento o en HD para conservar la calidad.</p><button type="button" className={styles.secondary} disabled={bloqueado || avisosPareja.length > 0} onClick={() => void descargar(true)}>Descargar las dos láminas</button><PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />
+<p role="status" className={styles.status}>{estado}</p>
       </div>
     </section>
     <VistaPreviaEditor formato={formato} guias={guias} alternarGuias={() => setGuias(!guias)} aria-label="Vista previa de Evento externo" aria-busy={resultado.clave !== clave || cargando}>

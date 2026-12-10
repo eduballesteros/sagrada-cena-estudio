@@ -1,4 +1,4 @@
-import { useEffect, useRef, type HTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { limitar, zonaFoto, type EncuadreFoto, type ZonaFoto } from './encuadre';
 import styles from './SocialStudio.module.css';
 
@@ -10,6 +10,7 @@ type Punto = { x: number; y: number };
 
 /** Controles HTML independientes del bitmap y de los bloques editables de P04. */
 export function LienzoFoto({ children, foto, encuadre, cambiar, activar, ...atributos }: Props) {
+  const [moverFoto, setMoverFoto] = useState(false);
   const raiz = useRef<HTMLDivElement>(null);
   const actual = useRef({ encuadre, cambiar, activar });
   useEffect(() => { actual.current = { encuadre, cambiar, activar }; });
@@ -38,6 +39,7 @@ export function LienzoFoto({ children, foto, encuadre, cambiar, activar, ...atri
     const longitud = () => { const [a, b] = [...puntos.values()]; return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0; };
     const capturar = (id: number) => { if (!nodo.hasPointerCapture(id)) nodo.setPointerCapture(id); };
     const abajo = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse' && !moverFoto) return;
       if (e.button !== 0 || !contiene(e.clientX, e.clientY)) return;
       if (!puntos.size) {
         inicio = { x: e.clientX, y: e.clientY }; origen = { ...actual.current.encuadre }; zona = contiene(e.clientX, e.clientY); arrastrando = false; omitirClic = false;
@@ -108,11 +110,14 @@ export function LienzoFoto({ children, foto, encuadre, cambiar, activar, ...atri
       for (const id of puntos.keys()) if (nodo.hasPointerCapture(id)) nodo.releasePointerCapture(id);
       delete nodo.dataset.arrastrando; delete nodo.dataset.sobreFoto;
     };
-  }, [foto]);
+  }, [foto, moverFoto]);
   return <>
-    <div {...atributos} ref={raiz} data-foto={foto || undefined} tabIndex={foto ? 0 : undefined} role={foto ? 'group' : undefined} aria-label={foto ? 'Encuadre de la fotografía. Flechas para mover, Mayús para pasos de cinco por ciento, más y menos para zoom.' : undefined}>{children}</div>
+    <div {...atributos} ref={raiz} data-foto={foto || undefined} data-encuadrando={foto && moverFoto || undefined} tabIndex={foto ? 0 : undefined} role={foto ? 'group' : undefined} aria-label={foto ? 'Encuadre de la fotografía. Flechas para mover, Mayús para pasos de cinco por ciento, más y menos para zoom.' : undefined}>{children}</div>
     {foto && <div className={styles.ayudaEncuadre}>
-      <p className={styles.help}>Arrastra la foto para encuadrarla</p>
+      <button type="button" className={styles.secondary} aria-pressed={moverFoto} onClick={() => setMoverFoto(valor => !valor)}>Mover foto con el dedo</button>
+      <p className={styles.help}>{moverFoto ? 'Arrastra o pellizca la foto para encuadrarla. Desactiva el control para desplazar la página.' : 'Puedes desplazar la página sobre la foto. Activa el control para encuadrar con el dedo.'}</p>
+      <label className={styles.field}>Zoom <output>{encuadre.zoom.toFixed(2)}×</output><input type="range" min="1" max="3" step="0.01" value={encuadre.zoom} onChange={e => { activar?.(); cambiar({ ...encuadre, zoom: Number(e.target.value) }); }} /></label>
+      <label className={styles.field}>Posición vertical <output>{Math.round(encuadre.positionY)}%</output><input type="range" min="0" max="100" value={encuadre.positionY} onChange={e => { activar?.(); cambiar({ ...encuadre, positionY: Number(e.target.value) }); }} /></label>
       <label className={styles.field}>Posición horizontal <output>{Math.round(encuadre.positionX)}%</output><input type="range" min="0" max="100" value={encuadre.positionX} onChange={e => { activar?.(); cambiar({ ...encuadre, positionX: Number(e.target.value) }); }} /></label>
       <button type="button" className={styles.secondary} onClick={() => { activar?.(); cambiar({ zoom: 1, positionX: 50, positionY: 50 }); }}>Centrar encuadre</button>
       <p className={styles.srOnly} aria-live="polite" aria-atomic="true">Encuadre horizontal {Math.round(encuadre.positionX)} %, vertical {Math.round(encuadre.positionY)} %, zoom {encuadre.zoom.toFixed(2)}.</p>

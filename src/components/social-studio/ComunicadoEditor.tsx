@@ -1,3 +1,6 @@
+import { PanelDescargaLote } from './PanelDescargaLote';
+import { liberarLienzo } from './lienzos';
+import { conLienzo } from './lienzos';
 import { useEffect, useRef, useState } from 'react';
 import { AvisoResolucion } from './AvisoResolucion';
 import type { CajaBloque } from './cajas';
@@ -18,6 +21,8 @@ import { emptyText, medidasFormato, type Format, type Problem } from './model';
 import { fechaLocal } from './modelos';
 import { readPalette, renderComposition, type Assets, type Composition, type Fonts, type Tema } from './render';
 import { SelectorEmblemaParroquial } from './SelectorEmblemaParroquial';
+import { useFondoOpcional } from './SelectorFondo';
+import type { NivelVelo } from './velos';
 import styles from './SocialStudio.module.css';
 import TextoPublicacion from './TextoPublicacion';
 import { prepararPNG, useExportarPNG } from './useExportarPNG';
@@ -44,12 +49,13 @@ export default function ComunicadoEditor({
   const [guias, setGuias] = useState(true);
   const [error, setError] = useState('');
   const [estado, setEstado] = useState('Redacta el comunicado oficial aprobado y selecciona la fecha.');
-  const { exportando, exportar } = useExportarPNG(setError, setEstado);
+  const { exportando, exportar, lote, guardarLote } = useExportarPNG(setError, setEstado);
   const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
   const [versionBorrador, setVersionBorrador] = useState(0);
+  const fondo = useFondoOpcional(setError);
   const canvas = useRef<HTMLCanvasElement>(null);
 
-  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, tema, formato, fecha, emblemaParroquial, datos]));
+  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, tema, formato, fecha, emblemaParroquial, datos, fondo.clave]));
   const ficha = useFichaTrabajo('comunicado', {
     tema: [tema, setTema],
     formato: [formato, setFormato],
@@ -62,7 +68,16 @@ export default function ComunicadoEditor({
     cierre: [datos.cierre, (valor: string) => setDatos(prev => ({ ...prev, cierre: valor }))],
     pagina: [pagina, setPagina],
     emblemaParroquial: [emblemaParroquial, (valor: PosicionEmblemaParroquial) => setEmblemaParroquial(valor ?? 'ninguno')],
-  }, cambio);
+    liso: [fondo.liso, (valor: boolean) => fondo.setLiso(valor ?? true)],
+    nivel: [fondo.nivel, (valor: NivelVelo) => fondo.setNivel(valor ?? 'medio')],
+    fondo: [fondo.fondoId, () => {}],
+  }, cambio, {
+    recursos: { fondo: fondo.recursoPropio },
+    cargando: fondo.cargando,
+    recargar: fondo.recursoPropio ? ['Fondo propio local'] : [],
+    preparar: async d => fondo.prepararFicha(d.fondo),
+    restaurarRecursos: r => fondo.restaurarRecurso(r.fondo),
+  });
 
   const paginaSegura = datos.doble ? pagina : 0;
   const pieza: Composition = {
@@ -71,7 +86,8 @@ export default function ComunicadoEditor({
     format: formato,
     text: emptyText,
     tema,
-    fondoLiso: true,
+    fondoLiso: fondo.liso,
+    nivelVelo: fondo.nivel,
     zoom: 1,
     positionY: 50,
     opacity: 0.88,
@@ -79,29 +95,30 @@ export default function ComunicadoEditor({
     comunicado: { datos, pagina: paginaSegura },
     emblemaParroquial,
   };
-  const clave = JSON.stringify(pieza);
+  const clave = JSON.stringify([pieza, fondo.imagen?.src ?? '']);
 
   useEffect(() => {
     if (!base || !canvas.current) return;
     const frame = requestAnimationFrame(() => {
-      const actual = JSON.parse(clave) as Composition;
+      const actual = JSON.parse(clave)[0] as Composition;
       const paleta = readPalette(canvas.current!);
-      const avisos = renderComposition(canvas.current!, actual, base.assets, paleta, base.fonts);
+      const recursos = { ...base.assets, texture: fondo.imagen ?? base.assets.texture };
+      const avisos = renderComposition(canvas.current!, actual, recursos, paleta, base.fonts);
       if (actual.comunicado!.datos.doble) {
         avisos.push(
-          ...renderComposition(
-            document.createElement('canvas'),
+          ...conLienzo(auxiliar => renderComposition(
+            auxiliar,
             { ...actual, comunicado: { datos: actual.comunicado!.datos, pagina: 1 - actual.comunicado!.pagina } },
-            base.assets,
+            recursos,
             paleta,
             base.fonts,
-          ),
+          )),
         );
       }
       setResultado({ clave, avisos, cajas: avisos.cajas });
     });
     return () => cancelAnimationFrame(frame);
-  }, [clave, base]);
+  }, [clave, base, fondo.imagen]);
 
   const avisos = [
     ...(!datos.titulo.trim() ? ['Escribe el titular del comunicado.'] : []),
@@ -121,17 +138,19 @@ export default function ComunicadoEditor({
       for (let indice = 0; indice < total; indice++) {
         if (!todas && indice !== paginaSegura) continue;
         const destino = document.createElement('canvas');
-        const problemas = renderComposition(
-          destino,
-          { ...pieza, comunicado: { datos, pagina: indice } },
-          base.assets,
-          paleta,
-          base.fonts,
-        );
-        if (problemas.length) throw new Error(problemas.map(item => item.message).join(' '));
-        const blob = await prepararPNG(destino, 'No se ha podido preparar la imagen.', jpg ? 'image/jpeg' : 'image/png');
-        const nombreBase = nombreComunicado(fecha, formato, indice, datos.doble);
-        archivos.push({ blob, nombre: jpg ? nombreBase.replace(/\.png$/i, '.jpg') : nombreBase });
+        try {
+          const problemas = renderComposition(
+            destino,
+            { ...pieza, comunicado: { datos, pagina: indice } },
+            { ...base.assets, texture: fondo.imagen ?? base.assets.texture },
+            paleta,
+            base.fonts,
+          );
+          if (problemas.length) throw new Error(problemas.map(item => item.message).join(' '));
+          const blob = await prepararPNG(destino, 'No se ha podido preparar la imagen.', jpg ? 'image/jpeg' : 'image/png');
+          const nombreBase = nombreComunicado(fecha, formato, indice, datos.doble);
+          archivos.push({ blob, nombre: jpg ? nombreBase.replace(/\.png$/i, '.jpg') : nombreBase });
+        } finally { liberarLienzo(destino); }
       }
       return {
         archivos,
@@ -141,7 +160,9 @@ export default function ComunicadoEditor({
   }
 
   return (
-    <MarcoEditor ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="comunicado">
+    <MarcoEditor descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button type="button" className={styles.primary} aria-describedby="comunicado-avisos" disabled={bloqueado} onClick={() => void descargar(false, false)}>
+            Descargar PNG
+          </button>} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="comunicado">
       <section className={styles.editor} aria-label="Editor de Comunicado oficial">
         <h1>Comunicado oficial</h1>
         <p className={styles.help}>Sagrada Cena · Comunicado institucional de una o dos láminas (01 | 02) con paginación automática.</p>
@@ -169,7 +190,7 @@ export default function ComunicadoEditor({
               <option value="9-16">Historia 9:16 · 1080 × 1920</option>
             </select>
           </Etiqueta>
-          <label className={styles.field}>
+          <label className={styles.check}>
             <span>
               <input
                 id="comunicado-doble"
@@ -280,6 +301,8 @@ export default function ComunicadoEditor({
           </Etiqueta>
         </fieldset>
 
+        {fondo.control(tema, exportando)}
+
         <div className={styles.export}>
           <TextoPublicacion
             onEditar={() => setVersionBorrador(valor => valor + 1)}
@@ -310,6 +333,7 @@ export default function ComunicadoEditor({
               Descargar las 2 láminas
             </button>
           )}
+          <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />
           <p role="status" className={styles.status}>{estado}</p>
         </div>
       </section>

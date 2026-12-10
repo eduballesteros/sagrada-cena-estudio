@@ -1,10 +1,13 @@
 'use client';
 
+import { PanelDescargaLote } from './PanelDescargaLote';
+import { liberarLienzo } from './lienzos';
 import { AvisoResolucion } from './AvisoResolucion';
 import { ContextoProyectos, ProveedorProyectos } from './ContextoProyectos';
 import TrabajosGuardados from './TrabajosGuardados';
 import PlantillaActo, { estructuraActo } from './PlantillaActo';
 import { useFichaTrabajo } from './useFichaTrabajo';
+import { eliminarBorrador, errorProyecto } from './proyectos-locales';
 import { abrirFondoFicha } from './ficha-trabajo';
 
 import CampoImagen from './CampoImagen';
@@ -138,8 +141,11 @@ function Estudio() {
   const [reviewed, setReviewed] = useState(false);
   const [editorVersion, setEditorVersion] = useState(0);
   const [temaInicialEditor, setTemaInicialEditor] = useState<'claro' | 'oscuro' | undefined>();
-  function reiniciarEditor(tema?: 'claro' | 'oscuro') {
+  async function reiniciarEditor(tema?: 'claro' | 'oscuro') {
     const destino = (document.activeElement as HTMLElement | null)?.id || 'empezar-nuevo';
+    try { if (editorGuiado) await eliminarBorrador(editorGuiado); }
+    catch (e) { setError(errorProyecto(e)); return; }
+    setError('');
     setTemaInicialEditor(tema); setEditorVersion(valor => valor + 1);
     requestAnimationFrame(() => document.getElementById(destino)?.focus());
   }
@@ -185,7 +191,7 @@ function Estudio() {
   const [rendered, setRendered] = useState<{ key: string; warnings: Problem[]; cajas?: CajaBloque[]; scope: string }>({ key: '', warnings: [], scope: '' });
   const [error, setError] = useState('');
   const [status, setStatus] = useState('Cargando las fuentes y el escudo…');
-  const { exportando: exporting, exportar } = useExportarPNG(setError, setStatus);
+  const { exportando: exporting, exportar, lote, guardarLote } = useExportarPNG(setError, setStatus);
   const [loadingPhoto, setLoadingPhoto] = useState(false);
   const [loadingTexture, setLoadingTexture] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -257,6 +263,7 @@ function Estudio() {
   }, cambio, {
     recursos: { foto: photo, fondo: fondoId === 'propio' ? customTexture : null, filigrana: filigrana.propio, detalle: detalleImagen },
     cargando: loadingPhoto || loadingTexture || filigrana.cargando,
+    activo: vistaActual === 'editor' && !editorGuiado,
     restaurarRecursos: r => { setPhoto(r.foto?.imagen ?? null); setPhotoName(r.foto?.nombre ?? 'Ninguna fotografía seleccionada'); if (r.fondo) { setCustomTexture(r.fondo.imagen); setTextureName(r.fondo.nombre); setFondoId('propio'); } filigrana.recuperarPropio(r.filigrana?.imagen ?? null); setDetalleImagen(r.detalle?.imagen ?? null); setAssetVersion(v => v + 1); conservarEncuadreFicha.current = false; },
     recargar: [...(photo ? ['Fotografía principal'] : []), ...(fondoId === 'propio' ? ['Fondo propio'] : []), ...(filigrana.opcion === 'propio' ? ['Símbolo de filigrana'] : []), ...(detalleImagen ? ['Detalle ilustrado'] : [])],
     preparar: async d => { const fondo = await abrirFondoFicha(d.fondo); return () => { conservarEncuadreFicha.current = true; cancelarImagenesLocales(); photoRequest.current++; textureRequest.current++; setLoadingPhoto(false); setLoadingTexture(false); setPhoto(null); setPhotoName('Ninguna fotografía seleccionada'); setCustomTexture(fondo); setFondoId(d.fondo || 'propio'); setTextureName(d.fondo || 'Fondo propio pendiente'); setDetalleImagen(null); filigrana.restaurar(d.simbolo); diaPrograma.current = Math.max(1, ...(d.programaCulto?.dias.map(dia => Number(dia.id.replace('dia-', '')) || 1) ?? [])); setAssetVersion(v => v + 1); }; },
@@ -343,7 +350,7 @@ function Estudio() {
   }, [renderKey, base, photo, customTexture, filigrana.imagen, detalleImagen, editorGuiado, vistaActual]);
 
   function startModel(id: string, abrirEditor = true) {
-    cambio.establecerInicio(); conservarEncuadreFicha.current = false; ficha.reiniciar(); setVersionBorrador(0); filigrana.reiniciar(); setTemaInicialEditor(undefined);
+    cambio.establecerInicio(); conservarEncuadreFicha.current = false; ficha.reiniciar(vistaActual === 'editor' && !editorGuiado); setVersionBorrador(0); filigrana.reiniciar(); setTemaInicialEditor(undefined);
     if (id === 'portada-reel') { abrirLibre('M06', 'modelo-portada-reel'); return; }
     if (esEditorGuiado(id)) { startModel('blank', false); setEditorGuiado(id); return; }
     const next = modelos.find(item => item.id === id);
@@ -548,13 +555,15 @@ function Estudio() {
   useEffect(() => {
     if (!base || !root.current || !seriesTexts.length) return;
     const texts = (JSON.parse(seriesRenderKey) as [StudioText[]])[0];
-    const problems = texts.flatMap((item, index) => {
-      const target = document.createElement('canvas');
-      const warnings = renderComposition(target, { template: 'M07', variant: 0, format: '9-16', text: item, tema: temaActual, zoom: 1, positionY: 50, opacity: .88, credit: '', nivelVelo, emblemaParroquial, detalle }, { ...base.assets, texture: customTexture ?? base.assets.texture, detalle: detalleImagen }, readPalette(root.current!), base.fonts);
-      if (!item.title.trim()) warnings.push({ field: 'title', message: 'Escribe el titular aprobado.' });
-      return warnings.map(problem => ({ index, message: modeloDiarias.laminas[index].nombre + ': ' + problem.message }));
-    });
-    setSeriesProblems(problems);
+    const target = document.createElement('canvas');
+    try {
+      const problems = texts.flatMap((item, index) => {
+        const warnings = renderComposition(target, { template: 'M07', variant: 0, format: '9-16', text: item, tema: temaActual, zoom: 1, positionY: 50, opacity: .88, credit: '', nivelVelo, emblemaParroquial, detalle }, { ...base.assets, texture: customTexture ?? base.assets.texture, detalle: detalleImagen }, readPalette(root.current!), base.fonts);
+        if (!item.title.trim()) warnings.push({ field: 'title', message: 'Escribe el titular aprobado.' });
+        return warnings.map(problem => ({ index, message: modeloDiarias.laminas[index].nombre + ': ' + problem.message }));
+      });
+      setSeriesProblems(problems);
+    } finally { liberarLienzo(target); }
   }, [seriesRenderKey, base, customTexture, detalleImagen, nivelVelo, seriesTexts.length, temaActual, emblemaParroquial, detalle]);
 
   async function downloadSeries() {
@@ -564,12 +573,14 @@ function Estudio() {
       const files: { blob: Blob; nombre: string }[] = [];
       for (const [index, item] of seriesTexts.entries()) {
         const target = document.createElement('canvas');
-        const warnings = renderComposition(target, { ...composition, template: 'M07', variant: 0, format: '9-16', text: item }, { ...base.assets, texture: customTexture ?? base.assets.texture, detalle: detalleImagen }, readPalette(root.current!), base.fonts);
-        if (warnings.length || !item.title.trim()) throw new Error(modeloDiarias.laminas[index].nombre + ': revisa el contenido antes de descargar.');
-        const blob = await prepararPNG(target, 'PNG vacío');
-        files.push({ blob, nombre: nombreDiaria(seriesDates[index]) });
+        try {
+          const warnings = renderComposition(target, { ...composition, template: 'M07', variant: 0, format: '9-16', text: item }, { ...base.assets, texture: customTexture ?? base.assets.texture, detalle: detalleImagen }, readPalette(root.current!), base.fonts);
+          if (warnings.length || !item.title.trim()) throw new Error(modeloDiarias.laminas[index].nombre + ': revisa el contenido antes de descargar.');
+          const blob = await prepararPNG(target, 'PNG vacío');
+          files.push({ blob, nombre: nombreDiaria(seriesDates[index]) });
+        } finally { liberarLienzo(target); }
       }
-      return { archivos: files, estado: 'Siete PNG preparados. El navegador puede pedir permiso para varias descargas; comprueba que se han guardado los siete archivos.' };
+      return { archivos: files, estado: 'Siete PNG preparados. Comprueba los archivos guardados; también puedes descargar el ZIP o cada lámina.' };
     }, { mensajeError: 'No se han podido preparar las siete descargas.' });
   }
   async function chooseImage(file: File | undefined, texture = false) {
@@ -632,11 +643,13 @@ function Estudio() {
     const exportFilename = jpg ? filename.replace(/\.png$/i, '.jpg') : filename;
     await exportar(async () => {
       const snapshot = document.createElement('canvas');
-      const avisos = renderComposition(snapshot, composition, { ...base.assets, photo, filigrana: filigrana.imagen, texture: customTexture ?? base.assets.texture, detalle: detalleImagen }, readPalette(root.current!), base.fonts);
-      if (avisos.length) throw new Error('Revisa los textos antes de descargar.');
-      const blob = await prepararPNG(snapshot, 'No se puede preparar la imagen.', jpg ? 'image/jpeg' : 'image/png');
+      try {
+        const avisos = renderComposition(snapshot, composition, { ...base.assets, photo, filigrana: filigrana.imagen, texture: customTexture ?? base.assets.texture, detalle: detalleImagen }, readPalette(root.current!), base.fonts);
+        if (avisos.length) throw new Error('Revisa los textos antes de descargar.');
+        const blob = await prepararPNG(snapshot, 'No se puede preparar la imagen.', jpg ? 'image/jpeg' : 'image/png');
 
-      return { archivos: [{ blob, nombre: exportFilename }], estado: `PNG preparado: ${exportFilename} · 1080 × ${height} px. Las guías no forman parte del archivo.` };
+        return { archivos: [{ blob, nombre: exportFilename }], estado: `PNG preparado: ${exportFilename} · 1080 × ${height} px. Las guías no forman parte del archivo.` };
+      } finally { liberarLienzo(snapshot); }
     }, { mensajeError: 'No se ha podido descargar el PNG. Prueba de nuevo con una foto más pequeña y permite las descargas de este sitio.', detalleError: false });
   }
 
@@ -654,18 +667,20 @@ function Estudio() {
         : model.laminas.map((lamina, indice) => ({ pieza: { ...composition, template: lamina.plantilla, variant: lamina.variante, format: lamina.formato, text: weeklyTexts[indice] }, nombre: nombreSerie(model, lamina, week) }));
       for (const { pieza, nombre } of piezas) {
         const destino = document.createElement('canvas');
-        const avisos = renderComposition(destino, pieza, { ...base.assets, photo, texture: customTexture ?? base.assets.texture, filigrana: filigrana.imagen, detalle: detalleImagen }, readPalette(root.current!), base.fonts);
-        if (avisos.length || !pieza.text.title.trim()) throw new Error(nombre + ': ' + (avisos.map(aviso => aviso.message).join(' ') || 'Escribe el titular aprobado.'));
-        const blob = await prepararPNG(destino, 'PNG vacío');
-        archivos.push({ blob, nombre });
+        try {
+          const avisos = renderComposition(destino, pieza, { ...base.assets, photo, texture: customTexture ?? base.assets.texture, filigrana: filigrana.imagen, detalle: detalleImagen }, readPalette(root.current!), base.fonts);
+          if (avisos.length || !pieza.text.title.trim()) throw new Error(nombre + ': ' + (avisos.map(aviso => aviso.message).join(' ') || 'Escribe el titular aprobado.'));
+          const blob = await prepararPNG(destino, 'PNG vacío');
+          archivos.push({ blob, nombre });
+        } finally { liberarLienzo(destino); }
       }
-      return { archivos, estado: `${archivos.length} PNG preparados. El navegador puede pedir permiso para varias descargas; comprueba todos los archivos.` };
+      return { archivos, estado: `${archivos.length} PNG preparados. Comprueba los archivos guardados; también puedes descargar el ZIP o cada lámina.` };
     }, { mensajeError: 'No se puede preparar la descarga conjunta.' });
   }
 
   if (editorGuiado) {
     const Editor = editoresGuiados[editorGuiado];
-    return <div ref={root} className={styles.studio}><Editor key={editorVersion} temaInicial={temaInicialEditor} onRestart={reiniciarEditor} base={base} abrirFoto={localImage} onBack={() => { setEditorGuiado(null); requestAnimationFrame(() => document.getElementById('modelo-' + editorGuiado)?.focus()); }} /></div>;
+    return <div ref={root} className={styles.studio}>{error && <p role="alert" className={styles.notice}>{error}</p>}<Editor key={editorVersion} temaInicial={temaInicialEditor} onRestart={reiniciarEditor} base={base} abrirFoto={localImage} onBack={() => { setEditorGuiado(null); requestAnimationFrame(() => document.getElementById('modelo-' + editorGuiado)?.focus()); }} /></div>;
   }
   const marcas = rendered.key === renderKey ? rendered.warnings.flatMap(problem => problem.marca ? [problem.marca] : []) : [];
   if (vistaActual === 'inicio') {
@@ -675,7 +690,10 @@ function Estudio() {
       <div ref={root} className={styles.studio}>
         <a className={styles.skip} href="#modelos-inicio">Saltar a los modelos</a>
         <header className={styles.header}>
-          <div className={styles.brand}><span aria-hidden="true">SC <span className={styles.gold}>|</span></span><div><h1>Estudio de Redes</h1><p>@sagradacenadesevilla</p></div></div>
+          <div className={styles.brand}><span aria-hidden="true" className={styles.brandMark}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/institucional/escudo.webp" alt="" className={styles.brandCrest} />
+          <span className={styles.gold}>|</span></span><div><h1>Estudio de Redes</h1><p>@sagradacenadesevilla</p></div></div>
           <div className={styles.headerNote}><span>COMUNICACIÓN · HERRAMIENTA INTERNA</span><p>Una identidad. Cada publicación.</p></div>
         </header>
         <main id="modelos-inicio" className={styles.inicio}>
@@ -732,10 +750,13 @@ function Estudio() {
     <div ref={root} className={styles.studio}>
       <a className={styles.skip} href="#lienzo">Saltar a la vista previa</a>
       <header className={styles.header}>
-        <div className={styles.brand}><span aria-hidden="true">SC <span className={styles.gold}>|</span></span><div><h1>Estudio de Redes</h1><p>@sagradacenadesevilla</p></div></div>
+        <div className={styles.brand}><span aria-hidden="true" className={styles.brandMark}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/institucional/escudo.webp" alt="" className={styles.brandCrest} />
+          <span className={styles.gold}>|</span></span><div><h1>Estudio de Redes</h1><p>@sagradacenadesevilla</p></div></div>
         <div className={styles.headerNote}><span>COMUNICACIÓN · HERRAMIENTA INTERNA</span><p>Una identidad. Cada publicación.</p></div>
       </header>
-      <MarcoEditor ficha={ficha} acciones={<>
+      <MarcoEditor descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exporting} />} descarga={<button type="button" className={styles.primary} aria-describedby="resumen-problemas" onClick={() => void download()} disabled={!ready || exporting || validation.length > 0 || rendered.warnings.length > 0}>{exporting ? 'Preparando PNG…' : `Descargar PNG · 1080 × ${height}`}</button>} ficha={ficha} acciones={<>
         <button type="button" className={styles.secondary} onClick={event => cambio.solicitar('el inicio', volverInicio, event.currentTarget)}>← Cambiar modelo</button>
         <span className={styles.activeModelBadge}>{model ? model.nombre : 'Composición libre'}</span>
         <button type="button" id="empezar-nuevo" className={styles.secondary} onClick={event => cambio.solicitar(model?.nombre ?? selected.name, () => { if (model) startModel(modelId!); else { startModel('blank'); setTemplate(template); setVariant(variant); setTema(undefined); setFormat(destinoPlantilla(template, variant).recomendado); } }, event.currentTarget)}>Empezar de nuevo</button>
@@ -854,7 +875,7 @@ function Estudio() {
             {photo && !credit.trim() && <p className={styles.notice}>Añade la autoría cuando la conozcas y comprueba la autorización antes de publicar.</p>}
             {niche && <label className={styles.check}><input id="titular" {...problemProps("titular")} type="checkbox" checked={isTitular} onChange={event => setIsTitular(event.target.checked)} />La fotografía muestra a uno de los Sagrados Titulares.{fieldProblems("titular")}</label>}
           </fieldset> : <p className={styles.notice}>Esta composición no usa fotografía.{photo ? ' La fotografía cargada se conserva para cuando vuelvas a una variante que la use.' : ''}</p>}
-          {(!culto && resources.texture) && <details className={styles.texture} open={galleryOpen} onToggle={event => setGalleryOpen(event.currentTarget.open)}>
+          {((!culto && resources.texture) || (culto && enProgramaCulto)) && <details className={styles.texture} open={galleryOpen} onToggle={event => setGalleryOpen(event.currentTarget.open)}>
             <summary>Fondos patrimoniales</summary><p className={styles.help}>En claro, Yeserías, Monograma mariano y Damasco se integran como textura suave sobre papel; los demás fondos se dibujan solo en oscuro.</p>
             <p className={styles.help}>El fondo se encuadra centrado, sin deformarse, y se conserva entre plantillas y láminas. Solo se abre la imagen completa al elegirla.</p>
             {(template === 'M08' || culto) && <label className={styles.check}><input type="checkbox" checked={fondoLiso} onChange={event => setFondoLiso(event.target.checked)} />Fondo burdeos liso</label>}
@@ -864,7 +885,7 @@ function Estudio() {
             <p className={styles.help}>Fondo actual: {textureName}</p>
             <button type="button" className={styles.secondary} onClick={() => void chooseBackground(fondoPredeterminado)}>Restaurar</button>
           </details>}
-          {(culto ? composicionCulto === 'sangre' && !enProgramaCulto : resources.veil || (resources.texture && (temaActual === 'oscuro' || tipoFondo((customTexture ?? base?.assets.texture)?.src ?? '') !== 'foto-oscura') && !(template === 'M08' && fondoLiso))) && <fieldset className={styles.fieldset}>
+          {(culto ? (enProgramaCulto ? !fondoLiso && (temaActual === 'oscuro' || tipoFondo((customTexture ?? base?.assets.texture)?.src ?? '') !== 'foto-oscura') : composicionCulto === 'sangre') : resources.veil || (resources.texture && (temaActual === 'oscuro' || tipoFondo((customTexture ?? base?.assets.texture)?.src ?? '') !== 'foto-oscura') && !(template === 'M08' && fondoLiso))) && <fieldset className={styles.fieldset}>
             <legend>{culto ? 'Velo de la fotografía' : 'Velo burdeos'}</legend>
             <div className={styles.veilLevels} role="radiogroup" aria-label={culto ? 'Velo de la fotografía' : 'Velo burdeos'} aria-describedby="ayuda-velo">
               {velos.map(velo => <label key={velo.id} className={styles.veilOption}>
@@ -886,12 +907,13 @@ function Estudio() {
             {seriesView && <>
               {seriesProblems.length > 0 && <ul className={styles.validation}>{seriesProblems.map((problem, index) => <li key={index}><button type="button" className={styles.textButton} onClick={() => showSeries(problem.index)}>{problem.message}</button></li>)}</ul>}
               <button type="button" className={styles.secondary} disabled={!ready || exporting || seriesProblems.length > 0} onClick={() => void downloadSeries()}>Descargar las siete</button>
-              <p className={styles.help}>Se descargan siete archivos PNG. El navegador puede pedir permiso para varias descargas.</p>
+              <p className={styles.help}>Se descargan siete archivos PNG. Puedes guardar el lote desde el menú de compartir o descargar un ZIP.</p>
             </>}
-            {!seriesView && (culto || modelId === 'agenda-semanal') && <><button type="button" className={styles.secondary} disabled={!ready || exporting || validation.length > 0 || rendered.warnings.length > 0} onClick={() => void descargarConjunto()}>Descargar todas las láminas</button><p className={styles.help}>{culto ? 'Incluye Publicación e Historia, con el programa si está activado.' : 'Incluye portada y semana.'} El navegador puede pedir permiso para varias descargas.</p></>}
+            {!seriesView && (culto || modelId === 'agenda-semanal') && <><button type="button" className={styles.secondary} disabled={!ready || exporting || validation.length > 0 || rendered.warnings.length > 0} onClick={() => void descargarConjunto()}>Descargar todas las láminas</button><p className={styles.help}>{culto ? 'Incluye Publicación e Historia, con el programa si está activado.' : 'Incluye portada y semana.'} Puedes guardar el lote desde el menú de compartir o descargar un ZIP.</p></>}
             <p className={styles.help}>Archivo: {filename}</p>
             <p className={styles.help}>Sin guías, sin compresión de calidad y con las fuentes oficiales.</p>
             {error && <p role="alert" className={styles.notice}>{error}</p>}
+            <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exporting} />
             <p role="status" className={styles.status}>{status}</p>
           </div>
         </section>
