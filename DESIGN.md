@@ -46,7 +46,41 @@ Guardado completo en «Trabajos guardados» (IndexedDB) conservando todas las l�
 
 ## Exportación · calidad y nitidez · 8 de diciembre de 2026
 
-La pieza conserva sus medidas exactas (1080 × 1350 / 1080 × 1920), composición,
+### Descarga adicional en alta resolución · 10 de diciembre de 2026
+
+1080 px sigue siendo el estándar y la opción predeterminada: PNG y JPG conservan
+1080 × 1350 (4:5) o 1080 × 1920 (9:16). Cada editor ofrece además **«Descargar en
+alta resolución (2×)»**, exclusivamente en PNG: 2160 × 2700 o 2160 × 3840. Los
+flujos de carrusel, pareja y siete agendas diarias permiten también el lote a 2×.
+Los archivos y el ZIP de alta resolución llevan el sufijo `-2x` antes de la extensión.
+Ayuda: «Para verla nítida en el móvil o imprimir. Instagram la reduce a 1080 px.»
+
+`renderComposition` recibe una escala opcional, con valor 1 por defecto. A 2× vuelve
+a dibujar desde las fuentes y recursos originales sobre un lienzo del doble de
+ancho y alto; no amplía el bitmap de la vista previa. La composición, cajas de texto,
+firma y zonas seguras permanecen en coordenadas lógicas de 1080 px. La tinta auxiliar
+y la máscara del detalle ilustrado se rasterizan a la escala del contexto; la caché
+de tinta distingue escalas y mantiene su presupuesto en píxeles reales. El remuestreo
+elige el nivel de pirámide según el destino en píxeles reales. El redondeo de dibujo
+se alinea a esos píxeles; los ajustes editoriales se conservan en medidas lógicas.
+
+Los filtros de respaldo y su `getImageData` trabajan a resolución nativa del recurso,
+por lo que no necesitan ampliar su auxiliar a 2×. Escudo y emblema utilizan también
+el remuestreo según el destino real: su detalle sigue limitado por los maestros
+disponibles. Las zonas de foto se limpian en cada renderizado y conservan sus
+coordenadas lógicas para la interacción de la vista previa. Los registros de
+resolución usan la escala real y el aviso junto a la descarga 2× duplica la exigencia
+respecto a la vista previa. El aviso informa sin bloquear la descarga.
+
+Cada lote se renderiza y codifica en serie, con `liberarLienzo` en `finally` antes
+de crear el siguiente lienzo. Solo se conservan los blobs necesarios para guardar,
+compartir o preparar el ZIP. Las fotografías y exportaciones permanecen en el navegador.
+`node scripts/verificar-escala.mjs` comprueba el cálculo sin navegador; la igualdad
+de píxeles 1× y la inspección visual 2× requieren la regresión y revisión en navegador.
+
+### Comportamiento de la descarga estándar
+
+La pieza estándar conserva sus medidas exactas (1080 × 1350 / 1080 × 1920), composición,
 firma, textos, zonas seguras, paleta y fuentes. La mejora afecta al muestreo del
 bitmap, sin ampliar el lienzo ni introducir enfoque artificial o colores nuevos.
 

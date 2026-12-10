@@ -117,21 +117,21 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
       setFoto(imagen); if (!conservarEncuadreFicha.current) { setZoom(1); setPositionX(50); setPosicion(50); } conservarEncuadreFicha.current = false; setEstado('Fotografía cargada solo en este navegador.');
     });
   }
-  async function descargar(todas = false, jpg = false) {
+  async function descargar(todas = false, jpg = false, escala = 1) {
     if (!base || !canvas.current || bloqueado) return;
     await exportar(async () => {
       const archivos: { blob: Blob; nombre: string }[] = [];
       for (const indice of todas && evento.carrusel ? [0, 1] : [pagina]) {
         const destino = document.createElement('canvas');
         try {
-          const avisos = renderComposition(destino, { ...pieza, paginaEvento: indice, credit: foto && indice === 0 ? credito : '' }, { ...base.assets, photo: foto, filigrana: filigrana.imagen, detalle: detalleImagen, texture: fondo.imagen ?? base.assets.texture }, readPalette(canvas.current!), base.fonts);
+          const avisos = renderComposition(destino, { ...pieza, paginaEvento: indice, credit: foto && indice === 0 ? credito : '' }, { ...base.assets, photo: foto, filigrana: filigrana.imagen, detalle: detalleImagen, texture: fondo.imagen ?? base.assets.texture }, readPalette(canvas.current!), base.fonts, escala);
           if (avisos.length) throw new Error(`Lámina ${indice + 1}: ` + avisos.map(aviso => aviso.message).join(' '));
           const blob = await prepararPNG(destino, 'PNG vacío', jpg ? 'image/jpeg' : 'image/png');
           archivos.push({ blob, nombre: nombreEvento(evento, formato, indice) });
         } finally { liberarLienzo(destino); }
       }
       return { archivos, estado: 'PNG preparados. Comprueba los archivos guardados; también puedes descargar el ZIP o cada lámina.' };
-    }, { mensajeError: 'No se ha podido descargar el PNG. Inténtalo de nuevo.', limpiarPrimero: true });
+    }, { escala, mensajeError: 'No se ha podido descargar el PNG. Inténtalo de nuevo.', limpiarPrimero: true });
   }
   const bloqueado = !evento.titulo.trim() || !base || cargando || exportando || resultado.clave !== clave || resultado.avisos.length > 0;
   return <MarcoEditor descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button type="button" className={styles.primary} disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="evento">
@@ -212,8 +212,12 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
         <button type="button" className={styles.primary} disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>
         <AvisoResolucion resultado={resultado.clave === clave ? resultado.avisos : undefined} />
         <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, true)}>Descargar JPG para Instagram (alta calidad)</button>
+          <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, false, 2)}>Descargar en alta resolución (2×)</button>
+          <p className={styles.help}>Para verla nítida en el móvil o imprimir. Instagram la reduce a 1080 px.</p>
+          <AvisoResolucion escala={2} resultado={resultado.clave === clave ? resultado.avisos : undefined} />
         <p className={styles.help}>Si compartes la imagen por mensajería, envíala como Documento o en HD para conservar la calidad.</p>
-        {evento.carrusel && <><button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true)}>Descargar todas las láminas</button><p className={styles.help}>Puedes guardar el lote desde el menú de compartir o descargar un ZIP. Comprueba los dos archivos.</p></>}
+        {evento.carrusel && <><button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true)}>Descargar todas las láminas</button>
+          <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true, false, 2)}>Carrusel completo en alta resolución</button><p className={styles.help}>Puedes guardar el lote desde el menú de compartir o descargar un ZIP. Comprueba los dos archivos.</p></>}
         <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />
         <p role="status" className={styles.status}>{estado}</p>
       </div>

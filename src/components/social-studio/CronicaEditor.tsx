@@ -116,7 +116,7 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
   const faltan = fotos.flatMap((item, i) => item.imagen ? [] : [`Lámina ${i + 1}: falta la fotografía.`]);
   const avisos = [...faltan, ...(!titulo.trim() ? ['Escribe el título de la crónica.'] : []), ...(!fecha ? ['Elige la fecha del acto.'] : []), ...(!fechaTexto.trim() ? ['Escribe la fecha visible del acto.'] : []), ...(resultado.clave === clave ? resultado.avisos.map(item => item.message) : [])];
   const bloqueado = !base || cargas.length > 0 || exportando || resultado.clave !== clave || avisos.length > 0;
-  async function descargar(todas = false, jpg = false) {
+  async function descargar(todas = false, jpg = false, escala = 1) {
     if (bloqueado || !base || !canvas.current) return;
     await exportar(async () => {
       const archivos: { blob: Blob; nombre: string }[] = [];
@@ -124,7 +124,7 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
       for (const [indice, item] of fotos.entries()) {
         const destino = document.createElement('canvas');
         try {
-          const problemas = renderComposition(destino, { ...pieza, cronica: { pagina: indice, total: fotos.length }, zoom: item.encuadres[formato].zoom, positionX: item.encuadres[formato].positionX, positionY: item.encuadres[formato].posicion, credit: item.credito }, { ...base.assets, photo: item.imagen }, readPalette(canvas.current!), base.fonts);
+          const problemas = renderComposition(destino, { ...pieza, cronica: { pagina: indice, total: fotos.length }, zoom: item.encuadres[formato].zoom, positionX: item.encuadres[formato].positionX, positionY: item.encuadres[formato].posicion, credit: item.credito }, { ...base.assets, photo: item.imagen }, readPalette(canvas.current!), base.fonts, escala);
           if (!item.imagen || problemas.length) throw new Error(`Lámina ${indice + 1}: ${problemas.map(item => item.message).join(' ') || 'falta la fotografía.'}`);
           if (!todas && indice !== pagina) continue;
           const blob = await prepararPNG(destino, 'No se ha podido preparar el PNG.', jpg ? 'image/jpeg' : 'image/png');
@@ -132,7 +132,7 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
         } finally { liberarLienzo(destino); }
       }
       return { archivos, estado: `${archivos.length} PNG preparados. Comprueba los archivos descargados; puedes guardar el lote desde el menú de compartir o descargar un ZIP.` };
-    }, { mensajeError: 'No se ha podido descargar la crónica.' });
+    }, { escala, mensajeError: 'No se ha podido descargar la crónica.' });
   }
   return <MarcoEditor descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button type="button" className={styles.primary} aria-describedby="cronica-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="cronica">
     <section className={styles.editor} aria-label="Editor de Crónica">
@@ -171,8 +171,12 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
         <button type="button" className={styles.primary} aria-describedby="cronica-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>
         <AvisoResolucion resultado={resultado.clave === clave ? resultado.avisos : undefined} />
         <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, true)}>Descargar JPG para Instagram (alta calidad)</button>
+          <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, false, 2)}>Descargar en alta resolución (2×)</button>
+          <p className={styles.help}>Para verla nítida en el móvil o imprimir. Instagram la reduce a 1080 px.</p>
+          <AvisoResolucion escala={2} resultado={resultado.clave === clave ? resultado.avisos : undefined} />
         <p className={styles.help}>Si compartes la imagen por mensajería, envíala como Documento o en HD para conservar la calidad.</p>
-        {fotos.length > 1 && <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true)}>Descargar carrusel completo</button>}
+        {fotos.length > 1 && <><button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true)}>Descargar carrusel completo</button>
+          <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true, false, 2)}>Carrusel completo en alta resolución</button></>}
         <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />
         <p role="status" className={styles.status}>{estado}</p>
       </div>

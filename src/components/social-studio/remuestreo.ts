@@ -1,3 +1,4 @@
+import { escalaTransformacion, redondearPixel } from './escala-lienzo';
 import type { ImagenTrabajo } from './imagenes-locales';
 import { liberarLienzo } from './lienzos';
 
@@ -15,6 +16,7 @@ const dimensiones = (imagen: Fuente): [number, number] => 'naturalWidth' in imag
 
 export function registrarResolucion(ctx: CanvasRenderingContext2D, imagen: Fuente, factor: number, recurso = 'fotografía') {
   const [w, h] = dimensiones(imagen);
+  factor *= escalaTransformacion(ctx);
   resoluciones.get(ctx.canvas)?.push({ recurso, factorAmpliacion: factor, nativos: [w, h], recomendados: [Math.ceil(w * factor), Math.ceil(h * factor)] });
 }
 
@@ -24,10 +26,11 @@ export function dibujarImagenNitida(ctx: CanvasRenderingContext2D, imagen: Fuent
   if (Math.min(sw, sh, dw, dh) <= 0) return;
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
   const [ancho, alto] = dimensiones(imagen);
+  const k = escalaTransformacion(ctx);
   let fuente: Fuente = imagen, nivel = 0;
   let niveles = reducciones.get(imagen);
   if (!niveles) { niveles = []; reducciones.set(imagen, niveles); }
-  while ((sw * dimensiones(fuente)[0] / ancho > dw * 2 || sh * dimensiones(fuente)[1] / alto > dh * 2) && Math.max(...dimensiones(fuente)) > 1) {
+  while ((sw * dimensiones(fuente)[0] / ancho > dw * k * 2 || sh * dimensiones(fuente)[1] / alto > dh * k * 2) && Math.max(...dimensiones(fuente)) > 1) {
     let siguiente = niveles[nivel];
     if (!siguiente) {
       const [w, h] = dimensiones(fuente);
@@ -47,7 +50,7 @@ export function dibujarImagenNitida(ctx: CanvasRenderingContext2D, imagen: Fuent
     fuente = siguiente; nivel++;
   }
   const [w, h] = dimensiones(fuente);
-  ctx.drawImage(fuente, sx * w / ancho, sy * h / alto, sw * w / ancho, sh * h / alto, Math.round(dx), Math.round(dy), Math.round(dw), Math.round(dh));
+  ctx.drawImage(fuente, sx * w / ancho, sy * h / alto, sw * w / ancho, sh * h / alto, redondearPixel(dx, k), redondearPixel(dy, k), redondearPixel(dw, k), redondearPixel(dh, k));
 }
 
 export function dibujarRecurso(ctx: CanvasRenderingContext2D, imagen: Fuente, x: number, y: number, w: number, h: number, recurso?: string) {
@@ -65,5 +68,6 @@ export function dibujarRecorte(ctx: CanvasRenderingContext2D, imagen: ImagenTrab
 
 /** Redondea el origen de bandas y filetes; mantiene los grosores editoriales de 1,5 px. */
 export function rectanguloNitido(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
-  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), h === 1.5 ? h : Math.round(h));
+  const k = escalaTransformacion(ctx);
+  ctx.fillRect(redondearPixel(x, k), redondearPixel(y, k), redondearPixel(w, k), h === 1.5 ? h : redondearPixel(h, k));
 }

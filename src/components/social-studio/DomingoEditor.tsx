@@ -102,14 +102,14 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
     ...(resultado.clave === clave ? resultado.avisos.map(item => item.message) : []),
   ];
   const bloqueado = !base || cargando || exportando || resultado.clave !== clave || avisos.length > 0;
-  async function descargar(todas = false, jpg = false) {
+  async function descargar(todas = false, jpg = false, escala = 1) {
     if (bloqueado || !base || !canvas.current) return;
     await exportar(async () => {
       const archivos: { nombre: string; blob: Blob }[] = [];
       for (let indice = 0; indice < (doble ? 2 : 1); indice++) {
         const destino = document.createElement('canvas');
         try {
-          const problemas = renderComposition(destino, { ...pieza, domingo: { doble, pagina: indice } }, { ...base.assets, filigrana: filigrana.imagen, texture: imagen ?? base.assets.texture }, readPalette(canvas.current!), base.fonts);
+          const problemas = renderComposition(destino, { ...pieza, domingo: { doble, pagina: indice } }, { ...base.assets, filigrana: filigrana.imagen, texture: imagen ?? base.assets.texture }, readPalette(canvas.current!), base.fonts, escala);
           if (problemas.length) throw new Error(problemas.map(item => item.message).join(' '));
           if (!todas && indice !== pagina) continue;
           const blob = await prepararPNG(destino, 'No se ha podido preparar el PNG.', jpg ? 'image/jpeg' : 'image/png');
@@ -117,7 +117,7 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
         } finally { liberarLienzo(destino); }
       }
       return { archivos, estado: `${archivos.length} PNG preparados. Comprueba las descargas del navegador.` };
-    }, { mensajeError: 'No se ha podido descargar.' });
+    }, { escala, mensajeError: 'No se ha podido descargar.' });
   }
   return <MarcoEditor descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button type="button" className={styles.primary} aria-describedby="domingo-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>} ficha={ficha} navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }} tipo="domingo">
     <section className={styles.editor} aria-label="Editor de Domingo y oración">
@@ -148,8 +148,12 @@ export default function DomingoEditor({ base, onBack, onRestart, temaInicial, ab
         <button type="button" className={styles.primary} aria-describedby="domingo-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>
         <AvisoResolucion resultado={resultado.clave === clave ? resultado.avisos : undefined} />
         <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, true)}>Descargar JPG para Instagram (alta calidad)</button>
+          <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, false, 2)}>Descargar en alta resolución (2×)</button>
+          <p className={styles.help}>Para verla nítida en el móvil o imprimir. Instagram la reduce a 1080 px.</p>
+          <AvisoResolucion escala={2} resultado={resultado.clave === clave ? resultado.avisos : undefined} />
         <p className={styles.help}>Si compartes la imagen por mensajería, envíala como Documento o en HD para conservar la calidad.</p>
-        {doble && <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true)}>Descargar las dos láminas</button>}
+        {doble && <><button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true)}>Descargar las dos láminas</button>
+          <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true, false, 2)}>Carrusel completo en alta resolución</button></>}
         <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />
         <p role="status" className={styles.status}>{estado}</p>
       </div>

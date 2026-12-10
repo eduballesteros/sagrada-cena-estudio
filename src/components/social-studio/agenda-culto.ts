@@ -1,3 +1,4 @@
+import { alturaLogica } from './escala-lienzo';
 import { dibujarImagenNitida, dibujarRecurso, rectanguloNitido } from './remuestreo';
 import { imagenFiltrada } from './filtros';
 import { tipoFondo } from './fondos';
@@ -54,7 +55,7 @@ function lineas(ctx: CanvasRenderingContext2D, valor: string, ancho: number): st
 
 /** Composición partida independiente: el pie se reserva antes de medir cualquier texto. */
 export function dibujarAgendaCulto(ctx: CanvasRenderingContext2D, c: Composition, a: Assets, p: Palette, f: Fonts) {
-  const oscuro = c.tema === 'oscuro', historia = c.format === '9-16', alto = ctx.canvas.height;
+  const oscuro = c.tema === 'oscuro', historia = c.format === '9-16', alto = alturaLogica(ctx);
   const x = 610, ancho = 428, inicio = historia ? 250 : 52, fin = historia ? 1776 : 1298;
   const tinta = oscuro ? p['on-dark'] : p.ink, acento = oscuro ? p['gold-light'] : p.burgundy;
   const secundario = oscuro ? p['on-dark-muted'] : p.muted, filete = oscuro ? p['line-on-dark'] : p['line-strong'];

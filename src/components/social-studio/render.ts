@@ -1,3 +1,4 @@
+import { iniciarEscala, redondearPixel, sueloPixel } from './escala-lienzo';
 import { imagenFiltrada } from './filtros';
 import { pintarTexto } from './texto-lienzo';
 import { dibujarImagenNitida, iniciarResoluciones, registrarResolucion, dibujarRecurso, rectanguloNitido } from './remuestreo';
@@ -66,12 +67,14 @@ export function readPalette(element: Element): Palette {
 }
 
 /** Un único renderizado a resolución de entrega: la interfaz solo escala el bitmap. */
-export function renderComposition(canvas: HTMLCanvasElement, composition: Composition, assets: Assets, palette: Palette, fonts: Fonts): ResultadoDibujo {
+export function renderComposition(canvas: HTMLCanvasElement, composition: Composition, assets: Assets, palette: Palette, fonts: Fonts, escala = 1): ResultadoDibujo {
   const { template: id, variant: v, format, text: t } = composition;
   const height = medidasFormato(format).alto;
-  canvas.width = 1080; canvas.height = height;
+  iniciarEscala(canvas, escala);
+  canvas.width = 1080 * escala; canvas.height = height * escala;
   const ctx = canvas.getContext('2d', { alpha: false, colorSpace: 'srgb' });
   if (!ctx) throw new Error('Este navegador no permite dibujar el lienzo. Prueba con Chrome, Edge o Firefox actualizado.');
+  ctx.setTransform(escala, 0, 0, escala, 0, 0);
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
   iniciarResoluciones(canvas);
   iniciarCajas(ctx);
@@ -152,7 +155,7 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
     ctx!.restore();
     if (niche) {
       ctx!.strokeStyle = palette.gold; ctx!.lineWidth = 1; ctx!.beginPath();
-      trazadoHornacina(ctx!, Math.floor(x - 5) + .5, Math.floor(y - 5) + .5, Math.round(w + 10), Math.round(h + 10)); ctx!.stroke();
+      trazadoHornacina(ctx!, sueloPixel(x - 5, escala) + .5, sueloPixel(y - 5, escala) + .5, redondearPixel(w + 10, escala), redondearPixel(h + 10, escala)); ctx!.stroke();
     }
   }
   const fullPhoto = resources.veil && !composition.cultoTitular && !composition.cronica;

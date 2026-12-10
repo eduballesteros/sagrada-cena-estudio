@@ -147,12 +147,12 @@ export default function ItinerarioEditor({
   ];
   const bloqueado = !base || exportando || resultado.clave !== clave || avisos.length > 0;
 
-  async function descargar(jpg = false) {
+  async function descargar(jpg = false, escala = 1) {
     if (bloqueado || !base || !canvas.current) return;
     await exportar(async () => {
       const destino = document.createElement('canvas');
       try {
-        const problemas = renderComposition(destino, pieza, { ...base.assets, texture: fondo.imagen ?? base.assets.texture }, readPalette(canvas.current!), base.fonts);
+        const problemas = renderComposition(destino, pieza, { ...base.assets, texture: fondo.imagen ?? base.assets.texture }, readPalette(canvas.current!), base.fonts, escala);
         if (problemas.length) throw new Error(problemas.map(item => item.message).join(' '));
         const blob = await prepararPNG(destino, 'No se ha podido preparar la imagen.', jpg ? 'image/jpeg' : 'image/png');
         const nombreBase = nombreItinerario(fecha, formato);
@@ -161,7 +161,7 @@ export default function ItinerarioEditor({
           estado: '1 PNG preparado. Comprueba las descargas del navegador.',
         };
       } finally { liberarLienzo(destino); }
-    }, { mensajeError: 'No se ha podido descargar el itinerario.' });
+    }, { escala, mensajeError: 'No se ha podido descargar el itinerario.' });
   }
 
   return (
@@ -326,6 +326,11 @@ export default function ItinerarioEditor({
           <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true)}>
             Descargar JPG para Instagram (alta calidad)
           </button>
+          <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, 2)}>
+            Descargar en alta resolución (2×)
+          </button>
+          <p className={styles.help}>Para verla nítida en el móvil o imprimir. Instagram la reduce a 1080 px.</p>
+          <AvisoResolucion escala={2} resultado={resultado.clave === clave ? resultado.avisos : undefined} />
           <p className={styles.help}>Si compartes la imagen por mensajería, envíala como Documento o en HD para conservar la calidad.</p>
           <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />
           <p role="status" className={styles.status}>{estado}</p>

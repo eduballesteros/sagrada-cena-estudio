@@ -566,7 +566,7 @@ function Estudio() {
     } finally { liberarLienzo(target); }
   }, [seriesRenderKey, base, customTexture, detalleImagen, nivelVelo, seriesTexts.length, temaActual, emblemaParroquial, detalle]);
 
-  async function downloadSeries() {
+  async function downloadSeries(escala = 1) {
     if (!base || !root.current || !ready || exporting || seriesProblems.length) return;
     await exportar(async () => {
       // Se comprueban y codifican los siete antes de iniciar la primera descarga.
@@ -574,14 +574,14 @@ function Estudio() {
       for (const [index, item] of seriesTexts.entries()) {
         const target = document.createElement('canvas');
         try {
-          const warnings = renderComposition(target, { ...composition, template: 'M07', variant: 0, format: '9-16', text: item }, { ...base.assets, texture: customTexture ?? base.assets.texture, detalle: detalleImagen }, readPalette(root.current!), base.fonts);
+          const warnings = renderComposition(target, { ...composition, template: 'M07', variant: 0, format: '9-16', text: item }, { ...base.assets, texture: customTexture ?? base.assets.texture, detalle: detalleImagen }, readPalette(root.current!), base.fonts, escala);
           if (warnings.length || !item.title.trim()) throw new Error(modeloDiarias.laminas[index].nombre + ': revisa el contenido antes de descargar.');
           const blob = await prepararPNG(target, 'PNG vacío');
           files.push({ blob, nombre: nombreDiaria(seriesDates[index]) });
         } finally { liberarLienzo(target); }
       }
       return { archivos: files, estado: 'Siete PNG preparados. Comprueba los archivos guardados; también puedes descargar el ZIP o cada lámina.' };
-    }, { mensajeError: 'No se han podido preparar las siete descargas.' });
+    }, { escala, mensajeError: 'No se han podido preparar las siete descargas.' });
   }
   async function chooseImage(file: File | undefined, texture = false) {
     if (!file) return;
@@ -638,22 +638,22 @@ function Estudio() {
   }
   function dropPhoto(event: DragEvent) { event.preventDefault(); void chooseImage(event.dataTransfer.files[0]); }
 
-  async function download(jpg = false) {
+  async function download(jpg = false, escala = 1) {
     if (!base || !canvas.current || !ready || validation.length || rendered.warnings.length || exporting) return;
     const exportFilename = jpg ? filename.replace(/\.png$/i, '.jpg') : filename;
     await exportar(async () => {
       const snapshot = document.createElement('canvas');
       try {
-        const avisos = renderComposition(snapshot, composition, { ...base.assets, photo, filigrana: filigrana.imagen, texture: customTexture ?? base.assets.texture, detalle: detalleImagen }, readPalette(root.current!), base.fonts);
+        const avisos = renderComposition(snapshot, composition, { ...base.assets, photo, filigrana: filigrana.imagen, texture: customTexture ?? base.assets.texture, detalle: detalleImagen }, readPalette(root.current!), base.fonts, escala);
         if (avisos.length) throw new Error('Revisa los textos antes de descargar.');
         const blob = await prepararPNG(snapshot, 'No se puede preparar la imagen.', jpg ? 'image/jpeg' : 'image/png');
 
         return { archivos: [{ blob, nombre: exportFilename }], estado: `PNG preparado: ${exportFilename} · 1080 × ${height} px. Las guías no forman parte del archivo.` };
       } finally { liberarLienzo(snapshot); }
-    }, { mensajeError: 'No se ha podido descargar el PNG. Prueba de nuevo con una foto más pequeña y permite las descargas de este sitio.', detalleError: false });
+    }, { escala, mensajeError: 'No se ha podido descargar el PNG. Prueba de nuevo con una foto más pequeña y permite las descargas de este sitio.', detalleError: false });
   }
 
-  async function descargarConjunto() {
+  async function descargarConjunto(escala = 1) {
     if (!model || !base || !root.current || !ready || exporting || validation.length || rendered.warnings.length) return;
     await exportar(async () => {
       if (modelId === 'agenda-semanal' && !reviewed) throw new Error('Revisa los actos de la semana y marca la casilla de revisión antes de descargar el conjunto.');
@@ -668,14 +668,14 @@ function Estudio() {
       for (const { pieza, nombre } of piezas) {
         const destino = document.createElement('canvas');
         try {
-          const avisos = renderComposition(destino, pieza, { ...base.assets, photo, texture: customTexture ?? base.assets.texture, filigrana: filigrana.imagen, detalle: detalleImagen }, readPalette(root.current!), base.fonts);
+          const avisos = renderComposition(destino, pieza, { ...base.assets, photo, texture: customTexture ?? base.assets.texture, filigrana: filigrana.imagen, detalle: detalleImagen }, readPalette(root.current!), base.fonts, escala);
           if (avisos.length || !pieza.text.title.trim()) throw new Error(nombre + ': ' + (avisos.map(aviso => aviso.message).join(' ') || 'Escribe el titular aprobado.'));
           const blob = await prepararPNG(destino, 'PNG vacío');
           archivos.push({ blob, nombre });
         } finally { liberarLienzo(destino); }
       }
       return { archivos, estado: `${archivos.length} PNG preparados. Comprueba los archivos guardados; también puedes descargar el ZIP o cada lámina.` };
-    }, { mensajeError: 'No se puede preparar la descarga conjunta.' });
+    }, { escala, mensajeError: 'No se puede preparar la descarga conjunta.' });
   }
 
   if (editorGuiado) {
@@ -903,13 +903,18 @@ function Estudio() {
             <button type="button" className={styles.primary} aria-describedby="resumen-problemas" onClick={() => void download()} disabled={!ready || exporting || validation.length > 0 || rendered.warnings.length > 0}>{exporting ? 'Preparando PNG…' : `Descargar PNG · 1080 × ${height}`}</button>
               <AvisoResolucion resultado={ready ? rendered.warnings : undefined} />
               <button type="button" className={styles.secondary} disabled={!ready || exporting || validation.length > 0 || rendered.warnings.length > 0} onClick={() => void download(true)}>Descargar JPG para Instagram (alta calidad)</button>
+          <button type="button" className={styles.secondary} disabled={!ready || exporting || validation.length > 0 || rendered.warnings.length > 0} onClick={() => void download(false, 2)}>Descargar en alta resolución (2×)</button>
+          <p className={styles.help}>Para verla nítida en el móvil o imprimir. Instagram la reduce a 1080 px.</p>
+          <AvisoResolucion escala={2} resultado={ready ? rendered.warnings : undefined} />
               <p className={styles.help}>Si compartes la imagen por mensajería, envíala como Documento o en HD para conservar la calidad.</p>
             {seriesView && <>
               {seriesProblems.length > 0 && <ul className={styles.validation}>{seriesProblems.map((problem, index) => <li key={index}><button type="button" className={styles.textButton} onClick={() => showSeries(problem.index)}>{problem.message}</button></li>)}</ul>}
               <button type="button" className={styles.secondary} disabled={!ready || exporting || seriesProblems.length > 0} onClick={() => void downloadSeries()}>Descargar las siete</button>
+          <button type="button" className={styles.secondary} disabled={!ready || exporting || seriesProblems.length > 0} onClick={() => void downloadSeries(2)}>Carrusel completo en alta resolución</button>
               <p className={styles.help}>Se descargan siete archivos PNG. Puedes guardar el lote desde el menú de compartir o descargar un ZIP.</p>
             </>}
-            {!seriesView && (culto || modelId === 'agenda-semanal') && <><button type="button" className={styles.secondary} disabled={!ready || exporting || validation.length > 0 || rendered.warnings.length > 0} onClick={() => void descargarConjunto()}>Descargar todas las láminas</button><p className={styles.help}>{culto ? 'Incluye Publicación e Historia, con el programa si está activado.' : 'Incluye portada y semana.'} Puedes guardar el lote desde el menú de compartir o descargar un ZIP.</p></>}
+            {!seriesView && (culto || modelId === 'agenda-semanal') && <><button type="button" className={styles.secondary} disabled={!ready || exporting || validation.length > 0 || rendered.warnings.length > 0} onClick={() => void descargarConjunto()}>Descargar todas las láminas</button>
+          <button type="button" className={styles.secondary} disabled={!ready || exporting || validation.length > 0 || rendered.warnings.length > 0} onClick={() => void descargarConjunto(2)}>Carrusel completo en alta resolución</button><p className={styles.help}>{culto ? 'Incluye Publicación e Historia, con el programa si está activado.' : 'Incluye portada y semana.'} Puedes guardar el lote desde el menú de compartir o descargar un ZIP.</p></>}
             <p className={styles.help}>Archivo: {filename}</p>
             <p className={styles.help}>Sin guías, sin compresión de calidad y con las fuentes oficiales.</p>
             {error && <p role="alert" className={styles.notice}>{error}</p>}

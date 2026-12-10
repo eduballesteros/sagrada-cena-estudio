@@ -70,16 +70,16 @@ export default function AgendaCultoEditor({ base, onBack, onRestart, temaInicial
   }
   const avisos = resultado?.clave === clave ? resultado.avisos : [];
   const bloqueado = !base || cargando || exportando || resultado?.clave !== clave || avisos.length > 0;
-  async function descargar(jpg = false) {
+  async function descargar(jpg = false, escala = 1) {
     if (bloqueado || !base || !canvas.current) return;
     await exportar(async () => {
       const salida = document.createElement('canvas');
       try {
-        const problemas = renderComposition(salida, pieza, { ...base.assets, photo: foto, texture: fondo.imagen ?? base.assets.texture }, readPalette(canvas.current!), base.fonts);
+        const problemas = renderComposition(salida, pieza, { ...base.assets, photo: foto, texture: fondo.imagen ?? base.assets.texture }, readPalette(canvas.current!), base.fonts, escala);
         if (problemas.length) throw new Error(problemas.map(p => p.message).join(' '));
         return { archivos: [{ nombre: nombreAgendaCulto(fecha, formato), blob: await prepararPNG(salida, 'No se puede preparar el PNG.', jpg ? 'image/jpeg' : 'image/png') }], estado: 'PNG preparado. Comprueba las descargas del navegador.' };
       } finally { liberarLienzo(salida); }
-    }, { mensajeError: 'No se puede descargar la agenda.', limpiarPrimero: true });
+    }, { escala, mensajeError: 'No se puede descargar la agenda.', limpiarPrimero: true });
   }
   return <MarcoEditor descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />} descarga={<button type="button" className={styles.primary} aria-describedby="agenda-culto-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>} ficha={ficha} tipo="agenda-culto" navegacion={{ cambio, volver: onBack, reiniciar: () => onRestart() }}>
     <section className={styles.editor} aria-label="Editor de Agenda especial de culto">
@@ -117,6 +117,9 @@ export default function AgendaCultoEditor({ base, onBack, onRestart, temaInicial
         <button type="button" className={styles.primary} aria-describedby="agenda-culto-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>
         <AvisoResolucion resultado={resultado?.clave === clave ? resultado.avisos : undefined} />
         <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true)}>Descargar JPG para Instagram (alta calidad)</button>
+          <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, 2)}>Descargar en alta resolución (2×)</button>
+          <p className={styles.help}>Para verla nítida en el móvil o imprimir. Instagram la reduce a 1080 px.</p>
+          <AvisoResolucion escala={2} resultado={resultado?.clave === clave ? resultado.avisos : undefined} />
         <p className={styles.help}>Si compartes la imagen por mensajería, envíala como Documento o en HD para conservar la calidad.</p>
         {error && <p role="alert" className={styles.notice}>{error}</p>}<PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />
 <p role="status" className={styles.status}>{estado}</p>

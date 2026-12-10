@@ -1,3 +1,4 @@
+import { alturaLogica } from './escala-lienzo';
 import { resolucionLienzo, type ResolucionImagen } from './remuestreo';
 import { pintarTexto } from './texto-lienzo';
 import type { Problem } from './model';
@@ -16,7 +17,7 @@ export function textoConCaja(ctx: CanvasRenderingContext2D, campo: string | unde
   if (!campo || !valor.trim()) return;
   const m = ctx.measureText(valor);
   const izquierda = x - m.actualBoundingBoxLeft, arriba = Math.max(y - m.actualBoundingBoxAscent, limite?.inicio ?? 0);
-  const derecha = x + m.actualBoundingBoxRight, abajo = Math.min(y + m.actualBoundingBoxDescent, limite?.fin ?? ctx.canvas.height);
+  const derecha = x + m.actualBoundingBoxRight, abajo = Math.min(y + m.actualBoundingBoxDescent, limite?.fin ?? alturaLogica(ctx));
   if (derecha <= izquierda || abajo <= arriba) return;
   const cajas = dibujos.get(ctx);
   if (!cajas) return;

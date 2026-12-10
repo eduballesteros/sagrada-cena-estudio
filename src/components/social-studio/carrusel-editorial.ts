@@ -1,3 +1,4 @@
+import { alturaLogica } from './escala-lienzo';
 import { resultadoDibujo, textoConCaja, type ResultadoDibujo } from './cajas';
 import { limitar, registrarFoto } from './encuadre';
 import { imagenFiltrada } from './filtros';
@@ -157,7 +158,7 @@ export function dibujarCarruselEditorial(
   const roles = resolverTema(p, tema);
   const formato = pieza.format;
   const historia = formato === '9-16';
-  const alto = ctx.canvas.height;
+  const alto = alturaLogica(ctx);
   const segura = safeArea(formato);
   const { footerY, footerLineY, contentEnd, creditoY, sede } = geometriaPie(formato);
   const avisos: Problem[] = [];

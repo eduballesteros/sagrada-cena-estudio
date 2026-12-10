@@ -1,3 +1,4 @@
+import { alturaLogica } from './escala-lienzo';
 import { dibujarRecurso, rectanguloNitido } from './remuestreo';
 import { pintarTexto } from './texto-lienzo';
 import { iniciarCajas, resultadoDibujo, textoConCaja, type ResultadoDibujo } from './cajas';
@@ -85,7 +86,7 @@ function componerCultoBanda(
 ): Problem[] {
   const tema = pieza.tema ?? 'claro', claro = tema === 'claro';
   const historia = pieza.format === '9-16';
-  const alto = ctx.canvas.height;
+  const alto = alturaLogica(ctx);
   const margen = 72, ancho = 1080 - margen * 2;
   const t = pieza.text;
   const avisos: Problem[] = [];
@@ -321,7 +322,7 @@ function componerCulto(ctx: CanvasRenderingContext2D, pieza: Composition, p: Pal
   }
   // En convocatorias breves se conserva la mitad superior sin velo denso,
   // también si el tracking hace saltar el acto a dos líneas.
-  const inicioAjuste = !t.body.trim() && !t.rows.trim() ? Math.max(inicio, ctx.canvas.height / 2 + 24) : inicio;
+  const inicioAjuste = !t.body.trim() && !t.rows.trim() ? Math.max(inicio, alturaLogica(ctx) / 2 + 24) : inicio;
   let plano = medir(0), reduccion = 0;
   while (reduccion < 40 && (plano.alto > limite - inicioAjuste || plano.bloques.some(b => b.excede))) plano = medir(++reduccion);
   const excede = plano.alto > limite - inicio || plano.bloques.some(b => b.excede);
@@ -329,7 +330,7 @@ function componerCulto(ctx: CanvasRenderingContext2D, pieza: Composition, p: Pal
   const color = claro ? p.paper : p['burgundy-deep'], pie = claro ? p.wash : p['burgundy-darker'];
   const alfa = parametrosVelo(pieza.nivelVelo).foto;
   const conAlfa = (tinta: string, valor: number) => tinta + Math.round(valor * 255).toString(16).padStart(2, '0');
-  const alto = ctx.canvas.height, y0 = Math.max(historia ? 660 : 420, yTexto - (historia ? 280 : 240));
+  const alto = alturaLogica(ctx), y0 = Math.max(historia ? 660 : 420, yTexto - (historia ? 280 : 240));
   const tramo = yTexto - 24 - y0, alfaTexto = claro ? Math.max(alfa, .90) : alfa;
   const velo = ctx.createLinearGradient(0, y0, 0, alto);
   for (const [posicion, factor] of [[0, 0], [.30, .12], [.62, .48], [.85, .84], [1, 1]]) {

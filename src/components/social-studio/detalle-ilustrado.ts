@@ -1,7 +1,8 @@
+import { escalaTransformacion, redondearPixel } from './escala-lienzo';
 import { liberarLienzo } from './lienzos';
 import { temaPlantilla } from './identidad';
 import { geometriaPie, safeArea } from './model';
-import { dibujarRecurso } from './remuestreo';
+import { dibujarRecurso, registrarResolucion } from './remuestreo';
 import type { Assets, Composition } from './render';
 
 export type PosicionDetalle =
@@ -59,10 +60,11 @@ export function dibujarDetalleIlustrado(
   const natH = imagen.naturalHeight;
   if (!natW || !natH) return;
 
+  const k = escalaTransformacion(ctx);
   const maxLado = TAMANOS_PX[detalle.tamano ?? 'mediano'];
   const escala = maxLado / Math.max(natW, natH);
-  const ancho = Math.max(1, Math.round(natW * escala));
-  const alto = Math.max(1, Math.round(natH * escala));
+  const ancho = Math.max(1, redondearPixel(natW * escala, k));
+  const alto = Math.max(1, redondearPixel(natH * escala, k));
 
   const safe = safeArea(composition.format, composition.template === 'M06');
   const limiteInferior = geometriaPie(composition.format).footerLineY - 24;
@@ -77,7 +79,7 @@ export function dibujarDetalleIlustrado(
     x = safe.right - ancho;
     y = Math.min(safe.top + 48, limiteInferior - alto);
   } else if (detalle.posicion === 'centro-inferior') {
-    x = Math.round((safe.left + safe.right - ancho) / 2);
+    x = redondearPixel((safe.left + safe.right - ancho) / 2, k);
     y = limiteInferior - alto;
   }
 
@@ -101,14 +103,16 @@ export function dibujarDetalleIlustrado(
   // En tema oscuro aplicamos una máscara radial suave en un canvas auxiliar para difuminar los bordes.
   const aux = document.createElement('canvas');
   try {
-    aux.width = ancho;
-    aux.height = alto;
+    aux.width = Math.ceil(ancho * k);
+    aux.height = Math.ceil(alto * k);
     const auxCtx = aux.getContext('2d', { colorSpace: 'srgb' });
     if (!auxCtx) {
       dibujarRecurso(ctx, imagen, x, y, ancho, alto, 'detalle ilustrado');
       return;
     }
 
+    auxCtx.setTransform(k, 0, 0, k, 0, 0);
+    registrarResolucion(ctx, imagen, Math.max(ancho / natW, alto / natH), 'detalle ilustrado');
     dibujarRecurso(auxCtx, imagen, 0, 0, ancho, alto);
     auxCtx.save();
     auxCtx.globalCompositeOperation = 'destination-in';
@@ -124,6 +128,6 @@ export function dibujarDetalleIlustrado(
     auxCtx.fillRect(-radio, -radio, radio * 2, radio * 2);
     auxCtx.restore();
 
-    ctx.drawImage(aux, Math.round(x), Math.round(y), ancho, alto);
+    ctx.drawImage(aux, redondearPixel(x, k), redondearPixel(y, k), ancho, alto);
   } finally { liberarLienzo(aux); }
 }

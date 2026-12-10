@@ -1,6 +1,7 @@
 import { nombreDescarga, type Format } from './model';
 
 export type ArchivoDescarga = { blob: Blob; nombre: string };
+export const nombreEscalado = (nombre: string, escala = 1) => escala === 1 ? nombre : nombre.replace(/\.(png|jpg)$/i, `-${escala}x.$1`);
 export const nombreArchivo = ({ blob, nombre }: ArchivoDescarga) => blob.type === 'image/jpeg' ? nombre.replace(/\.png$/i, '.jpg') : nombre;
 export const archivosCompartibles = (archivos: ArchivoDescarga[]) => archivos.map(archivo => new File([archivo.blob], nombreArchivo(archivo), { type: archivo.blob.type }));
 

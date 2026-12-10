@@ -129,7 +129,7 @@ export default function ComunicadoEditor({
   ];
   const bloqueado = !base || exportando || resultado.clave !== clave || avisos.length > 0;
 
-  async function descargar(todas = false, jpg = false) {
+  async function descargar(todas = false, jpg = false, escala = 1) {
     if (bloqueado || !base || !canvas.current) return;
     await exportar(async () => {
       const archivos: { nombre: string; blob: Blob }[] = [];
@@ -144,7 +144,7 @@ export default function ComunicadoEditor({
             { ...pieza, comunicado: { datos, pagina: indice } },
             { ...base.assets, texture: fondo.imagen ?? base.assets.texture },
             paleta,
-            base.fonts,
+            base.fonts, escala,
           );
           if (problemas.length) throw new Error(problemas.map(item => item.message).join(' '));
           const blob = await prepararPNG(destino, 'No se ha podido preparar la imagen.', jpg ? 'image/jpeg' : 'image/png');
@@ -156,7 +156,7 @@ export default function ComunicadoEditor({
         archivos,
         estado: `${archivos.length} PNG preparados. Comprueba las descargas del navegador.`,
       };
-    }, { mensajeError: 'No se ha podido descargar el comunicado.' });
+    }, { escala, mensajeError: 'No se ha podido descargar el comunicado.' });
   }
 
   return (
@@ -327,11 +327,17 @@ export default function ComunicadoEditor({
           <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, true)}>
             Descargar JPG para Instagram (alta calidad)
           </button>
+          <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, false, 2)}>
+            Descargar en alta resolución (2×)
+          </button>
+          <p className={styles.help}>Para verla nítida en el móvil o imprimir. Instagram la reduce a 1080 px.</p>
+          <AvisoResolucion escala={2} resultado={resultado.clave === clave ? resultado.avisos : undefined} />
           <p className={styles.help}>Si compartes la imagen por mensajería, envíala como Documento o en HD para conservar la calidad.</p>
           {datos.doble && (
-            <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true, false)}>
+            <><button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true, false)}>
               Descargar las 2 láminas
             </button>
+          <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true, false, 2)}>Carrusel completo en alta resolución</button></>
           )}
           <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />
           <p role="status" className={styles.status}>{estado}</p>

@@ -1,3 +1,4 @@
+import { alturaLogica } from './escala-lienzo';
 import { rectanguloNitido } from './remuestreo';
 import { iniciarCajas, resultadoDibujo, type ResultadoDibujo } from './cajas';
 import { divisorIdentidad, medirIdentidad, microcabecera, pintarIdentidad, remateInferior, remateSuperior, resolverTema } from './identidad';
@@ -13,7 +14,7 @@ export function nombreCronica(fecha: string, formato: Format, pagina: number, to
 /** Foto limpia salvo las transiciones locales que protegen la identidad y el pie. */
 function componerCronica(ctx: CanvasRenderingContext2D, pieza: Composition, p: Palette, fuentes: Fonts): Problem[] {
   const tema = pieza.tema ?? 'oscuro', roles = resolverTema(p, tema);
-  const segura = safeArea(pieza.format), alto = ctx.canvas.height;
+  const segura = safeArea(pieza.format), alto = alturaLogica(ctx);
   const portada = pieza.cronica!.pagina === 0;
   const historia = pieza.format === '9-16';
   const inicio = geometriaPie(pieza.format).bottom - (historia ? 500 : 450);

@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { compartirArchivos, descargarPNG, descargarSecuencia, puedeCompartir, prepararZIP, type ArchivoDescarga } from './descargas';
+import { compartirArchivos, descargarPNG, descargarSecuencia, nombreEscalado, puedeCompartir, prepararZIP, type ArchivoDescarga } from './descargas';
 
 type ArchivoPNG = ArchivoDescarga;
-export type LoteDescarga = { archivos: ArchivoDescarga[]; zip: Blob | null; compartir: boolean; estado: string };
+export type LoteDescarga = { archivos: ArchivoDescarga[]; zip: Blob | null; compartir: boolean; estado: string; escala: number };
 type ResultadoPNG = { archivos: ArchivoPNG[]; estado: string };
-type Opciones = { mensajeError: string; detalleError?: boolean; limpiarPrimero?: boolean };
+type Opciones = { mensajeError: string; detalleError?: boolean; limpiarPrimero?: boolean; escala?: number };
 
 export function prepararPNG(lienzo: HTMLCanvasElement, mensajeError: string, tipo: 'image/png' | 'image/jpeg' = 'image/png'): Promise<Blob> {
   return new Promise((resolve, reject) => lienzo.toBlob(valor => valor && valor.type === tipo ? resolve(valor) : reject(new Error(mensajeError)), tipo, tipo === 'image/jpeg' ? .97 : undefined));
@@ -29,23 +29,29 @@ export function useExportarPNG(setError: (valor: string) => void, setEstado: (va
           : 'No se ha podido compartir. Puedes descargar el ZIP o cada lámina.');
     }
   }
-  async function exportar(preparar: () => Promise<ResultadoPNG>, { mensajeError, detalleError = true, limpiarPrimero = false }: Opciones) {
+  async function exportar(preparar: () => Promise<ResultadoPNG>, { mensajeError, detalleError = true, limpiarPrimero = false, escala = 1 }: Opciones) {
     if (limpiarPrimero) { setError(''); setExportando(true); }
     else { setExportando(true); setError(''); }
     try {
       await document.fonts.ready;
       const resultado = await preparar();
-      const archivos = resultado.archivos;
+      const archivos = escala === 1 ? resultado.archivos : resultado.archivos.map(archivo => ({
+        ...archivo, nombre: nombreEscalado(archivo.nombre, escala),
+      }));
+      if (escala > 1) {
+        resultado.estado = 'Alta resolución (2×). ' + resultado.estado.replace(/1080 × (\d+)/g, (_, alto: string) => `2160 × ${Number(alto) * 2}`);
+        resultado.archivos.forEach((archivo, indice) => { resultado.estado = resultado.estado.replaceAll(archivo.nombre, archivos[indice].nombre); });
+      }
       if (archivos.length > 1) {
         const compartible = puedeCompartir(archivos);
         // Conservamos los blobs para reintentar con un gesto nuevo, sin volver a dibujar.
-        setLote({ archivos, zip: null, compartir: compartible, estado: `${archivos.length} imágenes preparadas. Preparando el ZIP…` });
+        setLote({ archivos, zip: null, compartir: compartible, escala, estado: `${archivos.length} imágenes${escala > 1 ? ' en alta resolución (2×)' : ''} preparadas. Preparando el ZIP…` });
         if (compartible) await compartir(archivos);
         const zip = await prepararZIP(archivos);
         setLote(actual => actual?.archivos === archivos ? { ...actual, zip } : actual);
         if (!compartible) {
           if (matchMedia('(any-pointer: coarse)').matches) {
-            descargarPNG(zip, 'sagrada-cena-laminas.zip');
+            descargarPNG(zip, escala > 1 ? 'sagrada-cena-laminas-2x.zip' : 'sagrada-cena-laminas.zip');
             informar(archivos, `${archivos.length} imágenes reunidas en un ZIP. También puedes guardar cada lámina por separado.`);
           } else {
             await descargarSecuencia(archivos);

@@ -473,7 +473,7 @@ export default function CarruselEditorialEditor({
   const bloqueado = !base || cargas.length > 0 || exportando || resultado.clave !== clave || avisos.length > 0;
   const nombreArchivoActual = nombreCarruselEditorial(fecha, formato, indiceActivo, laminaActiva.tipo);
 
-  async function descargar(todas = false, jpg = false) {
+  async function descargar(todas = false, jpg = false, escala = 1) {
     if (bloqueado || !base || !canvas.current) return;
     await exportar(
       async () => {
@@ -487,7 +487,7 @@ export default function CarruselEditorialEditor({
               construirPieza(item, idx),
               { ...base.assets, photo: item.imagen, texture: item.fondoImagen ?? base.assets.texture },
               paleta,
-              base.fonts,
+              base.fonts, escala,
             );
             if (problemas.length) {
               throw new Error(`Lámina ${idx + 1}: ${problemas.map(p => p.message).join(' ')}`);
@@ -504,7 +504,7 @@ export default function CarruselEditorialEditor({
           estado: `${archivos.length} ${jpg ? 'JPG' : 'PNG'} preparados. Comprueba los archivos descargados; puedes guardar el lote desde el menú de compartir o descargar un ZIP.`,
         };
       },
-      { mensajeError: 'No se ha podido descargar el carrusel editorial.' },
+      { escala, mensajeError: 'No se ha podido descargar el carrusel editorial.' },
     );
   }
 
@@ -846,10 +846,16 @@ export default function CarruselEditorialEditor({
           <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, true)}>
             Descargar JPG para Instagram (alta calidad)
           </button>
+          <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, false, 2)}>
+            Descargar en alta resolución (2×)
+          </button>
+          <p className={styles.help}>Para verla nítida en el móvil o imprimir. Instagram la reduce a 1080 px.</p>
+          <AvisoResolucion escala={2} resultado={resultado.clave === clave ? resultado.avisos : undefined} />
           <p className={styles.help}>Si compartes la imagen por mensajería, envíala como Documento o en HD para conservar la calidad.</p>
           <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true, false)}>
             Descargar carrusel completo
           </button>
+          <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true, false, 2)}>Carrusel completo en alta resolución</button>
           <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />
           <p role="status" className={styles.status}>
             {estado}
