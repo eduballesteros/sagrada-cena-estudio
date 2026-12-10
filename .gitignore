@@ -16,3 +16,11 @@ evidence/
 # Configuración de herramientas y registros de orquestación
 .impeccable/
 .orq/
+
+output/
+tmp/
+demo_*.png
+
+.vercel
+.env*
+!.env.example

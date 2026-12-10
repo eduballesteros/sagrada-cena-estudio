@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
+import { comprobarSesionIA, protegerIA } from '@/lib/ia-guard';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 const MODELOS_GEMINI_3 = {
   rapido: 'gemini-3.1-flash-image-preview',
@@ -64,7 +66,9 @@ function construirPrompt(descripcion: string, tema: TemaDetalle, estilo: EstiloD
   ].join(' ');
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const rechazo = comprobarSesionIA(request);
+  if (rechazo) return rechazo;
   return NextResponse.json({
     disponible: Boolean(process.env.GEMINI_API_KEY?.trim()),
     modelo: obtenerModeloPorDefecto(),
@@ -73,6 +77,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const rechazo = protegerIA(request, 'detalle');
+  if (rechazo) return rechazo;
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     return NextResponse.json(
