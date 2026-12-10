@@ -11,7 +11,7 @@ type DefinicionSemilla = {
   recursos: { clave: string; nombre: string; ruta: string }[];
 };
 
-const MARCA_SEMILLAS = 'sagrada-cena-semillas-v3';
+const MARCA_SEMILLAS = 'sagrada-cena-semillas-v4';
 
 const SEMILLAS: DefinicionSemilla[] = [
   {
@@ -62,6 +62,16 @@ const SEMILLAS: DefinicionSemilla[] = [
       { clave: 'libre-9-foto-2', nombre: 'besamanos-subterraneo-06.jpg', ruta: '/proyectos-iniciales/formacion-rosario/besamanos-subterraneo-06.jpg' },
       { clave: 'libre-9-foto-3', nombre: 'besamanos-subterraneo-24.jpg', ruta: '/proyectos-iniciales/formacion-rosario/besamanos-subterraneo-24.jpg' },
     ],
+  },
+  {
+    id: 'semilla-bienvenida-contacto-2026',
+    nombre: 'Bienvenida · Redes, contacto y Hazte hermano',
+    modelo: 'libre',
+    creadoEn: '2026-12-10T18:00:00.000Z',
+    actualizadoEn: '2026-12-10T18:00:00.000Z',
+    fichaRuta: '/proyectos-iniciales/bienvenida-contacto/ficha.json',
+    miniaturaRuta: '/proyectos-iniciales/bienvenida-contacto/miniatura.png',
+    recursos: [],
   },
 ];
 
