@@ -10,6 +10,8 @@ export function liberarReducciones(imagen: Fuente) {
   reducciones.delete(imagen);
 }
 const resoluciones = new WeakMap<HTMLCanvasElement, ResolucionImagen[]>();
+const fuentesResolucion = new WeakMap<ResolucionImagen, Fuente>();
+export const fuenteResolucion = (registro: ResolucionImagen) => fuentesResolucion.get(registro);
 export function iniciarResoluciones(canvas: HTMLCanvasElement) { resoluciones.set(canvas, []); }
 export const resolucionLienzo = (canvas: HTMLCanvasElement) => resoluciones.get(canvas) ?? [];
 const dimensiones = (imagen: Fuente): [number, number] => 'naturalWidth' in imagen ? [imagen.naturalWidth, imagen.naturalHeight] : [imagen.width, imagen.height];
@@ -17,7 +19,9 @@ const dimensiones = (imagen: Fuente): [number, number] => 'naturalWidth' in imag
 export function registrarResolucion(ctx: CanvasRenderingContext2D, imagen: Fuente, factor: number, recurso = 'fotografía') {
   const [w, h] = dimensiones(imagen);
   factor *= escalaTransformacion(ctx);
-  resoluciones.get(ctx.canvas)?.push({ recurso, factorAmpliacion: factor, nativos: [w, h], recomendados: [Math.ceil(w * factor), Math.ceil(h * factor)] });
+  const registro: ResolucionImagen = { recurso, factorAmpliacion: factor, nativos: [w, h], recomendados: [Math.ceil(w * factor), Math.ceil(h * factor)] };
+  fuentesResolucion.set(registro, imagen);
+  resoluciones.get(ctx.canvas)?.push(registro);
 }
 
 /** Pirámide por recurso, independiente del recorte: arrastrar reutiliza todos los niveles.

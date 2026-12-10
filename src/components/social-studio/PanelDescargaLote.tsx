@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { descargarPNG, nombreArchivo } from './descargas';
 import { confirmarDescargaTactil, type SolicitudDescarga } from './confirmacion-descarga';
-import type { LoteDescarga } from './useExportarPNG';
+import { avisosPNG, type LoteDescarga } from './useExportarPNG';
 import styles from './SocialStudio.module.css';
 
 /** El lote conserva las imágenes preparadas hasta la siguiente exportación. */
@@ -68,6 +68,7 @@ export function ConfirmacionDescarga({ editar }: { editar: () => void }) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={url} alt={`Vista final de la lámina ${indice + 1}`} />
         <figcaption>Lámina {indice + 1} de {solicitud.urls.length}</figcaption>
+        {avisosPNG(solicitud.archivos[indice].blob).map((aviso, i) => <p key={i} className={styles.help}>{aviso}</p>)}
       </figure>)}
     </div>
     <p role="status">{mensaje}</p>

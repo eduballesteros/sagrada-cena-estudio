@@ -2,6 +2,7 @@ import { PanelDescargaLote } from './PanelDescargaLote';
 import { liberarLienzo } from './lienzos';
 import { conLienzo } from './lienzos';
 import { AvisoResolucion } from './AvisoResolucion';
+import type { ResolucionImagen } from './remuestreo';
 import { useFichaTrabajo } from './useFichaTrabajo';
 import { fondoFicha, abrirFondoFicha } from './ficha-trabajo';
 import { useCargaImagen } from './useCargaImagen';
@@ -51,6 +52,7 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
   const { cargando, cargarImagen, cancelarCarga } = useCargaImagen(abrirFoto, setError);
   const [guias, setGuias] = useState(true), [version, setVersion] = useState(0);
   const [avisosPareja, setAvisosPareja] = useState<string[]>([]);
+  const [resolucionesPareja, setResolucionesPareja] = useState<ResolucionImagen[]>([]);
   const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
   const canvas = useRef<HTMLCanvasElement>(null);
   useImagenesLocales([foto, textura, ...extras, detalleImagen]);
@@ -93,6 +95,7 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
         const otroFormato = actual.format === '4-5' ? '9-16' : '4-5';
         const otra = conLienzo(auxiliar => renderComposition(auxiliar, { ...actual, format: otroFormato, ...encuadres[otroFormato] }, { ...base.assets, photo: foto, fotosExtra: extras, filigrana: filigrana.imagen, texture: textura ?? base.assets.texture, detalle: detalleImagen }, readPalette(canvas.current!), base.fonts));
         setAvisosPareja(otra.map(item => otroFormato + ': ' + item.message));
+        setResolucionesPareja([...avisos.resoluciones.map(r => ({ ...r, recurso: `${actual.format} · ${r.recurso}` })), ...otra.resoluciones.map(r => ({ ...r, recurso: `${otroFormato} · ${r.recurso}` }))]);
       } catch { setError('No se puede dibujar la campaña. Revisa la imagen y vuelve a intentarlo.'); }
     });
     return () => cancelAnimationFrame(frame);
@@ -159,11 +162,11 @@ export default function CampanaEditor({ base, onBack, onRestart, temaInicial, ab
         {error && <p role="alert" className={styles.notice}>{error}</p>}<p className={styles.help}>{fecha ? nombreCampana(fecha, formato) : 'Fecha pendiente'}</p>
         <button type="button" className={styles.primary} aria-describedby="campana-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>
         <AvisoResolucion resultado={resultado.clave === clave ? resultado.avisos : undefined} />
-        <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, true)}>Descargar JPG para Instagram (alta calidad)</button>
+        <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, true)}>Descargar JPG (calidad máxima, con compresión)</button>
           <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, false, 2)}>Descargar en alta resolución (2×)</button>
-          <p className={styles.help}>Para verla nítida en el móvil o imprimir. Instagram la reduce a 1080 px.</p>
+          <p className={styles.help}>Para Instagram: PNG 1080 (Instagram reduce todo a 1080 px de ancho). Alta resolución (2×): para archivo, impresión o pantallas grandes.</p>
           <AvisoResolucion escala={2} resultado={resultado.clave === clave ? resultado.avisos : undefined} />
-        <p className={styles.help}>Si compartes la imagen por mensajería, envíala como Documento o en HD para conservar la calidad.</p><button type="button" className={styles.secondary} disabled={bloqueado || avisosPareja.length > 0} onClick={() => void descargar(true)}>Descargar las dos láminas</button>
+        <p className={styles.help}>Si compartes la imagen por mensajería, envíala como archivo o documento.</p><button type="button" className={styles.secondary} disabled={bloqueado || avisosPareja.length > 0} onClick={() => void descargar(true)}>Descargar las dos láminas</button>
           <button type="button" className={styles.secondary} disabled={bloqueado || avisosPareja.length > 0} onClick={() => void descargar(true, false, 2)}>Carrusel completo en alta resolución</button><PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />
 <p role="status" className={styles.status}>{estado}</p>
       </div>

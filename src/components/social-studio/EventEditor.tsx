@@ -211,11 +211,11 @@ export default function EventEditor({ base, onBack, onRestart, temaInicial, abri
         <p className={styles.help}>{nombreEvento(evento, formato, pagina)}</p>
         <button type="button" className={styles.primary} disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>
         <AvisoResolucion resultado={resultado.clave === clave ? resultado.avisos : undefined} />
-        <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, true)}>Descargar JPG para Instagram (alta calidad)</button>
+        <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, true)}>Descargar JPG (calidad máxima, con compresión)</button>
           <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, false, 2)}>Descargar en alta resolución (2×)</button>
-          <p className={styles.help}>Para verla nítida en el móvil o imprimir. Instagram la reduce a 1080 px.</p>
+          <p className={styles.help}>Para Instagram: PNG 1080 (Instagram reduce todo a 1080 px de ancho). Alta resolución (2×): para archivo, impresión o pantallas grandes.</p>
           <AvisoResolucion escala={2} resultado={resultado.clave === clave ? resultado.avisos : undefined} />
-        <p className={styles.help}>Si compartes la imagen por mensajería, envíala como Documento o en HD para conservar la calidad.</p>
+        <p className={styles.help}>Si compartes la imagen por mensajería, envíala como archivo o documento.</p>
         {evento.carrusel && <><button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true)}>Descargar todas las láminas</button>
           <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true, false, 2)}>Carrusel completo en alta resolución</button><p className={styles.help}>Puedes guardar el lote desde el menú de compartir o descargar un ZIP. Comprueba los dos archivos.</p></>}
         <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />

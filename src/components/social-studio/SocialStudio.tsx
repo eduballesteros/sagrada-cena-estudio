@@ -394,19 +394,21 @@ function Estudio() {
   const longStatement = template === 'M02B' && text.body.length > (format === '4-5' ? 800 : 1100);
 
   const claveLibres = JSON.stringify([format, !modelId && libres.laminas.map(l => [l.datos, l.foto?.src, l.fotosAdicionales?.map(f => f?.src), l.fondo?.src, l.detalle?.src])]);
-  const [revisionLibres, setRevisionLibres] = useState<{ clave: string; avisos: string[][] }>({ clave: '', avisos: [] });
+  const [revisionLibres, setRevisionLibres] = useState<{ clave: string; avisos: string[][]; resoluciones?: import('./remuestreo').ResolucionImagen[] }>({ clave: '', avisos: [] });
   const libresValidadas = revisionLibres.clave === claveLibres;
   const incidenciasLibres = libresValidadas ? revisionLibres.avisos : libres.laminas.map(l => avisosLaminaLibre(l).map(a => a.message));
   const revisarLibres = useEffectEvent(() => {
     if (modelId || editorGuiado || vistaActual !== 'editor' || !base || !root.current) return;
     const auxiliar = document.createElement('canvas');
     try {
-      const avisos = libres.laminas.map(l => {
+      const resoluciones: import('./remuestreo').ResolucionImagen[] = [];
+      const avisos = libres.laminas.map((l, i) => {
         const problemas = avisosLaminaLibre(l).map(a => a.message);
         const resultado = renderComposition(auxiliar, composicionLibre(l, format), { ...base.assets, photo: l.foto, fotosVisuales: l.fotosAdicionales, texture: l.fondo ?? base.assets.texture, detalle: l.detalle }, readPalette(root.current!), base.fonts);
+        resoluciones.push(...resultado.resoluciones.map(r => ({ ...r, recurso: `Lámina ${i + 1} · ${r.recurso}` })));
         return [...new Set([...problemas, ...resultado.map(a => a.message)])];
       });
-      setRevisionLibres({ clave: claveLibres, avisos });
+      setRevisionLibres({ clave: claveLibres, avisos, resoluciones });
     } catch { setRevisionLibres({ clave: claveLibres, avisos: libres.laminas.map(() => ['No se ha podido validar la lámina. Revisa las imágenes y vuelve a intentarlo.']) }); }
     finally { liberarLienzo(auxiliar); }
   });
@@ -1049,13 +1051,15 @@ function Estudio() {
             </div>
             <button type="button" className={styles.primary} aria-describedby="resumen-problemas" onClick={() => void download()} disabled={!ready || exporting || validation.length > 0 || rendered.warnings.length > 0}>{exporting ? 'Preparando PNG…' : `Descargar PNG · 1080 × ${height}`}</button>
               <AvisoResolucion resultado={ready ? rendered.warnings : undefined} />
-              <button type="button" className={styles.secondary} disabled={!ready || exporting || validation.length > 0 || rendered.warnings.length > 0} onClick={() => void download(true)}>Descargar JPG para Instagram (alta calidad)</button>
+              <button type="button" className={styles.secondary} disabled={!ready || exporting || validation.length > 0 || rendered.warnings.length > 0} onClick={() => void download(true)}>Descargar JPG (calidad máxima, con compresión)</button>
           <button type="button" className={styles.secondary} disabled={!ready || exporting || validation.length > 0 || rendered.warnings.length > 0} onClick={() => void download(false, 2)}>Descargar en alta resolución (2×)</button>
-          <p className={styles.help}>Para verla nítida en el móvil o imprimir. Instagram la reduce a 1080 px.</p>
+          <p className={styles.help}>Para Instagram: PNG 1080 (Instagram reduce todo a 1080 px de ancho). Alta resolución (2×): para archivo, impresión o pantallas grandes.</p>
           <AvisoResolucion escala={2} resultado={ready ? rendered.warnings : undefined} />
-              <p className={styles.help}>Si compartes la imagen por mensajería, envíala como Documento o en HD para conservar la calidad.</p>
+              <p className={styles.help}>Si compartes la imagen por mensajería, envíala como archivo o documento.</p>
             {!model && <>
               {incidenciasLibres.map((avisos, i) => avisos.length > 0 && <p key={i} className={styles.notice}><button type="button" className={styles.textButton} onClick={() => libres.elegir(i)}>Lámina {i + 1} · Revisar</button>: {avisos.join(' ')}</p>)}
+              <AvisoResolucion resultado={libresValidadas ? revisionLibres : undefined} />
+              <AvisoResolucion escala={2} resultado={libresValidadas ? revisionLibres : undefined} />
               <button type="button" className={styles.secondary} disabled={!ready || exporting || !libresValidadas || incidenciasLibres.some(a => a.length)} onClick={() => void descargarLibres()}>Descargar todas las láminas</button>
               <button type="button" className={styles.secondary} disabled={!ready || exporting || !libresValidadas || incidenciasLibres.some(a => a.length)} onClick={() => void descargarLibres(2)}>Descargar todas las láminas en alta resolución (2×)</button>
               <p className={styles.help}>Puedes compartir las imágenes, descargar un ZIP o guardar cada lámina.</p>

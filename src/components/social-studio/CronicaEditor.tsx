@@ -1,6 +1,7 @@
 import { PanelDescargaLote } from './PanelDescargaLote';
 import { liberarLienzo } from './lienzos';
 import { AvisoResolucion } from './AvisoResolucion';
+import type { ResolucionImagen } from './remuestreo';
 import { useFichaTrabajo } from './useFichaTrabajo';
 import CampoImagen from './CampoImagen';
 import { MarcoEditor, GuiaZonaSegura, VistaPreviaEditor } from './MarcoEditor';
@@ -43,7 +44,7 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
   const [error, setError] = useState('');
   const [estado, setEstado] = useState('Añade las fotografías del acto celebrado. Completa el título y la fecha confirmados.');
   const { exportando, exportar, lote, guardarLote } = useExportarPNG(setError, setEstado);
-  const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
+  const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[]; resoluciones?: ResolucionImagen[] }>({ clave: '', avisos: [] });
   const [guias, setGuias] = useState(true);
   const secuencia = useRef(1), solicitudes = useRef(new Map<number, number>());
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -72,7 +73,7 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
     preparar: async d => { return () => { encuadresDeFicha.current = new Set(d.fotos.map(f => f.id)); solicitudes.current.clear(); cancelarImagenesLocales(); setCargas([]); secuencia.current = Math.max(...d.fotos.map(f => f.id)); }; },
   });
   const pieza: Composition = { template: 'M01', variant: 0, format: formato, tema, nivelVelo, text: { ...emptyText, title: titulo, details: fechaTexto }, cronica: { pagina, total: fotos.length }, zoom: encuadre.zoom, positionX: encuadre.positionX, positionY: encuadre.posicion, credit: foto.credito, opacity: parametrosVelo(nivelVelo).foto, emblemaParroquial };
-  const clave = JSON.stringify([pieza, foto.id, foto.version]);
+  const clave = JSON.stringify([pieza, foto.id, foto.version, fotos.map(f => [f.version, f.imagen?.src, f.credito, f.encuadres])]);
   useEffect(() => {
     if (!base || !canvas.current) return;
     const frame = requestAnimationFrame(() => {
@@ -86,10 +87,22 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
             avisos.push(...renderComposition(portada, { ...composicion, cronica: { ...composicion.cronica!, pagina: 0 }, credit: '' }, { ...base.assets, photo: null }, readPalette(canvas.current!), base.fonts));
           } finally { liberarLienzo(portada); }
         }
-        setResultado({ clave, avisos, cajas: avisos.cajas });
+        const resoluciones = avisos.resoluciones.map(r => ({ ...r, recurso: `Lámina ${pagina + 1} · ${r.recurso}` }));
+        const auxiliar = document.createElement('canvas');
+        try {
+          fotos.forEach((item, indice) => {
+            if (indice === pagina) return;
+            const enc = item.encuadres[formato];
+            const otros = renderComposition(auxiliar, { ...composicion, cronica: { pagina: indice, total: fotos.length }, zoom: enc.zoom, positionX: enc.positionX, positionY: enc.posicion, credit: item.credito }, { ...base.assets, photo: item.imagen }, readPalette(canvas.current!), base.fonts);
+            resoluciones.push(...otros.resoluciones.map(r => ({ ...r, recurso: `Lámina ${indice + 1} · ${r.recurso}` })));
+          });
+        } finally { liberarLienzo(auxiliar); }
+        setResultado({ clave, avisos, cajas: avisos.cajas, resoluciones });
       } catch { setError('No se ha podido dibujar la crónica. Revisa la fotografía.'); }
     });
     return () => cancelAnimationFrame(frame);
+    // La clave recoge también las fotografías y encuadres de las láminas no activas.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clave, base, foto.imagen]);
   function actualizar(id: number, cambios: Partial<Fotografia>) { setFotos(anteriores => anteriores.map(item => item.id === id ? { ...item, ...cambios } : item)); }
   function ajustar(cambios: Partial<Encuadre>) { actualizar(activa, { encuadres: { ...foto.encuadres, [formato]: { ...encuadre, ...cambios } } }); }
@@ -170,12 +183,12 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
         {error && <p role="alert" className={styles.notice}>{error}</p>}
         <p className={styles.help}>{nombreCronica(fecha, formato, pagina, fotos.length)}</p>
         <button type="button" className={styles.primary} aria-describedby="cronica-avisos" disabled={bloqueado} onClick={() => void descargar()}>Descargar PNG</button>
-        <AvisoResolucion resultado={resultado.clave === clave ? resultado.avisos : undefined} />
-        <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, true)}>Descargar JPG para Instagram (alta calidad)</button>
+        <AvisoResolucion resultado={resultado.clave === clave ? resultado : undefined} />
+        <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, true)}>Descargar JPG (calidad máxima, con compresión)</button>
           <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, false, 2)}>Descargar en alta resolución (2×)</button>
-          <p className={styles.help}>Para verla nítida en el móvil o imprimir. Instagram la reduce a 1080 px.</p>
-          <AvisoResolucion escala={2} resultado={resultado.clave === clave ? resultado.avisos : undefined} />
-        <p className={styles.help}>Si compartes la imagen por mensajería, envíala como Documento o en HD para conservar la calidad.</p>
+          <p className={styles.help}>Para Instagram: PNG 1080 (Instagram reduce todo a 1080 px de ancho). Alta resolución (2×): para archivo, impresión o pantallas grandes.</p>
+          <AvisoResolucion escala={2} resultado={resultado.clave === clave ? resultado : undefined} />
+        <p className={styles.help}>Si compartes la imagen por mensajería, envíala como archivo o documento.</p>
         {fotos.length > 1 && <><button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true)}>Descargar carrusel completo</button>
           <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true, false, 2)}>Carrusel completo en alta resolución</button></>}
         <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exportando} />

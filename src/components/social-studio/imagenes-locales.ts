@@ -53,7 +53,7 @@ export function dimensionesCabecera(buffer: ArrayBuffer): [number, number] {
 }
 
 // EXIF puede girar el raster antes del resize. Lee solo metadatos, nunca píxeles.
-function orientacionCabecera(buffer: ArrayBuffer): number {
+export function orientacionCabecera(buffer: ArrayBuffer): number {
   const b = new Uint8Array(buffer), v = new DataView(buffer);
   const texto = (p: number, n: number) => String.fromCharCode(...b.subarray(p, p + n));
   function exif(inicio: number, fin: number): number {

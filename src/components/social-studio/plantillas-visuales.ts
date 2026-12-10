@@ -1,7 +1,7 @@
 import type { Assets, Composition, Fonts, Palette } from './render';
 import { geometriaPie, medidasFormato, safeArea, type FieldId, type Problem } from './model';
 import { resolverTema, microcabecera, remateSuperior, temaPlantilla } from './identidad';
-import { dibujarImagenNitida, dibujarRecorte, rectanguloNitido } from './remuestreo';
+import { dibujarImagenNitida, dibujarRecorte, rectanguloNitido, registrarResolucion } from './remuestreo';
 import { parametrosVelo } from './velos';
 import { limitar, registrarFoto } from './encuadre';
 import { textoConCaja } from './cajas';
@@ -122,6 +122,7 @@ export function dibujarPlantillaVisual(ctx: CanvasRenderingContext2D, c: Composi
     if (historia && !dibujado) foto(0, 80, inicio, 920, alto);
   } else if (id === 'M14') {
     const imagen = a.texture, escala = Math.max(1080 / imagen.naturalWidth, h / imagen.naturalHeight);
+    registrarResolucion(ctx, imagen, escala, 'fondo de M14');
     const sw = 1080 / escala, sh = h / escala;
     ctx.save(); ctx.globalAlpha = Math.min(tema === 'claro' ? .10 : .21, parametrosVelo(c.nivelVelo).imagenPatrimonial * (tema === 'claro' ? .25 : 1));
     dibujarImagenNitida(ctx, imagen, (imagen.naturalWidth - sw) / 2, (imagen.naturalHeight - sh) / 2, sw, sh, 0, 0, 1080, h); ctx.restore();

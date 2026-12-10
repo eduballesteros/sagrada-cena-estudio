@@ -2,6 +2,7 @@ import { PanelDescargaLote } from './PanelDescargaLote';
 import { liberarLienzo } from './lienzos';
 import { useEffect, useRef, useState } from 'react';
 import { AvisoResolucion } from './AvisoResolucion';
+import type { ResolucionImagen } from './remuestreo';
 import type { CajaBloque } from './cajas';
 import { useCambioTrabajo } from './CambioTrabajo';
 import CampoImagen from './CampoImagen';
@@ -109,7 +110,7 @@ export default function CarruselEditorialEditor({
   const [error, setError] = useState('');
   const [estado, setEstado] = useState('Combina portada, cronología, foto-relato y cierre. Cada lámina tiene su propio tipo y tema.');
   const { exportando, exportar, lote, guardarLote } = useExportarPNG(setError, setEstado);
-  const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[] }>({ clave: '', avisos: [] });
+  const [resultado, setResultado] = useState<{ clave: string; avisos: Problem[]; cajas?: CajaBloque[]; resoluciones: ResolucionImagen[] }>({ clave: '', avisos: [], resoluciones: [] });
   const [guias, setGuias] = useState(true);
 
   const secuencia = useRef(2);
@@ -253,6 +254,7 @@ export default function CarruselEditorialEditor({
         );
         // Validamos también el resto de láminas en lienzos auxiliares para evitar errores ocultos al descargar el carrusel
         const todosAvisos: Problem[] = [...avisos];
+        const resoluciones = avisos.resoluciones.map(r => ({ ...r, recurso: `Lámina ${indiceActivo + 1} · ${r.recurso}` }));
         const aux = document.createElement('canvas');
         try {
           laminas.forEach((l, idx) => {
@@ -267,8 +269,9 @@ export default function CarruselEditorialEditor({
             for (const p of resAux) {
               todosAvisos.push({ ...p, message: `Lámina ${idx + 1} (${etiquetaTipoLamina(l.tipo)}): ${p.message}` });
             }
+            resoluciones.push(...resAux.resoluciones.map(r => ({ ...r, recurso: `Lámina ${idx + 1} · ${r.recurso}` })));
           });
-          setResultado({ clave, avisos: todosAvisos, cajas: avisos.cajas });
+          setResultado({ clave, avisos: todosAvisos, cajas: avisos.cajas, resoluciones });
         } finally { liberarLienzo(aux); }
       } catch {
         setError('No se ha podido dibujar la lámina. Revisa la fotografía o el fondo.');
@@ -845,16 +848,16 @@ export default function CarruselEditorialEditor({
           >
             Descargar PNG
           </button>
-          <AvisoResolucion resultado={resultado.clave === clave ? resultado.avisos : undefined} />
+          <AvisoResolucion resultado={resultado.clave === clave ? resultado : undefined} />
           <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, true)}>
-            Descargar JPG para Instagram (alta calidad)
+            Descargar JPG (calidad máxima, con compresión)
           </button>
           <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(false, false, 2)}>
             Descargar en alta resolución (2×)
           </button>
-          <p className={styles.help}>Para verla nítida en el móvil o imprimir. Instagram la reduce a 1080 px.</p>
-          <AvisoResolucion escala={2} resultado={resultado.clave === clave ? resultado.avisos : undefined} />
-          <p className={styles.help}>Si compartes la imagen por mensajería, envíala como Documento o en HD para conservar la calidad.</p>
+          <p className={styles.help}>Para Instagram: PNG 1080 (Instagram reduce todo a 1080 px de ancho). Alta resolución (2×): para archivo, impresión o pantallas grandes.</p>
+          <AvisoResolucion escala={2} resultado={resultado.clave === clave ? resultado : undefined} />
+          <p className={styles.help}>Si compartes la imagen por mensajería, envíala como archivo o documento.</p>
           <button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => void descargar(true, false)}>
             Descargar carrusel completo
           </button>

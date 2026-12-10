@@ -41,7 +41,7 @@ export function dibujarEmblemaParroquial(
     const ancho = alto * proporcion;
     const y = composition.agendaCulto ? safe.top + 8 : safe.top + 48;
     const x = posicion === 'superior-derecha' ? safe.right - ancho : safe.left;
-    dibujarRecurso(ctx, assets.parish, x, y, ancho, alto);
+    dibujarRecurso(ctx, assets.parish, x, y, ancho, alto, 'emblema parroquial');
     return;
   }
 
@@ -53,5 +53,5 @@ export function dibujarEmblemaParroquial(
   const y = composition.agendaCulto
     ? (historia ? 1776 - 124 : 1298 - 118) + 16
     : footerY + (112 - alto) / 2;
-  dibujarRecurso(ctx, assets.parish, x, y, ancho, alto);
+  dibujarRecurso(ctx, assets.parish, x, y, ancho, alto, 'emblema parroquial');
 }

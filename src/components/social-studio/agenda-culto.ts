@@ -1,5 +1,5 @@
 import { alturaLogica } from './escala-lienzo';
-import { dibujarImagenNitida, dibujarRecurso, rectanguloNitido } from './remuestreo';
+import { dibujarImagenNitida, dibujarRecurso, rectanguloNitido, registrarResolucion } from './remuestreo';
 import { imagenFiltrada } from './filtros';
 import { tipoFondo } from './fondos';
 import { parametrosVelo } from './velos';
@@ -68,6 +68,7 @@ export function dibujarAgendaCulto(ctx: CanvasRenderingContext2D, c: Composition
     const parametros = parametrosVelo(c.nivelVelo);
     const fuente = tipoPatrimonio === 'textura' ? a.texture : imagenFiltrada(ctx, a.texture);
     const escala = Math.max(512 / a.texture.naturalWidth, alto / a.texture.naturalHeight);
+    registrarResolucion(ctx, a.texture, escala, 'fondo de agenda de cultos');
     const sw = 512 / escala, sh = alto / escala;
     const sx = (a.texture.naturalWidth - sw) * 0.5, sy = (a.texture.naturalHeight - sh) * 0.5;
     ctx.save(); ctx.beginPath(); ctx.rect(568, 0, 512, alto); ctx.clip();

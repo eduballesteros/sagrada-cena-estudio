@@ -1,4 +1,5 @@
 import { dibujarPlantillaVisual } from './plantillas-visuales';
+import { registrarExportacion } from './originales-exportacion';
 import { sedeParaFirma } from './sede-canonica';
 import type { EncuadreFoto } from './encuadre';
 import { iniciarEscala, redondearPixel, sueloPixel } from './escala-lienzo';
@@ -74,6 +75,13 @@ export function readPalette(element: Element): Palette {
 /** Un único renderizado a resolución de entrega: la interfaz solo escala el bitmap. */
 export function renderComposition(canvas: HTMLCanvasElement, composition: Composition, assets: Assets, palette: Palette, fonts: Fonts, escala = 1): ResultadoDibujo {
   const resultado = dibujarComposicion(canvas, composition, assets, palette, fonts, escala);
+  registrarExportacion(canvas, sustituciones => {
+    const sustituir = (imagen: ImagenTrabajo | null | undefined) => imagen ? sustituciones.get(imagen) ?? imagen : imagen;
+    const recursos = Object.fromEntries(Object.entries(assets).map(([clave, valor]) => [clave, Array.isArray(valor) ? valor.map(sustituir) : sustituir(valor)])) as Assets;
+    const avisos = dibujarComposicion(canvas, composition, recursos, palette, fonts, escala);
+    if (canvas.getContext('2d')?.isContextLost()) throw new Error('No se ha podido dibujar el original.');
+    if (avisos.length) throw new Error('Revisa el contenido antes de descargar.');
+  });
   // Solo avisa a la interfaz; no modifica los píxeles ni los lienzos auxiliares.
   if (canvas.isConnected) canvas.dispatchEvent(new Event('pieza-renderizada', { bubbles: true }));
   return resultado;
@@ -129,7 +137,7 @@ function dibujarComposicion(canvas: HTMLCanvasElement, composition: Composition,
     const sx = (image.naturalWidth - sw) * (framing ? limitar(composition.positionX ?? 50) / 100 : .5);
     const sy = (image.naturalHeight - sh) * (framing ? limitar(composition.positionY) / 100 : .5);
     dibujarImagenNitida(ctx!, fuente, sx, sy, sw, sh, x, y, width, h);
-    if (framing) registrarResolucion(ctx!, image, scale);
+    registrarResolucion(ctx!, image, scale, framing ? 'fotografía' : 'fondo');
     if (framing) registrarFoto(ctx!, x, y, width, h, dw, dh);
     ctx!.restore();
   }
