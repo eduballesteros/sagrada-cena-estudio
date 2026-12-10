@@ -46,9 +46,10 @@
 .thumbnail { width: 100%; height: auto; display: block; }
 .convocatoriaCard { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; align-items: start; }
 .convocatoriaCard > strong, .convocatoriaCard > span, .convocatoriaCard > canvas:only-of-type { grid-column: 1 / -1; }
-.slideSelector { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+.slideSelector { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 88px), 1fr)); gap: var(--space-2); margin-top: var(--space-5); min-width: 0; }
+.slideSelector > button { min-width: 0; min-height: 44px; padding-inline: var(--space-2); overflow-wrap: anywhere; }
 .slideSelector [aria-current] { border-color: var(--color-burgundy); color: var(--color-burgundy); background: var(--color-wash); }
-.laminasLibres { flex-wrap: nowrap; overflow-x: auto; padding: 4px; margin-bottom: 16px; }
+.laminasLibres { padding: var(--space-1); margin-bottom: var(--space-4); }
 .laminasLibres button { flex-shrink: 0; min-height: 44px; border-radius: 0; }
 .field input[readonly] { background: var(--color-paper); }
 .field { display: grid; gap: 8px; margin-bottom: 20px; font-weight: 700; font-size: 14px; }
@@ -130,13 +131,14 @@
 .bloqueLienzo { position: absolute; pointer-events: auto; padding: 0; margin: 0; border: 0; background: transparent; cursor: text; border-radius: 0; }
 .bloqueLienzo:hover, .bloqueLienzo:focus-visible, .bloqueLienzo[data-activo='true'] { outline: 2px solid var(--color-focus); outline-offset: 1px; box-shadow: inset 0 0 0 2px var(--color-focus-on-dark), 0 0 0 4px var(--color-focus-on-dark); }
 .workspace [data-salto-lienzo] { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+.workspace :is(input, textarea, select, button, summary, a, [id='lienzo']) { scroll-margin-top: calc(var(--altura-barras, 0px) + var(--space-4)); scroll-margin-bottom: var(--space-4); }
 .vistasLienzo { display: none; }
 @media (max-width: 900px) {
   .vistasLienzo { display: flex; gap: var(--space-2); padding: var(--space-3) var(--space-4); position: sticky; top: 0; z-index: 3; background: var(--color-paper); border-bottom: 1px solid var(--color-line); }
   .workspace[data-vista='editar'] > .preview, .workspace[data-vista='revisar'] > .editor { display: none; }
   .workspace .preview { position: static; }
   .workspace .artboard { max-width: 520px !important; }
-  .workspace input, .workspace textarea, .workspace select, .workspace [id='lienzo'] { scroll-margin-block: calc(var(--altura-barras, 200px) + var(--space-4)); }
+  .workspace :is(input, textarea, select, button, summary, a, [id='lienzo']) { scroll-margin-bottom: calc(152px + env(safe-area-inset-bottom) + var(--space-4)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .workspace { scroll-behavior: auto; }
@@ -227,8 +229,6 @@
   .brandCrest { height: 40px; }
   .brand h1 { font-size: 20px; }
   .brand p { font-size: 12px; margin-top: var(--space-1); }
-  .slideSelector { flex-wrap: nowrap; overflow-x: auto; padding-bottom: var(--space-2); max-width: 100%; }
-  .slideSelector > button { flex: 0 0 auto; }
 }
 
 /* Carriles por familia: las miniaturas conservan su tamaño en el móvil. */
@@ -236,4 +236,38 @@
 @media (max-width: 640px) {
   .libreGallery { display: grid; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(200px, 72vw); overflow-x: auto; padding-bottom: var(--space-3); scroll-snap-type: x proximity; }
   .libreGallery .modelCard { scroll-snap-align: start; }
+}
+
+/* Estado y acciones del proyecto: jerarquía común a todos los editores. */
+.barraProyecto { display: flex; flex: 1 1 100%; gap: var(--space-4); align-items: center; min-width: 0; }
+.filaGuardado { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: var(--space-4); min-width: 0; }
+.barraProyecto .primary { width: auto; min-height: 44px; flex-shrink: 0; padding: var(--space-3) var(--space-4); text-transform: none; letter-spacing: normal; }
+.soloMovil { display: none; }
+.estadoProyecto { font-size: 14px; font-weight: 700; color: var(--color-burgundy); overflow-wrap: anywhere; }
+.estadoProyecto[data-estado='guardado'] { color: var(--color-message-success); }
+.estadoProyecto[data-estado='error'] { color: var(--color-message-error); }
+.puntoCambio { color: var(--color-burgundy); }
+.slideSelector [aria-current] { border-width: 2px; font-weight: 700; box-shadow: inset 0 -3px var(--color-burgundy); }
+.opcionesProyecto { position: relative; }
+.opcionesProyecto summary { cursor: pointer; min-height: 44px; padding: var(--space-3); font-size: 12px; font-weight: 700; border: 1px solid var(--color-line-strong); }
+.menuProyecto { position: absolute; top: 100%; right: 0; z-index: 5; display: grid; gap: var(--space-2); width: max-content; max-width: calc(100vw - 32px); padding: var(--space-3); border: 1px solid var(--color-line-strong); background: var(--color-white); }
+.accionesLaminas { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2); margin-top: var(--space-4); }
+.accionesLaminas .field { flex: 1 1 220px; margin: 0; }
+.accionesLaminas .buttonRow { flex: 1 1 auto; margin: 0; }
+.accionesLaminas .notice { flex-basis: 100%; }
+@media (max-width: 640px) {
+  .workspace { padding-top: 56px; }
+  .vistasLienzo { position: static; padding-top: var(--space-3); }
+  .restartBar { position: static; z-index: 10; padding: var(--space-2) var(--space-4); }
+  .filaGuardado { position: fixed; inset: 0 0 auto; z-index: 4; height: 56px; padding: var(--space-1) max(var(--space-4), env(safe-area-inset-right)) var(--space-1) max(var(--space-4), env(safe-area-inset-left)); background: var(--color-white); border-bottom: 1px solid var(--color-line); gap: var(--space-2); }
+  .barraProyecto .nombreProyecto { width: 100%; }
+  .nombreProyecto input { width: 100%; }
+  .barraProyecto .primary { padding: var(--space-2) var(--space-3); line-height: 1.2; }
+  .estadoProyecto { font-size: 12px; white-space: nowrap; }
+  .estadoCompleto { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .soloEscritorio { display: none; }
+  .soloMovil { display: inline; }
+  .restartBar .activeModelBadge { display: none; }
+  .miniaturaEdicion { position: static; }
+  .workspace :is(input, textarea, select, button, summary, a, [id='lienzo']) { scroll-margin-top: calc(56px + var(--space-4)); }
 }

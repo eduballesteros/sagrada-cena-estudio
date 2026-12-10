@@ -5,12 +5,20 @@ propone el nombre del modelo y la fecha actual en castellano. Se conserva
 el trabajo completo: campos y láminas, formato y tema, fotos, créditos, encuadres,
 fondo propio, logotipo colaborador, filigrana propia y los textos de publicación
 editados. **Guardar copia** crea otro proyecto y continúa trabajando en esa copia.
-Los cambios posteriores requieren volver a guardar; el indicador lo recuerda.
-Un editor nuevo muestra «Trabajo nuevo · Sin cambios» hasta modificar su contenido,
-nombre o recursos. Después de guardar, la comparación usa el último estado guardado.
+El primer guardado es manual: un editor nuevo muestra «Trabajo nuevo · sin guardar».
+En proyectos existentes, tras 1,5 segundos sin cambios se guarda automáticamente
+el proyecto completo con sus imágenes y recursos locales. No se crean proyectos ni
+copias automáticamente ni se guarda durante una carga u otra operación en curso.
+Si falla, el estado muestra el motivo y permite reintentar con Guardar proyecto o
+Ctrl/Cmd+S; una nueva edición vuelve a programar el autoguardado.
+El indicador junto al nombre distingue cambios pendientes, escritura, guardado con
+hora y error. Los puntos en los selectores identifican las láminas modificadas
+respecto de la última instantánea guardada y desaparecen al completar la escritura.
+Las ediciones durante una escritura siguen pendientes. El aviso al cerrar solo
+aparece si quedan cambios sin guardar. Más opciones reúne copia, ficha y reinicio.
 
 Tras unos 2,5 segundos de pausa con cambios pendientes se autoguarda un borrador
-ligero por modelo: nombre, ficha, textos, datos y ediciones de publicación, sin
+ligero por modelo, solo para trabajos nuevos: nombre, ficha, textos, datos y ediciones de publicación, sin
 fotografías ni otros Blob. No crea ni modifica proyectos del listado. Al volver a
 un editor nuevo se ofrece **Recuperar borrador** o **Descartar**; nunca se aplica
 automáticamente ni sustituye un proyecto que se está abriendo. Mientras el aviso

@@ -23,13 +23,19 @@ export function EspacioEdicion({ children, acciones, avisos, descarga, descargaL
     const vistas = nodo.querySelector<HTMLElement>('nav')!;
     const acciones = nodo.querySelector<HTMLElement>('[data-barra-acciones]')!;
     const miniatura = nodo.querySelector<HTMLElement>(`.${styles.miniaturaEdicion}`)!;
+    const guardado = nodo.querySelector<HTMLElement>(`.${styles.filaGuardado}`);
     const medir = () => {
       nodo.style.setProperty('--altura-vistas', `${vistas.getBoundingClientRect().height}px`);
-      nodo.style.setProperty('--altura-barras', `${vistas.getBoundingClientRect().height + miniatura.getBoundingClientRect().height}px`);
+      const movil = window.matchMedia('(max-width: 640px)').matches;
+      const tableta = window.matchMedia('(max-width: 900px)').matches;
+      const alturaFija = movil ? guardado?.getBoundingClientRect().height ?? 0 : tableta ? vistas.getBoundingClientRect().height + miniatura.getBoundingClientRect().height : acciones.getBoundingClientRect().height;
+      nodo.style.setProperty('--altura-barras', `${alturaFija}px`);
     };
     const observador = new ResizeObserver(medir);
     observador.observe(vistas); observador.observe(acciones); observador.observe(miniatura); medir();
-    return () => observador.disconnect();
+    if (guardado) observador.observe(guardado);
+    window.addEventListener('resize', medir);
+    return () => { observador.disconnect(); window.removeEventListener('resize', medir); };
   }, []);
   useEffect(() => () => { if (temporizador.current) clearTimeout(temporizador.current); resaltado.current?.removeAttribute('data-salto-lienzo'); }, []);
   function resolver(campo: string) {
@@ -68,8 +74,9 @@ export function EspacioEdicion({ children, acciones, avisos, descarga, descargaL
         <button type="button" className={styles.secondary} aria-pressed={vista === 'editar'} onClick={() => cambiar('editar')}>Editar</button>
         <button type="button" className={styles.secondary} aria-pressed={vista === 'revisar'} onClick={() => cambiar('revisar')}>Revisar</button>
       </nav>
-      <MiniaturaEdicion raiz={raiz} revisar={() => cambiar('revisar')} />
+
       <div data-barra-acciones className={styles.restartBar}>{acciones}<a className={styles.quickGuide} href="/guia-comunicacion.html" target="_blank" rel="noreferrer" aria-label="Guía rápida (se abre en otra pestaña)">Guía rápida</a></div>
+      <MiniaturaEdicion raiz={raiz} revisar={() => cambiar('revisar')} />
       {avisos && <div className={styles.fichaAvisos}>{avisos}</div>}
       {children}
       {descarga && <aside className={styles.descargaMovil} aria-label="Descarga rápida"><button type="button" className={styles.secondary} onClick={() => cambiar('revisar')}>Ver</button>{descarga}{descargaLote && <details><summary>Guardar lote preparado</summary>{descargaLote}</details>}</aside>}

@@ -65,6 +65,7 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
     emblemaParroquial: [emblemaParroquial, (valor: PosicionEmblemaParroquial) => setEmblemaParroquial(valor ?? 'ninguno')]
   }, cambio, {
     recursos: Object.fromEntries(fotos.map(f => ['foto-' + f.id, f.imagen])),
+    laminas: fotos.map((f, i) => JSON.stringify([f.id, f.credito, f.encuadres, f.imagen?.src, i === 0 ? [titulo, fechaTexto, fecha, tema, nivelVelo, emblemaParroquial] : null])),
     cargando: cargas.length > 0,
     restaurarRecursos: (recursos, d) => { setFotos(d.fotos.map(f => ({ ...nuevaFoto(f.id), ...f, imagen: recursos['foto-' + f.id]?.imagen ?? null, nombre: recursos['foto-' + f.id]?.nombre ?? 'Sin fotografía', version: 1 }))); encuadresDeFicha.current.clear(); },
     recargar: [...fotos.filter(f => f.imagen).map((f, i) => 'Fotografía de crónica ' + (i + 1) + ': ' + f.nombre.slice(0, 130))],
@@ -152,7 +153,7 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
         {campo('Fecha del acto (texto)', 'cronica-fecha', fechaTexto, fechaConvocatoria(fecha), setFechaTexto)}
       </fieldset>
       <fieldset className={styles.fieldset} disabled={exportando}><legend>Fotografías · {fotos.length} de 5</legend>
-        <nav className={styles.slideSelector} aria-label="Láminas de la crónica">{fotos.map((item, i) => <button type="button" id={'cronica-lamina-' + item.id} key={item.id} className={styles.secondary} aria-current={activa === item.id ? 'step' : undefined} onClick={() => setActiva(item.id)}>{i + 1} · {i === 0 ? 'Portada' : 'Foto ' + (i + 1)}</button>)}</nav>
+        <nav className={styles.slideSelector} aria-label="Láminas de la crónica">{fotos.map((item, i) => <button type="button" id={'cronica-lamina-' + item.id} key={item.id} className={styles.secondary} aria-label={`Lámina ${i + 1} · ${i === 0 ? 'Portada' : 'Foto ' + (i + 1)}${ficha.laminasModificadas[i] ? ' · cambios sin guardar' : ''}`} aria-current={activa === item.id ? 'step' : undefined} onClick={() => setActiva(item.id)}>{ficha.laminasModificadas[i] && <span className={styles.puntoCambio} aria-hidden="true">● </span>}{i + 1} · {i === 0 ? 'Portada' : 'Foto ' + (i + 1)}</button>)}</nav>
         <button type="button" id="cronica-anadir" className={styles.secondary} disabled={fotos.length >= 5} onClick={() => { const id = ++secuencia.current; setFotos(anteriores => [...anteriores, nuevaFoto(id)]); setActiva(id); requestAnimationFrame(() => document.getElementById('cronica-foto')?.focus()); }}>Añadir fotografía</button>
         {pagina > 0 && <button type="button" className={styles.secondary} onClick={() => { cancelarImagenesLocales(); solicitudes.current.delete(activa); setCargas(anteriores => anteriores.filter(id => id !== activa)); setFotos(anteriores => anteriores.filter(item => item.id !== activa)); const id = fotos[pagina - 1].id; setActiva(id); requestAnimationFrame(() => document.getElementById('cronica-lamina-' + id)?.focus()); }}>Retirar foto {pagina + 1}</button>}
         <CampoImagen obligatorio rotulo={['Elegir fotografía · lámina ', pagina + 1]} id="cronica-foto" abrir={archivo => void cargar(archivo)} />

@@ -13,7 +13,8 @@ export function useCambioTrabajo(clave: string) {
   if (inicial === null) setInicial(clave);
   const vigente = useRef({ clave, inicial });
   useLayoutEffect(() => { vigente.current = { clave, inicial }; }, [clave, inicial]);
-  const hayCambios = inicial !== null && clave !== inicial;
+  const [pendientes, establecerPendientes] = useState<boolean | null>(null);
+  const hayCambios = pendientes ?? (inicial !== null && clave !== inicial);
   useEffect(() => {
     if (!hayCambios) return;
     const avisarSalida = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
@@ -21,12 +22,12 @@ export function useCambioTrabajo(clave: string) {
     return () => window.removeEventListener('beforeunload', avisarSalida);
   }, [hayCambios]);
   function solicitar(nombre: string, ejecutar: () => void, disparador = document.activeElement as HTMLElement | null, descripcion?: string) {
-    if (vigente.current.inicial === null || vigente.current.clave === vigente.current.inicial) { disparador?.focus({ preventScroll: true }); ejecutar(); return; }
+    if (pendientes === false || (pendientes === null && (vigente.current.inicial === null || vigente.current.clave === vigente.current.inicial))) { disparador?.focus({ preventScroll: true }); ejecutar(); return; }
     const rect = disparador?.getBoundingClientRect();
     setCambio({ nombre, ejecutar, disparador, descripcion, arriba: rect?.bottom ?? 24, izquierda: rect?.left ?? 24 });
   }
   return {
-    solicitar,
+    solicitar, establecerPendientes,
     establecerInicio: () => setInicial(null),
     dialogo: cambio && <DialogoCambio cambio={cambio} cerrar={() => setCambio(null)} />,
   };

@@ -1,5 +1,5 @@
 import { ContextoPublicacion, type FichaEditor } from './useFichaTrabajo';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { EspacioEdicion } from './EdicionLienzo';
 import type { useCambioTrabajo } from './CambioTrabajo';
 import { safeArea, medidasFormato, type Format } from './model';
@@ -11,13 +11,13 @@ type Navegacion = {
   reiniciar: () => void;
 };
 
-/** Reutiliza el espacio P04 sin añadir nodos ni alterar las vistas de cada modelo. */
-export function MarcoEditor({ navegacion, acciones, ficha, ...props }: ComponentProps<typeof EspacioEdicion> & { navegacion?: Navegacion; ficha?: FichaEditor }) {
+/** Reúne la navegación, el estado del proyecto y las opciones de cada editor. */
+export function MarcoEditor({ navegacion, acciones, ficha, reinicio, ...props }: ComponentProps<typeof EspacioEdicion> & { navegacion?: Navegacion; ficha?: FichaEditor; reinicio?: ReactNode }) {
   return <ContextoPublicacion.Provider value={ficha?.publicacion ?? null}><EspacioEdicion {...props} avisos={ficha?.avisos} acciones={<>{ficha?.acciones}{navegacion ? <>
     <button type="button" className={styles.secondary} onClick={event => navegacion.cambio.solicitar('la galería', navegacion.volver, event.currentTarget)}>Volver a la galería</button>
-    <button type="button" className={styles.secondary} id="empezar-nuevo" onClick={event => navegacion.cambio.solicitar('un trabajo nuevo', navegacion.reiniciar, event.currentTarget)}>Empezar de nuevo</button>
+    <OpcionesProyecto>{ficha?.opciones}<button type="button" className={styles.secondary} id="empezar-nuevo" onClick={event => navegacion.cambio.solicitar('un trabajo nuevo', navegacion.reiniciar, event.currentTarget)}>Empezar de nuevo</button></OpcionesProyecto>
     {navegacion.cambio.dialogo}
-  </> : acciones}</>} /></ContextoPublicacion.Provider>;
+  </> : <>{acciones}<OpcionesProyecto>{ficha?.opciones}{reinicio}</OpcionesProyecto></>}</>} /></ContextoPublicacion.Provider>;
 }
 
 /** Cabecera común de la vista guiada, con el contenedor de controles propio de Crónica. */
@@ -37,4 +37,10 @@ export function VistaPreviaEditor({ formato, guias, alternarGuias, controlesEnFi
 export function GuiaZonaSegura({ formato, reel = false, leyenda = 'ZONA SEGURA' }: { formato: Format; reel?: boolean; leyenda?: string }) {
   const alto = medidasFormato(formato).alto, segura = safeArea(formato, reel);
   return <div aria-hidden="true" className={styles.safeGuide} style={{ left: `${80 / 1080 * 100}%`, right: `${80 / 1080 * 100}%`, top: `${segura.top / alto * 100}%`, bottom: `${(alto - segura.bottom) / alto * 100}%` }}><span>{leyenda}</span></div>;
+}
+
+function OpcionesProyecto({ children }: { children: ReactNode }) {
+  return <details className={styles.opcionesProyecto} onKeyDown={evento => {
+    if (evento.key === 'Escape') { evento.preventDefault(); evento.currentTarget.open = false; evento.currentTarget.querySelector('summary')?.focus(); }
+  }}><summary>Más opciones</summary><div className={styles.menuProyecto}>{children}</div></details>;
 }

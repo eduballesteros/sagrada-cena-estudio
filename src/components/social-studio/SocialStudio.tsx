@@ -311,6 +311,7 @@ function Estudio() {
     } : {}),
   }, cambio, {
     recursos: !modelId ? recursosLaminasLibres(libres.laminas) : { foto: photo, fondo: fondoId === 'propio' ? customTexture : null, filigrana: filigrana.propio, detalle: detalleImagen },
+    laminas: !modelId ? libres.laminas.map(l => JSON.stringify([l.datos, l.foto?.src, l.fotosAdicionales?.map(f => f?.src), l.fondo?.src, l.detalle?.src])) : [],
     cargando: loadingPhoto || loadingTexture || filigrana.cargando,
     activo: vistaActual === 'editor' && !editorGuiado,
     restaurarRecursos: (r, d) => { if (!d.modelId && d.laminasLibres?.length) { restaurarLaminasLibres(d.laminasLibres, d.laminaLibreActiva ?? 0, r); conservarEncuadreFicha.current = false; return; } setPhoto(r.foto?.imagen ?? null); setPhotoName(r.foto?.nombre ?? 'Ninguna fotografía seleccionada'); if (r.fondo) { setCustomTexture(r.fondo.imagen); setTextureName(r.fondo.nombre); setFondoId('propio'); } filigrana.recuperarPropio(r.filigrana?.imagen ?? null); setDetalleImagen(r.detalle?.imagen ?? null); setAssetVersion(v => v + 1); conservarEncuadreFicha.current = false; },
@@ -904,15 +905,15 @@ function Estudio() {
       <MarcoEditor descargaLote={lote && <PanelDescargaLote lote={lote} guardar={guardarLote} ocupado={exporting} />} descarga={<button type="button" className={styles.primary} aria-describedby="resumen-problemas" onClick={() => void download()} disabled={!ready || exporting || validation.length > 0 || rendered.warnings.length > 0}>{exporting ? 'Preparando PNG…' : `Descargar PNG · 1080 × ${height}`}</button>} ficha={ficha} acciones={<>
         <button type="button" className={styles.secondary} onClick={event => cambio.solicitar('el inicio', volverInicio, event.currentTarget)}>← Cambiar modelo</button>
         <span className={styles.activeModelBadge}>{model ? model.nombre : 'Composición libre'}</span>
-        <button type="button" id="empezar-nuevo" className={styles.secondary} onClick={event => cambio.solicitar(model?.nombre ?? selected.name, () => { if (model) startModel(modelId!); else { startModel('blank'); setTemplate(template); setVariant(variant); setTema(undefined); setFormat(destinoPlantilla(template, variant).recomendado); } }, event.currentTarget)}>Empezar de nuevo</button>
+
         {cambio.dialogo}
-      </>} tipo="texto">
+      </>} reinicio={<button type="button" id="empezar-nuevo" className={styles.secondary} onClick={event => cambio.solicitar(model?.nombre ?? selected.name, () => { if (model) startModel(modelId!); else { startModel('blank'); setTemplate(template); setVariant(variant); setTema(undefined); setFormat(destinoPlantilla(template, variant).recomendado); } }, event.currentTarget)}>Empezar de nuevo</button>} tipo="texto">
         <section className={styles.editor} aria-labelledby="editor-title">
           <div className={styles.sectionHeading}><span>01</span><h2 id="editor-title" tabIndex={-1}>{model ? model.nombre : 'Composición libre'}</h2></div>
 
           <p className={styles.intro}>{model?.descripcion || 'Elige la plantilla oficial y su variante para componer una pieza a medida. Guarda el proyecto para conservar tus fotos y textos en este navegador.'}</p>
 
-          {!model && <SelectorLaminasLibres libres={libres} formato={format} incidencias={incidenciasLibres} ocupado={exporting || loadingPhoto || loadingTexture} />}
+          {!model && <SelectorLaminasLibres modificadas={ficha.laminasModificadas} libres={libres} formato={format} incidencias={incidenciasLibres} ocupado={exporting || loadingPhoto || loadingTexture} />}
           {culto && <PlantillaActo cambio={cambio} aplicar={nombre => { const estructura = estructuraActo(nombre); setDay(''); setText(estructura.texto); setWeeklyTexts([estructura.texto, estructura.texto]); setProgramaCulto(estructura.programa); diaPrograma.current = estructura.programa?.dias.length ?? 1; ficha.reiniciar(); setLaminaCulto(0); }} />}
           {model && !daily && !convocatoria && !culto && <fieldset className={styles.fieldset}>
             <legend>Semana de la agenda</legend>

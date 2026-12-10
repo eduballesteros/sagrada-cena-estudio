@@ -160,6 +160,7 @@ export default function CarruselEditorialEditor({
         ...laminas.filter(l => l.imagen).map(l => ['foto-' + l.id, l.imagen]),
         ...laminas.filter(l => l.fondoImagen && !l.fondoCatalogo).map(l => ['fondo-' + l.id, l.fondoImagen]),
       ]),
+      laminas: laminas.map(l => JSON.stringify([datosDeLamina(l), l.imagen?.src, l.fondoImagen?.src])),
       cargando: cargas.length > 0,
       restaurarRecursos: (recursos, d) => {
         setLaminas(anteriores =>
@@ -322,6 +323,7 @@ export default function CarruselEditorialEditor({
 
   function eliminarLamina() {
     if (laminas.length <= 2) return;
+    if (!window.confirm(`¿Eliminar la lámina ${indiceActivo + 1} y su contenido?`)) return;
     const idEliminar = laminaActiva.id;
     const siguiente = laminas[indiceActivo > 0 ? indiceActivo - 1 : 1];
     solicitudes.current.delete('foto-' + idEliminar);
@@ -549,10 +551,11 @@ export default function CarruselEditorialEditor({
                 id={'editorial-lamina-' + item.id}
                 key={item.id}
                 className={styles.secondary}
+                aria-label={`Lámina ${i + 1} · ${etiquetaTipoLamina(item.tipo)}${ficha.laminasModificadas[i] ? ' · cambios sin guardar' : ''}`}
                 aria-current={laminaActiva.id === item.id ? 'step' : undefined}
                 onClick={() => setActiva(item.id)}
               >
-                {i + 1} · {etiquetaTipoLamina(item.tipo)}
+                {ficha.laminasModificadas[i] && <span className={styles.puntoCambio} aria-hidden="true">● </span>}{i + 1} · {etiquetaTipoLamina(item.tipo)}
               </button>
             ))}
           </nav>
