@@ -11,7 +11,7 @@ type DefinicionSemilla = {
   recursos: { clave: string; nombre: string; ruta: string }[];
 };
 
-const MARCA_SEMILLAS = 'sagrada-cena-semillas-v5';
+const MARCA_SEMILLAS = 'sagrada-cena-semillas-v6';
 
 const SEMILLAS: DefinicionSemilla[] = [
   {
@@ -72,6 +72,22 @@ const SEMILLAS: DefinicionSemilla[] = [
     fichaRuta: '/proyectos-iniciales/bienvenida-contacto/ficha.json',
     miniaturaRuta: '/proyectos-iniciales/bienvenida-contacto/miniatura.png',
     recursos: [],
+  },
+  {
+    id: 'semilla-cronica-besamanos-subterraneo-2026',
+    nombre: 'Crónica · Devoto Besamanos de Nuestra Señora del Subterráneo',
+    modelo: 'carrusel-editorial',
+    creadoEn: '2026-12-10T22:00:00.000Z',
+    actualizadoEn: '2026-12-10T22:00:00.000Z',
+    fichaRuta: '/proyectos-iniciales/cronica-besamanos-subterraneo/ficha.json',
+    miniaturaRuta: '/proyectos-iniciales/cronica-besamanos-subterraneo/miniatura.png',
+    recursos: [
+      { clave: 'foto-1', nombre: '01-portada-virgen.jpg', ruta: '/proyectos-iniciales/cronica-besamanos-subterraneo/01-portada-virgen.jpg' },
+      { clave: 'foto-3', nombre: '03-altar-cultos.jpg', ruta: '/proyectos-iniciales/cronica-besamanos-subterraneo/03-altar-cultos.jpg' },
+      { clave: 'foto-4', nombre: '04-besamanos.jpg', ruta: '/proyectos-iniciales/cronica-besamanos-subterraneo/04-besamanos.jpg' },
+      { clave: 'foto-5', nombre: '05-misa-solemne.jpg', ruta: '/proyectos-iniciales/cronica-besamanos-subterraneo/05-misa-solemne.jpg' },
+      { clave: 'foto-6', nombre: '06-ofrenda-exaltacion.jpg', ruta: '/proyectos-iniciales/cronica-besamanos-subterraneo/06-ofrenda-exaltacion.jpg' },
+    ],
   },
 ];
 

@@ -1,0 +1,266 @@
+{
+  "aplicacion": "Sagrada Cena",
+  "version": 1,
+  "modelo": "carrusel-editorial",
+  "datos": {
+    "formato": "4-5",
+    "fecha": "2026-12-08",
+    "activa": 1,
+    "laminas": [
+      {
+        "id": 1,
+        "tipo": "portada",
+        "tema": "oscuro",
+        "antetitulo": "",
+        "titulo": "Devoto Besamanos de Nuestra Señora del Subterráneo",
+        "subtitulo": "7 y 8 de diciembre · Inmaculada Concepción",
+        "cuerpo": "",
+        "cta": "",
+        "hitos": [],
+        "nivelVelo": "medio",
+        "fondoLiso": true,
+        "fondoCatalogo": "",
+        "credito": "",
+        "encuadres": {
+          "4-5": {
+            "zoom": 1,
+            "positionX": 50,
+            "positionY": 50
+          },
+          "9-16": {
+            "zoom": 1,
+            "positionX": 50,
+            "positionY": 50
+          }
+        }
+      },
+      {
+        "id": 2,
+        "tipo": "cronologia",
+        "tema": "claro",
+        "antetitulo": "Cultos en Los Terceros · Diciembre",
+        "titulo": "Dos jornadas junto a nuestra Madre",
+        "subtitulo": "",
+        "cuerpo": "",
+        "cta": "",
+        "hitos": [
+          {
+            "id": "hito-1",
+            "etiqueta": "Lunes 7",
+            "descripcion": "Veneración de 10:30 a 13:30 h y de 18:00 a 20:00 h."
+          },
+          {
+            "id": "hito-2",
+            "etiqueta": "Lunes 7",
+            "descripcion": "Vigilia de oración ante la Santísima Virgen, de 20:00 a 21:00 h."
+          },
+          {
+            "id": "hito-3",
+            "etiqueta": "Martes 8",
+            "descripcion": "Devoto Besamanos de 10:30 a 14:30 h y de 16:30 a 20:30 h."
+          },
+          {
+            "id": "hito-4",
+            "etiqueta": "Martes 8",
+            "descripcion": "Misa Solemne de la Inmaculada Concepción, a las 12:00 h."
+          },
+          {
+            "id": "hito-5",
+            "etiqueta": "Martes 8",
+            "descripcion": "Rezo del Santo Rosario a las 20:30 h, con el Coro de Campanilleros."
+          }
+        ],
+        "nivelVelo": "medio",
+        "fondoLiso": true,
+        "fondoCatalogo": "",
+        "credito": "",
+        "encuadres": {
+          "4-5": {
+            "zoom": 1,
+            "positionX": 50,
+            "positionY": 50
+          },
+          "9-16": {
+            "zoom": 1,
+            "positionX": 50,
+            "positionY": 50
+          }
+        }
+      },
+      {
+        "id": 3,
+        "tipo": "foto-relato",
+        "tema": "claro",
+        "antetitulo": "Lunes 7 de diciembre · Víspera",
+        "titulo": "Veneración y Vigilia",
+        "subtitulo": "",
+        "cuerpo": "Nuestra Santísima Titular quedó expuesta a la veneración de los fieles y la tarde culminó con una recogida Vigilia ante la Virgen, como preparación para el día grande de la Inmaculada.",
+        "cta": "",
+        "hitos": [],
+        "nivelVelo": "medio",
+        "fondoLiso": true,
+        "fondoCatalogo": "",
+        "credito": "",
+        "encuadres": {
+          "4-5": {
+            "zoom": 1,
+            "positionX": 50,
+            "positionY": 50
+          },
+          "9-16": {
+            "zoom": 1,
+            "positionX": 50,
+            "positionY": 50
+          }
+        }
+      },
+      {
+        "id": 4,
+        "tipo": "foto-relato",
+        "tema": "claro",
+        "antetitulo": "Martes 8 de diciembre · Inmaculada",
+        "titulo": "Devoto Besamanos",
+        "subtitulo": "",
+        "cuerpo": "Hermanos, fieles y devotos acudieron durante toda la jornada a compartir momentos de oración y cercanía junto a Nuestra Señora del Subterráneo, Reina y Emperatriz de Cielos y Tierra.",
+        "cta": "",
+        "hitos": [],
+        "nivelVelo": "medio",
+        "fondoLiso": true,
+        "fondoCatalogo": "",
+        "credito": "",
+        "encuadres": {
+          "4-5": {
+            "zoom": 1,
+            "positionX": 50,
+            "positionY": 45
+          },
+          "9-16": {
+            "zoom": 1,
+            "positionX": 50,
+            "positionY": 50
+          }
+        }
+      },
+      {
+        "id": 5,
+        "tipo": "foto-relato",
+        "tema": "claro",
+        "antetitulo": "Misa Solemne · 12:00 h",
+        "titulo": "Gracias a nuestro párroco",
+        "subtitulo": "",
+        "cuerpo": "Ofició la Misa Solemne el Rvdo. P. D. Francisco José Blanc Castán. La Hermandad le agradece de corazón su cercanía, su oración y su acompañamiento constante ante nuestra Titular.",
+        "cta": "",
+        "hitos": [],
+        "nivelVelo": "medio",
+        "fondoLiso": true,
+        "fondoCatalogo": "",
+        "credito": "",
+        "encuadres": {
+          "4-5": {
+            "zoom": 1,
+            "positionX": 50,
+            "positionY": 50
+          },
+          "9-16": {
+            "zoom": 1,
+            "positionX": 50,
+            "positionY": 50
+          }
+        }
+      },
+      {
+        "id": 6,
+        "tipo": "foto-relato",
+        "tema": "claro",
+        "antetitulo": "Ofrenda floral · Hermandad de la Exaltación",
+        "titulo": "Un gesto de fraternidad",
+        "subtitulo": "",
+        "cuerpo": "Una representación de la Junta de Gobierno de nuestra querida y hermana Hermandad de la Exaltación realizó una ofrenda floral ante nuestra Santísima Titular. Gracias por tanto cariño y cercanía.",
+        "cta": "",
+        "hitos": [],
+        "nivelVelo": "medio",
+        "fondoLiso": true,
+        "fondoCatalogo": "",
+        "credito": "",
+        "encuadres": {
+          "4-5": {
+            "zoom": 1,
+            "positionX": 50,
+            "positionY": 50
+          },
+          "9-16": {
+            "zoom": 1,
+            "positionX": 50,
+            "positionY": 50
+          }
+        }
+      },
+      {
+        "id": 7,
+        "tipo": "cierre",
+        "tema": "oscuro",
+        "antetitulo": "Santo Rosario · 20:30 h",
+        "titulo": "«Regina et Imperatrix Caelorum et Terrae, ora pro nobis»",
+        "subtitulo": "",
+        "cuerpo": "El Rezo del Santo Rosario, cantado por el Coro de Campanilleros de la Hermandad, puso el broche de oro a la Solemnidad de la Inmaculada Concepción junto a nuestra Madre.",
+        "cta": "sagradacenadesevilla.org",
+        "hitos": [],
+        "nivelVelo": "medio",
+        "fondoLiso": false,
+        "fondoCatalogo": "capilla-sacramental",
+        "credito": "",
+        "encuadres": {
+          "4-5": {
+            "zoom": 1,
+            "positionX": 50,
+            "positionY": 50
+          },
+          "9-16": {
+            "zoom": 1,
+            "positionX": 50,
+            "positionY": 50
+          }
+        }
+      }
+    ]
+  },
+  "publicacion": {
+    "pie": {
+      "texto": "Devoto Besamanos de Nuestra Señora del Subterráneo, Reina y Emperatriz de Cielos y Tierra.\n\nCon motivo de la Solemnidad de la Inmaculada Concepción, la iglesia de Nuestra Señora de Consolación (Los Terceros) abrió sus puertas los días 7 y 8 de diciembre para la Veneración y el Devoto Besamanos de nuestra Santísima Titular. Hermanos, fieles y devotos acudieron durante ambas jornadas para compartir momentos de oración y cercanía junto a nuestra Madre.\n\nEl lunes 7, víspera de la festividad, la Virgen quedó expuesta a la veneración y la tarde culminó con una recogida Vigilia de oración. El martes 8 permaneció en Devoto Besamanos de 10:30 a 14:30 h y de 16:30 a 20:30 h.\n\nA las 12:00 h se celebró la Misa Solemne, oficiada un año más por nuestro párroco, el Rvdo. P. D. Francisco José Blanc Castán, a quien agradecemos de corazón su cercanía y acompañamiento. Agradecemos también a la Junta de Gobierno de nuestra hermana Hermandad de la Exaltación su ofrenda floral ante nuestra Santísima Titular.\n\nA las 20:30 h, el Rezo del Santo Rosario, cantado por el Coro de Campanilleros de la Hermandad, puso el broche de oro a la Solemnidad de la Inmaculada.\n\n«Regina et Imperatrix Caelorum et Terrae, ora pro nobis»\n\nSagrada Cena | Sevilla · Iglesia Ntra Sra de Consolación (Los Terceros)\n@sagradacenadesevilla",
+      "origen": ""
+    },
+    "alt-0": {
+      "texto": "Sagrada Cena. Lámina 1 de 7. Fotografía de Nuestra Señora del Subterráneo, de cuerpo entero, con manto negro bordado en oro y corona, sobre fondo oscuro. Devoto Besamanos de Nuestra Señora del Subterráneo.",
+      "origen": ""
+    },
+    "alt-1": {
+      "texto": "Sagrada Cena. Lámina 2 de 7. Lista de cultos del 7 y 8 de diciembre sobre fondo claro. Dos jornadas junto a nuestra Madre.",
+      "origen": ""
+    },
+    "alt-2": {
+      "texto": "Sagrada Cena. Lámina 3 de 7. Fotografía del altar de cultos de Los Terceros con la Virgen ante el retablo dorado, entre flores blancas. Veneración y Vigilia.",
+      "origen": ""
+    },
+    "alt-3": {
+      "texto": "Sagrada Cena. Lámina 4 de 7. Fotografía de la Virgen en besamanos, con manto negro y oro, a los pies del altar. Devoto Besamanos.",
+      "origen": ""
+    },
+    "alt-4": {
+      "texto": "Sagrada Cena. Lámina 5 de 7. Fotografía de grupo de la Junta de Gobierno con el párroco ante el altar mayor. Gracias a nuestro párroco.",
+      "origen": ""
+    },
+    "alt-5": {
+      "texto": "Sagrada Cena. Lámina 6 de 7. Fotografía de grupo de la representación de la Hermandad de la Exaltación junto a la Virgen. Un gesto de fraternidad.",
+      "origen": ""
+    },
+    "alt-6": {
+      "texto": "Sagrada Cena. Lámina 7 de 7. Lámina de cierre sobre fondo oscuro de la capilla sacramental. «Regina et Imperatrix Caelorum et Terrae, ora pro nobis».",
+      "origen": ""
+    }
+  },
+  "recargar": [
+    "Fotografía lámina 1 (Portada): retrato frontal del Santísimo Cristo de Humildad y Paciencia",
+    "Fotografía lámina 3 (Foto-relato): detalle de la restauración en el IAPH",
+    "Fotografía lámina 4 (Foto-relato): veneración y Misa de Acción de Gracias en Los Terceros"
+  ]
+}
