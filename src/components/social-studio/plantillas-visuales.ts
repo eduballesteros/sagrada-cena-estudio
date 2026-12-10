@@ -30,7 +30,8 @@ export function dibujarPlantillaVisual(ctx: CanvasRenderingContext2D, c: Composi
     const m = ctx.measureText(valor);
     return Math.max(m.width, Math.max(0, m.actualBoundingBoxLeft) + m.actualBoundingBoxRight);
   };
-  function componer(x: number, y: number, w: number, bloques: Bloque[], centro = false, huecoInicial = 16, fondoTitular = false) {
+  type Equilibrio = { proporcion?: number; reserva?: number; limite?: number; antes?: (inicioTexto: number) => void };
+  function componer(x: number, y: number, w: number, bloques: Bloque[], centro = false, huecoInicial = 16, fondoTitular = false, { proporcion = historia ? .4 : 0, reserva = 0, limite = fin, antes }: Equilibrio = {}) {
     ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     const activos = bloques.filter(b => c.text[b.campo].trim());
     function medir(reduccion: number, hueco: number) {
@@ -58,12 +59,18 @@ export function dibujarPlantillaVisual(ctx: CanvasRenderingContext2D, c: Composi
       return { medidas, alto: medidas.reduce((n, m) => n + m.alto, 0) + Math.max(0, medidas.length - 1) * hueco };
     }
     let hueco = huecoInicial, reduccion = 0, ajuste = medir(0, hueco);
-    while (ajuste.alto > fin - y && hueco > 4) ajuste = medir(0, --hueco);
-    while ((ajuste.alto > fin - y || ajuste.medidas.some(m => m.excede)) && reduccion < 120) ajuste = medir(++reduccion, hueco);
-    if (ajuste.alto > fin - y || ajuste.medidas.some(m => m.excede)) {
+    const disponible = limite - y - reserva;
+    while (ajuste.alto > disponible && hueco > 4) ajuste = medir(0, --hueco);
+    while ((ajuste.alto > disponible || ajuste.medidas.some(m => m.excede)) && reduccion < 120) ajuste = medir(++reduccion, hueco);
+    if (ajuste.alto > disponible || ajuste.medidas.some(m => m.excede)) {
       avisos.push({ field: ajuste.medidas.find(m => m.excede)?.b.campo ?? (c.text.body ? 'body' : 'title'), message: 'El contenido no cabe al tamaño mínimo. Acórtalo o divídelo en otra lámina antes de descargar.' });
       ctx.restore();
-      return;
+      return false;
+    }
+    // El sobrante se reparte después de ajustar: nunca empuja la tinta hacia la firma.
+    y += reserva + Math.max(0, disponible - ajuste.alto) * proporcion;
+    if (antes) {
+      ctx.save(); antes(y); ctx.restore();
     }
     for (const m of ajuste.medidas) {
       ctx.font = m.fuente; ctx.letterSpacing = `${m.b.tracking ?? 0}px`;
@@ -81,6 +88,7 @@ export function dibujarPlantillaVisual(ctx: CanvasRenderingContext2D, c: Composi
       y += m.alto + hueco;
     }
     ctx.restore();
+    return true;
   }
   if (id === 'M09') {
     foto(0, 0, 0, 1080, h);
@@ -103,21 +111,22 @@ export function dibujarPlantillaVisual(ctx: CanvasRenderingContext2D, c: Composi
     componer(80, banda + 40, 920, [{ ...antetitulo, color: p['gold-light'] }, { ...titular(70), leading: 1.04, color: p.white }, { ...cuerpo(30, true), color: p['on-dark'] }, { ...referencia, color: p['on-dark-muted'] }], false, 14);
   } else if (id === 'M12') {
     foto(0, 600, historia ? seguro.top : 0, 400, historia ? fin - seguro.top : 1078);
-    componer(80, historia ? 550 : 300, 480, [antetitulo, { ...titular(66), leading: 1.05 }, { ...cuerpo(), divisor: true }, referencia], false, 24);
+    componer(80, seguro.top, 480, [antetitulo, { ...titular(66), leading: 1.05 }, { ...cuerpo(), divisor: true }, referencia], false, 24, false, { proporcion: historia ? .4 : .5, limite: historia ? fin : fin - seguro.top });
   } else if (id === 'M13') {
     const inicio = historia ? 310 : 132, alto = historia ? 820 : 620;
-    foto(0, 80, inicio, 920, alto);
-    componer(80, inicio + alto - 62, 900, [{ ...titular(120), leading: 1, tracking: 2.4 }, { ...antetitulo, familia: f.editorial, tamano: 36, peso: '400', tracking: 0, cursiva: true, mayusculas: false, color: r.secundario }, cuerpo(28), referencia], false, 24, true);
+    if (!historia) foto(0, 80, inicio, 920, alto);
+    const dibujado = componer(80, inicio + alto - 62, 900, [{ ...titular(120), leading: 1, tracking: 2.4 }, { ...antetitulo, familia: f.editorial, tamano: 36, peso: '400', tracking: 0, cursiva: true, mayusculas: false, color: r.secundario }, cuerpo(28), referencia], false, 24, true, { antes: historia ? y => foto(0, 80, inicio, 920, y - inicio + 62) : undefined });
+    if (historia && !dibujado) foto(0, 80, inicio, 920, alto);
   } else if (id === 'M14') {
     const imagen = a.texture, escala = Math.max(1080 / imagen.naturalWidth, h / imagen.naturalHeight);
     const sw = 1080 / escala, sh = h / escala;
     ctx.save(); ctx.globalAlpha = Math.min(tema === 'claro' ? .10 : .21, parametrosVelo(c.nivelVelo).imagenPatrimonial * (tema === 'claro' ? .25 : 1));
     dibujarImagenNitida(ctx, imagen, (imagen.naturalWidth - sw) / 2, (imagen.naturalHeight - sh) / 2, sw, sh, 0, 0, 1080, h); ctx.restore();
     remateSuperior(ctx, p, tema); microcabecera(ctx, p, f, tema, seguro.top);
-    const y = historia ? 550 : 300;
-    ctx.font = `italic 120px ${f.editorial}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = tema === 'claro' ? p['gold-text'] : p.gold;
-    textoConCaja(ctx, undefined, '“', 540, y);
-    componer(110, y + 88, 860, [antetitulo, { campo: 'title', tamano: 60, cursiva: true, familia: f.editorial, leading: 1.2 }, cuerpo(40, true), { campo: 'reference', tamano: 26, familia: f.text, peso: '700', tracking: 5.2, mayusculas: true, color: r.acento, divisor: true }], true, 32);
+    componer(110, seguro.top + 80, 860, [antetitulo, { campo: 'title', tamano: 60, cursiva: true, familia: f.editorial, leading: 1.2 }, cuerpo(40, true), { campo: 'reference', tamano: 26, familia: f.text, peso: '700', tracking: 5.2, mayusculas: true, color: r.acento, divisor: true }], true, 32, false, { proporcion: .5, reserva: 88, antes: y => {
+      ctx.font = `italic 120px ${f.editorial}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = tema === 'claro' ? p['gold-text'] : p.gold;
+      textoConCaja(ctx, undefined, '“', 540, y - 88);
+    } });
   } else if (id === 'M15' || id === 'M16') {
     remateSuperior(ctx, p, tema); microcabecera(ctx, p, f, tema, seguro.top);
     const y = historia ? 310 : 132, extra = historia ? 250 : 0;
