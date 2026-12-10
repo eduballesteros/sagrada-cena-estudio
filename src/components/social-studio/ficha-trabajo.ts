@@ -79,7 +79,7 @@ export function validarDatos(valor: unknown, muestra: unknown, ruta = 'datos', c
   }
   if (!valor || typeof valor !== 'object' || Array.isArray(valor)) fallo(ruta);
   const registro = valor as Record<string, unknown>, patron = esquema as Record<string, unknown>;
-  const opcionales = ['secciones', 'seccionesDias', 'historica', 'destacado', 'horarioConfirmado', 'emblemaParroquial', 'detalle', 'etiquetaPrecio', 'etiquetaVenta'];
+  const opcionales = ['secciones', 'seccionesDias', 'historica', 'destacado', 'horarioConfirmado', 'emblemaParroquial', 'detalle', 'etiquetaPrecio', 'etiquetaVenta', 'liso', 'fondo', 'nivel'];
   const permitidas = Object.keys(patron);
   if (['text', 'texto'].includes(clave) || /(?:weeklyTexts|seriesTexts)\.\d+$/.test(ruta)) permitidas.push('secciones', 'seccionesDias');
   if (Object.keys(registro).some(k => !permitidas.includes(k)) || Object.keys(patron).some(k => !(k in registro) && !opcionales.includes(k))) fallo(ruta);

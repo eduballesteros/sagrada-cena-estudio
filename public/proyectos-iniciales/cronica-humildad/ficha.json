@@ -1,0 +1,159 @@
+{
+  "aplicacion": "Sagrada Cena",
+  "version": 1,
+  "modelo": "carrusel-editorial",
+  "datos": {
+    "formato": "4-5",
+    "fecha": "2026-12-03",
+    "activa": 1,
+    "laminas": [
+      {
+        "id": 1,
+        "tipo": "portada",
+        "tema": "oscuro",
+        "antetitulo": "",
+        "titulo": "La vuelta del Cristo de Humildad y Paciencia",
+        "subtitulo": "Jueves 3 de diciembre · Regreso a Los Terceros",
+        "cuerpo": "",
+        "cta": "",
+        "hitos": [],
+        "nivelVelo": "medio",
+        "fondoLiso": true,
+        "fondoCatalogo": "",
+        "credito": "",
+        "encuadres": {
+          "4-5": { "zoom": 1, "positionX": 50, "positionY": 50 },
+          "9-16": { "zoom": 1, "positionX": 50, "positionY": 50 }
+        }
+      },
+      {
+        "id": 2,
+        "tipo": "cronologia",
+        "tema": "claro",
+        "antetitulo": "Hitos del regreso · 2026",
+        "titulo": "Cinco meses de restauración",
+        "subtitulo": "",
+        "cuerpo": "",
+        "cta": "",
+        "hitos": [
+          {
+            "id": "hito-1",
+            "etiqueta": "14 de mayo",
+            "descripcion": "Aprobación unánime en cabildo general extraordinario."
+          },
+          {
+            "id": "hito-2",
+            "etiqueta": "24 de junio",
+            "descripcion": "Traslado del Señor al IAPH (Monasterio de la Cartuja)."
+          },
+          {
+            "id": "hito-3",
+            "etiqueta": "3 de diciembre",
+            "descripcion": "Regreso a Los Terceros y Misa de Acción de Gracias."
+          },
+          {
+            "id": "hito-4",
+            "etiqueta": "4 al 6 de dic.",
+            "descripcion": "Veneración en el presbiterio para hermanos y devotos."
+          }
+        ],
+        "nivelVelo": "medio",
+        "fondoLiso": true,
+        "fondoCatalogo": "",
+        "credito": "",
+        "encuadres": {
+          "4-5": { "zoom": 1, "positionX": 50, "positionY": 50 },
+          "9-16": { "zoom": 1, "positionX": 50, "positionY": 50 }
+        }
+      },
+      {
+        "id": 3,
+        "tipo": "foto-relato",
+        "tema": "claro",
+        "antetitulo": "Conservación y restauración · IAPH",
+        "titulo": "Estudio y estabilidad de la talla",
+        "subtitulo": "",
+        "cuerpo": "Tras estudios fotográficos, radiográficos y de correspondencia polícroma, se consolidaron fisuras del soporte, se fijaron los estratos con cola animal, se limpiaron barnices alterados y se adecuó el sistema de sujeción a las andas.",
+        "cta": "",
+        "hitos": [],
+        "nivelVelo": "medio",
+        "fondoLiso": true,
+        "fondoCatalogo": "",
+        "credito": "",
+        "encuadres": {
+          "4-5": { "zoom": 1, "positionX": 50, "positionY": 50 },
+          "9-16": { "zoom": 1, "positionX": 50, "positionY": 50 }
+        }
+      },
+      {
+        "id": 4,
+        "tipo": "foto-relato",
+        "tema": "claro",
+        "antetitulo": "Jueves 3 de diciembre · Los Terceros",
+        "titulo": "Acción de Gracias y nuevas potencias",
+        "subtitulo": "",
+        "cuerpo": "El templo abrió a las 18:00 h y a las 20:30 h se celebró la Santa Misa de Acción de Gracias junto a una representación del IAPH. Se bendijo un nuevo juego de potencias de plata y la Medalla al Mérito Policial de Maribel Plaza Castillejo.",
+        "cta": "",
+        "hitos": [],
+        "nivelVelo": "medio",
+        "fondoLiso": true,
+        "fondoCatalogo": "",
+        "credito": "",
+        "encuadres": {
+          "4-5": { "zoom": 1, "positionX": 50, "positionY": 50 },
+          "9-16": { "zoom": 1, "positionX": 50, "positionY": 50 }
+        }
+      },
+      {
+        "id": 5,
+        "tipo": "cierre",
+        "tema": "oscuro",
+        "antetitulo": "Agradecimiento · IAPH",
+        "titulo": "«Aprenda yo, Jesús, de tu Humildad y Paciencia»",
+        "subtitulo": "",
+        "cuerpo": "La Hermandad agradece al Instituto Andaluz del Patrimonio Histórico su rigor, profesionalidad y sensibilidad durante todo el proceso y su acompañamiento en el regreso al culto en Los Terceros.",
+        "cta": "sagradacenadesevilla.org",
+        "hitos": [],
+        "nivelVelo": "medio",
+        "fondoLiso": false,
+        "fondoCatalogo": "capilla-sacramental",
+        "credito": "",
+        "encuadres": {
+          "4-5": { "zoom": 1, "positionX": 50, "positionY": 50 },
+          "9-16": { "zoom": 1, "positionX": 50, "positionY": 50 }
+        }
+      }
+    ]
+  },
+  "publicacion": {
+    "pie": {
+      "texto": "La vuelta del Santísimo Cristo de Humildad y Paciencia a Los Terceros.\n\nEl Titular más antiguo de la Hermandad ha regresado al presbiterio de la iglesia de Nuestra Señora de Consolación (Los Terceros) tras algo más de cinco meses de conservación y restauración en el Instituto Andaluz del Patrimonio Histórico (IAPH).\n\nEl proyecto, aprobado por unanimidad en cabildo general extraordinario el 14 de mayo de 2026 y trasladado al Monasterio de la Cartuja el 24 de junio, incluyó estudios fotográficos, radiográficos y de correspondencia polícroma, consolidación del soporte, fijación de estratos polícromos, limpieza superficial, reintegración cromática y un nuevo sistema de sujeción a las andas.\n\nEl jueves 3 de diciembre el templo abrió sus puertas a las 18:00 h y a las 20:30 h se celebró la solemne Santa Misa de Acción de Gracias junto a una representación del IAPH, con la bendición de un nuevo juego de potencias de plata donado por un grupo de hermanos y la Medalla al Mérito Policial de nuestra hermana Maribel Plaza Castillejo. La imagen ha permanecido en veneración del viernes 4 al domingo 6 de diciembre.\n\nNuestro más sincero agradecimiento al Instituto Andaluz del Patrimonio Histórico (IAPH) por su rigor, profesionalidad, sensibilidad y acompañamiento.\n\n«Aprenda yo, Jesús, de tu Humildad y Paciencia»\n\nSagrada Cena | Sevilla · Iglesia Ntra Sra de Consolación (Los Terceros)\n@sagradacenadesevilla",
+      "origen": ""
+    },
+    "alt-0": {
+      "texto": "Sagrada Cena. Lámina 1 de 5. Fotografía frontal del Santísimo Cristo de Humildad y Paciencia tras su restauración en el IAPH, sobre fondo oscuro. La vuelta del Cristo de Humildad y Paciencia. Jueves 3 de diciembre · Regreso a Los Terceros.",
+      "origen": ""
+    },
+    "alt-1": {
+      "texto": "Sagrada Cena. Lámina 2 de 5. Hitos del regreso · 2026. Cinco meses de restauración. 14 de mayo: Aprobación unánime en cabildo general extraordinario. 24 de junio: Traslado del Señor al IAPH (Monasterio de la Cartuja). 3 de diciembre: Regreso a Los Terceros y Misa de Acción de Gracias. 4 al 6 de diciembre: Veneración en el presbiterio para hermanos y devotos.",
+      "origen": ""
+    },
+    "alt-2": {
+      "texto": "Sagrada Cena. Lámina 3 de 5. Fotografía de detalle del pie de la talla del Santísimo Cristo de Humildad y Paciencia mostrando una cata de limpieza durante los trabajos en el IAPH. Conservación y restauración · IAPH. Estudio y estabilidad de la talla. Tras estudios fotográficos, radiográficos y de correspondencia polícroma, se consolidaron fisuras del soporte, se fijaron los estratos con cola animal, se limpiaron barnices alterados y se adecuó el sistema de sujeción a las andas.",
+      "origen": ""
+    },
+    "alt-3": {
+      "texto": "Sagrada Cena. Lámina 4 de 5. Fotografía de hermanos y devotos contemplando de cerca al Santísimo Cristo de Humildad y Paciencia dispuesto en el presbiterio de la iglesia de Los Terceros. Jueves 3 de diciembre · Los Terceros. Acción de Gracias y nuevas potencias. El templo abrió a las 18:00 h y a las 20:30 h se celebró la Santa Misa de Acción de Gracias junto a una representación del IAPH. Se bendijo un nuevo juego de potencias de plata y la Medalla al Mérito Policial de Maribel Plaza Castillejo.",
+      "origen": ""
+    },
+    "alt-4": {
+      "texto": "Sagrada Cena. Lámina 5 de 5. Agradecimiento · IAPH. «Aprenda yo, Jesús, de tu Humildad y Paciencia». La Hermandad agradece al Instituto Andaluz del Patrimonio Histórico su rigor, profesionalidad y sensibilidad durante todo el proceso y su acompañamiento en el regreso al culto en Los Terceros. sagradacenadesevilla.org.",
+      "origen": ""
+    }
+  },
+  "recargar": [
+    "Fotografía lámina 1 (Portada): retrato frontal del Santísimo Cristo de Humildad y Paciencia",
+    "Fotografía lámina 3 (Foto-relato): detalle de la restauración en el IAPH",
+    "Fotografía lámina 4 (Foto-relato): veneración y Misa de Acción de Gracias en Los Terceros"
+  ]
+}

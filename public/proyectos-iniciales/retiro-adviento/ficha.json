@@ -1,0 +1,36 @@
+{
+  "aplicacion": "Sagrada Cena",
+  "version": 1,
+  "modelo": "agenda-culto",
+  "datos": {
+    "tema": "oscuro",
+    "formato": "4-5",
+    "texto": {
+      "eyebrow": "de diciembre",
+      "title": "Retiro de Adviento · Rvdo. P. D. Juan Antonio Carrera Páramo",
+      "body": "",
+      "details": "Sábado 19",
+      "openingHours": "",
+      "reference": "Convento Sta. María de Jesús (C/ Lirios) · WhatsApp 647 532 759",
+      "rows": "",
+      "cta": "",
+      "number": ""
+    },
+    "fecha": "2026-12-19",
+    "tramos": [
+      { "id": "1", "hora": "10:00 h", "descripcion": "Desayuno (4 €)", "nota": "" },
+      { "id": "2", "hora": "10:45 h", "descripcion": "Inicio del retiro", "nota": "Dirige el Director espiritual de nuestra Hermandad" },
+      { "id": "3", "hora": "11:45 h", "descripcion": "Meditación y confesiones", "nota": "" },
+      { "id": "4", "hora": "12:15 h", "descripcion": "Santa Misa", "nota": "" }
+    ],
+    "credito": "",
+    "encuadres": {
+      "4-5": { "zoom": 1, "positionX": 50, "positionY": 50 },
+      "9-16": { "zoom": 1, "positionX": 50, "positionY": 50 }
+    }
+  },
+  "publicacion": {},
+  "recargar": [
+    "Fotografía de agenda especial de culto: convento-santa-maria-jesus.jpg"
+  ]
+}

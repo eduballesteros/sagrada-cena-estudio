@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { modelos } from './modelos';
-import { copiarProyecto, eliminarProyecto, errorProyecto, guardarProyecto, listarProyectos, type ProyectoLocal } from './proyectos-locales';
+import { copiarProyecto, eliminarProyecto, errorProyecto, guardarProyecto, listarProyectos, obtenerProyecto, renombrarProyecto, estimarAlmacenamiento, suscribirCambiosProyectos, type ResumenProyecto, type ProyectoLocal } from './proyectos-locales';
+import { asegurarProyectosIniciales } from './proyectos-iniciales';
 import styles from './SocialStudio.module.css';
 
 export const nombreModeloProyecto = (modelo: string) => modelos.find(m => m.id === modelo)?.nombre ?? (modelo === 'libre' ? 'Composición libre' : modelo);
@@ -18,15 +19,25 @@ function Miniatura({ blob }: { blob: Blob | null }) {
 }
 
 export default function TrabajosGuardados({ abrir }: { abrir: (proyecto: ProyectoLocal) => void }) {
-  const [trabajos, setTrabajos] = useState<ProyectoLocal[]>([]);
+  const [trabajos, setTrabajos] = useState<ResumenProyecto[]>([]);
   const [busqueda, setBusqueda] = useState(''), [error, setError] = useState(''), [estado, setEstado] = useState('');
   const [cargando, setCargando] = useState(true), [ocupado, setOcupado] = useState(false);
-  const [accion, setAccion] = useState<{ tipo: 'renombrar' | 'eliminar'; proyecto: ProyectoLocal; origen: HTMLElement } | null>(null);
-  async function actualizar() { setTrabajos(await listarProyectos()); }
+  const [accion, setAccion] = useState<{ tipo: 'renombrar' | 'eliminar'; proyecto: ResumenProyecto; origen: HTMLElement } | null>(null);
+  const [espacio, setEspacio] = useState<number | undefined>();
+  async function actualizar() { setTrabajos(await listarProyectos()); setEspacio((await estimarAlmacenamiento())?.usage); }
   useEffect(() => {
     let activo = true;
-    listarProyectos().then(lista => { if (activo) setTrabajos(lista); }).catch(e => { if (activo) setError(errorProyecto(e)); }).finally(() => { if (activo) setCargando(false); });
-    return () => { activo = false; };
+    async function refrescar(inicial = false) {
+      try {
+        if (inicial) await asegurarProyectosIniciales();
+        const [lista, estimacion] = await Promise.all([listarProyectos(), estimarAlmacenamiento()]);
+        if (activo) { setTrabajos(lista); setEspacio(estimacion?.usage); }
+      } catch (e) { if (activo) setError(errorProyecto(e)); }
+      finally { if (activo) setCargando(false); }
+    }
+    void refrescar(true);
+    const cancelar = suscribirCambiosProyectos(() => { void refrescar(); });
+    return () => { activo = false; cancelar(); };
   }, []);
   async function ejecutar(operacion: () => Promise<unknown>, mensaje: string) {
     setOcupado(true); setError('');
@@ -34,31 +45,38 @@ export default function TrabajosGuardados({ abrir }: { abrir: (proyecto: Proyect
     catch (e) { setError(errorProyecto(e)); return false; }
     finally { setOcupado(false); }
   }
+  async function abrirGuardado(id: string) {
+    setOcupado(true); setError('');
+    try { abrir(await obtenerProyecto(id)); }
+    catch (e) { setError(errorProyecto(e)); }
+    finally { setOcupado(false); }
+  }
   const normalizar = (valor: string) => valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
   const visibles = trabajos.filter(p => normalizar(p.nombre + ' ' + nombreModeloProyecto(p.modelo) + ' ' + p.modelo).includes(normalizar(busqueda)));
   function cerrar() { const origen = accion?.origen; setAccion(null); requestAnimationFrame(() => { if (origen?.isConnected) origen.focus(); else document.getElementById('buscar-trabajos')?.focus(); }); }
   return <section className={styles.trabajos} aria-labelledby="trabajos-titulo">
     <h2 id="trabajos-titulo">Trabajos guardados</h2>
-    <p className={styles.help}>Mis trabajos · Se guardan con sus fotografías solo en este navegador. Conserva una ficha JSON y las imágenes originales como copia de seguridad. Al borrar los datos del navegador también se eliminan estos proyectos.</p>
+    <p className={styles.help}>Mis trabajos · Se guardan con sus fotografías solo en este navegador. Conserva una ficha JSON y las imágenes originales como copia de seguridad. Al borrar los datos del navegador también se eliminan estos proyectos.{espacio !== undefined && <> Espacio aproximado ocupado en este origen: {(espacio / (1024 * 1024)).toLocaleString('es', { maximumFractionDigits: 1 })} MB.</>}</p>
     <label className={styles.field}>Buscar por nombre o modelo<input id="buscar-trabajos" type="search" value={busqueda} onChange={evento => setBusqueda(evento.target.value)} /></label>
-    {cargando ? <p role="status">Cargando trabajos…</p> : !trabajos.length ? <p className={styles.help}>Todavía no hay trabajos guardados. Abre un editor, dale un nombre y pulsa «Guardar proyecto» para retomarlo en este navegador.</p> : !visibles.length ? <p role="status">No hay trabajos que coincidan con la búsqueda.</p> : <div className={styles.proyectosLista}>
+    {cargando ? <p role="status">Cargando trabajos…</p> : !trabajos.length ? <p className={styles.help}>Todavía no hay trabajos guardados. Abre un editor y pulsa «Guardar proyecto» para retomarlo en este navegador.</p> : !visibles.length ? <p role="status">No hay trabajos que coincidan con la búsqueda.</p> : <div className={styles.proyectosLista}>
       {visibles.map(proyecto => <article key={proyecto.id} className={styles.proyectoTarjeta} aria-label={proyecto.nombre}>
         <Miniatura blob={proyecto.miniatura} /><div>
           <h3>{proyecto.nombre}</h3><p className={styles.help}>{nombreModeloProyecto(proyecto.modelo)}</p>
           <p className={styles.help}>Guardado <time dateTime={proyecto.actualizadoEn}>{new Date(proyecto.actualizadoEn).toLocaleString('es')}</time></p>
           <div className={styles.buttonRow}>
-            <button type="button" className={styles.secondary} disabled={ocupado} onClick={() => abrir(proyecto)}>Abrir</button>
-            <button type="button" className={styles.secondary} disabled={ocupado} onClick={() => void ejecutar(() => guardarProyecto(copiarProyecto(proyecto)), 'Proyecto duplicado.')}>Duplicar</button>
+            <button type="button" className={styles.secondary} disabled={ocupado} onClick={() => void abrirGuardado(proyecto.id)}>Abrir</button>
+            <button type="button" className={styles.secondary} disabled={ocupado} onClick={() => void ejecutar(async () => guardarProyecto(copiarProyecto(await obtenerProyecto(proyecto.id))), 'Proyecto duplicado.')}>Duplicar</button>
             <button type="button" className={styles.secondary} disabled={ocupado} onClick={evento => setAccion({ tipo: 'renombrar', proyecto, origen: evento.currentTarget })}>Renombrar</button>
             <button type="button" className={styles.secondary} disabled={ocupado} onClick={evento => setAccion({ tipo: 'eliminar', proyecto, origen: evento.currentTarget })}>Eliminar</button>
           </div>
         </div>
       </article>)}
     </div>}
+    {ocupado && <p role="status" className={styles.help}>Procesando proyecto…</p>}
     {estado && <p role="status" className={styles.help}>{estado}</p>}
     {error && <p role="alert" className={styles.notice}>{error}</p>}
     {accion && <DialogoProyecto key={accion.proyecto.id + accion.tipo} tipo={accion.tipo} nombre={accion.proyecto.nombre} ocupado={ocupado} error={error} cerrar={cerrar} confirmar={async nombre => {
-      const resultado = await ejecutar(() => accion.tipo === 'eliminar' ? eliminarProyecto(accion.proyecto.id) : guardarProyecto({ ...accion.proyecto, nombre, actualizadoEn: new Date().toISOString() }), accion.tipo === 'eliminar' ? 'Proyecto eliminado.' : 'Proyecto renombrado.');
+      const resultado = await ejecutar(() => accion.tipo === 'eliminar' ? eliminarProyecto(accion.proyecto.id) : renombrarProyecto(accion.proyecto.id, nombre), accion.tipo === 'eliminar' ? 'Proyecto eliminado.' : 'Proyecto renombrado.');
       if (resultado) cerrar();
     }} />}
   </section>;
