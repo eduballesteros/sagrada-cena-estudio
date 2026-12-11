@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ACENTOS, CANAL, ESTILO_INICIAL, FONDOS, TINTAS, esMensaje, focoEditable, type Estilo, type Mosca, type Orden, type Respuesta, type Rotulo } from './protocolo';
 import styles from './directo.module.css';
+import type { Creditos } from './protocolo';
 
 const PESTANAS = ['Rótulos', 'Créditos', 'Mosca', 'Estilo'] as const;
 const NOMBRES_COLOR = { 'burgundy-band': 'Burdeos banda', 'burgundy-deep': 'Burdeos profundo', 'burgundy-darker': 'Burdeos nocturno', 'on-dark': 'Crema', white: 'Blanco', 'gold-light': 'Oro claro', gold: 'Oro' };
@@ -11,6 +12,8 @@ export default function Panel() {
   const [pestana, setPestana] = useState<typeof PESTANAS[number]>('Rótulos');
   const [filas, setFilas] = useState<Fila[]>([{ id: 'primero', title: '', sub: '' }]);
   const [auto, setAuto] = useState(0);
+  const [textoCreditos, setTextoCreditos] = useState('');
+  const [creditos, setCreditos] = useState<Creditos>({ lines: [], sep: '·', speed: 80, loop: true });
   const [estilo, setEstilo] = useState<Estilo>(ESTILO_INICIAL);
   const [mosca, setMosca] = useState<Mosca>({ on: false, text: 'La Cena TV' });
   const [conectado, setConectado] = useState(false);
@@ -81,9 +84,15 @@ export default function Panel() {
   }
   function cambiar<K extends keyof Estilo>(clave: K, valor: Estilo[K]) { setEstilo(anterior => ({ ...anterior, [clave]: valor })); }
   const rotulo = antena?.lt;
+  const creditosValidos = creditos.lines.length <= 200 && creditos.lines.every(linea => linea.length <= 500);
+  function actualizarCreditos(cfg: Creditos) {
+    setCreditos(cfg);
+    if (cfg.lines.length <= 200 && cfg.lines.every(linea => linea.length <= 500)) enviar({ type: 'tk:update', cfg });
+  }
   const descripcion = !conectado ? 'sin conexión; estado sin confirmar' : [
     rotulo?.item ? `${rotulo.item.title}${rotulo.item.sub ? ` · ${rotulo.item.sub}` : ''} (${rotulo.phase})` : '',
     antena?.bug.on ? antena.bug.text || 'Mosca' : '',
+    antena?.tk ? 'Créditos en marcha' : '',
   ].filter(Boolean).join(' | ') || 'nada';
 
   return <main className={styles.panel}>
@@ -118,17 +127,34 @@ export default function Panel() {
         <button onClick={() => setFilas(lista => [...lista, { id: crypto.randomUUID(), title: '', sub: '' }])}>Añadir rótulo</button>
         <button className={styles.ocultar} onClick={() => enviar({ type: 'lt:hide' })}>OCULTAR</button>
       </>}
-      {tab === 'Créditos' && <p>disponible en D2</p>}
+      {tab === 'Créditos' && <>
+        <label>Créditos (una línea por crédito)<textarea rows={8} value={textoCreditos} onChange={e => {
+          setTextoCreditos(e.target.value);
+          actualizarCreditos({ ...creditos, lines: e.target.value.split(/\r?\n/).map(linea => linea.trim()).filter(Boolean) });
+        }} /></label>
+        <p className={styles.ayuda}>Hasta 200 créditos de 500 caracteres. En Banda, escribe «Cargo: Nombre» para destacar el cargo. Los cambios se aplican sin reiniciar el recorrido.</p>
+        {!creditosValidos && <p role="alert">Reduce los créditos a 200 líneas de hasta 500 caracteres.</p>}
+        <label>Separador<select value={creditos.sep} onChange={e => actualizarCreditos({ ...creditos, sep: e.target.value as Creditos['sep'] })}>
+          {(['. ', '·', '✦', '|'] as const).map(sep => <option key={sep} value={sep}>{sep}</option>)}
+        </select></label>
+        <label>Velocidad (px/s) · {creditos.speed}<input type="range" min={10} max={500} value={creditos.speed} onChange={e => actualizarCreditos({ ...creditos, speed: Number(e.target.value) })} /></label>
+        <label className={styles.casilla}><input type="checkbox" checked={creditos.loop} onChange={e => actualizarCreditos({ ...creditos, loop: e.target.checked })} />Repetir en bucle</label>
+        <p role="status">Rodillo: {conectado ? antena?.tk ? 'en marcha' : 'parado' : 'estado sin confirmar'}</p>
+        <div className={styles.acciones}>
+          <button disabled={!conectado || !creditos.lines.length || !creditosValidos} onClick={() => enviar({ type: 'tk:start', cfg: creditos })}>Iniciar créditos</button>
+          <button onClick={() => enviar({ type: 'tk:stop' })}>Parar créditos</button>
+        </div>
+      </>}
       {tab === 'Mosca' && <>
         <label className={styles.casilla}><input type="checkbox" role="switch" checked={mosca.on} onChange={e => setMosca({ ...mosca, on: e.target.checked })} />Mostrar mosca</label>
         <label>Texto de la mosca<input maxLength={40} value={mosca.text} onChange={e => setMosca({ ...mosca, text: e.target.value })} /></label>
       </>}
       {tab === 'Estilo' && <>
-        <label>Estilo del rodillo (D2)<select value={estilo.ticker} onChange={e => cambiar('ticker', e.target.value as Estilo['ticker'])}><option value="banda">Banda</option><option value="sencillo">Sencillo</option></select></label>
+        <label>Estilo del rodillo<select value={estilo.ticker} onChange={e => cambiar('ticker', e.target.value as Estilo['ticker'])}><option value="banda">Banda (principal)</option><option value="sencillo">Sencillo</option></select></label>
         <label>Posición del rótulo<select value={estilo.position} onChange={e => cambiar('position', e.target.value as Estilo['position'])}><option value="izquierda">Izquierda</option><option value="centro">Centro</option><option value="derecha">Derecha</option></select></label>
         {([
           ['margin', 'Margen (px)', 24, 200, 1], ['height', 'Altura sobre el borde inferior (px)', 40, 300, 1],
-          ['scale', 'Escala', .5, 1.5, .05], ['opacity', 'Opacidad', .3, 1, .05], ['tickerSize', 'Tamaño del rodillo (D2)', 20, 72, 1],
+          ['scale', 'Escala', .5, 1.5, .05], ['opacity', 'Opacidad', .3, 1, .05], ['tickerSize', 'Tamaño del rodillo (px)', 20, 72, 1],
         ] as const).map(([clave, etiqueta, min, max, step]) => <label key={clave}>{etiqueta} · {estilo[clave]}<input type="range" min={min} max={max} step={step} value={estilo[clave]} onChange={e => cambiar(clave, Number(e.target.value))} /></label>)}
         <label className={styles.casilla}><input type="checkbox" checked={estilo.crest} onChange={e => cambiar('crest', e.target.checked)} />Escudo junto al rótulo</label>
         <label>Fondo<select value={estilo.background} onChange={e => cambiar('background', e.target.value as Estilo['background'])}>{FONDOS.map(token => <option key={token} value={token}>{NOMBRES_COLOR[token]}</option>)}</select></label>
@@ -137,6 +163,6 @@ export default function Panel() {
       </>}
     </section>)}
     <button className={styles.todo} onClick={() => { setMosca(actual => ({ ...actual, on: false })); enviar({ type: 'hideAll' }); }}>Ocultar todo</button>
-    <p className={styles.ayuda}>D1 · Configuración en esta pestaña. Guardado en Mis trabajos disponible en D3.</p>
+    <p className={styles.ayuda}>D2 · Configuración en esta pestaña. Guardado en Mis trabajos disponible en D3.</p>
   </main>;
 }

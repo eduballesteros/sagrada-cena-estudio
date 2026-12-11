@@ -5,6 +5,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { CANAL, CLAVE_ESTILO, ESCUDO, ESTILO_INICIAL, esEstilo, esMensaje, type Estilo, type EstadoRotulo, type Mosca, type Respuesta } from './protocolo';
 import { MotorRotulos } from './motor';
+import { MotorRodillo } from './rodillo';
+import type { Creditos } from './protocolo';
 import styles from './directo.module.css';
 
 export default function Overlay() {
@@ -13,6 +15,10 @@ export default function Overlay() {
   const [bug, setBug] = useState<Mosca>({ on: false, text: 'La Cena TV' });
   const nombre = useRef<HTMLDivElement>(null);
   const cargo = useRef<HTMLDivElement>(null);
+  const [creditos, setCreditos] = useState<Creditos>({ lines: [], sep: '·', speed: 80, loop: true });
+  const [rodando, setRodando] = useState(false);
+  const ventana = useRef<HTMLDivElement>(null);
+  const cinta = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let limpiar: (() => void) | undefined;
@@ -21,8 +27,25 @@ export default function Overlay() {
       let canal: BroadcastChannel | undefined;
       let mosca: Mosca = { on: false, text: 'La Cena TV' };
       const enviar = (mensaje: Respuesta) => canal?.postMessage(mensaje);
-      const estado = () => enviar({ type: 'status', lt: motor.estado, tk: false, bug: mosca });
+      const estado = () => enviar({ type: 'status', lt: motor.estado, tk: rodillo.activo, bug: mosca });
       const motor = new MotorRotulos(value => { setRotulo(value); estado(); });
+      const rodillo = new MotorRodillo(activo => { setRodando(activo); estado(); });
+      const iniciar = (cfg: Creditos) => {
+        setCreditos(cfg);
+        // La ventana oculta no tiene medidas: 1920 menos márgenes, escudo y separación.
+        const ancho = ventana.current?.clientWidth || 1684;
+        if (cinta.current) cinta.current.style.transform = `translate3d(${ancho}px, 0, 0)`;
+        rodillo.iniciar(cfg, ancho);
+      };
+      let cuadro = 0;
+      const animar = (ahora: number) => {
+        if (ventana.current && cinta.current && rodillo.activo) {
+          const x = rodillo.avanzar(ahora, ventana.current.clientWidth, cinta.current.scrollWidth);
+          cinta.current.style.transform = `translate3d(${x}px, 0, 0)`;
+        }
+        cuadro = requestAnimationFrame(animar);
+      };
+      cuadro = requestAnimationFrame(animar);
       try {
         const guardado: unknown = JSON.parse(localStorage.getItem(CLAVE_ESTILO) || 'null');
         if (esEstilo(guardado)) setEstilo(guardado);
@@ -39,9 +62,11 @@ export default function Overlay() {
               setEstilo(data.style);
               try { localStorage.setItem(CLAVE_ESTILO, JSON.stringify(data.style)); } catch { /* Persistencia opcional. */ }
               break;
-            case 'hideAll': motor.ocultar(); mosca = { ...mosca, on: false }; setBug(mosca); estado(); break;
+            case 'hideAll': rodillo.parar(); motor.ocultar(); mosca = { ...mosca, on: false }; setBug(mosca); estado(); break;
             case 'ping': enviar({ type: 'pong' }); estado(); break;
-            case 'tk:start': case 'tk:update': case 'tk:stop': estado(); break;
+            case 'tk:start': iniciar(data.cfg); break;
+            case 'tk:update': setCreditos(data.cfg); rodillo.actualizar(data.cfg); break;
+            case 'tk:stop': rodillo.parar(); break;
           }
         };
         enviar({ type: 'hello' });
@@ -53,7 +78,11 @@ export default function Overlay() {
         setBug(mosca);
         motor.mostrar({ title: 'Sagrada Cena', sub: 'Demostración de rótulo · OBS' }, 0);
       }
-      limpiar = () => { motor.destruir(); canal?.close(); };
+      if (demo === 'banda') {
+        setEstilo({ ...ESTILO_INICIAL, ticker: 'banda' });
+        iniciar({ lines: ['Emisión: Sagrada Cena', 'Realización: Demostración de créditos · OBS'], sep: '✦', speed: 100, loop: true });
+      }
+      limpiar = () => { cancelAnimationFrame(cuadro); motor.destruir(); canal?.close(); };
     }, 0);
     return () => { clearTimeout(inicio); limpiar?.(); };
   }, []);
@@ -74,6 +103,7 @@ export default function Overlay() {
   }, [rotulo.item, estilo]);
 
   const variables = {
+    '--rodillo-tamano': `${estilo.tickerSize}px`,
     '--margen': `${estilo.margin}px`, '--altura': `${estilo.height}px`, '--escala': estilo.scale,
     '--opacidad': estilo.opacity, '--fondo': `var(--color-${estilo.background})`,
     '--tinta': `var(--color-${estilo.ink})`, '--acento': `var(--color-${estilo.accent})`,
@@ -90,5 +120,21 @@ export default function Overlay() {
       </div>
     </section>}
     {bug.on && <aside className={styles.mosca}><img src={ESCUDO} alt="Escudo de la Hermandad" /><span>{bug.text}</span></aside>}
+    <section className={styles.rodillo} data-estilo={estilo.ticker} hidden={!rodando} aria-label="Rodillo de créditos">
+      <img className={styles.escudoRodillo} src={ESCUDO} alt="Escudo de la Hermandad" />
+      <div ref={ventana} className={styles.ventanaRodillo}>
+        <div ref={cinta} className={styles.cintaRodillo}>
+          {creditos.lines.filter(linea => linea.trim()).map((linea, indice) => {
+            const dosPuntos = linea.indexOf(':');
+            return <span key={indice} className={styles.credito}>
+              {estilo.ticker === 'banda' && dosPuntos > 0
+                ? <><span className={styles.cargoCredito}>{linea.slice(0, dosPuntos + 1)}</span>{linea.slice(dosPuntos + 1)}</>
+                : linea}
+              <span className={styles.separador}>{creditos.sep}</span>
+            </span>;
+          })}
+        </div>
+      </div>
+    </section>
   </main>;
 }
