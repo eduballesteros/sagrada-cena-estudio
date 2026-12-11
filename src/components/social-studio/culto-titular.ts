@@ -9,6 +9,69 @@ import { parametrosVelo } from './velos';
 import { dibujarFoto } from './encuadre';
 import type { ImagenTrabajo } from './imagenes-locales';
 
+/** Portada horizontal exclusiva del culto; no utiliza el pie de Instagram. */
+export function dibujarCultoYoutube(ctx: CanvasRenderingContext2D, pieza: Composition, p: Palette, fuentes: Fonts, foto: ImagenTrabajo | null, escudo: ImagenTrabajo): ResultadoDibujo {
+  iniciarCajas(ctx);
+  const claro = pieza.tema === 'claro';
+  const tinta = claro ? p.ink : p['on-dark'];
+  const acento = claro ? p.burgundy : p['gold-light'];
+  const avisos: Problem[] = [];
+  const titulo = [pieza.text.title.trim(), pieza.text.body.trim()].filter(Boolean).join(', ');
+  let tam = 88, lineas: string[] = [], anchoTitulo = 528;
+  function ajustarTitulo() {
+    for (tam = 88; tam >= 64; tam--) {
+      ctx.font = `400 ${tam}px ${fuentes.display}`; ctx.letterSpacing = `${-tam * .005}px`;
+      lineas = dividirLineasEquilibradas(ctx, titulo, anchoTitulo);
+      if (lineas.length <= 3 && lineas.every(l => ctx.measureText(l).width <= anchoTitulo)) break;
+    }
+  }
+  ajustarTitulo();
+  // Las advocaciones extensas ganan ancho de panel antes de bajar de 64 px.
+  if (tam < 64) { anchoTitulo = 680; ajustarTitulo(); }
+  const division = anchoTitulo === 528 ? 640 : 768;
+  ctx.letterSpacing = '0px';
+  ctx.fillStyle = p.chapel;
+  ctx.fillRect(0, 0, 1280, 720);
+  if (foto) dibujarFoto(ctx, foto, pieza, division, 0, 1280 - division, 720);
+  ctx.fillStyle = claro ? p.paper : p['burgundy-deep'];
+  ctx.fillRect(0, 0, division, 720);
+  const altoEscudo = 60;
+  const anchoEscudo = altoEscudo * escudo.naturalWidth / escudo.naturalHeight;
+  dibujarRecurso(ctx, escudo, 56, 44, anchoEscudo, altoEscudo);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  ctx.fillStyle = tinta; ctx.font = `700 26px ${fuentes.text}`;
+  pintarTexto(ctx, 'Sagrada Cena · Sevilla', 56 + anchoEscudo + 20, 61);
+
+  function linea(campo: 'eyebrow' | 'details' | 'reference', valor: string, y: number, tamano: number, minimo: number, peso = 400) {
+    let tam = tamano;
+    do { ctx.font = `${peso} ${tam}px ${fuentes.text}`; if (ctx.measureText(valor).width <= 528) break; } while (--tam >= minimo);
+    if (tam < minimo || /[\r\n]/.test(valor)) {
+      avisos.push({ field: campo, message: 'El texto no cabe en una línea de la portada de YouTube. Acórtalo antes de descargar.' });
+      return;
+    }
+    ctx.fillStyle = campo === 'reference' ? tinta : acento;
+    textoConCaja(ctx, campo, valor, 57, y);
+  }
+  const dia = pieza.text.details.match(/^(lunes|martes|miércoles|jueves|viernes|sábado|domingo)\b/i)?.[0] ?? '';
+  linea('eyebrow', [dia, pieza.text.eyebrow].filter(Boolean).join(' · ').toLocaleUpperCase('es'), 148, 30, 24, 700);
+  ctx.fillStyle = tinta; ctx.font = `400 26px ${fuentes.text}`;
+  pintarTexto(ctx, 'en honor a', 56, 201);
+  ctx.fillStyle = tinta;
+  if (tam < 64) avisos.push({ field: 'title', message: 'El Titular y la advocación no caben en tres líneas de YouTube a 64 px. Acorta los textos antes de descargar.' });
+  else {
+    ctx.font = `400 ${tam}px ${fuentes.display}`; ctx.letterSpacing = `${-tam * .005}px`;
+    lineas.forEach((l, i) => textoConCaja(ctx, 'title', l, 56, 248 + i * tam * 1.08));
+  }
+  ctx.letterSpacing = '0px';
+  linea('details', [pieza.text.details.trim().replace(/^(lunes|martes|miércoles|jueves|viernes|sábado|domingo)\s+/i, ''), pieza.text.openingHours.trim()].filter(Boolean).join(' · '), 551, 42, 34, 700);
+  linea('reference', pieza.text.reference.trim() === SEDE_CANONICA ? 'Los Terceros' : pieza.text.reference.trim(), 613, 26, 20);
+  if (pieza.cultoYoutube?.directo) {
+    ctx.font = `700 24px ${fuentes.text}`; ctx.fillStyle = acento;
+    pintarTexto(ctx, 'EN DIRECTO', 56, 652);
+  }
+  return resultadoDibujo(ctx, avisos);
+}
+
 function dividirLineasEquilibradas(ctx: CanvasRenderingContext2D, texto: string, ancho: number): string[] {
   const palabras = texto.trim().split(/\s+/).filter(Boolean);
   if (!palabras.length) return [];

@@ -21,7 +21,7 @@ import { dibujarItinerario, type ItinerarioDatos } from './itinerario';
 import { dibujarNecrologica, type NecrologicaDatos } from './necrologica';
 import { resolverTema, remateSuperior, microcabecera, divisorIdentidad, temaPlantilla, trazadoHornacina, remateInferior } from './identidad';
 import { dibujarEvento, type Evento } from './evento-inscripcion';
-import { dibujarCulto } from './culto-titular';
+import { dibujarCulto, dibujarCultoYoutube } from './culto-titular';
 import { dibujarProgramaCulto, type ProgramaCulto } from './culto-programa';
 import { dibujarCronica } from './cronica';
 import { pintarFiligrana } from './filigrana';
@@ -47,6 +47,8 @@ export type Composition = {
   campana?: { modo: 'encuadre' | 'entera'; tamano?: 'estandar' | 'protagonista'; escudo?: boolean };
   agendaCulto?: { tramos: import('./model').TramoAgendaCulto[] };
   cultoTitular?: boolean;
+  /** Formato aislado: solo la portada del modelo guiado de Culto con Titular. */
+  cultoYoutube?: { formato: '16-9'; directo: boolean };
   /** Portada de Culto con Titular: foto a sangre con velo (por defecto) o foto limpia arriba con banda editorial. */
   cultoComposicion?: 'sangre' | 'banda';
   /** Carrusel de Culto con Titular: lámina 0 portada, lámina 1 programa por días. */
@@ -88,10 +90,13 @@ export function renderComposition(canvas: HTMLCanvasElement, composition: Compos
 }
 
 function dibujarComposicion(canvas: HTMLCanvasElement, composition: Composition, assets: Assets, palette: Palette, fonts: Fonts, escala: number): ResultadoDibujo {
+  if (composition.cultoYoutube && (!composition.cultoTitular || composition.template !== 'M01' || composition.variant !== 0 || composition.cultoCarrusel?.pagina === 1 || composition.agendaCulto || composition.evento || composition.campana || composition.domingo || composition.cronica || composition.carruselEditorial || composition.comunicado || composition.itinerario || composition.necrologica || composition.externo)) {
+    throw new Error('El formato 16:9 solo está disponible para la portada de Culto con Titular.');
+  }
   const { template: id, variant: v, format, text: t } = composition;
   const height = medidasFormato(format).alto;
   iniciarEscala(canvas, escala);
-  canvas.width = 1080 * escala; canvas.height = height * escala;
+  canvas.width = composition.cultoYoutube ? 1280 : 1080 * escala; canvas.height = composition.cultoYoutube ? 720 : height * escala;
   const ctx = canvas.getContext('2d', { alpha: false, colorSpace: 'srgb' });
   if (!ctx) throw new Error('Este navegador no permite dibujar el lienzo. Prueba con Chrome, Edge o Firefox actualizado.');
   ctx.setTransform(escala, 0, 0, escala, 0, 0);
@@ -99,6 +104,10 @@ function dibujarComposicion(canvas: HTMLCanvasElement, composition: Composition,
   iniciarResoluciones(canvas);
   iniciarCajas(ctx);
   limpiarZonaFoto(canvas);
+  if (composition.cultoYoutube) {
+    iniciarEscala(canvas, 1); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    return dibujarCultoYoutube(ctx, composition, palette, fonts, assets.photo, assets.crest);
+  }
   if (composition.agendaCulto) {
     const resultado = dibujarAgendaCulto(ctx, composition, assets, palette, fonts);
     dibujarDetalleIlustrado(ctx, assets, composition);
