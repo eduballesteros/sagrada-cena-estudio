@@ -53,7 +53,7 @@ export default function MiniaturaYoutubeEditor({ base, onBack, onRestart, temaIn
     template: 'M01', variant: 0, format: '4-5', tema,
     text: { ...emptyText, eyebrow: antetitulo, title: titulo, reference: subtitulo },
     ...encuadreYoutube, opacity: .88, credit: credito,
-    miniaturaYoutube: { composicion: composicionMiniatura, distintivo },
+    miniaturaYoutube: { composicion: composicionMiniatura, distintivo, fotoCompleta: encuadreYoutube.fotoCompleta },
   };
   const clave = JSON.stringify([pieza, foto?.src]);
   useEffect(() => {
@@ -112,8 +112,9 @@ export default function MiniaturaYoutubeEditor({ base, onBack, onRestart, temaIn
       </SeccionEditor>
       <SeccionEditor seccion="miniatura-foto" titulo="Fotografía y encuadre" resumen={foto ? 'Foto local' : 'Sin fotografía'} contenido className={styles.fieldset} disabled={exportando}>
         {composicionMiniatura === 'heraldica' ? <p className={styles.help}>Esta composición utiliza el escudo oficial. La fotografía y su encuadre se conservan para las otras composiciones.</p> : <>
+          {composicionMiniatura === 'banda' && <><label className={styles.check}><input type="checkbox" checked={!!encuadreYoutube.fotoCompleta} onChange={e => setEncuadre(v => ({ ...v, fotoCompleta: e.target.checked }))} />Foto completa</label>{encuadreYoutube.fotoCompleta && <p className={styles.help}>La foto se centra entera. Zoom y posición quedan desactivados; se conserva el encuadre anterior.</p>}</>}
           <CampoImagen rotulo="Elegir fotografía" abrir={archivo => void cargarImagen(archivo, setFoto)} disabled={cargando} />
-          <Etiqueta className={styles.field}>Crédito fotográfico (guardado en el proyecto)<input value={credito} onChange={e => setCredito(e.target.value)} /></Etiqueta>
+          <Etiqueta className={styles.field}>Crédito fotográfico (opcional)<input value={credito} onChange={e => setCredito(e.target.value)} /></Etiqueta>
         </>}
       </SeccionEditor>
       <div className={styles.export}>
@@ -125,11 +126,11 @@ export default function MiniaturaYoutubeEditor({ base, onBack, onRestart, temaIn
     <section id="lienzo" className={styles.preview} aria-label="Vista previa de Miniatura de YouTube" aria-busy={!listo}>
       <h2>Vista previa</h2><p className={styles.dimensions}>1280 × 720 PX · 16:9</p>
       <button type="button" className={styles.secondary} aria-pressed={guias} onClick={() => setGuias(!guias)}>{guias ? 'Ocultar zonas seguras' : 'Mostrar zonas seguras'}</button>
-      <LienzoFoto className={styles.artboard} style={{ aspectRatio: '1280 / 720' }} foto={!!foto && composicionMiniatura !== 'heraldica'} encuadre={encuadreYoutube} cambiar={setEncuadre}>
+      <LienzoFoto className={styles.artboard} style={{ aspectRatio: '1280 / 720' }} foto={!!foto && composicionMiniatura !== 'heraldica' && !(composicionMiniatura === 'banda' && encuadreYoutube.fotoCompleta)} encuadre={encuadreYoutube} cambiar={v => setEncuadre(anterior => ({ ...anterior, ...v }))}>
         <canvas ref={canvas} width={medidasYoutube.ancho} height={medidasYoutube.alto} className={styles.canvas} role="img" aria-label={`${antetitulo}. ${titulo}. ${subtitulo}. Sagrada Cena · Sevilla`} />
         {guias && <GuiasYoutube />}
       </LienzoFoto>
-      <p className={styles.previewNote}>Las guías no se exportan. Reserva de duración abajo a la derecha.</p>
+      <p className={styles.previewNote}>Las guías no se exportan.</p>
       <figure className={styles.miniaturaYoutube}><figcaption>Lectura en móvil · 168 × 94 px</figcaption><canvas ref={miniatura} width={168} height={94} role="img" aria-label="Miniatura a tamaño móvil" /></figure>
     </section>
   </MarcoEditor>;
