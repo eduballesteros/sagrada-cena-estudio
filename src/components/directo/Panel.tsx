@@ -5,8 +5,9 @@ import { ACENTOS, CANAL, ESTILO_INICIAL, TINTAS, esMensaje, focoEditable, type E
 import { velos } from '../social-studio/velos';
 import styles from './directo.module.css';
 import type { Creditos } from './protocolo';
+import PanelBanners from './PanelBanners';
 
-const PESTANAS = ['Rótulos', 'Créditos', 'Mosca', 'Estilo'] as const;
+const PESTANAS = ['Rótulos', 'Créditos', 'Banners', 'Mosca', 'Estilo'] as const;
 const NOMBRES_COLOR = { 'burgundy-band': 'Burdeos banda', 'burgundy-deep': 'Burdeos profundo', 'burgundy-darker': 'Burdeos nocturno', 'on-dark': 'Crema', white: 'Blanco', 'gold-light': 'Oro claro', gold: 'Oro' };
 type Fila = Rotulo & { id: string };
 export default function Panel() {
@@ -94,6 +95,7 @@ export default function Panel() {
     rotulo?.item ? `${rotulo.item.title}${rotulo.item.sub ? ` · ${rotulo.item.sub}` : ''} (${rotulo.phase})` : '',
     antena?.bug.on ? `Sagrada Cena${antena.bug.showSevilla !== false ? ' Sevilla' : ''}` : '',
     antena?.tk ? 'Créditos en marcha' : '',
+    antena?.bn?.active && antena.bn.item ? `Banner: ${antena.bn.item.title ? antena.bn.item.title + ' · ' : ''}${antena.bn.item.text}${antena.bn.paused ? ' (en pausa)' : ''}` : '',
   ].filter(Boolean).join(' | ') || 'nada';
 
   return <main className={styles.panel}>
@@ -107,7 +109,7 @@ export default function Panel() {
     <div className={styles.pestanas} role="tablist" aria-label="Controles del directo">
       {PESTANAS.map((tab, indice) => <button key={tab} role="tab" id={`tab-${indice}`} aria-selected={pestana === tab} aria-controls={`contenido-${indice}`} tabIndex={pestana === tab ? 0 : -1}
         onClick={() => setPestana(tab)} onKeyDown={evento => {
-          const siguiente = evento.key === 'ArrowRight' ? (indice + 1) % 4 : evento.key === 'ArrowLeft' ? (indice + 3) % 4 : evento.key === 'Home' ? 0 : evento.key === 'End' ? 3 : -1;
+          const siguiente = evento.key === 'ArrowRight' ? (indice + 1) % PESTANAS.length : evento.key === 'ArrowLeft' ? (indice + PESTANAS.length - 1) % PESTANAS.length : evento.key === 'Home' ? 0 : evento.key === 'End' ? PESTANAS.length - 1 : -1;
           if (siguiente >= 0) { evento.preventDefault(); setPestana(PESTANAS[siguiente]); document.getElementById(`tab-${siguiente}`)?.focus(); }
         }}>{tab}</button>)}
     </div>
@@ -146,6 +148,7 @@ export default function Panel() {
           <button onClick={() => enviar({ type: 'tk:stop' })}>Parar créditos</button>
         </div>
       </>}
+      {tab === 'Banners' && <PanelBanners enviar={enviar} conectado={conectado} estado={antena?.bn} />}
       {tab === 'Mosca' && <>
         <label>Color de la firma<select value={mosca.color ?? 'crema'} onChange={e => setMosca({ ...mosca, color: e.target.value as Mosca['color'] })}>
           <option value="crema">Crema</option><option value="burdeos">Burdeos de la Hermandad</option>
@@ -162,7 +165,7 @@ export default function Panel() {
           ['scale', 'Escala', .5, 1.5, .05], ['opacity', 'Opacidad', .3, 1, .05], ['tickerSize', 'Tamaño del rodillo (px)', 20, 72, 1],
         ] as const).map(([clave, etiqueta, min, max, step]) => <label key={clave}>{etiqueta} · {estilo[clave]}<input type="range" min={min} max={max} step={step} value={estilo[clave]} onChange={e => cambiar(clave, Number(e.target.value))} /></label>)}
         <label className={styles.casilla}><input type="checkbox" checked={estilo.crest} onChange={e => cambiar('crest', e.target.checked)} />Escudo junto al rótulo</label>
-        <label>Nivel de velo (rótulo y Banda)<select value={estilo.nivelVelo ?? 'medio'} onChange={e => cambiar('nivelVelo', e.target.value as Estilo['nivelVelo'])}>{velos.map(velo => <option key={velo.id} value={velo.id}>{{ sutil: 'Suave', medio: 'Medio', marcado: 'Marcado' }[velo.id]}</option>)}</select></label>
+        <label>Nivel de velo (rótulo, Banda y banners)<select value={estilo.nivelVelo ?? 'medio'} onChange={e => cambiar('nivelVelo', e.target.value as Estilo['nivelVelo'])}>{velos.map(velo => <option key={velo.id} value={velo.id}>{{ sutil: 'Suave', medio: 'Medio', marcado: 'Marcado' }[velo.id]}</option>)}</select></label>
         <label>Texto<select value={estilo.ink} onChange={e => cambiar('ink', e.target.value as Estilo['ink'])}>{TINTAS.map(token => <option key={token} value={token}>{NOMBRES_COLOR[token]}</option>)}</select></label>
         <label>Filetes<select value={estilo.accent} onChange={e => cambiar('accent', e.target.value as Estilo['accent'])}>{ACENTOS.map(token => <option key={token} value={token}>{NOMBRES_COLOR[token]}</option>)}</select></label>
       </>}

@@ -6,6 +6,9 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { CANAL, CLAVE_ESTILO, ESCUDO, ESTILO_INICIAL, esEstilo, esMensaje, type Estilo, type EstadoRotulo, type Mosca, type Respuesta } from './protocolo';
 import { MotorRotulos } from './motor';
 import { MotorRodillo } from './rodillo';
+import { MotorBanners } from './banner';
+import Banner from './VistaBanner';
+import type { Banners, EstadoBanner, MensajeBanner } from './protocolo';
 import type { Creditos } from './protocolo';
 import { parametrosVelo } from '../social-studio/velos';
 import styles from './directo.module.css';
@@ -14,6 +17,12 @@ export default function Overlay() {
   const [estilo, setEstilo] = useState<Estilo>(ESTILO_INICIAL);
   const [rotulo, setRotulo] = useState<EstadoRotulo>({ phase: 'oculto', item: null });
   const [bug, setBug] = useState<Mosca>({ on: false, showSevilla: true });
+  const [bn, setBn] = useState<EstadoBanner>({ active: false, paused: false, index: 0, item: null });
+  const [bnCfg, setBnCfg] = useState<Banners>({ messages: [], loop: true, position: 'inferior' });
+  const [anterior, setAnterior] = useState<MensajeBanner | null>(null);
+  const banner = useRef<HTMLElement>(null);
+  const escena = useRef<HTMLElement>(null);
+  const progreso = useRef<HTMLDivElement>(null);
   const nombre = useRef<HTMLDivElement>(null);
   const cargo = useRef<HTMLDivElement>(null);
   const [creditos, setCreditos] = useState<Creditos>({ lines: [], sep: '·', speed: 80, loop: true });
@@ -28,9 +37,20 @@ export default function Overlay() {
       let canal: BroadcastChannel | undefined;
       let mosca: Mosca = { on: false, showSevilla: true };
       const enviar = (mensaje: Respuesta) => canal?.postMessage(mensaje);
-      const estado = () => enviar({ type: 'status', lt: motor.estado, tk: rodillo.activo, bug: mosca });
+      const estado = () => enviar({ type: 'status', lt: motor.estado, tk: rodillo.activo, bug: mosca, bn: banners.estado });
       const motor = new MotorRotulos(value => { setRotulo(value); estado(); });
       const rodillo = new MotorRodillo(activo => { setRodando(activo); estado(); });
+      let ultimoMensaje: MensajeBanner | null = null;
+      let salida: ReturnType<typeof setTimeout> | undefined;
+      const banners = new MotorBanners(value => {
+        if (value.item !== ultimoMensaje || !value.active) {
+          clearTimeout(salida);
+          setAnterior(value.active ? ultimoMensaje : null);
+          if (value.active && ultimoMensaje) salida = setTimeout(() => setAnterior(null), 450);
+        }
+        ultimoMensaje = value.item; setBn(value); estado();
+      });
+      const iniciarBanner = (cfg: Banners) => { setBnCfg(cfg); banners.iniciar(cfg); };
       const iniciar = (cfg: Creditos) => {
         setCreditos(cfg);
         // La ventana oculta no tiene medidas: escena menos zona segura, relleno, escudo y separación.
@@ -40,6 +60,19 @@ export default function Overlay() {
       };
       let cuadro = 0;
       const animar = (ahora: number) => {
+        const restante = banners.avanzar(ahora);
+        if (progreso.current) progreso.current.style.transform = `scaleX(${restante})`;
+        if (banner.current && escena.current) {
+          const cajaRotulo = escena.current.querySelector<HTMLElement>('[data-phase]');
+          const cajaRodillo = escena.current.querySelector<HTMLElement>('[aria-label="Rodillo de créditos"]');
+          let limite = 1026;
+          if (cajaRodillo && rodillo.activo) limite = Math.min(limite, cajaRodillo.getBoundingClientRect().top - 24);
+          if (cajaRotulo) limite = Math.min(limite, cajaRotulo.getBoundingClientRect().top - 24);
+          banner.current.style.setProperty('--banner-inferior', `${1080 - limite}px`);
+          const firma = escena.current.querySelector<HTMLElement>('aside[data-on="true"]');
+          const superior = firma ? firma.getBoundingClientRect().bottom + 24 : 54;
+          banner.current.style.setProperty('--banner-alto', `${Math.max(1, limite - superior)}px`);
+        }
         if (ventana.current && cinta.current && rodillo.activo) {
           const x = rodillo.avanzar(ahora, ventana.current.clientWidth, cinta.current.scrollWidth);
           cinta.current.style.transform = `translate3d(${x}px, 0, 0)`;
@@ -63,7 +96,13 @@ export default function Overlay() {
               setEstilo(data.style);
               try { localStorage.setItem(CLAVE_ESTILO, JSON.stringify(data.style)); } catch { /* Persistencia opcional. */ }
               break;
-            case 'hideAll': rodillo.parar(); motor.ocultar(); mosca = { ...mosca, on: false }; setBug(mosca); estado(); break;
+            case 'bn:start': iniciarBanner(data.cfg); break;
+            case 'bn:update': setBnCfg(data.cfg); banners.actualizar(data.cfg); break;
+            case 'bn:next': banners.mover(1); break;
+            case 'bn:prev': banners.mover(-1); break;
+            case 'bn:pause': banners.pausar(); break;
+            case 'bn:stop': banners.parar(); break;
+            case 'hideAll': banners.parar(); rodillo.parar(); motor.ocultar(); mosca = { ...mosca, on: false }; setBug(mosca); estado(); break;
             case 'ping': enviar({ type: 'pong' }); estado(); break;
             case 'tk:start': iniciar(data.cfg); break;
             case 'tk:update': setCreditos(data.cfg); rodillo.actualizar(data.cfg); break;
@@ -83,7 +122,12 @@ export default function Overlay() {
         setEstilo({ ...ESTILO_INICIAL, ticker: 'banda' });
         iniciar({ lines: ['Emisión: Sagrada Cena', 'Realización: Demostración de créditos · OBS'], sep: '✦', speed: 100, loop: true });
       }
-      limpiar = () => { cancelAnimationFrame(cuadro); motor.destruir(); canal?.close(); };
+      if (demo === 'banner') iniciarBanner({ messages: [
+        { title: 'Bienvenidos', text: 'Nos preparamos para compartir este tiempo de oración en la Hermandad de la Sagrada Cena.' },
+        { title: 'Hazte hermano', text: 'Forma parte de nuestra Hermandad y comparte su vida de fe, culto y caridad.' },
+        { text: 'Señor, acompaña a quienes más necesitan tu consuelo y fortalece nuestra esperanza.' },
+      ], loop: true, position: 'inferior' });
+      limpiar = () => { cancelAnimationFrame(cuadro); clearTimeout(salida); motor.destruir(); canal?.close(); };
     }, 0);
     return () => { clearTimeout(inicio); limpiar?.(); };
   }, []);
@@ -111,7 +155,15 @@ export default function Overlay() {
     '--opacidad': estilo.opacity, '--fondo': `var(--color-${estilo.background})`,
     '--tinta': `var(--color-${estilo.ink})`, '--acento': `var(--color-${estilo.accent})`,
   } as CSSProperties;
-  return <main className={styles.overlay} style={variables} data-rodando={rodando} aria-label="Overlay de directo 1920 por 1080">
+  const espera = bn.active && bnCfg.position === 'espera';
+  return <main ref={escena} className={styles.overlay} style={variables} data-espera={espera} data-rodando={rodando} aria-label="Overlay de directo 1920 por 1080">
+    {bn.active && bn.item && <section ref={banner} className={styles.banner} data-position={bnCfg.position} aria-label="Banner de directo">
+      <div className={styles.marcoBanner}>
+        {anterior && <Banner key="saliente" item={anterior} saliente />}
+        <Banner key={`${bn.index}-${bn.item.title}-${bn.item.text}`} item={bn.item} />
+        <div ref={progreso} className={styles.progresoBanner} aria-hidden="true" />
+      </div>
+    </section>}
     {rotulo.item && <section className={styles.rotulo} data-phase={rotulo.phase} data-position={estilo.position}>
       <div className={styles.barra} />
       <div className={styles.caja}>
@@ -122,7 +174,7 @@ export default function Overlay() {
         </div>
       </div>
     </section>}
-    <aside className={styles.mosca} data-on={bug.on} data-color={bug.color ?? 'crema'} aria-hidden={!bug.on} aria-label={`Firma de la Hermandad · Sagrada Cena${bug.showSevilla !== false ? ' Sevilla' : ''}`}>
+    <aside className={styles.mosca} data-on={bug.on || espera} data-color={espera ? 'crema' : bug.color ?? 'crema'} aria-hidden={!bug.on && !espera} aria-label={`Firma de la Hermandad · Sagrada Cena${bug.showSevilla !== false ? ' Sevilla' : ''}`}>
       <img src={ESCUDO} alt="" />
       <div className={styles.fileteMosca} aria-hidden="true" />
       <div className={styles.textoMosca}><span>Sagrada</span><span>Cena</span>{bug.showSevilla !== false && <span>Sevilla</span>}</div>

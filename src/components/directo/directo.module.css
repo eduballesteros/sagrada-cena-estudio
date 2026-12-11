@@ -60,7 +60,7 @@
 .panel button:disabled { opacity: .5; cursor: default; }
 .panel button:hover:not(:disabled) { border-color: var(--color-burgundy); }
 .panel :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
-.pestanas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-block: var(--space-5); }
+.pestanas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-block: var(--space-5); }
 .pestanas button { padding: var(--space-2) var(--space-1); font-size: 14px; }
 .pestanas [aria-selected='true'] { background: var(--color-burgundy); color: var(--color-white); border-color: var(--color-burgundy); }
 .panel label { display: grid; gap: var(--space-2); margin-block: var(--space-4); }
@@ -91,4 +91,23 @@
 .ayuda { color: var(--color-muted); font-size: 13px; }
 .conectado { color: var(--color-message-success); }
 .desconectado { color: var(--color-message-error); }
+.banner { position: absolute; left: 96px; right: 96px; bottom: var(--banner-inferior, 54px); height: min(320px, var(--banner-alto, 918px)); opacity: var(--opacidad); color: var(--color-on-dark); }
+.marcoBanner { height: 100%; position: relative; isolation: isolate; border-left: 4px solid var(--color-gold); }
+.marcoBanner::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(to right, var(--velo) 0% 80%, transparent); }
+.mensajeBanner { position: absolute; inset: 24px 22% 24px 36px; display: flex; flex-direction: column; justify-content: center; gap: 16px; text-shadow: 0 2px 6px var(--color-chapel), 1px 0 2px var(--color-chapel); animation: bannerEn 450ms both; }
+.mensajeBanner[data-saliente='true'] { animation: bannerFuera 450ms both; }
+.tituloBanner { font: 400 46px/1.2 var(--font-display); letter-spacing: -.005em; white-space: nowrap; flex: none; }
+.cuerpoBanner { font: italic 400 46px/1.2 var(--font-editorial), Georgia, serif; white-space: normal; overflow-wrap: anywhere; min-width: 0; flex: none; }
+.progresoBanner { position: absolute; bottom: 0; left: 36px; right: 22%; height: 2px; background: var(--color-gold); transform-origin: left; }
+.banner[data-position='derecha'] { left: auto; width: 520px; height: min(400px, var(--banner-alto, 918px)); }
+.banner[data-position='derecha'] .mensajeBanner { inset-inline: 32px 64px; }
+.banner[data-position='derecha'] .marcoBanner::before { background: linear-gradient(to right, var(--velo) 0% 90%, transparent); }
+.banner[data-position='derecha'] .progresoBanner { right: 64px; }
+.banner[data-position='espera'] { inset: 0; height: auto; opacity: 1; background: linear-gradient(var(--color-burgundy-band), var(--color-burgundy-deep)); }
+.banner[data-position='espera'] .marcoBanner { height: auto; position: absolute; inset: 300px 240px; border-left: 0; border-top: 2px solid var(--color-gold); }
+.banner[data-position='espera'] .mensajeBanner { inset: 32px 64px; text-align: center; }
+.banner[data-position='espera'] .progresoBanner { left: 64px; right: 64px; }
+.overlay[data-espera='true'] .rotulo, .overlay[data-espera='true'] .rodillo { visibility: hidden; }
+@keyframes bannerEn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes bannerFuera { from { opacity: 1; } to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .overlay * { animation-duration: 1ms !important; animation-delay: 0ms !important; } .rotulo { transition-duration: 1ms; } .mosca { transition-duration: 1ms, 0s; transition-delay: 0s; } }
