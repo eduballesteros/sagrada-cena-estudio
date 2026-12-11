@@ -11,7 +11,7 @@ type DefinicionSemilla = {
   recursos: { clave: string; nombre: string; ruta: string }[];
 };
 
-const MARCA_SEMILLAS = 'sagrada-cena-semillas-v7';
+const MARCA_SEMILLAS = 'sagrada-cena-semillas-v8';
 
 const SEMILLAS: DefinicionSemilla[] = [
   {
@@ -94,7 +94,7 @@ const SEMILLAS: DefinicionSemilla[] = [
     nombre: 'Miniatura de YouTube · Devoto Besamanos del Subterráneo',
     modelo: 'miniatura-youtube',
     creadoEn: '2026-12-11T20:00:00.000Z',
-    actualizadoEn: '2026-12-11T20:00:00.000Z',
+    actualizadoEn: '2026-12-11T23:00:00.000Z',
     fichaRuta: '/proyectos-iniciales/miniatura-youtube-besamanos/ficha.json',
     miniaturaRuta: '/proyectos-iniciales/miniatura-youtube-besamanos/miniatura.png',
     recursos: [
