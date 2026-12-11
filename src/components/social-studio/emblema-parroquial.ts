@@ -1,6 +1,14 @@
 import { geometriaPie, safeArea, validNumber } from './model';
 import { dibujarRecurso } from './remuestreo';
 import type { Assets, Composition } from './render';
+import type { ImagenTrabajo } from './imagenes-locales';
+
+/** Reserva horizontal junto al escudo, a la escala 0,7 de la firma de YouTube. */
+export function geometriaEmblemaYoutube(parroquia: ImagenTrabajo) {
+  const alto = 112 * .7;
+  const ancho = alto * parroquia.naturalWidth / parroquia.naturalHeight;
+  return { x: 56 + 92 * .7 + 12, y: 550 + 24 * .7, ancho, alto, reserva: ancho + 26 };
+}
 
 export type PosicionEmblemaParroquial = 'ninguno' | 'superior-derecha' | 'superior-izquierda' | 'pie';
 
@@ -30,6 +38,12 @@ export function dibujarEmblemaParroquial(
 ): void {
   const posicion = composition.emblemaParroquial;
   if (!posicion || posicion === 'ninguno' || !assets.parish) return;
+
+  if (composition.cultoYoutube || composition.cronicaYoutube || composition.miniaturaYoutube) {
+    const { x, y, ancho, alto } = geometriaEmblemaYoutube(assets.parish);
+    dibujarRecurso(ctx, assets.parish, x, y, ancho, alto, 'emblema parroquial');
+    return;
+  }
 
   const historia = composition.format === '9-16';
   const safe = safeArea(composition.format, composition.template === 'M06');

@@ -7,6 +7,9 @@ import { dibujarRecurso } from './remuestreo';
 import { pintarTexto } from './texto-lienzo';
 import { prepararPNG } from './useExportarPNG';
 import styles from './SocialStudio.module.css';
+import { geometriaEmblemaYoutube } from './emblema-parroquial';
+import { parametrosVelo, velos, type NivelVelo } from './velos';
+import Etiqueta from './Etiqueta';
 
 /** Infraestructura horizontal compartida por las portadas de YouTube. */
 export const medidasYoutube = { ancho: 1280, alto: 720, segura: { left: 56, right: 1224, top: 44, bottom: 676 } } as const;
@@ -15,21 +18,22 @@ export const prepararImagenYoutube = (canvas: HTMLCanvasElement, jpg = false) =>
 
 /** Firma de publicaciones a escala 0,7; reserva fija antes de medir el contenido. */
 export const inicioFirmaYoutube = 550;
-export function firmaYoutube(ctx: CanvasRenderingContext2D, escudo: ImagenTrabajo, p: Palette, fuentes: Fonts, pieza: Composition, fin: number, conEscudo = true, conFoto = true): Problem[] {
+export function firmaYoutube(ctx: CanvasRenderingContext2D, escudo: ImagenTrabajo, p: Palette, fuentes: Fonts, pieza: Composition, fin: number, conEscudo = true, conFoto = true, parroquia?: ImagenTrabajo | null): Problem[] {
   const s = .7, x = 56, y = inicioFirmaYoutube, fy = y + 24 * s;
   const avisos: Problem[] = [];
   const claro = pieza.tema === 'claro';
+  const reserva = pieza.emblemaParroquial && pieza.emblemaParroquial !== 'ninguno' && parroquia ? geometriaEmblemaYoutube(parroquia).reserva : 0;
   ctx.save();
   ctx.letterSpacing = '0px'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
   ctx.fillStyle = p.gold; ctx.fillRect(x, y, fin - x, s);
-  if (conEscudo) {
+  if (conEscudo || reserva) {
     const h = 112 * s, w = h * escudo.naturalWidth / escudo.naturalHeight;
     dibujarRecurso(ctx, escudo, x + 46 * s - w / 2, fy, w, h);
   }
-  ctx.fillStyle = p.gold; ctx.fillRect(x + 118 * s, fy + 8 * s, s, 96 * s);
+  ctx.fillStyle = p.gold; ctx.fillRect(x + 118 * s + reserva, fy + 8 * s, s, 96 * s);
   ctx.fillStyle = claro ? p.burgundy : p.white;
   ctx.font = `italic 400 ${35 * s}px ${fuentes.editorial}`;
-  ['Sagrada', 'Cena', 'Sevilla'].forEach((l, i) => pintarTexto(ctx, l, x + 145 * s, fy + i * 35 * 1.05 * s));
+  ['Sagrada', 'Cena', 'Sevilla'].forEach((l, i) => pintarTexto(ctx, l, x + 145 * s + reserva, fy + i * 35 * 1.05 * s));
   const credito = conFoto && pieza.credit.trim() ? `Foto: ${pieza.credit.trim()}` : '';
   const tamSede = 21 * s, minimo = 16 * s;
   const sede = sedeParaFirma(ctx, fuentes.text, credito, (fin - x) / s, 21, 16);
@@ -72,4 +76,29 @@ export function veloLateralYoutube(ctx: CanvasRenderingContext2D, fondo: string)
   velo.addColorStop(0, fondo); velo.addColorStop(420 / 820, fondo);
   velo.addColorStop(680 / 820, fondo + 'f7'); velo.addColorStop(1, fondo + '00');
   ctx.fillStyle = velo; ctx.fillRect(0, 0, medidasYoutube.ancho, medidasYoutube.alto);
+}
+
+/** Rampa de Crónica orientada hacia el texto; empieza 140 px más lejos de él. */
+export function veloBurdeosYoutube(ctx: CanvasRenderingContext2D, pieza: Composition, p: Palette, inicioFoto = 360, finLateral = 820) {
+  if (!pieza.veloBurdeosYoutube) return;
+  const color = pieza.tema === 'claro' ? p.paper : p['burgundy-deep'];
+  const alfa = Math.round(parametrosVelo(pieza.nivelVelo).foto * 255).toString(16).padStart(2, '0');
+  const degradado = ctx.createLinearGradient(finLateral + 140, 0, inicioFoto, 0);
+  degradado.addColorStop(0, color + '00');
+  degradado.addColorStop(1, color + alfa);
+  ctx.save();
+  ctx.fillStyle = degradado;
+  ctx.fillRect(inicioFoto, 0, medidasYoutube.ancho - inicioFoto, medidasYoutube.alto);
+  ctx.restore();
+}
+
+export function ControlVeloYoutube({ activo, cambiar, nivel, cambiarNivel }: {
+  activo: boolean; cambiar: (valor: boolean) => void; nivel: NivelVelo; cambiarNivel: (valor: NivelVelo) => void;
+}) {
+  return <>
+    <label className={styles.check}><input type="checkbox" checked={activo} onChange={e => cambiar(e.target.checked)} />Velo burdeos</label>
+    {activo && <Etiqueta className={styles.field}>Nivel de velo · {velos.find(v => v.id === nivel)?.nombre}
+      <input aria-label="Nivel de velo" type="range" min="0" max="2" step="1" value={velos.findIndex(v => v.id === nivel)} onChange={e => cambiarNivel(velos[Number(e.target.value)].id)} aria-valuetext={velos.find(v => v.id === nivel)?.nombre} />
+    </Etiqueta>}
+  </>;
 }

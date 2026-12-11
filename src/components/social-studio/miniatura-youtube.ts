@@ -4,7 +4,7 @@ import type { Problem } from './model';
 import type { Assets, Composition, Fonts, Palette } from './render';
 import { dibujarRecurso } from './remuestreo';
 import { pintarTexto } from './texto-lienzo';
-import { firmaYoutube, fotoPanelYoutube, medidasYoutube, veloLateralYoutube } from './youtube';
+import { firmaYoutube, veloBurdeosYoutube, fotoPanelYoutube, medidasYoutube, veloLateralYoutube } from './youtube';
 
 export const composicionesMiniatura = [
   { id: 'sangre', nombre: 'Foto a sangre con velo lateral' },
@@ -44,15 +44,19 @@ export function dibujarMiniaturaYoutube(ctx: CanvasRenderingContext2D, pieza: Co
     if (composicion === 'sangre') {
       // La foto arranca bajo el velo opaco: el motivo queda centrado en la parte visible y no detrás del texto.
       dibujarFoto(ctx, assets.photo, pieza, 360, 0, ancho - 360, alto);
+      veloBurdeosYoutube(ctx, pieza, p);
       veloLateralYoutube(ctx, fondo);
-    } else fotoPanelYoutube(ctx, assets.photo, pieza, 640, ancho - 640, pieza.miniaturaYoutube?.fotoCompleta);
+    } else {
+      fotoPanelYoutube(ctx, assets.photo, pieza, 640, ancho - 640, pieza.miniaturaYoutube?.fotoCompleta);
+      veloBurdeosYoutube(ctx, pieza, p, 640);
+    }
   }
   if (composicion === 'banda') { ctx.fillStyle = p.gold; ctx.fillRect(636, 0, 4, alto); }
   if (composicion === 'heraldica') {
     const h = 340, w = h * assets.crest.naturalWidth / assets.crest.naturalHeight;
     dibujarRecurso(ctx, assets.crest, 280 - w / 2, 170, w, h);
   }
-  avisos.push(...firmaYoutube(ctx, assets.crest, p, fuentes, pieza, composicion === 'banda' ? 584 : composicion === 'heraldica' ? 1224 : 680, composicion !== 'heraldica', composicion !== 'heraldica' && !!assets.photo));
+  avisos.push(...firmaYoutube(ctx, assets.crest, p, fuentes, pieza, composicion === 'banda' ? 584 : composicion === 'heraldica' ? 1224 : 680, composicion !== 'heraldica', composicion !== 'heraldica' && !!assets.photo, assets.parish));
   const x = composicion === 'heraldica' ? 560 : 56;
   const anchoTexto = composicion === 'banda' ? 528 : composicion === 'heraldica' ? 664 : 624;
   ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.letterSpacing = '0px';

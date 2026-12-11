@@ -1,4 +1,4 @@
-import { firmaYoutube, fotoPanelYoutube } from './youtube';
+import { firmaYoutube, fotoPanelYoutube, veloBurdeosYoutube } from './youtube';
 import { alturaLogica } from './escala-lienzo';
 import { dibujarRecurso, rectanguloNitido } from './remuestreo';
 import { pintarTexto } from './texto-lienzo';
@@ -11,7 +11,7 @@ import { dibujarFoto } from './encuadre';
 import type { ImagenTrabajo } from './imagenes-locales';
 
 /** Portada horizontal exclusiva del culto; comparte la firma institucional de las publicaciones. */
-export function dibujarCultoYoutube(ctx: CanvasRenderingContext2D, pieza: Composition, p: Palette, fuentes: Fonts, foto: ImagenTrabajo | null, escudo: ImagenTrabajo): ResultadoDibujo {
+export function dibujarCultoYoutube(ctx: CanvasRenderingContext2D, pieza: Composition, p: Palette, fuentes: Fonts, foto: ImagenTrabajo | null, escudo: ImagenTrabajo, parroquia?: ImagenTrabajo | null): ResultadoDibujo {
   iniciarCajas(ctx);
   const claro = pieza.tema === 'claro';
   const tinta = claro ? p.ink : p['on-dark'];
@@ -39,7 +39,8 @@ export function dibujarCultoYoutube(ctx: CanvasRenderingContext2D, pieza: Compos
   if (foto) fotoPanelYoutube(ctx, foto, pieza, division, 1280 - division, pieza.cultoYoutube?.fotoCompleta);
   ctx.fillStyle = claro ? p.paper : p['burgundy-deep'];
   ctx.fillRect(0, 0, division, 720);
-  avisos.push(...firmaYoutube(ctx, escudo, p, fuentes, pieza, division - 56, true, !!foto));
+  if (foto) veloBurdeosYoutube(ctx, pieza, p, division, division + 180);
+  avisos.push(...firmaYoutube(ctx, escudo, p, fuentes, pieza, division - 56, true, !!foto, parroquia));
 
   ctx.textAlign = 'left'; ctx.textBaseline = 'top';
   function linea(campo: 'eyebrow' | 'details' | 'reference', valor: string, y: number, tamano: number, minimo: number, peso = 400) {

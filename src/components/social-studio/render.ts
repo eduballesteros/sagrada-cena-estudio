@@ -43,6 +43,7 @@ export type Composition = {
   zoom: number; positionX?: number; positionY: number; opacity: number; credit: string;
   tema?: Tema;
   nivelVelo?: NivelVelo;
+  veloBurdeosYoutube?: boolean;
   fondoLiso?: boolean;
   externo?: { blanco: boolean };
   /** tamano: «protagonista» da a la imagen todo el aire libre; escudo: false omite el escudo superior. */
@@ -114,15 +115,21 @@ function dibujarComposicion(canvas: HTMLCanvasElement, composition: Composition,
   limpiarZonaFoto(canvas);
   if (composition.cronicaYoutube) {
     iniciarEscala(canvas, 1); ctx.setTransform(1, 0, 0, 1, 0, 0);
-    return dibujarCronicaYoutube(ctx, composition, palette, fonts, assets);
+    const resultado = dibujarCronicaYoutube(ctx, composition, palette, fonts, assets);
+    dibujarEmblemaParroquial(ctx, assets, composition);
+    return resultado;
   }
   if (composition.miniaturaYoutube) {
     iniciarEscala(canvas, 1); ctx.setTransform(1, 0, 0, 1, 0, 0);
-    return dibujarMiniaturaYoutube(ctx, composition, palette, fonts, assets);
+    const resultado = dibujarMiniaturaYoutube(ctx, composition, palette, fonts, assets);
+    dibujarEmblemaParroquial(ctx, assets, composition);
+    return resultado;
   }
   if (composition.cultoYoutube) {
     iniciarEscala(canvas, 1); ctx.setTransform(1, 0, 0, 1, 0, 0);
-    return dibujarCultoYoutube(ctx, composition, palette, fonts, assets.photo, assets.crest);
+    const resultado = dibujarCultoYoutube(ctx, composition, palette, fonts, assets.photo, assets.crest, assets.parish);
+    dibujarEmblemaParroquial(ctx, assets, composition);
+    return resultado;
   }
   if (composition.agendaCulto) {
     const resultado = dibujarAgendaCulto(ctx, composition, assets, palette, fonts);

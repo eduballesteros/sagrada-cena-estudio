@@ -40,7 +40,7 @@ const especiales: Record<string, Esquema> = {
 };
 function nombreCampo(ruta: string) {
   const clave = ruta.split('.').at(-1) ?? ruta;
-  const nombres: Record<string, string> = { titulo: 'Título', formato: 'Formato', format: 'Formato', tema: 'Tema', simbolo: 'Filigrana', fondo: 'Fondo del catálogo', fondoCatalogo: 'Fondo del catálogo', modelId: 'Modelo', template: 'Plantilla', variant: 'Variante', laminas: 'Láminas', hitos: 'Hitos', emblemaParroquial: 'Emblema parroquial', detalle: 'Detalle ilustrado', posicion: 'Posición del detalle', fundir: 'Fundir bordes', etiquetaPrecio: 'Etiqueta de precio', etiquetaVenta: 'Etiqueta de venta', antetitulo: 'Antetítulo', cuerpo1: 'Cuerpo de la lámina 1', cuerpo2: 'Cuerpo de la lámina 2', cierre: 'Cierre o firma', subtitulo: 'Subtítulo o sede', puntos: 'Puntos de paso', hora: 'Hora', lugar: 'Lugar', nota: 'Nota', nombre: 'Nombre completo', misa: 'Misa funeral', jaculatoria: 'Jaculatoria final' };
+  const nombres: Record<string, string> = { titulo: 'Título', formato: 'Formato', format: 'Formato', tema: 'Tema', simbolo: 'Filigrana', fondo: 'Fondo del catálogo', fondoCatalogo: 'Fondo del catálogo', modelId: 'Modelo', template: 'Plantilla', variant: 'Variante', laminas: 'Láminas', hitos: 'Hitos', emblemaParroquial: 'Emblema parroquial', veloBurdeosYoutube: 'Velo burdeos de YouTube', detalle: 'Detalle ilustrado', posicion: 'Posición del detalle', fundir: 'Fundir bordes', etiquetaPrecio: 'Etiqueta de precio', etiquetaVenta: 'Etiqueta de venta', antetitulo: 'Antetítulo', cuerpo1: 'Cuerpo de la lámina 1', cuerpo2: 'Cuerpo de la lámina 2', cierre: 'Cierre o firma', subtitulo: 'Subtítulo o sede', puntos: 'Puntos de paso', hora: 'Hora', lugar: 'Lugar', nota: 'Nota', nombre: 'Nombre completo', misa: 'Misa funeral', jaculatoria: 'Jaculatoria final' };
   return nombres[clave] ?? fields[clave as keyof typeof fields]?.label ?? clave;
 }
 function fallo(ruta: string): never { throw new Error('La ficha contiene un campo incompleto, no admitido o fuera de límite: «' + nombreCampo(ruta) + '».'); }
@@ -88,7 +88,7 @@ export function validarDatos(valor: unknown, muestra: unknown, ruta = 'datos', c
   }
   if (!valor || typeof valor !== 'object' || Array.isArray(valor)) fallo(ruta);
   const registro = valor as Record<string, unknown>, patron = esquema as Record<string, unknown>;
-  const opcionales = ['fotoCompleta', 'youtube', 'directoYoutube', 'encuadreYoutube', 'encuadresFotos', 'laminasLibres', 'laminaLibreActiva', 'secciones', 'seccionesDias', 'historica', 'destacado', 'horarioConfirmado', 'emblemaParroquial', 'detalle', 'etiquetaPrecio', 'etiquetaVenta', 'liso', 'fondo', 'nivel'];
+  const opcionales = [...('composicionMiniatura' in patron ? ['nivelVelo'] : []), 'veloBurdeosYoutube', 'fotoCompleta', 'youtube', 'directoYoutube', 'encuadreYoutube', 'encuadresFotos', 'laminasLibres', 'laminaLibreActiva', 'secciones', 'seccionesDias', 'historica', 'destacado', 'horarioConfirmado', 'emblemaParroquial', 'detalle', 'etiquetaPrecio', 'etiquetaVenta', 'liso', 'fondo', 'nivel'];
   const permitidas = Object.keys(patron);
   if (['text', 'texto'].includes(clave) || /(?:weeklyTexts|seriesTexts)\.\d+$/.test(ruta)) permitidas.push('secciones', 'seccionesDias');
   const laminaLibre = /^datos\.laminasLibres\.\d+$/.test(ruta);
