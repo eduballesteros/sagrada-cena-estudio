@@ -186,9 +186,9 @@ try {
   assert.equal(geometria.fondo, 'rgba(0, 0, 0, 0)', 'Mosca transparente');
   assert.equal(geometria.imagen, 'none');
   assert.equal(geometria.pseudo, 'none', 'Sin placa ni velo en pseudoelemento');
-  assert.equal(geometria.peso, '400');
-  assert.equal(geometria.tamano, '44px');
-  assert.ok(await mosca.evaluate(e => getComputedStyle(e.querySelector('span')).fontFamily.split(',')[0].replaceAll('"', '').trim() === getComputedStyle(document.body).getPropertyValue('--font-editorial').split(',')[0].replaceAll('"', '').trim()), 'Familia editorial local');
+  assert.equal(geometria.peso, '700');
+  assert.equal(geometria.tamano, '38px');
+  assert.ok(await mosca.evaluate(e => getComputedStyle(e.querySelector('span')).fontFamily.split(',')[0].replaceAll('"', '').trim() === getComputedStyle(document.body).getPropertyValue('--font-sans').split(',')[0].replaceAll('"', '').trim()), 'Familia Lato local');
   assert.equal(await mosca.evaluate(e => getComputedStyle(e.querySelector('span')).fontSynthesis), 'none');
   assert.equal(geometria.color, await overlay.evaluate(crema => {
     const e = document.createElement('span'); e.style.color = crema; document.body.append(e);

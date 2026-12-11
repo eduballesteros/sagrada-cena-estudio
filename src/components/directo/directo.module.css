@@ -40,7 +40,7 @@
 .mosca[data-color='burdeos'] .fileteMosca { background: var(--color-burgundy); }
 .mosca[data-color='burdeos'] img, .mosca[data-color='burdeos'] .fileteMosca { filter: drop-shadow(0 0 1px var(--sombra-mosca)) drop-shadow(0 0 2px var(--sombra-mosca-suave)); }
 .fileteMosca { width: 1px; height: 96px; background: var(--color-gold); }
-.textoMosca { font: italic 400 44px/1.05 var(--font-editorial), 'Cormorant Garamond', Georgia, serif; font-synthesis: none; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; text-shadow: 0 1px 1px var(--sombra-mosca), 0 1px 2px var(--sombra-mosca-suave); }
+.textoMosca { font: italic 700 38px/1.05 var(--font-text); font-synthesis: none; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; text-shadow: 0 1px 1px var(--sombra-mosca), 0 1px 2px var(--sombra-mosca-suave); }
 .mosca[data-color='burdeos'] .textoMosca { text-shadow: -1px 0 0 var(--sombra-mosca), 1px 0 0 var(--sombra-mosca), 0 -1px 0 var(--sombra-mosca), 0 1px 0 var(--sombra-mosca), 0 0 2px var(--sombra-mosca-suave); }
 .textoMosca span { display: block; }
 @keyframes barraEn { from { transform: scaleY(0); } to { transform: scaleY(1); } }
