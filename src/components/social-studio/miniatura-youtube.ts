@@ -4,7 +4,7 @@ import type { Problem } from './model';
 import type { Assets, Composition, Fonts, Palette } from './render';
 import { dibujarRecurso } from './remuestreo';
 import { pintarTexto } from './texto-lienzo';
-import { firmaYoutube, fotoPanelYoutube, medidasYoutube } from './youtube';
+import { firmaYoutube, fotoPanelYoutube, medidasYoutube, veloLateralYoutube } from './youtube';
 
 export const composicionesMiniatura = [
   { id: 'sangre', nombre: 'Foto a sangre con velo lateral' },
@@ -44,11 +44,7 @@ export function dibujarMiniaturaYoutube(ctx: CanvasRenderingContext2D, pieza: Co
     if (composicion === 'sangre') {
       // La foto arranca bajo el velo opaco: el motivo queda centrado en la parte visible y no detrás del texto.
       dibujarFoto(ctx, assets.photo, pieza, 360, 0, ancho - 360, alto);
-      const velo = ctx.createLinearGradient(0, 0, 820, 0);
-      velo.addColorStop(0, fondo); velo.addColorStop(420 / 820, fondo);
-      // El texto termina en x=680: el 97 % protege también frente a una foto adversa.
-      velo.addColorStop(680 / 820, fondo + 'f7'); velo.addColorStop(1, fondo + '00');
-      ctx.fillStyle = velo; ctx.fillRect(0, 0, ancho, alto);
+      veloLateralYoutube(ctx, fondo);
     } else fotoPanelYoutube(ctx, assets.photo, pieza, 640, ancho - 640, pieza.miniaturaYoutube?.fotoCompleta);
   }
   if (composicion === 'banda') { ctx.fillStyle = p.gold; ctx.fillRect(636, 0, 4, alto); }
@@ -73,6 +69,7 @@ export function dibujarMiniaturaYoutube(ctx: CanvasRenderingContext2D, pieza: Co
     if (tam < minimo) { avisos.push({ field: campo, message: `El ${antetitulo ? 'antetítulo' : 'subtítulo'} no cabe en una línea. Acórtalo antes de descargar.` }); return; }
     ctx.fillStyle = antetitulo ? acento : tinta;
     textoConCaja(ctx, campo, valor, x, y);
+    return y + ctx.measureText(valor).actualBoundingBoxDescent;
   }
   linea('eyebrow', pieza.text.eyebrow.trim().toLocaleUpperCase('es'), 60);
   let tam = 96, lineas: string[] = [];
@@ -87,10 +84,10 @@ export function dibujarMiniaturaYoutube(ctx: CanvasRenderingContext2D, pieza: Co
     lineas.forEach((l, i) => textoConCaja(ctx, 'title', l, x, 120 + i * tam * 1.08));
   }
   ctx.letterSpacing = '0px';
-  linea('reference', pieza.text.reference.trim(), 478);
+  const finSubtitulo = linea('reference', pieza.text.reference.trim(), 462) ?? 496;
   if (distintivo) {
     ctx.fillStyle = acento; ctx.font = `700 26px ${fuentes.text}`;
-    pintarTexto(ctx, distintivo, x, 516);
+    pintarTexto(ctx, distintivo, x, finSubtitulo + 16 + ctx.measureText(distintivo).actualBoundingBoxAscent);
   }
   return Object.assign(resultadoDibujo(ctx, avisos), { lineasTitulo: lineas.length });
 }

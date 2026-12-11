@@ -17,10 +17,13 @@ export function dibujarCultoYoutube(ctx: CanvasRenderingContext2D, pieza: Compos
   const tinta = claro ? p.ink : p['on-dark'];
   const acento = claro ? p.burgundy : p['gold-light'];
   const avisos: Problem[] = [];
+  const lugar = pieza.text.reference.trim();
+  const esSede = [SEDE_CANONICA, 'Iglesia de Ntra. Sra. de Consolación (Los Terceros)', 'Los Terceros'].some(sede => sede.toLocaleLowerCase('es') === lugar.replace(/\s+/g, ' ').toLocaleLowerCase('es'));
+  const maximoTitulo = esSede ? 96 : 88;
   const titulo = [pieza.text.title.trim(), pieza.text.body.trim()].filter(Boolean).join(', ');
   let tam = 88, lineas: string[] = [], anchoTitulo = 528;
   function ajustarTitulo() {
-    for (tam = 88; tam >= 64; tam--) {
+    for (tam = maximoTitulo; tam >= 64; tam--) {
       ctx.font = `400 ${tam}px ${fuentes.display}`; ctx.letterSpacing = `${-tam * .005}px`;
       lineas = dividirLineasEquilibradas(ctx, titulo, anchoTitulo);
       if (lineas.length <= 3 && lineas.every(l => ctx.measureText(l).width <= anchoTitulo)) break;
@@ -60,11 +63,9 @@ export function dibujarCultoYoutube(ctx: CanvasRenderingContext2D, pieza: Compos
     lineas.forEach((l, i) => textoConCaja(ctx, 'title', l, 56, 130 + i * tam * 1.08));
   }
   ctx.letterSpacing = '0px';
-  linea('details', [pieza.text.details.trim().replace(/^(lunes|martes|miércoles|jueves|viernes|sábado|domingo)\s+/i, ''), pieza.text.openingHours.trim()].filter(Boolean).join(' · '), 458, 42, 34, 700);
-  // La sede se escribe completa; solo si no cabe a 20 px se usa la abreviatura autorizada en DESIGN.md.
-  const lugar = pieza.text.reference.trim();
-  ctx.font = `400 20px ${fuentes.text}`;
-  linea('reference', lugar === SEDE_CANONICA && ctx.measureText(lugar).width > 528 ? 'Iglesia de Ntra. Sra. de Consolación (Los Terceros)' : lugar, 514, 26, 20);
+  linea('details', [pieza.text.details.trim().replace(/^(lunes|martes|miércoles|jueves|viernes|sábado|domingo)\s+/i, ''), pieza.text.openingHours.trim()].filter(Boolean).join(' · '), esSede ? 504 : 458, 42, 34, 700);
+  // La firma ya identifica la sede; otros lugares conservan su línea propia.
+  if (!esSede) linea('reference', lugar, 514, 26, 20);
   if (pieza.cultoYoutube?.directo) {
     ctx.font = `700 24px ${fuentes.text}`; ctx.fillStyle = acento;
     pintarTexto(ctx, 'EN DIRECTO', division - 230, 92);
