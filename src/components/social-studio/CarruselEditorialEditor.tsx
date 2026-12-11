@@ -43,6 +43,7 @@ import { SelectorEmblemaParroquial } from './SelectorEmblemaParroquial';
 import type { PosicionEmblemaParroquial } from './emblema-parroquial';
 import styles from './SocialStudio.module.css';
 import TextoPublicacion from './TextoPublicacion';
+import { sustituirTextoRevision } from './revision-campos';
 import { prepararPNG, useExportarPNG } from './useExportarPNG';
 import { useFichaTrabajo } from './useFichaTrabajo';
 import { parametrosVelo, velos, type NivelVelo } from './velos';
@@ -157,6 +158,12 @@ export default function CarruselEditorialEditor({
     },
     cambio,
     {
+      aplicarRevision: (campo, texto) => {
+        if (campo.ruta[0] !== 'laminas') return false;
+        const indice = Number(campo.ruta[1]);
+        setLaminas(anteriores => anteriores.map((l, i) => i === indice ? sustituirTextoRevision(l, campo.ruta.slice(2), texto) : l));
+        return true;
+      },
       recursos: Object.fromEntries([
         ...laminas.filter(l => l.imagen).map(l => ['foto-' + l.id, l.imagen]),
         ...laminas.filter(l => l.fondoImagen && !l.fondoCatalogo).map(l => ['fondo-' + l.id, l.fondoImagen]),

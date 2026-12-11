@@ -1,5 +1,6 @@
 import { ContextoPublicacion } from './useFichaTrabajo';
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useId, useState } from 'react';
+import RevisionIdentidad from './RevisionIdentidad';
 import { datosPublicacion, generarPublicacion, type LaminaPublicacion } from './textos-publicacion';
 import styles from './SocialStudio.module.css';
 
@@ -7,6 +8,8 @@ export default function TextoPublicacion({ laminas, onEditar }: { laminas: Lamin
   const generado = generarPublicacion(laminas);
   const origen = JSON.stringify(generado);
   const contexto = useContext(ContextoPublicacion);
+  const prefijo = useId();
+  const idCampo = (id: string) => prefijo + '-publicacion-' + id;
   const [locales, setLocales] = useState<Record<string, { texto: string; origen: string }>>({});
   const ediciones = contexto?.ediciones ?? locales, setEdiciones = contexto?.editar ?? setLocales;
   const [estado, setEstado] = useState('');
@@ -68,7 +71,7 @@ export default function TextoPublicacion({ laminas, onEditar }: { laminas: Lamin
   function campo(id: string, etiqueta: string, inicial: string) {
     const valor = ediciones[id]?.texto ?? inicial;
     const esPie = id === 'pie';
-    return <div key={id}><label className={styles.field}>{etiqueta}<textarea aria-label={etiqueta} rows={7} value={valor} onChange={evento => { setEdiciones(anterior => ({ ...anterior, [id]: { texto: evento.target.value, origen } })); setEstado(''); setErrorIA(''); onEditar(); }} /></label>
+    return <div key={id}><label className={styles.field}>{etiqueta}<textarea id={idCampo(id)} aria-label={etiqueta} rows={7} value={valor} onChange={evento => { setEdiciones(anterior => ({ ...anterior, [id]: { texto: evento.target.value, origen } })); setEstado(''); setErrorIA(''); onEditar(); }} /></label>
       <div className={styles.buttonRow}>
         <button type="button" className={styles.secondary} onClick={async () => {
           try { await navigator.clipboard.writeText(valor); setEstado(etiqueta + ' copiado.'); setErrorIA(''); }
@@ -85,7 +88,10 @@ export default function TextoPublicacion({ laminas, onEditar }: { laminas: Lamin
       </div></div>;
   }
 
-  return <details className={styles.texture}><summary>Texto para Instagram (pie y texto alternativo)</summary>
+  const camposPublicacion = [{ id: 'pie', etiqueta: 'Pie de publicación', texto: generado.pie }, ...generado.alternativos.map((texto, i) => ({ id: 'alt-' + i, etiqueta: 'Texto alternativo', texto }))];
+  return <><RevisionIdentidad publicacion={camposPublicacion.map(c => ({ ...c, id: idCampo(c.id), texto: ediciones[c.id]?.texto ?? c.texto, cambiar: texto => {
+    setEdiciones(anterior => ({ ...anterior, [c.id]: { texto, origen } })); setEstado(''); setErrorIA(''); onEditar();
+  } }))} /><details className={styles.texture}><summary>Texto para Instagram (pie y texto alternativo)</summary>
     <p className={styles.help}>Borrador local con los datos del formulario. Revisa y edita antes de publicar. Si usas las ayudas de IA, solo se envía el texto del pie; las fotografías permanecen siempre en este navegador.</p>
     {cambiado && <p role="status" className={styles.notice}>Han cambiado los datos o las láminas. Se conservan tus ediciones; revísalas o regenera el borrador.</p>}
     {campo('pie', 'Pie de publicación', generado.pie)}
@@ -96,5 +102,5 @@ export default function TextoPublicacion({ laminas, onEditar }: { laminas: Lamin
     }}>Regenerar borrador</button>
     {errorIA && <p role="alert" className={styles.notice}>{errorIA}</p>}
     <p role="status" className={styles.status}>{estado}</p>
-  </details>;
+  </details></>;
 }

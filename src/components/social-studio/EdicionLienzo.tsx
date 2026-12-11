@@ -9,6 +9,9 @@ type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 type Contexto = { activo: string; enfocar: (id: string) => void; resolver: (campo: string) => string };
 const ContextoLienzo = createContext<Contexto>({ activo: '', enfocar: () => {}, resolver: campo => campo });
 
+/** Comparte con la revisión de identidad el salto accesible de P04. */
+export function useSaltoCampo() { return useContext(ContextoLienzo).enfocar; }
+
 /** Conserva los nodos del formulario y del lienzo al alternar las dos vistas. */
 export function EspacioEdicion({ children, acciones, avisos, descarga, tipo = 'texto' }: { children: ReactNode; acciones?: ReactNode; avisos?: ReactNode; descarga?: ReactNode; tipo?: string }) {
   const [vista, setVista] = useState<'editar' | 'revisar'>('editar');

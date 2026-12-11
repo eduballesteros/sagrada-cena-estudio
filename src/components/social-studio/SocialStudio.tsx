@@ -22,6 +22,7 @@ import { GaleriaFondos } from './SelectorFondo';
 import { MarcoEditor, GuiaZonaSegura } from './MarcoEditor';
 import { useExportarPNG, prepararPNG } from './useExportarPNG';
 import TextoPublicacion from './TextoPublicacion';
+import { sustituirTextoRevision } from './revision-campos';
 import { GuiaPieHistoria } from './GuiaPieHistoria';
 import type { ImagenTrabajo } from './imagenes-locales';
 
@@ -322,6 +323,49 @@ function Estudio() {
       laminaLibreActiva: [libres.activa, () => {}] as const,
     } : {}),
   }, cambio, {
+    aplicarRevision: (campo, valor) => {
+      const [raiz, indice, ...resto] = campo.ruta;
+      if (raiz === 'laminasLibres') {
+        const nuevas = libres.laminas.map((l, i) => i === Number(indice) ? { ...l, datos: sustituirTextoRevision(l.datos, resto, valor) } : l);
+        libres.sustituir(nuevas, libres.activa);
+        return true;
+      }
+      if (raiz === 'weeklyTexts' || raiz === 'seriesTexts') {
+        const originales = raiz === 'weeklyTexts' ? weeklyTexts : seriesTexts;
+        const nuevas = originales.map((t, i) => i === Number(indice) ? sustituirTextoRevision(t, resto, valor) : t);
+        if (raiz === 'weeklyTexts' && resto.includes('seccionesDias')) {
+          const borradores = nuevas[Number(indice)].seccionesDias!.map(dia => dia.map(lineaSeccion).join('\n'));
+          nuevas[Number(indice)] = { ...nuevas[Number(indice)], rows: filasSemana(week, borradores.map(v => v.split('\n')), dayHeaders) };
+          setDayDrafts(borradores);
+        }
+        (raiz === 'weeklyTexts' ? setWeeklyTexts : setSeriesTexts)(nuevas);
+        if (Number(indice) === slide) setText(nuevas[Number(indice)]);
+        return true;
+      }
+      if (raiz === 'text' && typeof indice === 'string') {
+        if (campo.ruta.length === 2) changeField(indice as FieldId, valor);
+        else {
+          const nuevo = sustituirTextoRevision(text, campo.ruta.slice(1), valor);
+          setText(nuevo);
+          if (model) setSlideTexts(anteriores => anteriores.map((t, i) => i === slide ? nuevo : t));
+        }
+        return true;
+      }
+      if (raiz === 'dayHeaders') {
+        const cabeceras = dayHeaders.map((v, i) => i === Number(indice) ? valor : v);
+        const nuevas = weeklyTexts.map((t, i) => i === 1 ? { ...t, rows: filasSemana(week, dayDrafts.map(v => v.split('\n')), cabeceras) } : t);
+        setDayHeaders(cabeceras); setWeeklyTexts(nuevas);
+        if (slide === 1) setText(nuevas[1]);
+        return true;
+      }
+      return false;
+    },
+    elegirRevision: campo => {
+      if (campo.ruta[0] === 'laminasLibres') libres.elegir(Number(campo.ruta[1]));
+      if (campo.ruta[0] === 'weeklyTexts' || campo.ruta[0] === 'seriesTexts') chooseSlide(Number(campo.ruta[1]));
+      if (campo.ruta[0] === 'dayHeaders') chooseSlide(1);
+      if (campo.ruta[0] === 'programaCulto') setLaminaCulto(1);
+    },
     recursos: !modelId ? recursosLaminasLibres(libres.laminas) : { foto: photo, fondo: fondoId === 'propio' ? customTexture : null, filigrana: filigrana.propio, detalle: detalleImagen },
     laminas: !modelId ? libres.laminas.map(l => JSON.stringify([l.datos, l.foto?.src, l.fotosAdicionales?.map(f => f?.src), l.fondo?.src, l.detalle?.src])) : [],
     cargando: loadingPhoto || loadingTexture || filigrana.cargando,

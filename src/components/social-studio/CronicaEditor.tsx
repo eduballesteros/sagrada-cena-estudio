@@ -71,6 +71,11 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
     fotos: [fotos.map(({ id, credito, encuadres }) => ({ id, credito, encuadres })), (valor) => setFotos(valor.map(f => ({ ...nuevaFoto(f.id), ...f }))) ],
     emblemaParroquial: [emblemaParroquial, (valor: PosicionEmblemaParroquial) => setEmblemaParroquial(valor ?? 'ninguno')]
   }, cambio, {
+    aplicarRevision: (campo, texto) => {
+      if (campo.ruta[0] !== 'fotos') return false;
+      setFotos(anteriores => anteriores.map((f, i) => i === Number(campo.ruta[1]) ? { ...f, credito: texto } : f));
+      return true;
+    },
     recursos: Object.fromEntries(fotos.map(f => ['foto-' + f.id, f.imagen])),
     laminas: fotos.map((f, i) => JSON.stringify([f.id, f.credito, f.encuadres, f.imagen?.src, i === 0 ? [titulo, fechaTexto, fecha, tema, nivelVelo, emblemaParroquial] : null])),
     cargando: cargas.length > 0,

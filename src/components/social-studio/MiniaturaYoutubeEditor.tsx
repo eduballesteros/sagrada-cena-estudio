@@ -16,6 +16,7 @@ import { useExportarPNG } from './useExportarPNG';
 import { useFichaTrabajo } from './useFichaTrabajo';
 import { DescargaYoutube, GuiasYoutube, medidasYoutube, prepararImagenYoutube, superaLimiteYoutube } from './youtube';
 import styles from './SocialStudio.module.css';
+import RevisionIdentidad from './RevisionIdentidad';
 
 export default function MiniaturaYoutubeEditor({ base, onBack, onRestart, temaInicial, abrirFoto }: {
   base: { assets: Assets; fonts: Fonts } | null; onBack: () => void;
@@ -118,6 +119,7 @@ export default function MiniaturaYoutubeEditor({ base, onBack, onRestart, temaIn
         </>}
       </SeccionEditor>
       <div className={styles.export}>
+        <RevisionIdentidad />
         {avisos.length > 0 && <ul className={styles.validation}>{avisos.map(a => <li key={a}>{a}</li>)}</ul>}
         {error && <p role="alert" className={styles.notice}>{error}</p>}
         {descarga}<p role="status" className={styles.status}>{estado}</p>

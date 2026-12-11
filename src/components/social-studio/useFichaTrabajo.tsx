@@ -8,8 +8,9 @@ import type { useCambioTrabajo } from './CambioTrabajo';
 import { leerFicha, MAX_FICHA, type PublicacionFicha } from './ficha-trabajo';
 import { fijarNombreProyecto } from './descargas';
 import styles from './SocialStudio.module.css';
+import { camposRevision, sustituirTextoRevision, type CampoRevision, type RevisionFicha } from './revision-campos';
 
-type ContextoFicha = { ediciones: PublicacionFicha; editar: Dispatch<SetStateAction<PublicacionFicha>>; capturar: (valor: PublicacionFicha) => void };
+type ContextoFicha = { ediciones: PublicacionFicha; editar: Dispatch<SetStateAction<PublicacionFicha>>; capturar: (valor: PublicacionFicha) => void; revision: RevisionFicha; modelo: string; datos: Record<string, unknown> };
 type Par<T> = readonly [T, (valor: T) => void];
 type Pares<T> = { [K in keyof T]: Par<T[K]> };
 export const ContextoPublicacion = createContext<ContextoFicha | null>(null);
@@ -23,6 +24,8 @@ export function useFichaTrabajo<T extends Record<string, unknown>>(modelo: strin
   restaurarRecursos?: (recursos: RecursosAbiertos, datos: T) => void;
   cargando?: boolean;
   activo?: boolean;
+  aplicarRevision?: (campo: CampoRevision, texto: string) => boolean;
+  elegirRevision?: (campo: CampoRevision) => void;
 } = {}): FichaEditor {
   const proyectos = useContext(ContextoProyectos);
   const [proyecto, setProyecto] = useState<ProyectoLocal | null>(null);
@@ -267,7 +270,27 @@ export function useFichaTrabajo<T extends Record<string, unknown>>(modelo: strin
     {mensaje && <p role="status" className={styles.help}>{mensaje}</p>}
   </>;
   return {
-    acciones, opciones: opcionesMenu, laminasModificadas, avisos, publicacion: { ediciones, editar, capturar: valor => { actual.current = valor; } },
+    acciones, opciones: opcionesMenu, laminasModificadas, avisos, publicacion: { ediciones, editar, capturar: valor => { actual.current = valor; }, modelo, datos,
+      revision: {
+        campos: camposRevision(modelo, datos),
+        aplicar: (campo, texto) => {
+          const vigente = camposRevision(modelo, datos).find(c => JSON.stringify(c.ruta) === JSON.stringify(campo.ruta));
+          if (!vigente || vigente.texto !== campo.texto || ocupado || opciones.cargando) return;
+          if (opciones.aplicarRevision?.(campo, texto)) return;
+          const [raiz, ...resto] = campo.ruta;
+          const par = pares[raiz as keyof T];
+          if (par) par[1](sustituirTextoRevision(par[0], resto, texto));
+        },
+        elegir: campo => {
+          opciones.elegirRevision?.(campo);
+          if (['laminas', 'fotos'].includes(String(campo.ruta[0]))) {
+            const lista = datos[String(campo.ruta[0])] as { id: number }[];
+            const id = lista[Number(campo.ruta[1])]?.id;
+            if (id !== undefined && pares.activa) (pares.activa as Par<unknown>)[1](id);
+          }
+        },
+      },
+    },
     reiniciar: (limpiarBorrador = true) => {
       solicitud.current++; intentoAutomatico.current = ''; setGuardando(false);
       setProyecto(null); setNombre(''); setGuardada(null); setBorrador(null); setBorradorLeido(true);
