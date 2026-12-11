@@ -93,3 +93,20 @@ móvil físico ni lector de pantalla real.
 Evidencias: `%TEMP%/estudio-redes-audit/cronica/contactos.html` y `contactos.png`,
 `resultados.json` y `contrastes.json`. Servidor previo de 3103 reutilizado; navegador
 cerrado durante build y al terminar. No se arrancó ningún servidor nuevo.
+
+## Portada para YouTube · 16:9
+
+La portada admite 1280 × 720 px, con foto y datos compartidos con la crónica vertical,
+velo lateral, antetítulo «Crónica», titular Cinzel de 96 a 58 px (máximo tres líneas),
+fecha Cormorant cursiva y firma horizontal común, sin paginación. Claro y oscuro
+mantienen la zona segura x=56–1224, y=44–676 y contraste mínimo 4,5:1.
+
+Solo aparece la portada en este formato. Las fotos adicionales siguen guardadas y
+vuelven al elegir Publicación o Historia. Los campos opcionales de ficha `youtube`
+y `encuadreYoutube` conservan la selección, zoom, posiciones y «Foto completa»;
+las fichas anteriores se abren en su formato vertical. Fotos y créditos permanecen
+locales. PNG estándar de 1280 × 720; si supera 2 MB, el panel común ofrece JPG 0,92.
+No se altera el dibujo de 4:5 ni 9:16.
+
+Verificación: `node scripts/verificar-cronica-youtube.mjs`. Evidencias en
+%TEMP%/estudio-redes-audit/youtube-cronica/cronica/.
