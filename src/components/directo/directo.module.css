@@ -29,14 +29,13 @@
 .rotulo[data-phase='saliendo'] .nombre { animation: tintaFuera 130ms 220ms both; }
 .rotulo[data-phase='saliendo'] .caja { animation: cajaFuera 180ms 350ms both; }
 .rotulo[data-phase='saliendo'] .barra { animation: barraFuera 120ms 530ms both; }
-/* Firma común a escala 1: escudo 112, filete en x=118 y texto en x=145. */
-.mosca { position: absolute; top: max(5%, var(--margen)); right: max(5%, var(--margen)); display: grid; grid-template-columns: 92px 1px auto; align-items: center; column-gap: 26px; padding: 16px 24px; background: none; isolation: isolate; color: var(--color-white); text-shadow: 0 2px 6px var(--color-chapel); opacity: 0; visibility: hidden; transition: opacity 300ms ease, visibility 0s 300ms; }
-/* Halo elíptico: meseta legible y fundido suave alrededor de la firma. */
-.mosca::before { content: ''; position: absolute; z-index: -1; inset: -64px -96px; background: radial-gradient(ellipse closest-side, var(--velo) 0%, var(--velo) 65%, transparent 100%); }
+/* Firma sin placa ni velo; las sombras siguen solo la tinta y la silueta. */
+.mosca { position: absolute; top: max(5%, var(--margen)); right: max(5%, var(--margen)); display: grid; grid-template-columns: 92px 1px auto; align-items: center; column-gap: 26px; padding: 16px 24px; background: none; color: var(--color-on-dark); opacity: 0; visibility: hidden; transition: opacity 300ms ease, visibility 0s 300ms; }
 .mosca[data-on='true'] { opacity: 1; visibility: visible; transition-delay: 0s; }
 .mosca img { width: 92px; height: 112px; object-fit: contain; }
+.mosca img, .fileteMosca { filter: drop-shadow(0 1px 1px var(--color-chapel)) drop-shadow(0 2px 5px var(--color-chapel)); }
 .fileteMosca { width: 1px; height: 96px; background: var(--color-gold); }
-.textoMosca { font: italic 400 35px/1.05 var(--font-editorial), Georgia, serif; }
+.textoMosca { font: italic 700 38px/1.05 var(--font-text); text-shadow: 0 1px 1px var(--color-chapel), 0 2px 5px var(--color-chapel); }
 .textoMosca span { display: block; }
 @keyframes barraEn { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 @keyframes cajaEn { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(-40px 0); } }

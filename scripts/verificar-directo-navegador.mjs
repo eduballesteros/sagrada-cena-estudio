@@ -173,15 +173,49 @@ try {
   const geometria = await mosca.evaluate(e => {
     const caja = e.getBoundingClientRect(), texto = e.querySelector('span'), css = getComputedStyle(e);
     return { top: caja.top, right: 1920 - caja.right, lineHeight: parseFloat(getComputedStyle(texto).lineHeight),
-      fontStyle: getComputedStyle(texto).fontStyle, fondo: getComputedStyle(e, '::before').backgroundImage, transicion: css.transitionProperty,
+      fontStyle: getComputedStyle(texto).fontStyle, peso: getComputedStyle(texto).fontWeight, tamano: getComputedStyle(texto).fontSize,
+      color: css.color, crema: getComputedStyle(document.documentElement).getPropertyValue('--color-on-dark').trim(),
+      sombra: getComputedStyle(texto).textShadow, filtros: [...e.querySelectorAll('img, [aria-hidden="true"]')].map(n => getComputedStyle(n).filter),
+      fondo: css.backgroundColor, imagen: css.backgroundImage, pseudo: getComputedStyle(e, '::before').content, transicion: css.transitionProperty,
       escudo: e.querySelector('img').getBoundingClientRect().height };
   });
   assert.ok(geometria.top >= 54 && geometria.right >= 96, 'Margen seguro mínimo del 5 %');
   assert.ok(geometria.lineHeight >= 30);
   assert.equal(geometria.fontStyle, 'italic');
   assert.equal(geometria.escudo, 112);
-  assert.ok(geometria.fondo.includes('radial-gradient'), 'Mosca con velo degradado');
+  assert.equal(geometria.fondo, 'rgba(0, 0, 0, 0)', 'Mosca transparente');
+  assert.equal(geometria.imagen, 'none');
+  assert.equal(geometria.pseudo, 'none', 'Sin placa ni velo en pseudoelemento');
+  assert.equal(geometria.peso, '700');
+  assert.equal(geometria.tamano, '38px');
+  assert.equal(geometria.color, await overlay.evaluate(crema => {
+    const e = document.createElement('span'); e.style.color = crema; document.body.append(e);
+    const color = getComputedStyle(e).color; e.remove(); return color;
+  }, geometria.crema));
+  assert.equal((geometria.sombra.match(/rgb\(/g) || []).length, 2, 'Doble sombra de texto');
+  for (const filtro of geometria.filtros) assert.equal((filtro.match(/drop-shadow/g) || []).length, 2, 'Doble sombra en escudo y filete');
   assert.ok(geometria.transicion.includes('opacity'), 'Fundido de entrada y salida');
+  // Evidencia de lectura sobre los extremos de vídeo y del alfa sin placa.
+  const destinoMosca = path.resolve('.orq/directo-mosca2');
+  await mkdir(destinoMosca, { recursive: true });
+  await overlay.evaluate(() => document.fonts.ready);
+  const transparente = await overlay.screenshot({ path: path.join(destinoMosca, 'mosca-transparente.png'), omitBackground: true });
+  assert.equal(await overlay.evaluate(async png => {
+    const imagen = new Image(); imagen.src = 'data:image/png;base64,' + png; await imagen.decode();
+    const lienzo = document.createElement('canvas'); lienzo.width = 1920; lienzo.height = 1080;
+    const ctx = lienzo.getContext('2d'); ctx.drawImage(imagen, 0, 0);
+    const r = document.querySelector('aside').getBoundingClientRect();
+    return ctx.getImageData(Math.floor(r.x + 2), Math.floor(r.y + 2), 1, 1).data[3];
+  }, transparente.toString('base64')), 0, 'Alfa cero dentro del margen de la firma');
+  for (const [nombre, fondo] of [['blanco', 'var(--color-white)'], ['negro', 'black']]) {
+    // Negro puro es exclusivamente un fondo de vídeo de prueba, ajeno a la paleta del grafismo.
+    await overlay.evaluate(fondo => { document.querySelector('main').style.background = fondo; }, fondo);
+    await overlay.screenshot({ path: path.join(destinoMosca, `mosca-${nombre}.png`) });
+    const r = await mosca.boundingBox();
+    await overlay.screenshot({ path: path.join(destinoMosca, `detalle-${nombre}.png`), clip: { x: r.x - 20, y: r.y - 20, width: r.width + 40, height: r.height + 40 } });
+  }
+  await overlay.evaluate(() => { document.querySelector('main').style.background = ''; });
+  await writeFile(path.join(destinoMosca, 'verificacion.json'), JSON.stringify(geometria, null, 2));
   await panel.getByLabel('Mostrar Sevilla', { exact: true }).uncheck();
   await mosca.getByText('Sevilla', { exact: true }).waitFor({ state: 'detached' });
   await panel.getByLabel('Mostrar Sevilla', { exact: true }).check();
@@ -193,6 +227,7 @@ try {
   await panel.getByRole('tab', { name: 'Estilo', exact: true }).click();
   await panel.getByLabel(/^Nivel de velo/).selectOption('marcado');
   await overlay.waitForFunction(() => JSON.parse(localStorage.getItem('sagrada-cena-directo-estilo-v1')).nivelVelo === 'marcado');
+  assert.equal(await mosca.evaluate(e => getComputedStyle(e, '::before').content), 'none', 'El nivel de velo no añade fondo a la mosca');
   await overlay.reload();
   await mosca.waitFor();
   await panel.getByRole('button', { name: 'Ocultar todo', exact: true }).click();
@@ -265,7 +300,8 @@ try {
     await aplicarEstilo({ ...estiloBase, nivelVelo, position, margin: 96, height: 96, scale: 1, opacity: 1, crest: false, ticker: 'banda', tickerSize: 36 });
     await overlay.evaluate(async () => { await document.fonts.ready; await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame); });
     const zonas = await overlay.evaluate(() => {
-      const elementos = [...document.querySelectorAll('[class*="nombre"], [class*="cargo"]:not([class*="cargoCredito"]), [class*="textoMosca"] span, [class*="cargoCredito"]')];
+      // La mosca se verifica aparte: su lectura depende de sombras sobre vídeo, no de un velo.
+      const elementos = [...document.querySelectorAll('[class*="nombre"], [class*="cargo"]:not([class*="cargoCredito"]), [class*="cargoCredito"]')];
       return elementos.map(e => {
         const rango = document.createRange(); rango.selectNodeContents(e);
         const r = rango.getBoundingClientRect();

@@ -159,7 +159,7 @@ export default function Panel() {
           ['scale', 'Escala', .5, 1.5, .05], ['opacity', 'Opacidad', .3, 1, .05], ['tickerSize', 'Tamaño del rodillo (px)', 20, 72, 1],
         ] as const).map(([clave, etiqueta, min, max, step]) => <label key={clave}>{etiqueta} · {estilo[clave]}<input type="range" min={min} max={max} step={step} value={estilo[clave]} onChange={e => cambiar(clave, Number(e.target.value))} /></label>)}
         <label className={styles.casilla}><input type="checkbox" checked={estilo.crest} onChange={e => cambiar('crest', e.target.checked)} />Escudo junto al rótulo</label>
-        <label>Nivel de velo<select value={estilo.nivelVelo ?? 'medio'} onChange={e => cambiar('nivelVelo', e.target.value as Estilo['nivelVelo'])}>{velos.map(velo => <option key={velo.id} value={velo.id}>{{ sutil: 'Suave', medio: 'Medio', marcado: 'Marcado' }[velo.id]}</option>)}</select></label>
+        <label>Nivel de velo (rótulo y Banda)<select value={estilo.nivelVelo ?? 'medio'} onChange={e => cambiar('nivelVelo', e.target.value as Estilo['nivelVelo'])}>{velos.map(velo => <option key={velo.id} value={velo.id}>{{ sutil: 'Suave', medio: 'Medio', marcado: 'Marcado' }[velo.id]}</option>)}</select></label>
         <label>Texto<select value={estilo.ink} onChange={e => cambiar('ink', e.target.value as Estilo['ink'])}>{TINTAS.map(token => <option key={token} value={token}>{NOMBRES_COLOR[token]}</option>)}</select></label>
         <label>Filetes<select value={estilo.accent} onChange={e => cambiar('accent', e.target.value as Estilo['accent'])}>{ACENTOS.map(token => <option key={token} value={token}>{NOMBRES_COLOR[token]}</option>)}</select></label>
       </>}
