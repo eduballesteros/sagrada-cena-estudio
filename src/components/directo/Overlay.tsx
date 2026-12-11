@@ -7,6 +7,7 @@ import { CANAL, CLAVE_ESTILO, ESCUDO, ESTILO_INICIAL, esEstilo, esMensaje, type 
 import { MotorRotulos } from './motor';
 import { MotorRodillo } from './rodillo';
 import type { Creditos } from './protocolo';
+import { parametrosVelo } from '../social-studio/velos';
 import styles from './directo.module.css';
 
 export default function Overlay() {
@@ -103,6 +104,8 @@ export default function Overlay() {
   }, [rotulo.item, estilo]);
 
   const variables = {
+    // Misma cuantización del alfa que la crónica en el lienzo.
+    '--velo-alfa': `${Math.round(parametrosVelo(estilo.nivelVelo).foto * 255) / 255 * 100}%`,
     '--rodillo-tamano': `${estilo.tickerSize}px`,
     '--margen': `${estilo.margin}px`, '--altura': `${estilo.height}px`, '--escala': estilo.scale,
     '--opacidad': estilo.opacity, '--fondo': `var(--color-${estilo.background})`,

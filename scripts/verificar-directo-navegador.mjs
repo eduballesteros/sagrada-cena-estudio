@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { once } from 'node:events';
@@ -172,14 +173,14 @@ try {
   const geometria = await mosca.evaluate(e => {
     const caja = e.getBoundingClientRect(), texto = e.querySelector('span'), css = getComputedStyle(e);
     return { top: caja.top, right: 1920 - caja.right, lineHeight: parseFloat(getComputedStyle(texto).lineHeight),
-      fontStyle: getComputedStyle(texto).fontStyle, fondo: css.backgroundColor, transicion: css.transitionProperty,
+      fontStyle: getComputedStyle(texto).fontStyle, fondo: getComputedStyle(e, '::before').backgroundImage, transicion: css.transitionProperty,
       escudo: e.querySelector('img').getBoundingClientRect().height };
   });
   assert.ok(geometria.top >= 54 && geometria.right >= 96, 'Margen seguro mínimo del 5 %');
   assert.ok(geometria.lineHeight >= 30);
   assert.equal(geometria.fontStyle, 'italic');
   assert.equal(geometria.escudo, 112);
-  assert.notEqual(geometria.fondo, 'rgba(0, 0, 0, 0)');
+  assert.ok(geometria.fondo.includes('radial-gradient'), 'Mosca con velo degradado');
   assert.ok(geometria.transicion.includes('opacity'), 'Fundido de entrada y salida');
   await panel.getByLabel('Mostrar Sevilla', { exact: true }).uncheck();
   await mosca.getByText('Sevilla', { exact: true }).waitFor({ state: 'detached' });
@@ -190,8 +191,8 @@ try {
   await overlay.waitForFunction(() => document.querySelector('aside').textContent === 'SagradaCenaSevilla');
   assert.equal(await overlay.getByText('Texto antiguo', { exact: true }).count(), 0);
   await panel.getByRole('tab', { name: 'Estilo', exact: true }).click();
-  await panel.getByLabel(/^Fondo/).selectOption('burgundy-darker');
-  await overlay.waitForFunction(() => JSON.parse(localStorage.getItem('sagrada-cena-directo-estilo-v1')).background === 'burgundy-darker');
+  await panel.getByLabel(/^Nivel de velo/).selectOption('marcado');
+  await overlay.waitForFunction(() => JSON.parse(localStorage.getItem('sagrada-cena-directo-estilo-v1')).nivelVelo === 'marcado');
   await overlay.reload();
   await mosca.waitFor();
   await panel.getByRole('button', { name: 'Ocultar todo', exact: true }).click();
@@ -247,6 +248,55 @@ try {
   await esperarAltura(54 + 72 * 1.4 + 26 + 24);
   await comprobarZona();
   console.log('Composición segura: 192 combinaciones de Estilo, escudos, banda/sencillo, separación de 24 px, transición y retorno del rótulo.');
+  // Evidencia focalizada sobre vídeo blanco; no ejecuta la regresión del estudio.
+  const destino = path.resolve('.orq/directo-velo');
+  await mkdir(destino, { recursive: true });
+  const contrastes = [];
+  await overlay.emulateMedia({ reducedMotion: 'reduce' });
+  await overlay.evaluate(() => {
+    document.querySelector('main').style.background = 'var(--color-white)';
+    window.canalPrueba.postMessage({ type: 'lt:show', item: { title: 'Sagrada Cena', sub: 'Emisión desde Los Terceros' }, auto: 0 });
+    window.canalPrueba.postMessage({ type: 'bug', bug: { on: true, showSevilla: true } });
+  });
+  await overlay.getByText('Emisión desde Los Terceros', { exact: true }).waitFor();
+  await overlay.locator('[data-phase="visible"]').waitFor();
+  const quieto = await overlay.addStyleTag({ content: '[class*="cintaRodillo"] { transform: translate3d(0,0,0) !important; }' });
+  for (const nivelVelo of ['sutil', 'medio', 'marcado']) for (const position of ['izquierda', 'centro', 'derecha']) {
+    await aplicarEstilo({ ...estiloBase, nivelVelo, position, margin: 96, height: 96, scale: 1, opacity: 1, crest: false, ticker: 'banda', tickerSize: 36 });
+    await overlay.evaluate(async () => { await document.fonts.ready; await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame); });
+    const zonas = await overlay.evaluate(() => {
+      const elementos = [...document.querySelectorAll('[class*="nombre"], [class*="cargo"]:not([class*="cargoCredito"]), [class*="textoMosca"] span, [class*="cargoCredito"]')];
+      return elementos.map(e => {
+        const rango = document.createRange(); rango.selectNodeContents(e);
+        const r = rango.getBoundingClientRect();
+        return { texto: e.textContent, x: r.x, y: r.y, ancho: r.width, alto: r.height, color: getComputedStyle(e).color };
+      }).filter(r => r.ancho && r.x >= 0 && r.x + r.ancho <= 1920);
+    });
+    await overlay.screenshot({ path: path.join(destino, nivelVelo + '-' + position + '-blanco.png') });
+    const ocultar = await overlay.addStyleTag({ content: '[class*="textos"], [class*="textoMosca"], [class*="cintaRodillo"] { visibility: hidden !important; }' });
+    const fondo = await overlay.screenshot();
+    await ocultar.evaluate(e => e.remove());
+    const mediciones = await overlay.evaluate(async ({ png, zonas }) => {
+      const imagen = new Image(); imagen.src = 'data:image/png;base64,' + png; await imagen.decode();
+      const lienzo = document.createElement('canvas'); lienzo.width = 1920; lienzo.height = 1080;
+      const ctx = lienzo.getContext('2d'); ctx.drawImage(imagen, 0, 0);
+      const luminancia = rgb => rgb.map(c => { c /= 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; }).reduce((a,c,i) => a + c * [.2126,.7152,.0722][i], 0);
+      return zonas.map(z => {
+        const tinta = luminancia(z.color.match(/[\d.]+/g).slice(0,3).map(Number));
+        let minimo = Infinity;
+        for (const dx of [.05, .5, .95]) for (const dy of [.15, .5, .85]) {
+          const fondo = luminancia([...ctx.getImageData(Math.floor(z.x + z.ancho * dx), Math.floor(z.y + z.alto * dy), 1, 1).data].slice(0,3));
+          minimo = Math.min(minimo, (Math.max(tinta, fondo) + .05) / (Math.min(tinta, fondo) + .05));
+        }
+        return { texto: z.texto, contraste: minimo };
+      });
+    }, { png: fondo.toString('base64'), zonas });
+    contrastes.push({ nivelVelo, position, mediciones });
+    for (const m of mediciones) assert.ok(m.contraste >= 4.5, JSON.stringify({ nivelVelo, position, ...m }));
+  }
+  await quieto.evaluate(e => e.remove());
+  await writeFile(path.join(destino, 'contrastes.json'), JSON.stringify(contrastes, null, 2));
+  console.log('Velos: 9 capturas sobre blanco y contraste de texto ≥ 4,5:1 en los tres niveles y posiciones.');
   await overlay.close();
   await panel.getByText('● overlay desconectado', { exact: true }).waitFor({ timeout: 10000 });
   assert.deepEqual(errores, []);

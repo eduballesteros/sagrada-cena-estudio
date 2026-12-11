@@ -38,6 +38,9 @@ for (const mensaje of [null, [], {}, { type: 'desconocido' },
   { type: 'status', lt: { phase: 'visible', item: null }, tk: false, bug },
 ]) assert.equal(esMensaje(mensaje), false, JSON.stringify(mensaje));
 assert.equal(esEstilo(JSON.parse(JSON.stringify(ESTILO_INICIAL))), true);
+for (const nivelVelo of ['sutil', 'medio', 'marcado', undefined]) assert.equal(esEstilo({ ...ESTILO_INICIAL, nivelVelo }), true);
+for (const nivelVelo of ['libre', null, 0, {}]) assert.equal(esEstilo({ ...ESTILO_INICIAL, nivelVelo }), false);
+assert.equal(ESTILO_INICIAL.nivelVelo, 'medio');
 
 let ahora = 0, id = 0;
 const tareas = new Map();

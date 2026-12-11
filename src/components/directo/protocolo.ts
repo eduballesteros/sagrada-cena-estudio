@@ -1,3 +1,5 @@
+import type { NivelVelo } from '../social-studio/velos';
+
 export const CANAL = 'lacena-overlay';
 export const CLAVE_ESTILO = 'sagrada-cena-directo-estilo-v1';
 export const ESCUDO = '/images/institucional/escudo.webp';
@@ -9,14 +11,15 @@ export const FONDOS = ['burgundy-band', 'burgundy-deep', 'burgundy-darker'] as c
 export const TINTAS = ['on-dark', 'white', 'gold-light'] as const;
 export const ACENTOS = ['gold', 'gold-light'] as const;
 export type Estilo = {
+  nivelVelo?: NivelVelo;
   ticker: 'banda' | 'sencillo'; position: 'izquierda' | 'centro' | 'derecha';
   margin: number; height: number; scale: number; opacity: number; crest: boolean; tickerSize: number;
   background: typeof FONDOS[number]; ink: typeof TINTAS[number]; accent: typeof ACENTOS[number];
 };
 export const ESTILO_INICIAL: Estilo = {
   ticker: 'banda', position: 'izquierda', margin: 80, height: 96, scale: 1,
-  opacity: 1, crest: false, tickerSize: 36,
-  background: 'burgundy-band', ink: 'on-dark', accent: 'gold',
+  nivelVelo: 'medio', opacity: 1, crest: false, tickerSize: 36,
+  background: 'burgundy-deep', ink: 'on-dark', accent: 'gold',
 };
 export type EstadoRotulo = { phase: 'oculto' | 'entrando' | 'visible' | 'saliendo'; item: Rotulo | null };
 export type Orden =
@@ -42,7 +45,8 @@ function mosca(v: unknown): v is Mosca {
     && (v.showSevilla === undefined || typeof v.showSevilla === 'boolean');
 }
 export function esEstilo(v: unknown): v is Estilo {
-  return objeto(v) && (v.ticker === 'banda' || v.ticker === 'sencillo')
+  return objeto(v) && (v.nivelVelo === undefined || ['sutil', 'medio', 'marcado'].includes(v.nivelVelo as string))
+    && (v.ticker === 'banda' || v.ticker === 'sencillo')
     && typeof v.position === 'string' && ['izquierda', 'centro', 'derecha'].includes(v.position)
     && numero(v.margin, 24, 200) && numero(v.height, 40, 300) && numero(v.scale, .5, 1.5)
     && numero(v.opacity, .3, 1) && typeof v.crest === 'boolean' && numero(v.tickerSize, 20, 72)
