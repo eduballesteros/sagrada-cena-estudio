@@ -20,6 +20,8 @@ miniatura-youtube.ts, culto-titular.ts, cronica.ts y su módulo común de YouTub
 - En 16:9: control «Velo burdeos» (activado/desactivado) con el mismo deslizador de nivel de velo que ya usan
   los demás modelos. Aplicarlo sobre la foto, fundiéndose con el velo lateral de YouTube, para que el texto
   conserve el contraste mínimo de DESIGN.md.
+- El degradado debe empezar un poco antes (petición del usuario): que el fundido arranque más lejos del bloque
+  de texto, unos 120–160 px antes que el velo lateral actual, para una transición más larga y suave.
 - Desactivado por defecto: las piezas existentes no cambian.
 
 ## Restricciones
