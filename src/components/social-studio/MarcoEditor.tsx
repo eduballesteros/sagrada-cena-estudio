@@ -23,12 +23,12 @@ export function MarcoEditor({ navegacion, acciones, ficha, reinicio, modeloSecci
 }
 
 /** Cabecera común de la vista guiada, con el contenedor de controles propio de Crónica. */
-export function VistaPreviaEditor({ formato, guias, alternarGuias, controlesEnFila = false, ayuda, children, ...props }: ComponentProps<'section'> & {
-  formato: Format; guias: boolean; alternarGuias: () => void; controlesEnFila?: boolean; ayuda?: string;
+export function VistaPreviaEditor({ formato, youtube = false, guias, alternarGuias, controlesEnFila = false, ayuda, children, ...props }: ComponentProps<'section'> & {
+  formato: Format; youtube?: boolean; guias: boolean; alternarGuias: () => void; controlesEnFila?: boolean; ayuda?: string;
 }) {
   const control = <button type="button" className={styles.secondary} aria-pressed={guias} onClick={alternarGuias}>{guias ? 'Ocultar zonas seguras' : 'Mostrar zonas seguras'}</button>;
   return <section id="lienzo" className={styles.preview} {...props}>
-    <h2>Vista previa</h2><p className={styles.dimensions}>1080 × {medidasFormato(formato).alto}</p>
+    <h2>Vista previa</h2><p className={styles.dimensions}>{youtube ? '1280 × 720 · 16:9' : `1080 × ${medidasFormato(formato).alto}`}</p>
     {controlesEnFila ? <div className={styles.previewControls}>{control}</div> : control}
     {ayuda && <p className={styles.help}>{ayuda}</p>}
     {children}

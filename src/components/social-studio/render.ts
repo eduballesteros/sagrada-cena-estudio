@@ -25,7 +25,7 @@ import { resolverTema, remateSuperior, microcabecera, divisorIdentidad, temaPlan
 import { dibujarEvento, type Evento } from './evento-inscripcion';
 import { dibujarCulto, dibujarCultoYoutube } from './culto-titular';
 import { dibujarProgramaCulto, type ProgramaCulto } from './culto-programa';
-import { dibujarCronica } from './cronica';
+import { dibujarCronica, dibujarCronicaYoutube } from './cronica';
 import { pintarFiligrana } from './filigrana';
 import { esPlantillaVisual, geometriaPie, medidasFormato, variantResources, type Problem, type FieldId, agendaGroups, agendaRows, contentWarnings, safeArea, validNumber, type Format, type StudioText, type TemplateId } from './model';
 import { parametrosVelo, type NivelVelo } from './velos';
@@ -63,6 +63,7 @@ export type Composition = {
   paginaEvento?: number;
   domingo?: { pagina: number; doble: boolean };
   cronica?: { pagina: number; total: number };
+  cronicaYoutube?: { fotoCompleta?: boolean };
   carruselEditorial?: { lamina: LaminaEditorialDatos; pagina: number; total: number };
   comunicado?: { datos: ComunicadoDatos; pagina: number };
   itinerario?: ItinerarioDatos;
@@ -96,10 +97,13 @@ function dibujarComposicion(canvas: HTMLCanvasElement, composition: Composition,
   if (composition.cultoYoutube && (!composition.cultoTitular || composition.template !== 'M01' || composition.variant !== 0 || composition.cultoCarrusel?.pagina === 1 || composition.agendaCulto || composition.evento || composition.campana || composition.domingo || composition.cronica || composition.carruselEditorial || composition.comunicado || composition.itinerario || composition.necrologica || composition.externo)) {
     throw new Error('El formato 16:9 solo está disponible para la portada de Culto con Titular.');
   }
+  if (composition.cronicaYoutube && (!composition.cronica || composition.cronica.pagina !== 0 || composition.template !== 'M01' || composition.variant !== 0 || composition.cultoYoutube || composition.miniaturaYoutube)) {
+    throw new Error('YouTube solo admite la portada de la crónica.');
+  }
   const { template: id, variant: v, format, text: t } = composition;
   const height = medidasFormato(format).alto;
   iniciarEscala(canvas, escala);
-  const horizontal = !!(composition.cultoYoutube || composition.miniaturaYoutube);
+  const horizontal = !!(composition.cultoYoutube || composition.miniaturaYoutube || composition.cronicaYoutube);
   canvas.width = horizontal ? medidasYoutube.ancho : 1080 * escala; canvas.height = horizontal ? medidasYoutube.alto : height * escala;
   const ctx = canvas.getContext('2d', { alpha: false, colorSpace: 'srgb' });
   if (!ctx) throw new Error('Este navegador no permite dibujar el lienzo. Prueba con Chrome, Edge o Firefox actualizado.');
@@ -108,6 +112,10 @@ function dibujarComposicion(canvas: HTMLCanvasElement, composition: Composition,
   iniciarResoluciones(canvas);
   iniciarCajas(ctx);
   limpiarZonaFoto(canvas);
+  if (composition.cronicaYoutube) {
+    iniciarEscala(canvas, 1); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    return dibujarCronicaYoutube(ctx, composition, palette, fonts, assets);
+  }
   if (composition.miniaturaYoutube) {
     iniciarEscala(canvas, 1); ctx.setTransform(1, 0, 0, 1, 0, 0);
     return dibujarMiniaturaYoutube(ctx, composition, palette, fonts, assets);

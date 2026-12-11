@@ -8,7 +8,7 @@ import { pintarTexto } from './texto-lienzo';
 import { prepararPNG } from './useExportarPNG';
 import styles from './SocialStudio.module.css';
 
-/** Infraestructura horizontal compartida por las dos portadas de YouTube. */
+/** Infraestructura horizontal compartida por las portadas de YouTube. */
 export const medidasYoutube = { ancho: 1280, alto: 720, segura: { left: 56, right: 1224, top: 44, bottom: 676 } } as const;
 export const superaLimiteYoutube = (blob: Blob) => blob.type === 'image/png' && blob.size > 2_097_152;
 export const prepararImagenYoutube = (canvas: HTMLCanvasElement, jpg = false) => prepararPNG(canvas, 'No se puede preparar la imagen.', jpg ? 'image/jpeg' : 'image/png', .92);
@@ -64,4 +64,12 @@ export function GuiasYoutube() {
 
 export function DescargaYoutube({ bloqueado, ocupado, progreso, grande, descargar }: { bloqueado: boolean; ocupado: boolean; progreso: string; grande: boolean; descargar: (jpg: boolean) => void }) {
   return <section className={styles.panelDescarga} aria-label="Descargar imágenes"><button type="button" className={styles.primary} disabled={bloqueado} onClick={() => descargar(false)}>{ocupado ? progreso : 'Descargar imagen'}</button><p className={styles.help}>PNG de 1280 × 720 px · para YouTube.</p>{grande && <><p role="status">El PNG supera 2 MB. Puedes descargar un JPG de calidad 0,92.</p><button type="button" className={styles.secondary} disabled={bloqueado} onClick={() => descargar(true)}>Descargar JPG (calidad 0,92)</button></>}</section>;
+}
+
+/** Velo lateral protector compartido por las portadas fotográficas a sangre. */
+export function veloLateralYoutube(ctx: CanvasRenderingContext2D, fondo: string) {
+  const velo = ctx.createLinearGradient(0, 0, 820, 0);
+  velo.addColorStop(0, fondo); velo.addColorStop(420 / 820, fondo);
+  velo.addColorStop(680 / 820, fondo + 'f7'); velo.addColorStop(1, fondo + '00');
+  ctx.fillStyle = velo; ctx.fillRect(0, 0, medidasYoutube.ancho, medidasYoutube.alto);
 }
