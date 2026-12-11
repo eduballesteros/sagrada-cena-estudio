@@ -65,3 +65,11 @@ configuración actual, escudo.png, las fuentes con sus licencias y LEEME.md (fue
 Overlay y panel en dos pestañas del mismo navegador: «overlay conectado» y respuesta inmediata. Fondo
 transparente real. Sin errores de consola. build, typecheck y lint en verde; regresión de 70 piezas idéntica
 (la pasa Claude). Prueba final en el OBS de la iglesia (Comunicación).
+
+## Implementación D1
+
+- `src/app/(estudio)` conserva el layout y las páginas actuales e incorpora `/directo/panel`; `src/app/(emision)` aporta un layout raíz propio para `/directo/overlay`, con html/body transparentes y escena de 1920×1080.
+- `src/components/directo` contiene panel, overlay, estilos aislados y protocolo completo validado; BroadcastChannel enlaza rótulos, mosca, hello, ping/pong y estados reales de antena. Créditos queda disponible en D2, sin rodillo operativo.
+- Las fuentes locales se comparten desde `src/styles/fuentes.ts`; el overlay conserva solo el último estilo en localStorage y admite `?demo=1` / `?demo=banda`.
+- `src/proxy.ts` deja públicos únicamente el overlay y su escudo, además de los recursos ya públicos; el panel mantiene la contraseña. `scripts/verificar-directo.mjs` prueba el protocolo sin regresión visual. D3/D4 y los modelos existentes quedan fuera del alcance.
+- Verificación D1: `npm run build`, `npm run typecheck`, `npm run lint` y `node scripts/verificar-directo.mjs`. `node scripts/verificar-directo-navegador.mjs` comprueba dos pestañas, alfa real, contraseña, demo, atajos, autoocultado y reconexión sobre un servidor temporal con contraseña de prueba (requiere Playwright/Chrome en `ESTUDIO_AUDITORIA` o su ruta temporal habitual). Sin regresión visual; pendiente la prueba física en OBS.
