@@ -28,6 +28,7 @@ export function etiquetaCampo(plantilla: TemplateId, variante: number, campo: Fi
 export const usos: Record<string, string> = {
   comunicado: 'difundir un comunicado oficial de la Hermandad en una o dos láminas (01 | 02).',
   itinerario: 'publicar puntos de paso y horarios de una procesión, traslado o culto externo.',
+  'miniatura-youtube': 'presentar vídeos de procesiones, patrimonio y actos en YouTube.',
   necrologica: 'comunicar con sobriedad el fallecimiento de un hermano y los datos de la misa funeral.',
   'portada-reel': 'dar portada vertical 9:16 a un vídeo o Reel en la plantilla M06.',
   'carrusel-editorial': 'narrar un acontecimiento en varias láminas combinando portada, hitos, foto-relato y cierre.',

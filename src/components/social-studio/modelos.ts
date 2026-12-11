@@ -39,6 +39,9 @@ const textosCulto: LaminaModelo['textos'] = {
 };
 
 export const modelos: readonly Modelo[] = [{
+  id: 'miniatura-youtube', tema: 'oscuro', nombre: 'Miniatura de YouTube', descripcion: 'Portada horizontal para vídeos de procesiones, patrimonio y actos. Tres composiciones, solo 1280 × 720.', destino: { destinos: [], recomendado: '4-5' },
+  laminas: [{ id: 'miniatura', nombre: 'Miniatura de YouTube', plantilla: 'M01', variante: 0, formato: '4-5', sufijo: '', textos: {} }],
+}, {
   id: 'comunicado', tema: 'claro', nombre: 'Comunicado oficial', descripcion: 'Comunicado institucional guiado en una o dos láminas (01 | 02) con paginación automática y cierre.', destino: perfilesDestino.ambos,
   laminas: [{ id: 'lamina-1', nombre: 'Lámina 1', plantilla: 'M02B', variante: 0, formato: '4-5', sufijo: '01-lamina', textos: {} }],
 }, {

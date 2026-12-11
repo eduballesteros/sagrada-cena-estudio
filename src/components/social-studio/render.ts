@@ -1,3 +1,5 @@
+import { dibujarMiniaturaYoutube, type MiniaturaYoutubeDatos } from './miniatura-youtube';
+import { medidasYoutube } from './youtube';
 import { dibujarPlantillaVisual } from './plantillas-visuales';
 import { registrarExportacion } from './originales-exportacion';
 import { sedeParaFirma } from './sede-canonica';
@@ -47,6 +49,7 @@ export type Composition = {
   campana?: { modo: 'encuadre' | 'entera'; tamano?: 'estandar' | 'protagonista'; escudo?: boolean };
   agendaCulto?: { tramos: import('./model').TramoAgendaCulto[] };
   cultoTitular?: boolean;
+  miniaturaYoutube?: MiniaturaYoutubeDatos;
   /** Formato aislado: solo la portada del modelo guiado de Culto con Titular. */
   cultoYoutube?: { formato: '16-9'; directo: boolean };
   /** Portada de Culto con Titular: foto a sangre con velo (por defecto) o foto limpia arriba con banda editorial. */
@@ -96,7 +99,8 @@ function dibujarComposicion(canvas: HTMLCanvasElement, composition: Composition,
   const { template: id, variant: v, format, text: t } = composition;
   const height = medidasFormato(format).alto;
   iniciarEscala(canvas, escala);
-  canvas.width = composition.cultoYoutube ? 1280 : 1080 * escala; canvas.height = composition.cultoYoutube ? 720 : height * escala;
+  const horizontal = !!(composition.cultoYoutube || composition.miniaturaYoutube);
+  canvas.width = horizontal ? medidasYoutube.ancho : 1080 * escala; canvas.height = horizontal ? medidasYoutube.alto : height * escala;
   const ctx = canvas.getContext('2d', { alpha: false, colorSpace: 'srgb' });
   if (!ctx) throw new Error('Este navegador no permite dibujar el lienzo. Prueba con Chrome, Edge o Firefox actualizado.');
   ctx.setTransform(escala, 0, 0, escala, 0, 0);
@@ -104,6 +108,10 @@ function dibujarComposicion(canvas: HTMLCanvasElement, composition: Composition,
   iniciarResoluciones(canvas);
   iniciarCajas(ctx);
   limpiarZonaFoto(canvas);
+  if (composition.miniaturaYoutube) {
+    iniciarEscala(canvas, 1); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    return dibujarMiniaturaYoutube(ctx, composition, palette, fonts, assets);
+  }
   if (composition.cultoYoutube) {
     iniciarEscala(canvas, 1); ctx.setTransform(1, 0, 0, 1, 0, 0);
     return dibujarCultoYoutube(ctx, composition, palette, fonts, assets.photo, assets.crest);

@@ -1,3 +1,4 @@
+import { firmaYoutube } from './youtube';
 import { alturaLogica } from './escala-lienzo';
 import { dibujarRecurso, rectanguloNitido } from './remuestreo';
 import { pintarTexto } from './texto-lienzo';
@@ -35,12 +36,7 @@ export function dibujarCultoYoutube(ctx: CanvasRenderingContext2D, pieza: Compos
   if (foto) dibujarFoto(ctx, foto, pieza, division, 0, 1280 - division, 720);
   ctx.fillStyle = claro ? p.paper : p['burgundy-deep'];
   ctx.fillRect(0, 0, division, 720);
-  const altoEscudo = 60;
-  const anchoEscudo = altoEscudo * escudo.naturalWidth / escudo.naturalHeight;
-  dibujarRecurso(ctx, escudo, 56, 44, anchoEscudo, altoEscudo);
-  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-  ctx.fillStyle = tinta; ctx.font = `700 26px ${fuentes.text}`;
-  pintarTexto(ctx, 'Sagrada Cena · Sevilla', 56 + anchoEscudo + 20, 61);
+  firmaYoutube(ctx, escudo, tinta, fuentes);
 
   function linea(campo: 'eyebrow' | 'details' | 'reference', valor: string, y: number, tamano: number, minimo: number, peso = 400) {
     let tam = tamano;
