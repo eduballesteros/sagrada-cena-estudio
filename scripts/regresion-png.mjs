@@ -61,7 +61,13 @@ const TEXTOS = [
   ['number', '02 | 04'],
 ];
 
-const navegador = await chromium.launch({ channel: 'chrome', headless: true });
+// Chrome puede cambiar Canvas de GPU a CPU tras las lecturas entre casos.
+// Ambos caminos remuestrean de forma distinta: fijamos software desde el arranque,
+// también para los lienzos auxiliares, sin modificar el motor de la aplicación.
+const argumentosNavegador = ['--disable-gpu'];
+const navegador = await chromium.launch({ channel: 'chrome', headless: true, args: argumentosNavegador });
+const entorno = { navegador: navegador.version(), plataforma: process.platform, argumentos: argumentosNavegador };
+console.log(`Chrome ${entorno.navegador} · Canvas por software (--disable-gpu)`);
 const pagina = await navegador.newPage({ viewport: { width: 1440, height: 1100 } });
 const errores = [];
 pagina.on('pageerror', (e) => errores.push(String(e)));
@@ -85,6 +91,7 @@ const omitidos = [];
 const iguales = [];
 const distintos = [];
 const nuevos = [];
+const resultados = {};
 const TOLERANCIA_CANAL = 2;
 const PORCENTAJE_MAXIMO = 0.1;
 
@@ -98,7 +105,7 @@ async function comparar(actual, referencia) {
       const lienzo = document.createElement('canvas');
       lienzo.width = imagen.naturalWidth;
       lienzo.height = imagen.naturalHeight;
-      const contexto = lienzo.getContext('2d');
+      const contexto = lienzo.getContext('2d', { willReadFrequently: true });
       contexto.drawImage(imagen, 0, 0);
       return { ancho: lienzo.width, alto: lienzo.height, datos: contexto.getImageData(0, 0, lienzo.width, lienzo.height).data };
     };
@@ -257,6 +264,7 @@ try {
       continue;
     }
     const resultado = await comparar(actual, referencia);
+    resultados[n] = { ...resultado, sha256: createHash('sha256').update(actual).digest('hex') };
     const falla = !!resultado.dimensiones || resultado.porcentaje > PORCENTAJE_MAXIMO;
     (falla ? distintos : iguales).push(n);
     console.log(`${n}: ${falla ? 'FALLO' : 'APROBADO'} · ` + (resultado.dimensiones
@@ -278,12 +286,13 @@ if (modo === 'referencia') {
     }
   }
   for (const n of guardados) hashes[n] = sha(await fs.readFile(path.join(destino, n + '.png')));
-  await fs.writeFile(path.join(raiz, 'referencia.json'), JSON.stringify({ fecha: new Date().toISOString(), hashes }, null, 2));
+  await fs.writeFile(path.join(raiz, 'referencia.json'), JSON.stringify({ fecha: new Date().toISOString(), entorno, hashes }, null, 2));
   console.log(`Referencia guardada: ${guardados.length} piezas en ${dirReferencia}`);
   if (omitidos.length) console.log('Omitidos: ' + omitidos.join('; '));
   process.exit(0);
 }
 
+await fs.writeFile(path.join(destino, 'comprobacion.json'), JSON.stringify({ entorno, resultados, nuevos, omitidos, errores }, null, 2));
 console.log(`Aprobadas: ${iguales.length}/${guardados.length}; fallidas: ${distintos.length + nuevos.length}`);
 if (distintos.length) console.log('Cambian: ' + distintos.join(', '));
 if (nuevos.length) console.log('Sin referencia: ' + nuevos.join(', '));
