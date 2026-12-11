@@ -293,3 +293,8 @@
 
 .ayudaDescargaMovil { flex-basis: 100%; margin: 0; font: 400 12px/1.4 var(--font-text); color: var(--color-muted); }
 .ayudaDescargaMovil:empty { display: none; }
+
+/* Vista móvil de la miniatura horizontal, a su tamaño real de comprobación. */
+.miniaturaYoutube { margin: var(--space-5) 0; }
+.miniaturaYoutube canvas { display: block; width: 168px; height: 94px; margin-top: var(--space-2); }
+.miniaturaYoutube figcaption { font-family: var(--font-text); font-size: var(--fs-small); color: var(--color-muted); }

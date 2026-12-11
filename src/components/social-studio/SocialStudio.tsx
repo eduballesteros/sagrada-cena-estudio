@@ -35,6 +35,8 @@ import AgendaCultoEditor from './AgendaCultoEditor';
 import CarruselEditorialEditor from './CarruselEditorialEditor';
 import ComunicadoEditor from './ComunicadoEditor';
 import ItinerarioEditor from './ItinerarioEditor';
+import MiniaturaYoutubeEditor from './MiniaturaYoutubeEditor';
+import { DescargaYoutube, GuiasYoutube, medidasYoutube, prepararImagenYoutube, superaLimiteYoutube } from './youtube';
 import NecrologicaEditor from './NecrologicaEditor';
 import { muestraComunicado } from './comunicado';
 import { muestraItinerario } from './itinerario';
@@ -73,6 +75,7 @@ const editoresGuiados = {
   comunicado: ComunicadoEditor,
   itinerario: ItinerarioEditor,
   necrologica: NecrologicaEditor,
+  'miniatura-youtube': MiniaturaYoutubeEditor,
   'carrusel-editorial': CarruselEditorialEditor,
   'agenda-culto': AgendaCultoEditor,
   'evento-externo': ExternoEditor,
@@ -355,8 +358,8 @@ function Estudio() {
   const enProgramaCulto = !esYoutube && culto && !!programaCulto && laminaCulto === 1;
   const requiredPhoto = resources.photo && !enProgramaCulto;
   const niche = template === 'M01' && variant === 1;
-  const height = esYoutube ? 720 : medidasFormato(format).alto;
-  const width = esYoutube ? 1280 : 1080;
+  const height = esYoutube ? medidasYoutube.alto : medidasFormato(format).alto;
+  const width = esYoutube ? medidasYoutube.ancho : 1080;
   const perfilActual = model?.destino ?? destinoPlantilla(template, variant);
   const ready = base !== null && rendered.key === renderKey && !loadingPhoto && !loadingTexture;
   const validation = visual ? avisosLaminaLibre(libreActual) : contentWarnings(template, variant, text);
@@ -805,8 +808,8 @@ function Estudio() {
         const avisos = renderComposition(snapshot, composition, { ...base.assets, photo, fotosVisuales: fotosAdicionales, filigrana: filigrana.imagen, texture: customTexture ?? base.assets.texture, detalle: detalleImagen }, readPalette(root.current!), base.fonts, escala);
         if (avisos.length) throw new Error('Revisa los textos antes de descargar.');
         informarProgreso(1, 1);
-        const blob = await prepararPNG(snapshot, 'No se puede preparar la imagen.', jpg ? 'image/jpeg' : 'image/png', esYoutube ? .92 : 1);
-        if (esYoutube && !jpg && blob.size > 2_097_152) { setPngYoutubeGrande(renderKey); }
+        const blob = esYoutube ? await prepararImagenYoutube(snapshot, jpg) : await prepararPNG(snapshot, 'No se puede preparar la imagen.', jpg ? 'image/jpeg' : 'image/png', 1);
+        if (esYoutube && superaLimiteYoutube(blob)) { setPngYoutubeGrande(renderKey); }
 
         return { archivos: [{ blob, nombre: exportFilename }], estado: `PNG preparado: ${exportFilename} · ${width} × ${height} px. Las guías no forman parte del archivo.` };
       } finally { liberarLienzo(snapshot); }
@@ -869,14 +872,14 @@ function Estudio() {
     estado: status, error, altaResolucion, cambiarResolucion, descargar: (todas, escala) => esYoutube ? download(false, 1) : todas ? !model ? descargarLibres(escala) : seriesView ? downloadSeries(escala) : descargarConjunto(escala) : download(false, escala),
     resolucion: ready ? rendered.warnings : undefined, ayuda: culto ? 'Publicación (4:5) e historia (9:16)' : undefined,
   };
-  const descargaYoutube = <section className={styles.panelDescarga} aria-label="Descargar imágenes"><button type="button" className={styles.primary} disabled={panelDescarga.bloqueado} onClick={() => void download(false, 1)}>{exporting ? progreso : 'Descargar imagen'}</button><p className={styles.help}>PNG de 1280 × 720 px · para YouTube.</p>{pngYoutubeGrande === renderKey && <><p role="status">El PNG supera 2 MB. Puedes descargar un JPG de calidad 0,92.</p><button type="button" className={styles.secondary} disabled={panelDescarga.bloqueado} onClick={() => void download(true, 1)}>Descargar JPG (calidad 0,92)</button></>}</section>;
+  const descargaYoutube = <DescargaYoutube bloqueado={panelDescarga.bloqueado} ocupado={exporting} progreso={progreso} grande={pngYoutubeGrande === renderKey} descargar={jpg => void download(jpg, 1)} />;
   if (editorGuiado) {
     const Editor = editoresGuiados[editorGuiado];
     return <div ref={root} className={styles.studio}>{error && <p role="alert" className={styles.notice}>{error}</p>}<Editor key={editorVersion} temaInicial={temaInicialEditor} onRestart={reiniciarEditor} base={base} abrirFoto={localImage} onBack={() => { setEditorGuiado(null); requestAnimationFrame(() => document.getElementById('modelo-' + editorGuiado)?.focus()); }} /></div>;
   }
   const marcas = rendered.key === renderKey ? rendered.warnings.flatMap(problem => problem.marca ? [problem.marca] : []) : [];
   if (vistaActual === 'inicio') {
-    const modelosVisibles = modelos.filter(item => coincideDestino(item.destino));
+    const modelosVisibles = modelos.filter(item => item.id === 'miniatura-youtube' ? filtroDestino === 'todas' : coincideDestino(item.destino));
     const plantillasLibres = templates.filter(item => item.id !== 'M07' && item.id !== 'M08' && coincideDestino(item.destino));
     return (
       <div ref={root} className={styles.studio}>
@@ -903,11 +906,11 @@ function Estudio() {
           <p className={styles.help}>Las miniaturas son muestras orientativas sin validez editorial.</p>
           <div className={styles.inicioGallery}>
             {modelosVisibles.map(item => <button id={"modelo-" + item.id} key={item.id} type="button" className={styles.modelCard + (item.id === 'convocatoria' ? ' ' + styles.convocatoriaCard : '')} onClick={event => requestModel(item.id, event.currentTarget)}>
-              <ModelThumbnail base={base} composition={{ ...(item.id === 'comunicado' ? { comunicado: { datos: muestraComunicado, pagina: 0 } } : {}), ...(item.id === 'itinerario' ? { itinerario: muestraItinerario } : {}), ...(item.id === 'necrologica' ? { necrologica: muestraNecrologica } : {}), ...(item.id === 'carrusel-editorial' ? { carruselEditorial: { lamina: muestraCarruselEditorial, pagina: 0, total: 5 } } : {}), ...(item.id === 'agenda-culto' ? { agendaCulto: { tramos: tramosMuestraAgenda } } : {}), ...(item.id === 'evento-externo' ? { externo: { blanco: false }, fondoLiso: true } : {}), ...(item.id === 'campana' ? { campana: { modo: 'entera' as const }, fondoLiso: false } : {}), ...(item.id === 'domingo-oracion' ? { domingo: { pagina: 0, doble: false } } : {}), ...(item.id === 'cronica' ? { cronica: { pagina: 0, total: 1 } } : {}), ...(item.id === 'evento-inscripcion' ? { evento: { ...eventoInicial('2026-12-04'), titulo: 'Evento de muestra', modoImagen: 'encuadre' as const }, filigrana: true } : {}), ...(item.id === 'culto-titular' ? { cultoComposicion: 'banda' as const } : {}), tema: item.tema, cultoTitular: item.id === 'culto-titular', template: item.laminas[0].plantilla, variant: item.laminas[0].variante, format: (item.id === 'comunicado' || item.id === 'itinerario' || item.id === 'necrologica' || item.id === 'carrusel-editorial' || item.id === 'agenda-culto' || item.id === 'evento-externo' || item.id === 'campana' || item.id === 'convocatoria' || item.id === 'evento-inscripcion' || item.id === 'cronica' || item.id === 'domingo-oracion') && filtroDestino === 'historia' ? '9-16' : item.laminas[0].formato, text: item.id === 'portada-reel' ? muestra('M06') : item.id === 'agenda-culto' ? { ...emptyText, ...muestraAgendaCulto } : item.id === 'campana' ? { ...textosMuestra(item.laminas[0], '2026-12-04'), title: 'Campaña' } : item.id === 'agenda-diaria' ? muestra('M07') : item.id === 'culto-titular' ? { ...textosMuestra(item.laminas[0], '2026-12-04'), title: titularesCulto[3] } : textosMuestra(item.laminas[0], '2026-12-04'), zoom: 1, positionY: item.id === 'culto-titular' ? 18 : 50, opacity: .88, credit: '' }} />
+              <ModelThumbnail base={base} composition={{ ...(item.id === 'miniatura-youtube' ? { miniaturaYoutube: { composicion: 'heraldica' as const, distintivo: '' as const } } : {}), ...(item.id === 'comunicado' ? { comunicado: { datos: muestraComunicado, pagina: 0 } } : {}), ...(item.id === 'itinerario' ? { itinerario: muestraItinerario } : {}), ...(item.id === 'necrologica' ? { necrologica: muestraNecrologica } : {}), ...(item.id === 'carrusel-editorial' ? { carruselEditorial: { lamina: muestraCarruselEditorial, pagina: 0, total: 5 } } : {}), ...(item.id === 'agenda-culto' ? { agendaCulto: { tramos: tramosMuestraAgenda } } : {}), ...(item.id === 'evento-externo' ? { externo: { blanco: false }, fondoLiso: true } : {}), ...(item.id === 'campana' ? { campana: { modo: 'entera' as const }, fondoLiso: false } : {}), ...(item.id === 'domingo-oracion' ? { domingo: { pagina: 0, doble: false } } : {}), ...(item.id === 'cronica' ? { cronica: { pagina: 0, total: 1 } } : {}), ...(item.id === 'evento-inscripcion' ? { evento: { ...eventoInicial('2026-12-04'), titulo: 'Evento de muestra', modoImagen: 'encuadre' as const }, filigrana: true } : {}), ...(item.id === 'culto-titular' ? { cultoComposicion: 'banda' as const } : {}), tema: item.tema, cultoTitular: item.id === 'culto-titular', template: item.laminas[0].plantilla, variant: item.laminas[0].variante, format: (item.id === 'comunicado' || item.id === 'itinerario' || item.id === 'necrologica' || item.id === 'carrusel-editorial' || item.id === 'agenda-culto' || item.id === 'evento-externo' || item.id === 'campana' || item.id === 'convocatoria' || item.id === 'evento-inscripcion' || item.id === 'cronica' || item.id === 'domingo-oracion') && filtroDestino === 'historia' ? '9-16' : item.laminas[0].formato, text: item.id === 'miniatura-youtube' ? { ...emptyText, title: 'Patrimonio de la Sagrada Cena' } : item.id === 'portada-reel' ? muestra('M06') : item.id === 'agenda-culto' ? { ...emptyText, ...muestraAgendaCulto } : item.id === 'campana' ? { ...textosMuestra(item.laminas[0], '2026-12-04'), title: 'Campaña' } : item.id === 'agenda-diaria' ? muestra('M07') : item.id === 'culto-titular' ? { ...textosMuestra(item.laminas[0], '2026-12-04'), title: titularesCulto[3] } : textosMuestra(item.laminas[0], '2026-12-04'), zoom: 1, positionY: item.id === 'culto-titular' ? 18 : 50, opacity: .88, credit: '' }} />
               {item.id === 'convocatoria' && filtroDestino === 'todas' && <ModelThumbnail base={base} composition={{ template: 'M08', variant: 0, format: '9-16', text: textosMuestra(item.laminas[0], '2026-12-04'), zoom: 1, positionY: 50, opacity: .88, credit: '' }} />}
               <strong>{item.nombre}</strong>
               <span>Úsala para {usos[item.id]}</span>
-              <span className={styles.destinoTag}>{etiquetaDestino(item.destino)}</span>
+              <span className={styles.destinoTag}>{item.id === 'miniatura-youtube' ? 'YouTube · 16:9' : etiquetaDestino(item.destino)}</span>
               <span>{item.descripcion}</span>
             </button>)}
           </div>
@@ -1108,7 +1111,7 @@ function Estudio() {
           <LienzoFoto foto={!!(visual ? fotoVisual : photo) && requiredPhoto} encuadre={visual ? encuadreVisual : { zoom: zoomFoto, positionX: posicionHorizontal, positionY: posicionFoto }} cambiar={visual ? cambiarEncuadreVisual : cambiarEncuadre} className={styles.artboard} style={{ aspectRatio: `${width} / ${height}` }} aria-busy={!ready}>
             <canvas ref={canvas} className={styles.canvas} width={width} height={height} role="img" aria-label={`${selected.name}. ${text.title || 'Titular pendiente'}. ${daily ? (text.secciones ?? []).map(item => item.titulo + '. ' + item.texto).join('. ') : visibleFields(template, variant).filter(id => id !== 'title').map(id => text[id]).filter(Boolean).join('. ')}. Firma de la Hermandad de la Sagrada Cena de Sevilla.`} />
             {!esYoutube && <SeleccionLienzo cajas={ready ? rendered.cajas : undefined} alto={height} />}
-            {guides && esYoutube && <><div aria-hidden="true" className={styles.safeGuide} style={{ left: '4.375%', right: '4.375%', top: '6.1111%', bottom: '6.1111%' }}><span>ZONA SEGURA</span></div><div aria-hidden="true" className={styles.safeGuide} style={{ left: '79.6875%', right: 0, top: '84.7222%', bottom: 0 }}><span>DURACIÓN</span></div></>}
+            {guides && esYoutube && <GuiasYoutube />}
             {guides && !esYoutube && <GuiaZonaSegura formato={format} reel={template === 'M06'} leyenda="ZONA SEGURA · 80 PX" />}
             {!esYoutube && crop && format === '9-16' && <div aria-hidden="true" className={styles.cropGuide}><span>PERFIL · 3:4 · 1080 × 1440</span></div>}
             {marcas.length > 0 && <div className={styles.overflowGuide} style={{ top: `${Math.min(...marcas.map(marca => marca.inicio)) / height * 100}%`, height: `${(Math.max(...marcas.map(marca => marca.fin)) - Math.min(...marcas.map(marca => marca.inicio))) / height * 100}%` }}><span>{[...new Set(marcas.map(marca => marca.etiqueta))].join(' · ')} · no se puede descargar</span></div>}

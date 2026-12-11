@@ -55,6 +55,7 @@ export function validarDatos(valor: unknown, muestra: unknown, ruta = 'datos', c
     if (valor.length > limite) throw new Error('El texto «' + nombreCampo(ruta) + '» supera el límite de ' + limite + ' caracteres.');
     if (/(?:blob:|data:image\/)/i.test(valor)) fallo(ruta);
     const opciones: Record<string, readonly string[]> = {
+      composicionMiniatura: ['sangre', 'banda', 'heraldica'], distintivo: ['', '4K', 'Estreno', 'Resumen'],
       tema: ['claro', 'oscuro'], formato: ['4-5', '9-16'], format: ['4-5', '9-16'],
       nivel: ['sutil', 'medio', 'marcado'], nivelVelo: ['sutil', 'medio', 'marcado'],
       simbolo: ['ninguno', 'escudo', 'propio'], modo: ['encuadre', 'entera'], modoImagen: ['encuadre', 'entera'],
