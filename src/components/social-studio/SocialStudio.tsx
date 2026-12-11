@@ -37,7 +37,7 @@ import CarruselEditorialEditor from './CarruselEditorialEditor';
 import ComunicadoEditor from './ComunicadoEditor';
 import ItinerarioEditor from './ItinerarioEditor';
 import MiniaturaYoutubeEditor from './MiniaturaYoutubeEditor';
-import { DescargaYoutube, GuiasYoutube, medidasYoutube, prepararImagenYoutube, superaLimiteYoutube } from './youtube';
+import { ControlVeloYoutube, DescargaYoutube, GuiasYoutube, medidasYoutube, prepararImagenYoutube, superaLimiteYoutube } from './youtube';
 import NecrologicaEditor from './NecrologicaEditor';
 import { muestraComunicado } from './comunicado';
 import { muestraItinerario } from './itinerario';
@@ -135,6 +135,7 @@ function Estudio() {
   const [tema, setTema] = useState<'claro' | 'oscuro' | undefined>(undefined);
   const culto = modelId === 'culto-titular';
   const [pngYoutubeGrande, setPngYoutubeGrande] = useState('');
+  const [veloBurdeosYoutube, setVeloBurdeosYoutube] = useState(false);
   const [youtube, setYoutube] = useState(false);
   const [directoYoutube, setDirectoYoutube] = useState(false);
   const [encuadreYoutube, setEncuadreYoutube] = useState<EncuadreFoto>({ zoom: 1, positionX: 50, positionY: 18 });
@@ -263,7 +264,7 @@ function Estudio() {
     else if (culto) setEncuadresCulto(anterior => ({ ...anterior, [format]: valor }));
     else { setZoom(valor.zoom); (encuadreM04 ? setPosicionXM04 : setPositionX)(valor.positionX); (encuadreM04 ? setPosicionM04 : setPositionY)(valor.positionY); }
   }
-  const composition: Composition = { ...(esYoutube ? { cultoYoutube: { formato: '16-9', directo: directoYoutube, fotoCompleta: encuadreYoutube.fotoCompleta } } : {}), ...(visual ? { encuadresFotos, fotoActiva: posicionVisual } : {}), tema: temaActual, ...(culto ? { cultoTitular: true, cultoComposicion: composicionCulto, ...(!esYoutube && programaCulto ? { cultoCarrusel: { pagina: laminaCulto }, programaCulto } : {}) } : {}), ...((convocatoria || (culto && programaCulto && laminaCulto === 1)) && filigrana.activa ? { filigrana: true } : {}), template, variant, format, text, zoom: zoomFoto, positionX: posicionHorizontal, positionY: posicionFoto, opacity, credit: culto && programaCulto && laminaCulto === 1 ? '' : credit, nivelVelo, ...(template === 'M08' || culto ? { fondoLiso } : {}), emblemaParroquial, detalle };
+  const composition: Composition = { ...(esYoutube ? { veloBurdeosYoutube, cultoYoutube: { formato: '16-9', directo: directoYoutube, fotoCompleta: encuadreYoutube.fotoCompleta } } : {}), ...(visual ? { encuadresFotos, fotoActiva: posicionVisual } : {}), tema: temaActual, ...(culto ? { cultoTitular: true, cultoComposicion: composicionCulto, ...(!esYoutube && programaCulto ? { cultoCarrusel: { pagina: laminaCulto }, programaCulto } : {}) } : {}), ...((convocatoria || (culto && programaCulto && laminaCulto === 1)) && filigrana.activa ? { filigrana: true } : {}), template, variant, format, text, zoom: zoomFoto, positionX: posicionHorizontal, positionY: posicionFoto, opacity, credit: culto && programaCulto && laminaCulto === 1 ? '' : credit, nivelVelo, ...(template === 'M08' || culto ? { fondoLiso } : {}), emblemaParroquial, detalle };
   const renderKey = JSON.stringify([composition, assetVersion]);
   const sourceKey = JSON.stringify([week, season, dayDrafts, dayHeaders, weeklyTexts]);
   const seriesStale = seriesTexts.length > 0 && seriesSource !== sourceKey;
@@ -272,7 +273,7 @@ function Estudio() {
   const nombreBase = (convocatoria || culto) && model && activeSlide ? nombreSerie(model, { ...activeSlide, formato: format, sufijo: culto && programaCulto && laminaCulto === 1 ? '02-programa' : activeSlide.sufijo }, day) : seriesView ? nombreDiaria(seriesDates[slide]) : model && activeSlide ? nombreSerie(model, activeSlide, daily || culto ? day : week) : downloadName(template, format, variant, text.number);
   const filename = esYoutube ? nombreBase.replace(/-(publicacion|historia)-/, '-youtube-').replace(/-(4-5|9-16)\.png$/, '-16-9.png') : model ? nombreBase : nombreLaminaLibre(libreActual.datos, format, libres.activa);
   const [versionBorrador, setVersionBorrador] = useState(0);
-  const cambio = useCambioTrabajo(JSON.stringify([!modelId ? libres.laminas.map(l => [l.datos, l.foto?.src, l.fotosAdicionales?.map(f => f?.src), l.fondo?.src, l.detalle?.src]) : null, versionBorrador, modelId, youtube, directoYoutube, encuadreYoutube, composicionCulto, programaCulto, laminaCulto, model ? weeklyTexts : text, seriesTexts, seriesDates, day, week, season, dayDrafts, dayHeaders, photo?.src, fondoId === 'propio' ? customTexture?.src : null, fondoId, credit, encuadresCulto, zoom, positionX, posicionXM04, positionY, posicionM04, nivelVelo, temaActual, fondoLiso, format, isTitular, loadingPhoto, loadingTexture, filigrana.clave, emblemaParroquial, detalle, detalleImagen?.src]));
+  const cambio = useCambioTrabajo(JSON.stringify([!modelId ? libres.laminas.map(l => [l.datos, l.foto?.src, l.fotosAdicionales?.map(f => f?.src), l.fondo?.src, l.detalle?.src]) : null, versionBorrador, modelId, youtube, veloBurdeosYoutube, directoYoutube, encuadreYoutube, composicionCulto, programaCulto, laminaCulto, model ? weeklyTexts : text, seriesTexts, seriesDates, day, week, season, dayDrafts, dayHeaders, photo?.src, fondoId === 'propio' ? customTexture?.src : null, fondoId, credit, encuadresCulto, zoom, positionX, posicionXM04, positionY, posicionM04, nivelVelo, temaActual, fondoLiso, format, isTitular, loadingPhoto, loadingTexture, filigrana.clave, emblemaParroquial, detalle, detalleImagen?.src]));
   const conservarEncuadreFicha = useRef(false);
   const ficha = useFichaTrabajo(modelId ?? 'libre', {
     modelId: [modelId, setModelId],
@@ -298,6 +299,7 @@ function Estudio() {
     text: [text, setText],
     credit: [credit, setCredit],
     encuadresCulto: [encuadresCulto, setEncuadresCulto],
+    veloBurdeosYoutube: [veloBurdeosYoutube, valor => setVeloBurdeosYoutube(valor ?? false)],
     youtube: [youtube, valor => setYoutube(valor ?? false)],
     directoYoutube: [directoYoutube, valor => setDirectoYoutube(valor ?? false)],
     encuadreYoutube: [encuadreYoutube, valor => setEncuadreYoutube(valor ?? { zoom: 1, positionX: 50, positionY: 18 })],
@@ -552,7 +554,7 @@ function Estudio() {
     setWeeklyTexts(texts); setText(texts[0] ?? { ...emptyText });
     ajustarFormato(next?.destino ?? destinoPlantilla('M01'));
     setTemplate(next?.laminas[0].plantilla ?? 'M01'); setVariant(next?.laminas[0].variante ?? 0); setFormat(next?.laminas[0].formato ?? '4-5');
-    setYoutube(false); setDirectoYoutube(false); setEncuadreYoutube({ zoom: 1, positionX: 50, positionY: 18 });
+    setYoutube(false); setVeloBurdeosYoutube(false); setDirectoYoutube(false); setEncuadreYoutube({ zoom: 1, positionX: 50, positionY: 18 });
     setComposicionCulto('sangre'); setProgramaCulto(null); setLaminaCulto(0); setEmblemaParroquial('ninguno'); setDetalle(DETALLE_INICIAL); setDetalleImagen(null);
     setVistaActual(abrirEditor ? 'editor' : 'inicio');
     setAssetVersion(previous => previous + 1);
@@ -1052,7 +1054,8 @@ function Estudio() {
             {(!model || convocatoria) && <label className={styles.field}>Formato<select aria-label="Formato" value={format} disabled={formatosPermitidos(perfilActual).length === 1} onChange={event => { const nuevo = event.target.value as Format; if (!model && libres.laminas.length > 1 && libres.laminas.some(l => !admiteFormatoLibre(l.datos, nuevo))) { setAvisoFormato('No se puede cambiar: alguna lámina no admite ese formato. Revisa sus plantillas y variantes.'); return; } setFormat(nuevo); setAvisoFormato(''); }}>{formatosPermitidos(perfilActual).map(valor => <option key={valor} value={valor}>{valor === '4-5' ? 'Publicación 4:5 · 1080 × 1350' : 'Historia o Reel 9:16 · 1080 × 1920'}</option>)}</select></label>}
             {avisoFormato && <p role="status" className={styles.help}>{avisoFormato}</p>}
             {template === 'M06' && <p className={styles.help}>La portada de Reel siempre usa el lienzo vertical 9:16.</p>}
-            {!esYoutube && <SelectorEmblemaParroquial valor={emblemaParroquial} onChange={setEmblemaParroquial} />}
+            <SelectorEmblemaParroquial youtube={esYoutube} valor={emblemaParroquial} onChange={setEmblemaParroquial} />
+            {esYoutube && <ControlVeloYoutube activo={veloBurdeosYoutube} cambiar={setVeloBurdeosYoutube} nivel={nivelVelo} cambiarNivel={setNivelVelo} />}
           </SeccionEditor>
           <SeccionEditor seccion="SocialStudio-4" resumen={text.title || 'Sin titular'} titulo={<>Contenido</>} contenido className={styles.fieldset}>
             {model && !seriesView && (daily || activeSlide?.variante === 2) && <label className={styles.field}>Horario aprobado de temporada (opcional)<select disabled={!daily && !week} value={season} onChange={event => changeSeason(event.target.value as Temporada)}>{Object.keys(temporadas).map(nombre => <option key={nombre}>{nombre}</option>)}</select><button type="button" className={styles.secondary} disabled={!daily && !week} onClick={() => changeSeason(season)}>Aplicar horario de temporada revisado</button><span className={styles.help}>{!daily && !week ? 'Elige la semana para aplicar el horario sin borrar el texto manual. ' : ''}Rellena el horario de apertura con el de la temporada elegida. No cambia solo con la fecha: en Semana Santa, en junio y en cualquier otro cambio, elige la temporada o edita el horario a mano.</span></label>}

@@ -1,3 +1,6 @@
+import { SelectorEmblemaParroquial } from './SelectorEmblemaParroquial';
+import type { PosicionEmblemaParroquial } from './emblema-parroquial';
+import type { NivelVelo } from './velos';
 import { useEffect, useRef, useState } from 'react';
 import CampoImagen from './CampoImagen';
 import { useCambioTrabajo } from './CambioTrabajo';
@@ -14,7 +17,7 @@ import { ControlesSecciones, SeccionEditor } from './SeccionEditor';
 import { useCargaImagen } from './useCargaImagen';
 import { useExportarPNG } from './useExportarPNG';
 import { useFichaTrabajo } from './useFichaTrabajo';
-import { DescargaYoutube, GuiasYoutube, medidasYoutube, prepararImagenYoutube, superaLimiteYoutube } from './youtube';
+import { ControlVeloYoutube, DescargaYoutube, GuiasYoutube, medidasYoutube, prepararImagenYoutube, superaLimiteYoutube } from './youtube';
 import styles from './SocialStudio.module.css';
 import RevisionIdentidad from './RevisionIdentidad';
 
@@ -22,6 +25,9 @@ export default function MiniaturaYoutubeEditor({ base, onBack, onRestart, temaIn
   base: { assets: Assets; fonts: Fonts } | null; onBack: () => void;
   onRestart: (tema?: Tema) => void; temaInicial?: Tema; abrirFoto: (archivo: File) => Promise<ImagenTrabajo>;
 }) {
+  const [veloBurdeosYoutube, setVeloBurdeosYoutube] = useState(false);
+  const [emblemaParroquial, setEmblemaParroquial] = useState<PosicionEmblemaParroquial>('ninguno');
+  const [nivelVelo, setNivelVelo] = useState<NivelVelo>('medio');
   const [tema, setTema] = useState<Tema>(temaInicial ?? 'oscuro');
   const [composicionMiniatura, setComposicion] = useState<ComposicionMiniatura>('sangre');
   const [antetitulo, setAntetitulo] = useState('');
@@ -41,17 +47,20 @@ export default function MiniaturaYoutubeEditor({ base, onBack, onRestart, temaIn
   const { cargando, cargarImagen } = useCargaImagen(abrirFoto, setError);
   useImagenesLocales([foto]);
   const { exportar, exportando, progreso } = useExportarPNG(setError, setEstado);
-  const cambio = useCambioTrabajo(JSON.stringify([tema, composicionMiniatura, antetitulo, titulo, subtitulo, distintivo, credito, encuadreYoutube, foto?.src, cargando]));
+  const cambio = useCambioTrabajo(JSON.stringify([veloBurdeosYoutube, nivelVelo, emblemaParroquial, tema, composicionMiniatura, antetitulo, titulo, subtitulo, distintivo, credito, encuadreYoutube, foto?.src, cargando]));
   const ficha = useFichaTrabajo('miniatura-youtube', {
     tema: [tema, setTema], composicionMiniatura: [composicionMiniatura, setComposicion],
     antetitulo: [antetitulo, setAntetitulo], titulo: [titulo, setTitulo], subtitulo: [subtitulo, setSubtitulo],
     distintivo: [distintivo, setDistintivo], credito: [credito, setCredito], encuadreYoutube: [encuadreYoutube, setEncuadre],
+    veloBurdeosYoutube: [veloBurdeosYoutube, valor => setVeloBurdeosYoutube(valor ?? false)],
+    nivelVelo: [nivelVelo, valor => setNivelVelo(valor ?? 'medio')],
+    emblemaParroquial: [emblemaParroquial, valor => setEmblemaParroquial(valor ?? 'ninguno')],
   }, cambio, {
     recursos: { foto }, cargando, recargar: foto ? ['Fotografía local'] : [],
     restaurarRecursos: recursos => setFoto(recursos.foto?.imagen ?? null),
   });
   const pieza: Composition = {
-    template: 'M01', variant: 0, format: '4-5', tema,
+    template: 'M01', variant: 0, format: '4-5', tema, veloBurdeosYoutube, nivelVelo, emblemaParroquial,
     text: { ...emptyText, eyebrow: antetitulo, title: titulo, reference: subtitulo },
     ...encuadreYoutube, opacity: .88, credit: credito,
     miniaturaYoutube: { composicion: composicionMiniatura, distintivo, fotoCompleta: encuadreYoutube.fotoCompleta },
@@ -102,6 +111,8 @@ export default function MiniaturaYoutubeEditor({ base, onBack, onRestart, temaIn
       <SeccionEditor seccion="miniatura-composicion" contenido titulo="Composición" resumen={`${tema} · 16:9`} className={styles.fieldset} disabled={exportando}>
         <Etiqueta className={styles.field}>Composición<select aria-label="Composición" value={composicionMiniatura} onChange={e => setComposicion(e.target.value as ComposicionMiniatura)}>{composicionesMiniatura.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select></Etiqueta>
         <div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(t => <button key={t} type="button" className={styles.secondary} aria-pressed={tema === t} onClick={() => setTema(t)}>{t === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>
+        <SelectorEmblemaParroquial youtube valor={emblemaParroquial} onChange={setEmblemaParroquial} />
+        {composicionMiniatura !== 'heraldica' && <ControlVeloYoutube activo={veloBurdeosYoutube} cambiar={setVeloBurdeosYoutube} nivel={nivelVelo} cambiarNivel={setNivelVelo} />}
       </SeccionEditor>
       <SeccionEditor seccion="miniatura-textos" titulo="Textos" resumen={titulo || 'Sin título'} contenido className={styles.fieldset} disabled={exportando}>
         <Etiqueta className={styles.field}>Antetítulo breve (opcional)<input id="miniatura-youtube-eyebrow" value={antetitulo} maxLength={65} onChange={e => setAntetitulo(e.target.value)} /></Etiqueta>

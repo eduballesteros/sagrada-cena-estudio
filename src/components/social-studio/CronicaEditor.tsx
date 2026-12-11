@@ -1,4 +1,4 @@
-import { DescargaYoutube, GuiasYoutube, prepararImagenYoutube, superaLimiteYoutube } from './youtube';
+import { ControlVeloYoutube, DescargaYoutube, GuiasYoutube, prepararImagenYoutube, superaLimiteYoutube } from './youtube';
 import { SeccionEditor, ControlesSecciones } from './SeccionEditor';
 import { PanelDescarga, type OpcionesPanelDescarga } from './PanelDescarga';
 import { liberarLienzo } from './lienzos';
@@ -34,6 +34,7 @@ type Base = { assets: Assets; fonts: Fonts };
 export default function CronicaEditor({ base, onBack, onRestart, temaInicial, abrirFoto }: { base: Base | null; onBack: () => void; onRestart: (tema?: 'claro' | 'oscuro') => void; temaInicial?: 'claro' | 'oscuro'; abrirFoto: (archivo: File) => Promise<ImagenTrabajo> }) {
   const [tema, setTema] = useState<Tema>(temaInicial ?? 'oscuro');
   const [formato, setFormato] = useState<Format>('4-5');
+  const [veloBurdeosYoutube, setVeloBurdeosYoutube] = useState(false);
   const [youtube, setYoutube] = useState(false);
   const [encuadreYoutube, setEncuadreYoutube] = useState({ zoom: 1, positionX: 50, positionY: 50, fotoCompleta: false });
   const [grande, setGrande] = useState('');
@@ -56,10 +57,11 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
   const encuadre = youtube ? { ...encuadreYoutube, posicion: encuadreYoutube.positionY } : foto.encuadres[formato];
   useImagenesLocales([...fotos.map(f => f.imagen)]);
   const [versionBorrador, setVersionBorrador] = useState(0);
-  const cambio = useCambioTrabajo(JSON.stringify([youtube, encuadreYoutube, versionBorrador, formato, titulo, fecha, fechaTexto, fotos.map(f => [f.imagen?.src, f.credito, f.encuadres]), nivelVelo, tema, cargas, emblemaParroquial]));
+  const cambio = useCambioTrabajo(JSON.stringify([veloBurdeosYoutube, youtube, encuadreYoutube, versionBorrador, formato, titulo, fecha, fechaTexto, fotos.map(f => [f.imagen?.src, f.credito, f.encuadres]), nivelVelo, tema, cargas, emblemaParroquial]));
   const encuadresDeFicha = useRef(new Set<number>());
   const ficha = useFichaTrabajo('cronica', {
     tema: [tema, setTema],
+    veloBurdeosYoutube: [veloBurdeosYoutube, valor => setVeloBurdeosYoutube(valor ?? false)],
     youtube: [youtube, valor => setYoutube(valor ?? false)],
     encuadreYoutube: [encuadreYoutube, valor => setEncuadreYoutube(valor ?? { zoom: 1, positionX: 50, positionY: 50, fotoCompleta: false })],
     formato: [formato, setFormato],
@@ -83,7 +85,7 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
     recargar: [...fotos.filter(f => f.imagen).map((f, i) => 'Fotografía de crónica ' + (i + 1) + ': ' + f.nombre.slice(0, 130))],
     preparar: async d => { return () => { encuadresDeFicha.current = new Set(d.fotos.map(f => f.id)); solicitudes.current.clear(); cancelarImagenesLocales(); setCargas([]); secuencia.current = Math.max(...d.fotos.map(f => f.id)); }; },
   });
-  const pieza: Composition = { template: 'M01', variant: 0, format: formato, tema, nivelVelo, text: { ...emptyText, title: titulo, details: fechaTexto }, cronica: { pagina, total: youtube ? 1 : fotos.length }, cronicaYoutube: youtube ? { fotoCompleta: encuadreYoutube.fotoCompleta } : undefined, zoom: encuadre.zoom, positionX: encuadre.positionX, positionY: encuadre.posicion, credit: foto.credito, opacity: parametrosVelo(nivelVelo).foto, emblemaParroquial };
+  const pieza: Composition = { template: 'M01', variant: 0, format: formato, tema, nivelVelo, veloBurdeosYoutube, text: { ...emptyText, title: titulo, details: fechaTexto }, cronica: { pagina, total: youtube ? 1 : fotos.length }, cronicaYoutube: youtube ? { fotoCompleta: encuadreYoutube.fotoCompleta } : undefined, zoom: encuadre.zoom, positionX: encuadre.positionX, positionY: encuadre.posicion, credit: foto.credito, opacity: parametrosVelo(nivelVelo).foto, emblemaParroquial };
   const clave = JSON.stringify([pieza, foto.id, foto.version, fotos.map(f => [f.version, f.imagen?.src, f.credito, f.encuadres])]);
   useEffect(() => {
     if (!base || !canvas.current) return;
@@ -183,7 +185,8 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
         <Etiqueta className={styles.field}>Formato<select aria-label="Formato" value={youtube ? '16-9' : formato} onChange={evento => { const horizontal = evento.target.value === '16-9'; setYoutube(horizontal); if (!horizontal) setFormato(evento.target.value as Format); }}><option value="4-5">Publicación 4:5 · 1080 × 1350</option><option value="9-16">Historia 9:16 · 1080 × 1920</option><option value="16-9">YouTube 16:9 · 1280 × 720 · solo portada</option></select></Etiqueta>
         {!youtube && <><Etiqueta className={styles.field}>Velo<select value={nivelVelo} onChange={evento => setNivelVelo(evento.target.value as NivelVelo)}>{velos.map(item => <option value={item.id} key={item.id}>{item.nombre}</option>)}</select></Etiqueta>
         <p className={styles.help}>Velo local del pie y la microcabecera. Sutil oculta más la foto; Marcado deja ver más detalle.</p></>}
-        {!youtube && <SelectorEmblemaParroquial valor={emblemaParroquial} onChange={setEmblemaParroquial} />}
+        <SelectorEmblemaParroquial youtube={youtube} valor={emblemaParroquial} onChange={setEmblemaParroquial} />
+        {youtube && <ControlVeloYoutube activo={veloBurdeosYoutube} cambiar={setVeloBurdeosYoutube} nivel={nivelVelo} cambiarNivel={setNivelVelo} />}
       </SeccionEditor>
       <SeccionEditor seccion="CronicaEditor-2" resumen={titulo || 'Sin titular'} titulo={<>Portada</>} contenido className={styles.fieldset} disabled={exportando}>
         {campo('Título de la crónica', 'cronica-titulo', titulo, '', setTitulo)}

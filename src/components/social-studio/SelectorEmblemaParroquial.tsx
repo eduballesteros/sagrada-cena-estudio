@@ -13,21 +13,23 @@ export function SelectorEmblemaParroquial({
   valor,
   onChange,
   disabled,
+  youtube = false,
 }: {
   valor: PosicionEmblemaParroquial;
   onChange: (valor: PosicionEmblemaParroquial) => void;
   disabled?: boolean;
+  youtube?: boolean;
 }) {
   return (
     <Etiqueta className={styles.field}>
       Emblema parroquial
       <select
         aria-label="Emblema parroquial"
-        value={valor}
+        value={youtube && valor !== 'ninguno' ? 'pie' : valor}
         disabled={disabled}
         onChange={evento => onChange(evento.target.value as PosicionEmblemaParroquial)}
       >
-        {OPCIONES.map(opcion => (
+        {(youtube ? [OPCIONES[0], { valor: 'pie' as const, etiqueta: 'En la firma de YouTube' }] : OPCIONES).map(opcion => (
           <option key={opcion.valor} value={opcion.valor}>
             {opcion.etiqueta}
           </option>
