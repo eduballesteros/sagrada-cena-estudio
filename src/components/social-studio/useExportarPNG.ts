@@ -15,14 +15,14 @@ export const avisosPNG = (blob: Blob) => avisosBlob.get(blob) ?? [];
 function avisosArchivos(archivos: ArchivoDescarga[]) {
   return archivos.flatMap((archivo, i) => (avisosBlob.get(archivo.blob) ?? []).map(aviso => `Lámina ${i + 1} (${archivo.nombre}): ${aviso}`)).join(' ');
 }
-export async function prepararPNG(lienzo: HTMLCanvasElement, mensajeError: string, tipo: 'image/png' | 'image/jpeg' = 'image/png'): Promise<Blob> {
+export async function prepararPNG(lienzo: HTMLCanvasElement, mensajeError: string, tipo: 'image/png' | 'image/jpeg' = 'image/png', calidad = 1): Promise<Blob> {
   const ancho = lienzo.width, alto = lienzo.height;
   const fallo = escalaLienzo(lienzo) > 1 ? 'No se ha podido preparar a 2×; prueba la descarga normal' : mensajeError;
   try {
     return await conOriginalesExportacion(lienzo, async avisos => {
       const contexto = lienzo.getContext('2d');
       if (!contexto || contexto.isContextLost()) throw new Error(fallo);
-      const blob = await new Promise<Blob>((resolve, reject) => lienzo.toBlob(valor => valor && valor.type === tipo ? resolve(valor) : reject(new Error(fallo)), tipo, tipo === 'image/jpeg' ? 1 : undefined));
+      const blob = await new Promise<Blob>((resolve, reject) => lienzo.toBlob(valor => valor && valor.type === tipo ? resolve(valor) : reject(new Error(fallo)), tipo, tipo === 'image/jpeg' ? calidad : undefined));
       const [w, h] = dimensionesCabecera(await blob.arrayBuffer());
       if (w !== ancho || h !== alto || contexto.isContextLost()) throw new Error(fallo);
       const ampliaciones = resolucionLienzo(lienzo).filter(r => r.factorAmpliacion > 1).map(r => `${r.recurso}: ${r.factorAmpliacion > 1.6 ? 'ampliación fuerte' : r.factorAmpliacion > 1.25 ? 'puede perder nitidez' : 'ampliación leve'} (${r.nativos.join(' × ')} px; factor ${r.factorAmpliacion.toFixed(2)}).`);
