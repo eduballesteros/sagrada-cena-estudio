@@ -5,6 +5,7 @@ export function proxy(request: NextRequest) {
   if (!obtenerPassword()) return NextResponse.next();
   const ruta = request.nextUrl.pathname;
   if (ruta === '/acceso' || ruta === '/api/acceso' || ruta === '/robots.txt'
+    || ruta === '/directo/overlay' || ruta === '/images/institucional/escudo.webp'
     || ruta.startsWith('/_next/') || ruta.startsWith('/fonts/')) return NextResponse.next();
 
   const respuesta = sesionValida(request.cookies.get(COOKIE_SESION)?.value)
