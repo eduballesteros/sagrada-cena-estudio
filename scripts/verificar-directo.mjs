@@ -10,6 +10,7 @@ async function cargar(nombre) {
 }
 const { esMensaje, esEstilo, ESTILO_INICIAL, CANAL } = await cargar('protocolo');
 const { MotorRotulos, ENTRADA_MS, SALIDA_MS } = await cargar('motor');
+const { MotorRodillo } = await cargar('rodillo');
 const item = { title: 'Sagrada Cena', sub: 'Demostración' };
 const bug = { on: true, text: 'La Cena TV' };
 const cfg = { lines: ['Crédito'], sep: '·', speed: 80, loop: true };
@@ -72,6 +73,36 @@ motor.mostrar(item, 2); motor.destruir();
 assert.equal(tareas.size, 0);
 assert.ok(estados.some(x => x.phase === 'visible'));
 
+// Tiempo de fotograma determinista: velocidad, posición continua y final de pasada.
+const emisiones = [];
+const rodillo = new MotorRodillo(activo => emisiones.push(activo));
+rodillo.iniciar(cfg, 1000);
+assert.equal(rodillo.avanzar(0, 1000, 200), 1000);
+assert.equal(rodillo.avanzar(1000, 1000, 200), 920);
+rodillo.actualizar({ ...cfg, speed: 200, sep: '✦', lines: ['Cargo: Nombre'], loop: false });
+assert.equal(rodillo.x, 920, 'Actualizar no reinicia');
+assert.equal(rodillo.avanzar(2000, 1000, 400), 720);
+assert.equal(rodillo.avanzar(7600, 1000, 400), -400);
+assert.equal(rodillo.activo, false);
+assert.deepEqual(emisiones, [true, false]);
+rodillo.actualizar(cfg);
+assert.equal(rodillo.activo, false, 'Actualizar no arranca un rodillo parado');
+rodillo.iniciar({ ...cfg, speed: 500 }, 1000);
+rodillo.avanzar(0, 1000, 200);
+assert.equal(rodillo.avanzar(2500, 1000, 200), 950, 'Bucle conserva el exceso de desplazamiento');
+assert.equal(rodillo.activo, true);
+rodillo.actualizar({ ...cfg, lines: [] });
+assert.equal(rodillo.activo, false, 'Vaciar créditos oculta');
+rodillo.iniciar({ ...cfg, lines: ['  '] }, 1000);
+assert.equal(rodillo.activo, false);
+rodillo.iniciar(cfg, 1000); rodillo.parar();
+assert.equal(rodillo.avanzar(9999, 1000, 200), 1000);
+for (const sep of ['. ', '·', '✦', '|']) assert.equal(esMensaje({ type: 'tk:update', cfg: { ...cfg, sep } }), true);
+for (const cambio of [{ lines: Array(201).fill('x') }, { lines: ['x'.repeat(501)] }, { speed: 9 }, { speed: 501 }, { loop: 1 }]) {
+  assert.equal(esMensaje({ type: 'tk:start', cfg: { ...cfg, ...cambio } }), false);
+}
+assert.equal(esMensaje({ type: 'status', lt: { phase: 'oculto', item: null }, tk: true, bug }), true);
+
 // Dos extremos del canal real, con los mismos mensajes validados que usa la interfaz.
 const emisor = new BroadcastChannel(CANAL), receptor = new BroadcastChannel(CANAL);
 try {
@@ -85,4 +116,4 @@ try {
     emisor.postMessage({ type: 'ping' });
   });
 } finally { emisor.close(); receptor.close(); }
-console.log('D1 correcto: contrato completo, mensajes inválidos, secuencia, sustitución, autoocultado, cancelación y canal ping/pong.');
+console.log('D1/D2 correcto: contrato, rótulos, rodillo en px/s, cambios en caliente, pasada, bucle, parada y canal ping/pong.');

@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-// Comprobación funcional D1 sobre build, sin referencias ni archivos de imágenes.
+// Comprobación funcional D1/D2 sobre build, sin regresión ni referencias de imágenes.
 const raiz = process.env.ESTUDIO_AUDITORIA || path.join(os.tmpdir(), 'estudio-redes-audit');
 const { chromium } = await import(pathToFileURL(path.join(raiz, 'node_modules/playwright/index.mjs')).href);
 const reserva = createServer();
@@ -88,7 +88,80 @@ try {
   await overlay.getByText('Prueba D1', { exact: true }).waitFor();
   await overlay.getByText('Prueba D1', { exact: true }).waitFor({ state: 'detached' });
   await panel.getByRole('tab', { name: 'Créditos' }).click();
-  await panel.getByText('disponible en D2', { exact: true }).waitFor();
+  await overlay.evaluate(() => {
+    window.canalPrueba = new BroadcastChannel('lacena-overlay');
+    window.canalPrueba.onmessage = ({ data }) => { if (data.type === 'tk:update') window.ultimaConfiguracion = data.cfg; };
+  });
+  const rodillo = overlay.getByRole('region', { name: 'Rodillo de créditos' });
+  await panel.getByLabel(/^Créditos \(/).fill('Cargo: Nombre\nSonido: Equipo');
+  await panel.getByRole('button', { name: 'Iniciar créditos' }).click();
+  await rodillo.waitFor();
+  await panel.getByText('Rodillo: en marcha', { exact: true }).waitFor();
+  assert.equal(await rodillo.getAttribute('data-estilo'), 'banda');
+  const cinta = rodillo.locator('div').last();
+  // Mide el movimiento durante fotogramas reales, sin comparar imágenes.
+  async function medir() {
+    await overlay.bringToFront();
+    return cinta.evaluate(async e => {
+      const leer = () => ({ x: new DOMMatrixReadOnly(getComputedStyle(e).transform).m41, t: performance.now() });
+      const inicio = leer();
+      for (let i = 0; i < 15; i++) await new Promise(requestAnimationFrame);
+      return { inicio, fin: leer() };
+    });
+  }
+  const escudoAntes = await rodillo.locator('img').boundingBox();
+  const lento = await medir();
+  assert.ok(lento.fin.x < lento.inicio.x);
+  assert.ok(Math.abs((lento.inicio.x - lento.fin.x) / (lento.fin.t - lento.inicio.t) * 1000 - 80) < 15, 'Velocidad 80 px/s');
+  await panel.getByLabel(/^Separador/).selectOption('✦');
+  await panel.getByLabel(/^Velocidad/).fill('500');
+  await overlay.waitForFunction(() => window.ultimaConfiguracion?.speed === 500);
+  const rapido = await medir();
+  assert.ok(rapido.inicio.x <= lento.fin.x, 'tk:update conserva la posición');
+  assert.ok(Math.abs((rapido.inicio.x - rapido.fin.x) / (rapido.fin.t - rapido.inicio.t) * 1000 - 500) < 40, `Velocidad 500 px/s: ${JSON.stringify(rapido)}`);
+  assert.deepEqual(await rodillo.locator('img').boundingBox(), escudoAntes, 'Escudo fijo');
+  assert.ok((await rodillo.textContent()).includes('✦'));
+  await panel.getByRole('tab', { name: 'Estilo', exact: true }).click();
+  await panel.getByLabel(/^Estilo del rodillo/).selectOption('sencillo');
+  await panel.getByLabel(/^Tamaño del rodillo/).fill('48');
+  await overlay.waitForFunction(() => {
+    const e = document.querySelector('[aria-label="Rodillo de créditos"]');
+    return e.dataset.estilo === 'sencillo' && getComputedStyle(e).fontSize === '48px';
+  });
+  assert.equal(await rodillo.evaluate(e => getComputedStyle(e).backgroundImage), 'none');
+  assert.equal(await rodillo.evaluate(e => getComputedStyle(e).backgroundColor), 'rgba(0, 0, 0, 0)');
+  await panel.getByLabel(/^Estilo del rodillo/).selectOption('banda');
+  await overlay.waitForFunction(() => document.querySelector('[data-estilo="banda"]'));
+  const cargoCredito = rodillo.getByText('Cargo:', { exact: true });
+  assert.equal(await cargoCredito.evaluate(e => getComputedStyle(e).fontVariantCaps), 'small-caps');
+  await panel.getByRole('tab', { name: 'Créditos' }).click();
+  await panel.getByLabel(/^Créditos \(/).fill('Cargo: Nombre');
+  // Primero completa un bucle; después cambia a una pasada en caliente.
+  await overlay.bringToFront();
+  await cinta.evaluate(async e => {
+    let previo = new DOMMatrixReadOnly(getComputedStyle(e).transform).m41;
+    for (let i = 0; i < 900; i++) {
+      await new Promise(requestAnimationFrame);
+      const x = new DOMMatrixReadOnly(getComputedStyle(e).transform).m41;
+      if (x > previo + 100) return;
+      previo = x;
+    }
+    throw new Error('El bucle no volvió a entrar');
+  });
+  await panel.getByLabel('Repetir en bucle', { exact: true }).uncheck();
+  await overlay.bringToFront();
+  await rodillo.waitFor({ state: 'hidden', timeout: 10000 });
+  await panel.getByText('Rodillo: parado', { exact: true }).waitFor();
+  await panel.getByLabel(/^Separador/).selectOption('|');
+  assert.equal(await rodillo.isVisible(), false, 'Actualizar no inicia');
+  await panel.getByRole('button', { name: 'Iniciar créditos' }).click();
+  await rodillo.waitFor();
+  await panel.getByRole('button', { name: 'Parar créditos' }).click();
+  await rodillo.waitFor({ state: 'hidden' });
+  await panel.getByRole('button', { name: 'Iniciar créditos' }).click();
+  await rodillo.waitFor();
+  await panel.getByRole('button', { name: 'Ocultar todo', exact: true }).click();
+  await rodillo.waitFor({ state: 'hidden' });
   await panel.getByRole('tab', { name: 'Mosca' }).click();
   await panel.getByRole('switch', { name: 'Mostrar mosca' }).check();
   await overlay.getByText('La Cena TV', { exact: true }).waitFor();
@@ -102,11 +175,12 @@ try {
   for (const demo of ['1', 'banda']) {
     await overlay.goto(`${base}/directo/overlay?demo=${demo}`);
     await overlay.getByText('Demostración de rótulo · OBS', { exact: true }).waitFor();
+    if (demo === 'banda') await rodillo.waitFor();
   }
   await overlay.close();
   await panel.getByText('● overlay desconectado', { exact: true }).waitFor({ timeout: 10000 });
   assert.deepEqual(errores, []);
-  console.log('Navegador D1 correcto: proxy con contraseña, alfa real, 1920×1080, dock 380 px, conexión, antena, teclado, autoocultado, mosca, estilo, hello al recargar, demos y desconexión; sin errores de ejecución.');
+  console.log('Navegador D1/D2 correcto: alfa, contraseña, rótulos, rodillo Banda/Sencillo, px/s, escudo fijo, cambios en caliente, bucle, una pasada y status, parada, ocultar todo, demos y reconexión; sin errores.');
 } finally {
   await navegador?.close();
   servidor.kill();
