@@ -14,8 +14,9 @@
 .rotulo[data-position='derecha'] .textos { text-align: right; }
 .rotulo[data-position='derecha'] .filete { margin-left: auto; }
 .rotulo[data-position='centro'] .caja { padding-inline: 18%; }
-.caja::before { content: ''; position: absolute; z-index: -1; inset: -40px 0; background: linear-gradient(var(--direccion-velo), var(--velo) 0%, var(--velo) 65%, transparent 100%); mask-image: linear-gradient(to bottom, transparent, var(--color-white) 40px, var(--color-white) calc(100% - 40px), transparent); }
-.rotulo[data-position='centro'] .caja::before { background: linear-gradient(to right, transparent 0%, var(--velo) 18%, var(--velo) 82%, transparent 100%); }
+/* Curva horizontal suave, con bordes superior e inferior limpios. */
+.caja::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(var(--direccion-velo), var(--velo) 0% 40%, color-mix(in srgb, var(--velo) 96%, transparent) 50%, color-mix(in srgb, var(--velo) 84%, transparent) 60%, color-mix(in srgb, var(--velo) 64%, transparent) 70%, color-mix(in srgb, var(--velo) 36%, transparent) 80%, color-mix(in srgb, var(--velo) 11%, transparent) 90%, transparent 100%); }
+.rotulo[data-position='centro'] .caja::before { background: linear-gradient(to right, transparent 0%, color-mix(in srgb, var(--velo) 11%, transparent) 5%, color-mix(in srgb, var(--velo) 36%, transparent) 10%, color-mix(in srgb, var(--velo) 64%, transparent) 15%, color-mix(in srgb, var(--velo) 84%, transparent) 20%, color-mix(in srgb, var(--velo) 96%, transparent) 25%, var(--velo) 30% 70%, color-mix(in srgb, var(--velo) 96%, transparent) 75%, color-mix(in srgb, var(--velo) 84%, transparent) 80%, color-mix(in srgb, var(--velo) 64%, transparent) 85%, color-mix(in srgb, var(--velo) 36%, transparent) 90%, color-mix(in srgb, var(--velo) 11%, transparent) 95%, transparent 100%); }
 .rotulo[data-position='centro'] .textos { text-align: center; }
 .rotulo[data-position='centro'] .barra { position: absolute; z-index: 1; left: calc(50% - 60px); top: 0; width: 120px; height: 2px; animation: barraEn 180ms both; }
 .rotulo[data-position='centro'] .filete { margin-inline: auto; }
@@ -38,12 +39,12 @@
 .textoMosca { font: italic 700 38px/1.05 var(--font-text); text-shadow: 0 1px 1px var(--color-chapel), 0 2px 5px var(--color-chapel); }
 .textoMosca span { display: block; }
 @keyframes barraEn { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-@keyframes cajaEn { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(-40px 0); } }
+@keyframes cajaEn { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 @keyframes tintaEn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes fileteEn { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes tintaFuera { from { opacity: 1; } to { opacity: 0; } }
 @keyframes fileteFuera { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-@keyframes cajaFuera { from { clip-path: inset(-40px 0); } to { clip-path: inset(0 100% 0 0); } }
+@keyframes cajaFuera { from { clip-path: inset(0); } to { clip-path: inset(0 100% 0 0); } }
 @keyframes barraFuera { from { transform: scaleY(1); } to { transform: scaleY(0); } }
 .panel { max-width: 600px; margin: auto; padding: var(--space-4); background: var(--color-paper); color: var(--color-ink); font: 400 16px/1.5 var(--font-text); }
 .panel h1 { font: 400 28px/1.2 var(--font-display); color: var(--color-burgundy); }
@@ -63,15 +64,18 @@
 .rodillo { position: absolute; bottom: var(--seguro-y); left: var(--seguro-x); right: var(--seguro-x); height: var(--alto-rodillo); display: flex; align-items: center; gap: 24px; padding: 12px 24px; border-top: 2px solid transparent; opacity: var(--opacidad); font: 700 var(--rodillo-tamano)/1.4 var(--font-text); color: var(--color-on-dark); }
 .rodillo[hidden] { display: none; }
 .rodillo[data-estilo='banda'] { isolation: isolate; text-shadow: 0 2px 6px var(--color-chapel), 1px 0 2px var(--color-chapel); }
-.rodillo[data-estilo='banda']::before { content: ''; position: absolute; z-index: -1; inset: -48px 0 0; background: linear-gradient(to bottom, transparent 0%, var(--velo) 38%, var(--velo) 100%); }
+/* Transición vertical de 120 px y extremos laterales de 120 px, solo con gradientes. */
+.rodillo[data-estilo='banda']::before { content: ''; position: absolute; z-index: -1; inset: -120px 0 0; background: linear-gradient(to bottom, transparent 0px, color-mix(in srgb, var(--velo) 10%, transparent) 24px, color-mix(in srgb, var(--velo) 35%, transparent) 48px, color-mix(in srgb, var(--velo) 65%, transparent) 72px, color-mix(in srgb, var(--velo) 90%, transparent) 96px, var(--velo) 120px); mask-image: linear-gradient(to right, transparent, var(--color-white) 120px, var(--color-white) calc(100% - 120px), transparent); }
 .rodillo[data-estilo='banda']::after { content: ''; position: absolute; top: 0; left: 24px; width: 120px; height: 1px; background: var(--color-gold); }
 .rodillo[data-estilo='sencillo'] { text-shadow: 0 2px 6px var(--color-chapel), 1px 0 2px var(--color-chapel); }
 .escudoRodillo { flex: none; width: 52px; height: 68px; object-fit: contain; }
 .ventanaRodillo { flex: 1; min-width: 0; overflow: hidden; }
+/* El texto móvil se recorta antes de entrar en los fundidos laterales. */
+.rodillo[data-estilo='banda'] .ventanaRodillo { margin-left: 20px; margin-right: 96px; }
 .cintaRodillo { width: max-content; white-space: pre; will-change: transform; transform: translate3d(1760px, 0, 0); }
 .cargoCredito { font-variant: small-caps; color: var(--color-gold-light); }
 .separador { display: inline-block; padding-inline: 1em; }
-.rodillo[data-estilo='banda'] .separador { color: var(--color-gold); }
+.rodillo[data-estilo='banda'] .separador { color: var(--color-gold-light); }
 .panel fieldset { margin: var(--space-5) 0; border: 0; border-top: 1px solid var(--color-line); padding: 0; min-width: 0; }
 .panel legend { color: var(--color-burgundy); padding-right: var(--space-2); }
 .acciones { display: flex; flex-wrap: wrap; gap: var(--space-2); }

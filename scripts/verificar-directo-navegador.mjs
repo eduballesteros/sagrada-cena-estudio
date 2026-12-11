@@ -283,7 +283,7 @@ try {
   await esperarAltura(54 + 72 * 1.4 + 26 + 24);
   await comprobarZona();
   console.log('Composición segura: 192 combinaciones de Estilo, escudos, banda/sencillo, separación de 24 px, transición y retorno del rótulo.');
-  // Evidencia focalizada sobre vídeo blanco; no ejecuta la regresión del estudio.
+  // Evidencia focalizada sobre vídeo blanco y negro; no ejecuta la regresión del estudio.
   const destino = path.resolve('.orq/directo-velo');
   await mkdir(destino, { recursive: true });
   const contrastes = [];
@@ -296,19 +296,35 @@ try {
   await overlay.getByText('Emisión desde Los Terceros', { exact: true }).waitFor();
   await overlay.locator('[data-phase="visible"]').waitFor();
   const quieto = await overlay.addStyleTag({ content: '[class*="cintaRodillo"] { transform: translate3d(0,0,0) !important; }' });
+  for (const [video, fondoVideo] of [['blanco', 'var(--color-white)'], ['negro', 'black']])
   for (const nivelVelo of ['sutil', 'medio', 'marcado']) for (const position of ['izquierda', 'centro', 'derecha']) {
+    // Negro puro simula exclusivamente el vídeo de prueba, no el grafismo.
+    await overlay.evaluate(fondo => { document.querySelector('main').style.background = fondo; }, fondoVideo);
     await aplicarEstilo({ ...estiloBase, nivelVelo, position, margin: 96, height: 96, scale: 1, opacity: 1, crest: false, ticker: 'banda', tickerSize: 36 });
     await overlay.evaluate(async () => { await document.fonts.ready; await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame); });
+    const velos = await overlay.evaluate(() => {
+      const caja = document.querySelector('[data-position] > div:last-child');
+      const banda = document.querySelector('[aria-label="Rodillo de créditos"]');
+      return [caja, banda].map(e => {
+        const css = getComputedStyle(e, '::before');
+        return { filtro: css.filter, fondo: css.backgroundImage, mascara: css.maskImage, alto: css.top, bajo: css.bottom };
+      });
+    });
+    for (const velo of velos) { assert.equal(velo.filtro, 'none'); assert.ok(velo.fondo.startsWith('linear-gradient')); }
+    assert.equal(velos[0].mascara, 'none', 'Rótulo sin fundido vertical');
+    assert.equal(velos[0].alto, '0px'); assert.equal(velos[0].bajo, '0px');
+    assert.equal(velos[1].alto, '-120px', 'Fundido superior ampliado');
+    assert.ok(velos[1].mascara.includes('120px'), 'Fundidos laterales de Banda');
     const zonas = await overlay.evaluate(() => {
       // La mosca se verifica aparte: su lectura depende de sombras sobre vídeo, no de un velo.
-      const elementos = [...document.querySelectorAll('[class*="nombre"], [class*="cargo"]:not([class*="cargoCredito"]), [class*="cargoCredito"]')];
+      const elementos = [...document.querySelectorAll('[class*="nombre"], [class*="cargo"]:not([class*="cargoCredito"]), [class*="credito"], [class*="cargoCredito"], [class*="separador"]')];
       return elementos.map(e => {
         const rango = document.createRange(); rango.selectNodeContents(e);
         const r = rango.getBoundingClientRect();
         return { texto: e.textContent, x: r.x, y: r.y, ancho: r.width, alto: r.height, color: getComputedStyle(e).color };
       }).filter(r => r.ancho && r.x >= 0 && r.x + r.ancho <= 1920);
     });
-    await overlay.screenshot({ path: path.join(destino, nivelVelo + '-' + position + '-blanco.png') });
+    await overlay.screenshot({ path: path.join(destino, nivelVelo + '-' + position + '-' + video + '.png') });
     const ocultar = await overlay.addStyleTag({ content: '[class*="textos"], [class*="textoMosca"], [class*="cintaRodillo"] { visibility: hidden !important; }' });
     const fondo = await overlay.screenshot();
     await ocultar.evaluate(e => e.remove());
@@ -320,19 +336,20 @@ try {
       return zonas.map(z => {
         const tinta = luminancia(z.color.match(/[\d.]+/g).slice(0,3).map(Number));
         let minimo = Infinity;
-        for (const dx of [.05, .5, .95]) for (const dy of [.15, .5, .85]) {
-          const fondo = luminancia([...ctx.getImageData(Math.floor(z.x + z.ancho * dx), Math.floor(z.y + z.alto * dy), 1, 1).data].slice(0,3));
+        // Recorre toda la caja de texto, incluidos los extremos del fundido.
+        for (let x = Math.floor(z.x); x < Math.ceil(z.x + z.ancho); x++) for (let y = Math.floor(z.y); y < Math.ceil(z.y + z.alto); y++) {
+          const fondo = luminancia([...ctx.getImageData(x, y, 1, 1).data].slice(0,3));
           minimo = Math.min(minimo, (Math.max(tinta, fondo) + .05) / (Math.min(tinta, fondo) + .05));
         }
         return { texto: z.texto, contraste: minimo };
       });
     }, { png: fondo.toString('base64'), zonas });
-    contrastes.push({ nivelVelo, position, mediciones });
-    for (const m of mediciones) assert.ok(m.contraste >= 4.5, JSON.stringify({ nivelVelo, position, ...m }));
+    contrastes.push({ video, nivelVelo, position, mediciones });
+    for (const m of mediciones) assert.ok(m.contraste >= 4.5, JSON.stringify({ video, nivelVelo, position, ...m }));
   }
   await quieto.evaluate(e => e.remove());
   await writeFile(path.join(destino, 'contrastes.json'), JSON.stringify(contrastes, null, 2));
-  console.log('Velos: 9 capturas sobre blanco y contraste de texto ≥ 4,5:1 en los tres niveles y posiciones.');
+  console.log('Velos: 18 capturas sobre blanco y negro y contraste de texto ≥ 4,5:1 en los tres niveles y posiciones.');
   await overlay.close();
   await panel.getByText('● overlay desconectado', { exact: true }).waitFor({ timeout: 10000 });
   assert.deepEqual(errores, []);
