@@ -73,3 +73,10 @@ transparente real. Sin errores de consola. build, typecheck y lint en verde; reg
 - Las fuentes locales se comparten desde `src/styles/fuentes.ts`; el overlay conserva solo el último estilo en localStorage y admite `?demo=1` / `?demo=banda`.
 - `src/proxy.ts` deja públicos únicamente el overlay y su escudo, además de los recursos ya públicos; el panel mantiene la contraseña. `scripts/verificar-directo.mjs` prueba el protocolo sin regresión visual. D3/D4 y los modelos existentes quedan fuera del alcance.
 - Verificación D1: `npm run build`, `npm run typecheck`, `npm run lint` y `node scripts/verificar-directo.mjs`. `node scripts/verificar-directo-navegador.mjs` comprueba dos pestañas, alfa real, contraseña, demo, atajos, autoocultado y reconexión sobre un servidor temporal con contraseña de prueba (requiere Playwright/Chrome en `ESTUDIO_AUDITORIA` o su ruta temporal habitual). Sin regresión visual; pendiente la prueba física en OBS.
+
+## Implementación D2
+
+- Rodillo inferior Banda (principal) y Sencillo, con escudo fijo a la izquierda, fuentes locales y colores de `variables.css`. Banda destaca el texto anterior a «:» en versalitas doradas; Sencillo lleva texto crema en negrita con sombra y fondo transparente. `?demo=banda` inicia el rodillo Banda.
+- `MotorRodillo` calcula el desplazamiento en px/s; el overlay aplica `requestAnimationFrame` y `translate3d`. Admite bucle o una pasada, con autoocultado y `status.tk` real; `tk:stop` y `hideAll` lo detienen.
+- La pestaña Créditos admite una línea por crédito, iniciar/parar, los cuatro separadores, velocidad y bucle. `tk:update` aplica la configuración sin reiniciar la posición ni arrancar un rodillo parado; vaciar el contenido lo oculta. Estilo permite cambiar Banda/Sencillo y tamaño en caliente.
+- Comprobaciones ampliadas en `scripts/verificar-directo*.mjs`: motor determinista y dos pestañas, movimiento, escudo fijo, estilos, controles en caliente, bucle y fin de pasada reflejado en el panel. Verificación con build, typecheck y lint; sin regresión visual ni cambios en los modelos existentes. D3/D4 quedan pendientes, así como la prueba física en OBS.
