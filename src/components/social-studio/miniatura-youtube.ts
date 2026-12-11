@@ -64,7 +64,8 @@ export function dibujarMiniaturaYoutube(ctx: CanvasRenderingContext2D, pieza: Co
     if (!valor.trim()) return;
     const antetitulo = campo === 'eyebrow';
     let tam = antetitulo ? 30 : 40;
-    const minimo = antetitulo ? 24 : 34;
+    // El subtítulo baja hasta 28 px para que quepa la sede abreviada en una línea.
+    const minimo = antetitulo ? 24 : 28;
     for (; tam >= minimo; tam--) {
       ctx.font = `${antetitulo ? '700' : 'italic 400'} ${tam}px ${antetitulo ? fuentes.text : fuentes.editorial}`;
       if (ctx.measureText(valor).width <= anchoTexto && !/[\r\n]/.test(valor)) break;

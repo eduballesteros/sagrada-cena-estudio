@@ -60,7 +60,10 @@ export function dibujarCultoYoutube(ctx: CanvasRenderingContext2D, pieza: Compos
   }
   ctx.letterSpacing = '0px';
   linea('details', [pieza.text.details.trim().replace(/^(lunes|martes|miércoles|jueves|viernes|sábado|domingo)\s+/i, ''), pieza.text.openingHours.trim()].filter(Boolean).join(' · '), 551, 42, 34, 700);
-  linea('reference', pieza.text.reference.trim() === SEDE_CANONICA ? 'Los Terceros' : pieza.text.reference.trim(), 613, 26, 20);
+  // La sede se escribe completa; solo si no cabe a 20 px se usa la abreviatura autorizada en DESIGN.md.
+  const lugar = pieza.text.reference.trim();
+  ctx.font = `400 20px ${fuentes.text}`;
+  linea('reference', lugar === SEDE_CANONICA && ctx.measureText(lugar).width > 528 ? 'Iglesia de Ntra. Sra. de Consolación (Los Terceros)' : lugar, 613, 26, 20);
   if (pieza.cultoYoutube?.directo) {
     ctx.font = `700 24px ${fuentes.text}`; ctx.fillStyle = acento;
     pintarTexto(ctx, 'EN DIRECTO', 56, 652);
