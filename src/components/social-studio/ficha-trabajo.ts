@@ -12,6 +12,7 @@ const encuadre = { zoom: 1, positionX: 50, positionY: 50 };
 const encuadreCronica = { zoom: 1, positionX: 50, posicion: 50 };
 const seccion = { id: '', tipo: '', titulo: '', texto: '', destacado: false, historica: { linea: '', titulo: '', texto: '', grupo: '' } };
 const especiales: Record<string, Esquema> = {
+  encuadreYoutube: encuadre,
   encuadresFotos: [{ '4-5': encuadre, '9-16': encuadre }],
   laminasLibres: [{
     encuadresFotos: [{ '4-5': encuadre, '9-16': encuadre }],
@@ -86,7 +87,7 @@ export function validarDatos(valor: unknown, muestra: unknown, ruta = 'datos', c
   }
   if (!valor || typeof valor !== 'object' || Array.isArray(valor)) fallo(ruta);
   const registro = valor as Record<string, unknown>, patron = esquema as Record<string, unknown>;
-  const opcionales = ['encuadresFotos', 'laminasLibres', 'laminaLibreActiva', 'secciones', 'seccionesDias', 'historica', 'destacado', 'horarioConfirmado', 'emblemaParroquial', 'detalle', 'etiquetaPrecio', 'etiquetaVenta', 'liso', 'fondo', 'nivel'];
+  const opcionales = ['youtube', 'directoYoutube', 'encuadreYoutube', 'encuadresFotos', 'laminasLibres', 'laminaLibreActiva', 'secciones', 'seccionesDias', 'historica', 'destacado', 'horarioConfirmado', 'emblemaParroquial', 'detalle', 'etiquetaPrecio', 'etiquetaVenta', 'liso', 'fondo', 'nivel'];
   const permitidas = Object.keys(patron);
   if (['text', 'texto'].includes(clave) || /(?:weeklyTexts|seriesTexts)\.\d+$/.test(ruta)) permitidas.push('secciones', 'seccionesDias');
   const laminaLibre = /^datos\.laminasLibres\.\d+$/.test(ruta);

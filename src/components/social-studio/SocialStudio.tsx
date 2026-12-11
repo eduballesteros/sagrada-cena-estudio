@@ -130,6 +130,11 @@ function Estudio() {
   const [seriesSlide, setSeriesSlide] = useState(0);
   const [tema, setTema] = useState<'claro' | 'oscuro' | undefined>(undefined);
   const culto = modelId === 'culto-titular';
+  const [pngYoutubeGrande, setPngYoutubeGrande] = useState('');
+  const [youtube, setYoutube] = useState(false);
+  const [directoYoutube, setDirectoYoutube] = useState(false);
+  const [encuadreYoutube, setEncuadreYoutube] = useState<EncuadreFoto>({ zoom: 1, positionX: 50, positionY: 18 });
+  const esYoutube = culto && youtube;
   const convocatoria = modelId === 'convocatoria';
   const [fondoLiso, setFondoLiso] = useState(true);
   const daily = modelId === 'agenda-diaria' || seriesView;
@@ -245,24 +250,25 @@ function Estudio() {
   }
 
   const encuadreM04 = template === 'M04' && format === '4-5';
-  const zoomFoto = culto ? encuadresCulto[format].zoom : zoom;
-  const posicionFoto = culto ? encuadresCulto[format].positionY : encuadreM04 ? posicionM04 : positionY;
-  const posicionHorizontal = culto ? encuadresCulto[format].positionX : encuadreM04 ? posicionXM04 : positionX;
+  const zoomFoto = esYoutube ? encuadreYoutube.zoom : culto ? encuadresCulto[format].zoom : zoom;
+  const posicionFoto = esYoutube ? encuadreYoutube.positionY : culto ? encuadresCulto[format].positionY : encuadreM04 ? posicionM04 : positionY;
+  const posicionHorizontal = esYoutube ? encuadreYoutube.positionX : culto ? encuadresCulto[format].positionX : encuadreM04 ? posicionXM04 : positionX;
   const temaActual = tema ?? model?.tema ?? temaPlantilla(template, variant);
   function cambiarEncuadre(valor: { zoom: number; positionX: number; positionY: number }) {
-    if (culto) setEncuadresCulto(anterior => ({ ...anterior, [format]: valor }));
+    if (esYoutube) setEncuadreYoutube(valor);
+    else if (culto) setEncuadresCulto(anterior => ({ ...anterior, [format]: valor }));
     else { setZoom(valor.zoom); (encuadreM04 ? setPosicionXM04 : setPositionX)(valor.positionX); (encuadreM04 ? setPosicionM04 : setPositionY)(valor.positionY); }
   }
-  const composition: Composition = { ...(visual ? { encuadresFotos, fotoActiva: posicionVisual } : {}), tema: temaActual, ...(culto ? { cultoTitular: true, cultoComposicion: composicionCulto, ...(programaCulto ? { cultoCarrusel: { pagina: laminaCulto }, programaCulto } : {}) } : {}), ...((convocatoria || (culto && programaCulto && laminaCulto === 1)) && filigrana.activa ? { filigrana: true } : {}), template, variant, format, text, zoom: zoomFoto, positionX: posicionHorizontal, positionY: posicionFoto, opacity, credit: culto && programaCulto && laminaCulto === 1 ? '' : credit, nivelVelo, ...(template === 'M08' || culto ? { fondoLiso } : {}), emblemaParroquial, detalle };
+  const composition: Composition = { ...(esYoutube ? { cultoYoutube: { formato: '16-9', directo: directoYoutube } } : {}), ...(visual ? { encuadresFotos, fotoActiva: posicionVisual } : {}), tema: temaActual, ...(culto ? { cultoTitular: true, cultoComposicion: composicionCulto, ...(!esYoutube && programaCulto ? { cultoCarrusel: { pagina: laminaCulto }, programaCulto } : {}) } : {}), ...((convocatoria || (culto && programaCulto && laminaCulto === 1)) && filigrana.activa ? { filigrana: true } : {}), template, variant, format, text, zoom: zoomFoto, positionX: posicionHorizontal, positionY: posicionFoto, opacity, credit: culto && programaCulto && laminaCulto === 1 ? '' : credit, nivelVelo, ...(template === 'M08' || culto ? { fondoLiso } : {}), emblemaParroquial, detalle };
   const renderKey = JSON.stringify([composition, assetVersion]);
   const sourceKey = JSON.stringify([week, season, dayDrafts, dayHeaders, weeklyTexts]);
   const seriesStale = seriesTexts.length > 0 && seriesSource !== sourceKey;
   const weeklySections = weeklyTexts[1]?.seccionesDias ?? dayDrafts.map((valor, indice) => seccionesDeLineas(valor.split('\n'), `dia-${indice}`));
   const seriesOriginals = (week ? diasDeSemana(week) : []).map(date => textosAgendaDiaria(date, season, { horarioConfirmado, semana: week, actos: dayDrafts, secciones: weeklySections }));
   const nombreBase = (convocatoria || culto) && model && activeSlide ? nombreSerie(model, { ...activeSlide, formato: format, sufijo: culto && programaCulto && laminaCulto === 1 ? '02-programa' : activeSlide.sufijo }, day) : seriesView ? nombreDiaria(seriesDates[slide]) : model && activeSlide ? nombreSerie(model, activeSlide, daily || culto ? day : week) : downloadName(template, format, variant, text.number);
-  const filename = model ? nombreBase : nombreLaminaLibre(libreActual.datos, format, libres.activa);
+  const filename = esYoutube ? nombreBase.replace(/-(publicacion|historia)-/, '-youtube-').replace(/-(4-5|9-16)\.png$/, '-16-9.png') : model ? nombreBase : nombreLaminaLibre(libreActual.datos, format, libres.activa);
   const [versionBorrador, setVersionBorrador] = useState(0);
-  const cambio = useCambioTrabajo(JSON.stringify([!modelId ? libres.laminas.map(l => [l.datos, l.foto?.src, l.fotosAdicionales?.map(f => f?.src), l.fondo?.src, l.detalle?.src]) : null, versionBorrador, modelId, composicionCulto, programaCulto, laminaCulto, model ? weeklyTexts : text, seriesTexts, seriesDates, day, week, season, dayDrafts, dayHeaders, photo?.src, fondoId === 'propio' ? customTexture?.src : null, fondoId, credit, encuadresCulto, zoom, positionX, posicionXM04, positionY, posicionM04, nivelVelo, temaActual, fondoLiso, format, isTitular, loadingPhoto, loadingTexture, filigrana.clave, emblemaParroquial, detalle, detalleImagen?.src]));
+  const cambio = useCambioTrabajo(JSON.stringify([!modelId ? libres.laminas.map(l => [l.datos, l.foto?.src, l.fotosAdicionales?.map(f => f?.src), l.fondo?.src, l.detalle?.src]) : null, versionBorrador, modelId, youtube, directoYoutube, encuadreYoutube, composicionCulto, programaCulto, laminaCulto, model ? weeklyTexts : text, seriesTexts, seriesDates, day, week, season, dayDrafts, dayHeaders, photo?.src, fondoId === 'propio' ? customTexture?.src : null, fondoId, credit, encuadresCulto, zoom, positionX, posicionXM04, positionY, posicionM04, nivelVelo, temaActual, fondoLiso, format, isTitular, loadingPhoto, loadingTexture, filigrana.clave, emblemaParroquial, detalle, detalleImagen?.src]));
   const conservarEncuadreFicha = useRef(false);
   const ficha = useFichaTrabajo(modelId ?? 'libre', {
     modelId: [modelId, setModelId],
@@ -288,6 +294,9 @@ function Estudio() {
     text: [text, setText],
     credit: [credit, setCredit],
     encuadresCulto: [encuadresCulto, setEncuadresCulto],
+    youtube: [youtube, valor => setYoutube(valor ?? false)],
+    directoYoutube: [directoYoutube, valor => setDirectoYoutube(valor ?? false)],
+    encuadreYoutube: [encuadreYoutube, valor => setEncuadreYoutube(valor ?? { zoom: 1, positionX: 50, positionY: 18 })],
     composicionCulto: [composicionCulto, setComposicionCulto],
     programaCulto: [programaCulto, setProgramaCulto],
     laminaCulto: [laminaCulto, setLaminaCulto],
@@ -343,10 +352,11 @@ function Estudio() {
   }
   const selected = templates.find(item => item.id === template)!;
   const resources = variantResources[template][variant];
-  const enProgramaCulto = culto && !!programaCulto && laminaCulto === 1;
+  const enProgramaCulto = !esYoutube && culto && !!programaCulto && laminaCulto === 1;
   const requiredPhoto = resources.photo && !enProgramaCulto;
   const niche = template === 'M01' && variant === 1;
-  const height = medidasFormato(format).alto;
+  const height = esYoutube ? 720 : medidasFormato(format).alto;
+  const width = esYoutube ? 1280 : 1080;
   const perfilActual = model?.destino ?? destinoPlantilla(template, variant);
   const ready = base !== null && rendered.key === renderKey && !loadingPhoto && !loadingTexture;
   const validation = visual ? avisosLaminaLibre(libreActual) : contentWarnings(template, variant, text);
@@ -495,6 +505,7 @@ function Estudio() {
     setWeeklyTexts(texts); setText(texts[0] ?? { ...emptyText });
     ajustarFormato(next?.destino ?? destinoPlantilla('M01'));
     setTemplate(next?.laminas[0].plantilla ?? 'M01'); setVariant(next?.laminas[0].variante ?? 0); setFormat(next?.laminas[0].formato ?? '4-5');
+    setYoutube(false); setDirectoYoutube(false); setEncuadreYoutube({ zoom: 1, positionX: 50, positionY: 18 });
     setComposicionCulto('sangre'); setProgramaCulto(null); setLaminaCulto(0); setEmblemaParroquial('ninguno'); setDetalle(DETALLE_INICIAL); setDetalleImagen(null);
     setVistaActual(abrirEditor ? 'editor' : 'inicio');
     setAssetVersion(previous => previous + 1);
@@ -794,11 +805,12 @@ function Estudio() {
         const avisos = renderComposition(snapshot, composition, { ...base.assets, photo, fotosVisuales: fotosAdicionales, filigrana: filigrana.imagen, texture: customTexture ?? base.assets.texture, detalle: detalleImagen }, readPalette(root.current!), base.fonts, escala);
         if (avisos.length) throw new Error('Revisa los textos antes de descargar.');
         informarProgreso(1, 1);
-        const blob = await prepararPNG(snapshot, 'No se puede preparar la imagen.', jpg ? 'image/jpeg' : 'image/png');
+        const blob = await prepararPNG(snapshot, 'No se puede preparar la imagen.', jpg ? 'image/jpeg' : 'image/png', esYoutube ? .92 : 1);
+        if (esYoutube && !jpg && blob.size > 2_097_152) { setPngYoutubeGrande(renderKey); }
 
-        return { archivos: [{ blob, nombre: exportFilename }], estado: `PNG preparado: ${exportFilename} · 1080 × ${height} px. Las guías no forman parte del archivo.` };
+        return { archivos: [{ blob, nombre: exportFilename }], estado: `PNG preparado: ${exportFilename} · ${width} × ${height} px. Las guías no forman parte del archivo.` };
       } finally { liberarLienzo(snapshot); }
-    }, { escala, mensajeError: 'No se ha podido descargar el PNG. Prueba de nuevo con una foto más pequeña y permite las descargas de este sitio.', detalleError: false });
+    }, { escala, mensajeError: 'No se ha podido descargar el PNG. Prueba de nuevo con una foto más pequeña y permite las descargas de este sitio.', detalleError: esYoutube });
   }
 
   async function descargarConjunto(escala = 1) {
@@ -825,7 +837,7 @@ function Estudio() {
 
   const piezasConjunto: { pieza: Composition; nombre: string }[] = !model ? [] : culto
         ? (['4-5', '9-16'] as const).flatMap(formato => (programaCulto ? [0, 1] : [0]).map(pagina => ({
-          pieza: { ...composition, format: formato, ...encuadresCulto[formato], filigrana: !!pagina && filigrana.activa, credit: pagina ? '' : credit, ...(programaCulto ? { cultoCarrusel: { pagina } } : {}) },
+          pieza: { ...composition, cultoYoutube: undefined, format: formato, ...encuadresCulto[formato], filigrana: !!pagina && filigrana.activa, credit: pagina ? '' : credit, ...(programaCulto ? { cultoCarrusel: { pagina } } : {}) },
           nombre: nombreSerie(model, { ...model.laminas[0], formato, sufijo: pagina ? '02-programa' : model.laminas[0].sufijo }, day),
         })))
         : model.laminas.map((lamina, indice) => ({ pieza: { ...composition, template: lamina.plantilla, variant: lamina.variante, format: lamina.formato, text: weeklyTexts[indice] }, nombre: nombreSerie(model, lamina, week) }));
@@ -852,11 +864,12 @@ function Estudio() {
   }, [claveConjunto, base, modelId, seriesView, culto, editorGuiado]);
   const conjuntoBloqueado = (culto || modelId === 'agenda-semanal') && (revisionConjunto.clave !== claveConjunto || revisionConjunto.avisos.length > 0);
   const panelDescarga: OpcionesPanelDescarga = {
-    total: !model ? libres.laminas.length : seriesView ? 7 : culto ? (programaCulto ? 4 : 2) : modelId === 'agenda-semanal' ? model.laminas.length : 1, bloqueado: !ready || exporting || validation.length > 0 || rendered.warnings.length > 0,
+    total: esYoutube ? 1 : !model ? libres.laminas.length : seriesView ? 7 : culto ? (programaCulto ? 4 : 2) : modelId === 'agenda-semanal' ? model.laminas.length : 1, bloqueado: !ready || exporting || validation.length > 0 || rendered.warnings.length > 0,
     bloqueadoTodas: !ready || exporting || (!model ? !libresValidadas || incidenciasLibres.some(a => a.length) : seriesView ? seriesProblems.length > 0 : conjuntoBloqueado || validation.length > 0 || rendered.warnings.length > 0), ocupado: exporting, progreso,
-    estado: status, error, altaResolucion, cambiarResolucion, descargar: (todas, escala) => todas ? !model ? descargarLibres(escala) : seriesView ? downloadSeries(escala) : descargarConjunto(escala) : download(false, escala),
+    estado: status, error, altaResolucion, cambiarResolucion, descargar: (todas, escala) => esYoutube ? download(false, 1) : todas ? !model ? descargarLibres(escala) : seriesView ? downloadSeries(escala) : descargarConjunto(escala) : download(false, escala),
     resolucion: ready ? rendered.warnings : undefined, ayuda: culto ? 'Publicación (4:5) e historia (9:16)' : undefined,
   };
+  const descargaYoutube = <section className={styles.panelDescarga} aria-label="Descargar imágenes"><button type="button" className={styles.primary} disabled={panelDescarga.bloqueado} onClick={() => void download(false, 1)}>{exporting ? progreso : 'Descargar imagen'}</button><p className={styles.help}>PNG de 1280 × 720 px · para YouTube.</p>{pngYoutubeGrande === renderKey && <><p role="status">El PNG supera 2 MB. Puedes descargar un JPG de calidad 0,92.</p><button type="button" className={styles.secondary} disabled={panelDescarga.bloqueado} onClick={() => void download(true, 1)}>Descargar JPG (calidad 0,92)</button></>}</section>;
   if (editorGuiado) {
     const Editor = editoresGuiados[editorGuiado];
     return <div ref={root} className={styles.studio}>{error && <p role="alert" className={styles.notice}>{error}</p>}<Editor key={editorVersion} temaInicial={temaInicialEditor} onRestart={reiniciarEditor} base={base} abrirFoto={localImage} onBack={() => { setEditorGuiado(null); requestAnimationFrame(() => document.getElementById('modelo-' + editorGuiado)?.focus()); }} /></div>;
@@ -938,7 +951,7 @@ function Estudio() {
           <span className={styles.gold}>|</span></span><div><h1>Estudio de Redes</h1><p>@sagradacenadesevilla</p></div></div>
         <div className={styles.headerNote}><span>COMUNICACIÓN · HERRAMIENTA INTERNA</span><p>Una identidad. Cada publicación.</p></div>
       </header>
-      <MarcoEditor modeloSecciones={modelId ?? 'libre'} incidenciasSecciones={messages.flatMap(aviso => controls(aviso).map(campo => ({ campo, mensaje: aviso.message })))} descarga={<PanelDescarga {...panelDescarga} compacto />} ficha={ficha} acciones={<>
+      <MarcoEditor modeloSecciones={modelId ?? 'libre'} incidenciasSecciones={messages.flatMap(aviso => controls(aviso).map(campo => ({ campo, mensaje: aviso.message })))} descarga={esYoutube ? descargaYoutube : <PanelDescarga {...panelDescarga} compacto />} ficha={ficha} acciones={<>
         <button type="button" className={styles.secondary} onClick={event => cambio.solicitar('el inicio', volverInicio, event.currentTarget)}>← Cambiar modelo</button>
         <span className={styles.activeModelBadge}>{model ? model.nombre : 'Composición libre'}</span>
 
@@ -977,9 +990,11 @@ function Estudio() {
             {<div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(valor => <button type="button" className={styles.secondary} key={valor} aria-pressed={temaActual === valor} onClick={() => setTema(valor)}>{valor === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>}
             {(convocatoria || culto) && <label className={styles.field}>Fecha del acto (opcional)<input type="date" value={day} onChange={event => changeConvocatoriaDate(event.target.value)} /><span className={styles.help}>Genera la fecha en castellano. Si editas el texto a mano, se conserva hasta que lo restaures.</span></label>}
             {(convocatoria || culto) && <button type="button" className={styles.secondary} onClick={() => changeConvocatoriaDate(fechaLocal(new Date()))}>Hoy</button>}
-            {culto && <label className={styles.field}>Composición de portada<select aria-label="Composición de portada" value={composicionCulto} onChange={event => setComposicionCulto(event.target.value as 'sangre' | 'banda')}><option value="sangre">Foto a sangre con velo (fotos verticales con aire)</option><option value="banda">Foto limpia arriba y banda con los datos (primeros planos)</option></select><span className={styles.help}>Si el velo tapa el rostro del Titular, elige la banda: la fotografía queda limpia y los datos van debajo.</span></label>}
-            {culto && <label className={styles.check}><input type="checkbox" checked={!!programaCulto} onChange={event => { setProgramaCulto(event.target.checked ? programaInicial() : null); setLaminaCulto(event.target.checked ? 1 : 0); }} />Añadir lámina 2 · Programa y horarios (cultos de varios días)</label>}
-            {culto && programaCulto && <div className={styles.slideSelector} role="group" aria-label="Lámina del carrusel">{['01 · Portada', '02 · Programa'].map((nombre, i) => <button type="button" className={styles.secondary} key={nombre} aria-pressed={laminaCulto === i} onClick={() => setLaminaCulto(i)}>{nombre}</button>)}</div>}
+            {culto && <label className={styles.field}>Formato de Culto<select aria-label="Formato de Culto" value={esYoutube ? '16-9' : format} onChange={evento => { const valor = evento.target.value; setYoutube(valor === '16-9'); if (valor !== '16-9') setFormat(valor as Format); else setLaminaCulto(0); }}><option value="4-5">Publicación 4:5 · 1080 × 1350</option><option value="9-16">Historia 9:16 · 1080 × 1920</option><option value="16-9">YouTube 16:9 · 1280 × 720</option></select></label>}
+            {esYoutube && <label className={styles.check}><input type="checkbox" checked={directoYoutube} onChange={evento => setDirectoYoutube(evento.target.checked)} />Mostrar EN DIRECTO</label>}
+            {culto && !esYoutube && <label className={styles.field}>Composición de portada<select aria-label="Composición de portada" value={composicionCulto} onChange={event => setComposicionCulto(event.target.value as 'sangre' | 'banda')}><option value="sangre">Foto a sangre con velo (fotos verticales con aire)</option><option value="banda">Foto limpia arriba y banda con los datos (primeros planos)</option></select><span className={styles.help}>Si el velo tapa el rostro del Titular, elige la banda: la fotografía queda limpia y los datos van debajo.</span></label>}
+            {culto && !esYoutube && <label className={styles.check}><input type="checkbox" checked={!!programaCulto} onChange={event => { setProgramaCulto(event.target.checked ? programaInicial() : null); setLaminaCulto(event.target.checked ? 1 : 0); }} />Añadir lámina 2 · Programa y horarios (cultos de varios días)</label>}
+            {culto && !esYoutube && programaCulto && <div className={styles.slideSelector} role="group" aria-label="Lámina del carrusel">{['01 · Portada', '02 · Programa'].map((nombre, i) => <button type="button" className={styles.secondary} key={nombre} aria-pressed={laminaCulto === i} onClick={() => setLaminaCulto(i)}>{nombre}</button>)}</div>}
             {daily && !seriesView && <label className={styles.field}>Día de la agenda (obligatorio)<input type="date" value={day} onChange={event => changeDay(event.target.value)} /><span className={styles.help}>La fecha, el horario, la atención y los cultos se actualizan si no se han editado a mano. La atención solo se rellena desde una semana coincidente disponible en esta sesión.</span></label>}
             {daily && !seriesView && <button type="button" className={styles.secondary} onClick={() => changeDay(fechaLocal(new Date()))}>Hoy</button>}
             {!model && <>
@@ -990,7 +1005,7 @@ function Estudio() {
             {(!model || convocatoria) && <label className={styles.field}>Formato<select aria-label="Formato" value={format} disabled={formatosPermitidos(perfilActual).length === 1} onChange={event => { const nuevo = event.target.value as Format; if (!model && libres.laminas.length > 1 && libres.laminas.some(l => !admiteFormatoLibre(l.datos, nuevo))) { setAvisoFormato('No se puede cambiar: alguna lámina no admite ese formato. Revisa sus plantillas y variantes.'); return; } setFormat(nuevo); setAvisoFormato(''); }}>{formatosPermitidos(perfilActual).map(valor => <option key={valor} value={valor}>{valor === '4-5' ? 'Publicación 4:5 · 1080 × 1350' : 'Historia o Reel 9:16 · 1080 × 1920'}</option>)}</select></label>}
             {avisoFormato && <p role="status" className={styles.help}>{avisoFormato}</p>}
             {template === 'M06' && <p className={styles.help}>La portada de Reel siempre usa el lienzo vertical 9:16.</p>}
-            <SelectorEmblemaParroquial valor={emblemaParroquial} onChange={setEmblemaParroquial} />
+            {!esYoutube && <SelectorEmblemaParroquial valor={emblemaParroquial} onChange={setEmblemaParroquial} />}
           </SeccionEditor>
           <SeccionEditor seccion="SocialStudio-4" resumen={text.title || 'Sin titular'} titulo={<>Contenido</>} contenido className={styles.fieldset}>
             {model && !seriesView && (daily || activeSlide?.variante === 2) && <label className={styles.field}>Horario aprobado de temporada (opcional)<select disabled={!daily && !week} value={season} onChange={event => changeSeason(event.target.value as Temporada)}>{Object.keys(temporadas).map(nombre => <option key={nombre}>{nombre}</option>)}</select><button type="button" className={styles.secondary} disabled={!daily && !week} onClick={() => changeSeason(season)}>Aplicar horario de temporada revisado</button><span className={styles.help}>{!daily && !week ? 'Elige la semana para aplicar el horario sin borrar el texto manual. ' : ''}Rellena el horario de apertura con el de la temporada elegida. No cambia solo con la fecha: en Semana Santa, en junio y en cualquier otro cambio, elige la temporada o edita el horario a mano.</span></label>}
@@ -1026,8 +1041,8 @@ function Estudio() {
             {convocatoria && <datalist id="lugares-convocatoria">{lugaresConvocatoria.map(lugar => <option key={lugar} value={lugar} />)}</datalist>}
             {longStatement && <p className={styles.notice} role="status">Este comunicado es extenso. Conviene dividirlo en dos láminas para facilitar su lectura.</p>}
           </SeccionEditor>
-          {(convocatoria || (culto && programaCulto)) && filigrana.control}
-          {culto && programaCulto && <SeccionEditor seccion="SocialStudio-5" resumen={'Programa y horarios'} titulo={<>Lámina 2 · Programa y horarios</>} className={styles.fieldset}>
+          {!esYoutube && (convocatoria || (culto && programaCulto)) && filigrana.control}
+          {culto && !esYoutube && programaCulto && <SeccionEditor seccion="SocialStudio-5" resumen={'Programa y horarios'} titulo={<>Lámina 2 · Programa y horarios</>} className={styles.fieldset}>
             <p className={styles.help}>Escribe cada día una sola vez y, debajo, un acto por línea empezando por la hora: «19:30 Misa solemne, oficiada por…» o una franja como «10:30–13:30 Veneración». Las líneas sin hora ocupan las columnas de hora y descripción. El acto y el Titular se toman de la portada.</p>
             {programaCulto.dias.map((dia, i) => <fieldset className={styles.fieldset} key={dia.id}><legend>Día {i + 1}</legend>
               <label className={styles.field}>Día (por ejemplo, «Lunes 7»)<input id={`programa-dia-${i}`} value={dia.dia} onChange={event => cambiarDia(dia.id, 'dia', event.target.value)} /></label>
@@ -1046,8 +1061,8 @@ function Estudio() {
             </div>
             {fieldProblems("photo")}<p className={styles.help}>{photoName}</p>
             <div className={styles.buttonRow}><button type="button" className={styles.secondary} onClick={() => void chooseOfficialPhoto()}>Usar Encarnación · archivo</button>{(photo || loadingPhoto) && <button type="button" className={styles.textButton} onClick={() => { cancelarImagenesLocales(); ++photoRequest.current; setPhoto(null); setLoadingPhoto(false); setError(''); setPhotoName('Ninguna fotografía seleccionada'); setCredit(''); setIsTitular(false); setAssetVersion(previous => previous + 1); }}>Retirar foto</button>}</div>
-            <label className={styles.field} htmlFor={culto ? "zoom-culto" : undefined}>Zoom <output>{zoomFoto.toFixed(2)}×</output><input id={culto ? "zoom-culto" : undefined} type="range" min="1" max="3" step="0.01" value={zoomFoto} disabled={!photo} onChange={event => culto ? setEncuadresCulto(previous => ({ ...previous, [format]: { ...previous[format], zoom: Number(event.target.value) } })) : setZoom(Number(event.target.value))} /></label>
-            <label className={styles.field} htmlFor={culto ? "posicion-culto" : undefined}>Posición vertical <output>{posicionFoto}%</output><input id={culto ? "posicion-culto" : undefined} type="range" min="0" max="100" value={posicionFoto} disabled={!photo} onChange={event => culto ? setEncuadresCulto(previous => ({ ...previous, [format]: { ...previous[format], positionY: Number(event.target.value) } })) : (encuadreM04 ? setPosicionM04 : setPositionY)(Number(event.target.value))} /></label>
+            <label className={styles.field} htmlFor={culto ? "zoom-culto" : undefined}>Zoom <output>{zoomFoto.toFixed(2)}×</output><input id={culto ? "zoom-culto" : undefined} type="range" min="1" max="3" step="0.01" value={zoomFoto} disabled={!photo} onChange={event => esYoutube ? cambiarEncuadre({ zoom: Number(event.target.value), positionX: posicionHorizontal, positionY: posicionFoto }) : culto ? setEncuadresCulto(previous => ({ ...previous, [format]: { ...previous[format], zoom: Number(event.target.value) } })) : setZoom(Number(event.target.value))} /></label>
+            <label className={styles.field} htmlFor={culto ? "posicion-culto" : undefined}>Posición vertical <output>{posicionFoto}%</output><input id={culto ? "posicion-culto" : undefined} type="range" min="0" max="100" value={posicionFoto} disabled={!photo} onChange={event => esYoutube ? cambiarEncuadre({ zoom: zoomFoto, positionX: posicionHorizontal, positionY: Number(event.target.value) }) : culto ? setEncuadresCulto(previous => ({ ...previous, [format]: { ...previous[format], positionY: Number(event.target.value) } })) : (encuadreM04 ? setPosicionM04 : setPositionY)(Number(event.target.value))} /></label>
             {culto && <p className={styles.help}>Al sustituir la imagen se conserva el crédito. Revisa que corresponde a la nueva fotografía.</p>}
             <label className={styles.field}>Crédito fotográfico (opcional)<input id="credit" {...problemProps("credit")} maxLength={100} value={credit} placeholder="Nombre del fotógrafo o titular de los derechos" onChange={event => setCredit(event.target.value)} />{fieldProblems("credit")}</label>
             {culto && credit !== '' && <button type="button" className={styles.secondary} aria-label="Restaurar texto del modelo: crédito fotográfico" onClick={() => { setCredit(''); document.getElementById('credit')?.focus(); }}>Restaurar texto del modelo</button>}
@@ -1064,7 +1079,7 @@ function Estudio() {
             <p className={styles.help}>Fondo actual: {textureName}</p>
             <button type="button" className={styles.secondary} onClick={() => void chooseBackground(fondoPredeterminado)}>Restaurar</button>
           </details>}
-          {(culto ? (enProgramaCulto ? !fondoLiso && (temaActual === 'oscuro' || tipoFondo((customTexture ?? base?.assets.texture)?.src ?? '') !== 'foto-oscura') : composicionCulto === 'sangre') : resources.veil || (resources.texture && (temaActual === 'oscuro' || tipoFondo((customTexture ?? base?.assets.texture)?.src ?? '') !== 'foto-oscura') && !(template === 'M08' && fondoLiso))) && <SeccionEditor seccion="SocialStudio-8" resumen={nivelVelo} titulo={<>{culto ? 'Velo de la fotografía' : 'Velo burdeos'}</>} className={styles.fieldset}>
+          {(!esYoutube && (culto ? (enProgramaCulto ? !fondoLiso && (temaActual === 'oscuro' || tipoFondo((customTexture ?? base?.assets.texture)?.src ?? '') !== 'foto-oscura') : composicionCulto === 'sangre') : resources.veil || (resources.texture && (temaActual === 'oscuro' || tipoFondo((customTexture ?? base?.assets.texture)?.src ?? '') !== 'foto-oscura') && !(template === 'M08' && fondoLiso)))) && <SeccionEditor seccion="SocialStudio-8" resumen={nivelVelo} titulo={<>{culto ? 'Velo de la fotografía' : 'Velo burdeos'}</>} className={styles.fieldset}>
             <div className={styles.veilLevels} role="radiogroup" aria-label={culto ? 'Velo de la fotografía' : 'Velo burdeos'} aria-describedby="ayuda-velo">
               {velos.map(velo => <label key={velo.id} className={styles.veilOption}>
                 <input type="radio" name="velo-burdeos" value={velo.id} checked={nivelVelo === velo.id} onChange={() => setNivelVelo(velo.id)} />{velo.nombre}
@@ -1072,34 +1087,35 @@ function Estudio() {
             </div>
             <p id="ayuda-velo" className={styles.help}>Foto discreta da más presencia al fondo; Foto más visible muestra más detalle. Equilibrado conserva el aspecto original. Los tres protegen la lectura del texto.</p>
           </SeccionEditor>}
-          <DetalleIlustradoControl key={`${modelId ?? 'libre'}-${libres.activa}-${editorVersion}`} tema={temaActual} config={detalle} onChangeConfig={valor => { if (turnoDetalleLibre === solicitudDetalleLibre.current) setDetalle(valor); }} imagen={detalleImagen} onImagen={imagen => { if (turnoDetalleLibre !== solicitudDetalleLibre.current) { liberarImagen(imagen); return; } setDetalleImagen(imagen); setAssetVersion(previous => previous + 1); }} abrirFoto={async archivo => { if (turnoDetalleLibre !== solicitudDetalleLibre.current) throw new DOMException('Carga sustituida', 'AbortError'); return localImage(archivo); }} />
+          {!esYoutube && <DetalleIlustradoControl key={`${modelId ?? 'libre'}-${libres.activa}-${editorVersion}`} tema={temaActual} config={detalle} onChangeConfig={valor => { if (turnoDetalleLibre === solicitudDetalleLibre.current) setDetalle(valor); }} imagen={detalleImagen} onImagen={imagen => { if (turnoDetalleLibre !== solicitudDetalleLibre.current) { liberarImagen(imagen); return; } setDetalleImagen(imagen); setAssetVersion(previous => previous + 1); }} abrirFoto={async archivo => { if (turnoDetalleLibre !== solicitudDetalleLibre.current) throw new DOMException('Carga sustituida', 'AbortError'); return localImage(archivo); }} />}
           <div className={styles.export}>
         <TextoPublicacion onEditar={() => setVersionBorrador(valor => valor + 1)} key={`${modelId ?? 'libre'}-${editorVersion}`} laminas={model ? (culto ? (programaCulto ? [0, 1] : [0]).map(indice => ({ pieza: { ...composition, text, credit: indice ? '' : credit, ...(programaCulto ? { cultoCarrusel: { pagina: indice } } : {}) }, foto: !indice && !!photo })) : modelId === 'agenda-semanal' || seriesView ? slideTexts.map((item, indice) => ({ pieza: { ...composition, template: model.laminas[indice].plantilla, variant: model.laminas[indice].variante, text: item } })) : [{ pieza: composition }]) : libres.laminas.map(l => ({ pieza: composicionLibre(l, format), foto: variantResources[l.datos.template][l.datos.variant].photo && !!l.foto }))} />
             <div id="resumen-problemas">{messages.length > 0 && <ul className={styles.validation}>{messages.map((problem, index) => <li key={index}><a href={'#' + controls(problem)[0]} onClick={event => { event.preventDefault(); enfocarCampo(controls(problem)[0]); }}>{seriesView ? modeloDiarias.laminas[slide].nombre + ': ' : ''}{problem.message}</a></li>)}</ul>}
               <p className={styles.srOnly} aria-live="polite" aria-atomic="true">{announcement}</p>
             </div>
-            <PanelDescarga {...panelDescarga} />
+            {esYoutube ? descargaYoutube : <PanelDescarga {...panelDescarga} />}
             {!model && incidenciasLibres.map((avisos, i) => avisos.length > 0 && <p key={i} className={styles.notice}><button type="button" className={styles.textButton} onClick={() => libres.elegir(i)}>Lámina {i + 1} · Revisar</button>: {avisos.join(' ')}</p>)}
             {seriesView && seriesProblems.length > 0 && <ul className={styles.validation}>{seriesProblems.map((problema, i) => <li key={i}><button type="button" className={styles.textButton} onClick={() => showSeries(problema.index)}>{problema.message}</button></li>)}</ul>}
-            {!seriesView && model && revisionConjunto.clave === claveConjunto && revisionConjunto.avisos.length > 0 && <p className={styles.help}>{revisionConjunto.avisos.join(' ')}</p>}
+            {!esYoutube && !seriesView && model && revisionConjunto.clave === claveConjunto && revisionConjunto.avisos.length > 0 && <p className={styles.help}>{revisionConjunto.avisos.join(' ')}</p>}
             {error && <p role="alert" className={styles.notice}>{error}</p>}
             <p role="status" className={styles.status}>{status}</p>
           </div>
         </section>
         <section id="lienzo" className={styles.preview} aria-labelledby="preview-title" tabIndex={-1}>
-          <div className={styles.previewHeading}><div className={styles.sectionHeading}><span>02</span><h2 id="preview-title">Tu publicación</h2></div><span className={styles.dimensions}>1080 × {height} PX</span></div>
-          {model && !convocatoria && <nav className={styles.slideSelector} aria-label="Láminas de la serie">{model.laminas.map((lamina, index) => <button key={lamina.id} type="button" className={styles.secondary} aria-current={slide === index ? 'step' : undefined} onClick={() => chooseSlide(index)}>{index + 1} · {lamina.nombre}</button>)}</nav>}
-          <div className={styles.previewControls}><button type="button" aria-pressed={guides} onClick={() => setGuides(!guides)} className={styles.secondary}>{guides ? 'Ocultar zonas seguras' : 'Mostrar zonas seguras'}</button>{format === '9-16' && <button type="button" aria-pressed={crop} onClick={() => setCrop(!crop)} className={styles.secondary}>{crop ? 'Ocultar recorte 3:4' : 'Mostrar recorte 3:4'}</button>}</div>
-          <LienzoFoto foto={!!(visual ? fotoVisual : photo) && requiredPhoto} encuadre={visual ? encuadreVisual : { zoom: zoomFoto, positionX: posicionHorizontal, positionY: posicionFoto }} cambiar={visual ? cambiarEncuadreVisual : cambiarEncuadre} className={styles.artboard} style={{ aspectRatio: `1080 / ${height}` }} aria-busy={!ready}>
-            <canvas ref={canvas} className={styles.canvas} width="1080" height={height} role="img" aria-label={`${selected.name}. ${text.title || 'Titular pendiente'}. ${daily ? (text.secciones ?? []).map(item => item.titulo + '. ' + item.texto).join('. ') : visibleFields(template, variant).filter(id => id !== 'title').map(id => text[id]).filter(Boolean).join('. ')}. Firma de la Hermandad de la Sagrada Cena de Sevilla.`} />
-            <SeleccionLienzo cajas={ready ? rendered.cajas : undefined} alto={height} />
-            {guides && <GuiaZonaSegura formato={format} reel={template === 'M06'} leyenda="ZONA SEGURA · 80 PX" />}
-            {crop && format === '9-16' && <div aria-hidden="true" className={styles.cropGuide}><span>PERFIL · 3:4 · 1080 × 1440</span></div>}
+          <div className={styles.previewHeading}><div className={styles.sectionHeading}><span>02</span><h2 id="preview-title">Tu publicación</h2></div><span className={styles.dimensions}>{width} × {height} PX</span></div>
+          {model && !convocatoria && !esYoutube && <nav className={styles.slideSelector} aria-label="Láminas de la serie">{model.laminas.map((lamina, index) => <button key={lamina.id} type="button" className={styles.secondary} aria-current={slide === index ? 'step' : undefined} onClick={() => chooseSlide(index)}>{index + 1} · {lamina.nombre}</button>)}</nav>}
+          <div className={styles.previewControls}><button type="button" aria-pressed={guides} onClick={() => setGuides(!guides)} className={styles.secondary}>{guides ? 'Ocultar zonas seguras' : 'Mostrar zonas seguras'}</button>{!esYoutube && format === '9-16' && <button type="button" aria-pressed={crop} onClick={() => setCrop(!crop)} className={styles.secondary}>{crop ? 'Ocultar recorte 3:4' : 'Mostrar recorte 3:4'}</button>}</div>
+          <LienzoFoto foto={!!(visual ? fotoVisual : photo) && requiredPhoto} encuadre={visual ? encuadreVisual : { zoom: zoomFoto, positionX: posicionHorizontal, positionY: posicionFoto }} cambiar={visual ? cambiarEncuadreVisual : cambiarEncuadre} className={styles.artboard} style={{ aspectRatio: `${width} / ${height}` }} aria-busy={!ready}>
+            <canvas ref={canvas} className={styles.canvas} width={width} height={height} role="img" aria-label={`${selected.name}. ${text.title || 'Titular pendiente'}. ${daily ? (text.secciones ?? []).map(item => item.titulo + '. ' + item.texto).join('. ') : visibleFields(template, variant).filter(id => id !== 'title').map(id => text[id]).filter(Boolean).join('. ')}. Firma de la Hermandad de la Sagrada Cena de Sevilla.`} />
+            {!esYoutube && <SeleccionLienzo cajas={ready ? rendered.cajas : undefined} alto={height} />}
+            {guides && esYoutube && <><div aria-hidden="true" className={styles.safeGuide} style={{ left: '4.375%', right: '4.375%', top: '6.1111%', bottom: '6.1111%' }}><span>ZONA SEGURA</span></div><div aria-hidden="true" className={styles.safeGuide} style={{ left: '79.6875%', right: 0, top: '84.7222%', bottom: 0 }}><span>DURACIÓN</span></div></>}
+            {guides && !esYoutube && <GuiaZonaSegura formato={format} reel={template === 'M06'} leyenda="ZONA SEGURA · 80 PX" />}
+            {!esYoutube && crop && format === '9-16' && <div aria-hidden="true" className={styles.cropGuide}><span>PERFIL · 3:4 · 1080 × 1440</span></div>}
             {marcas.length > 0 && <div className={styles.overflowGuide} style={{ top: `${Math.min(...marcas.map(marca => marca.inicio)) / height * 100}%`, height: `${(Math.max(...marcas.map(marca => marca.fin)) - Math.min(...marcas.map(marca => marca.inicio))) / height * 100}%` }}><span>{[...new Set(marcas.map(marca => marca.etiqueta))].join(' · ')} · no se puede descargar</span></div>}
             {!base && <p className={styles.loading}>Preparando el lienzo…</p>}
-          {guides && <GuiaPieHistoria formato={format} />}</LienzoFoto>
-          <p className={styles.caption}>{selected.id} · {selected.variants[variant]} <span aria-hidden="true">|</span> {format === '4-5' ? 'Post editorial' : 'Composición vertical'}</p>
-          <p className={styles.previewNote}>Las líneas son ayudas de composición y no se descargan.{format === '9-16' ? ' Stories: 250 px arriba y 340 px abajo. Recorte de perfil centrado: 240 px arriba y abajo.' : 'Post: 80 px a los lados y 72 px arriba y abajo.'} Comprueba el recorte en Instagram antes de publicar.</p>
+          {guides && !esYoutube && <GuiaPieHistoria formato={format} />}</LienzoFoto>
+          <p className={styles.caption}>{selected.id} · {selected.variants[variant]} <span aria-hidden="true">|</span> {esYoutube ? 'Portada de YouTube' : format === '4-5' ? 'Post editorial' : 'Composición vertical'}</p>
+          <p className={styles.previewNote}>Las líneas son ayudas de composición y no se descargan.{esYoutube ? ' YouTube: márgenes de 56 px a los lados y 44 px arriba y abajo; duración reservada abajo a la derecha.' : format === '9-16' ? ' Stories: 250 px arriba y 340 px abajo. Recorte de perfil centrado: 240 px arriba y abajo.' : 'Post: 80 px a los lados y 72 px arriba y abajo.'}{esYoutube ? ' Comprueba la miniatura en YouTube antes de publicar.' : ' Comprueba el recorte en Instagram antes de publicar.'}</p>
           <div className={styles.principle}><span aria-hidden="true">◆</span><p>El espacio también comunica.<br /><em>Patrimonio, sobriedad y claridad.</em></p></div>
         </section>
       </MarcoEditor>
