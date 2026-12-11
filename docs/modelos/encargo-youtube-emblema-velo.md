@@ -32,3 +32,22 @@ antiguos abrirse sin errores.
 ## Terminado cuando
 build, typecheck y lint en verde; regresión de 70 piezas idéntica con las opciones desactivadas (la pasa Claude);
 captura de cada pieza 16:9 con emblema y velo activados para revisión.
+
+## Implementación
+
+- Los tres editores reutilizan `SelectorEmblemaParroquial`: en YouTube ofrece
+  «No mostrar» y «En la firma de YouTube». Las posiciones guardadas de los formatos
+  verticales se interpretan dentro de la firma al pasar a 16:9.
+- `emblema-parroquial.ts` conserva la proporción del recurso local, con 78,4 px de
+  altura, junto al escudo. La firma reserva su ancho y desplaza solo el separador
+  y «Sagrada / Cena / Sevilla»; sede, crédito y esquina inferior derecha se conservan.
+- `veloBurdeosYoutube` es un booleano opcional, inicialmente falso. El nivel usa
+  `nivelVelo` y `parametrosVelo(...).foto`. El degradado horizontal sobre la foto
+  usa `burgundy-deep` o `paper` según el tema; comienza 140 px más lejos del texto.
+  Se compone antes del protector lateral existente en las portadas a sangre;
+  en las composiciones de panel queda limitado a la fotografía.
+- Ambos valores se guardan mediante `useFichaTrabajo` en fichas y proyectos locales.
+  Las fichas anteriores admiten los campos ausentes y recuperan los valores iniciales.
+- Con velo desactivado y emblema «No mostrar», no se añaden operaciones de dibujo
+  ni se modifica la geometría histórica. La regresión visual queda pendiente de
+  Claude según este encargo; no se ha ejecutado ni regenerado su referencia.
