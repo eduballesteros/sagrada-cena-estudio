@@ -186,17 +186,19 @@ try {
   assert.equal(geometria.fondo, 'rgba(0, 0, 0, 0)', 'Mosca transparente');
   assert.equal(geometria.imagen, 'none');
   assert.equal(geometria.pseudo, 'none', 'Sin placa ni velo en pseudoelemento');
-  assert.equal(geometria.peso, '700');
-  assert.equal(geometria.tamano, '38px');
+  assert.equal(geometria.peso, '400');
+  assert.equal(geometria.tamano, '44px');
+  assert.ok(await mosca.evaluate(e => getComputedStyle(e.querySelector('span')).fontFamily.split(',')[0].replaceAll('"', '').trim() === getComputedStyle(document.body).getPropertyValue('--font-editorial').split(',')[0].replaceAll('"', '').trim()), 'Familia editorial local');
+  assert.equal(await mosca.evaluate(e => getComputedStyle(e.querySelector('span')).fontSynthesis), 'none');
   assert.equal(geometria.color, await overlay.evaluate(crema => {
     const e = document.createElement('span'); e.style.color = crema; document.body.append(e);
     const color = getComputedStyle(e).color; e.remove(); return color;
   }, geometria.crema));
-  assert.equal((geometria.sombra.match(/rgb\(/g) || []).length, 2, 'Doble sombra de texto');
+  assert.equal((geometria.sombra.match(/(?:rgba?|color)\(/g) || []).length, 2, 'Doble sombra de texto');
   for (const filtro of geometria.filtros) assert.equal((filtro.match(/drop-shadow/g) || []).length, 2, 'Doble sombra en escudo y filete');
   assert.ok(geometria.transicion.includes('opacity'), 'Fundido de entrada y salida');
   // Evidencia de lectura sobre los extremos de vídeo y del alfa sin placa.
-  const destinoMosca = path.resolve('.orq/directo-mosca2');
+  const destinoMosca = path.resolve('.orq/directo-mosca3');
   await mkdir(destinoMosca, { recursive: true });
   await overlay.evaluate(() => document.fonts.ready);
   const transparente = await overlay.screenshot({ path: path.join(destinoMosca, 'mosca-transparente.png'), omitBackground: true });
@@ -207,12 +209,32 @@ try {
     const r = document.querySelector('aside').getBoundingClientRect();
     return ctx.getImageData(Math.floor(r.x + 2), Math.floor(r.y + 2), 1, 1).data[3];
   }, transparente.toString('base64')), 0, 'Alfa cero dentro del margen de la firma');
-  for (const [nombre, fondo] of [['blanco', 'var(--color-white)'], ['negro', 'black']]) {
-    // Negro puro es exclusivamente un fondo de vídeo de prueba, ajeno a la paleta del grafismo.
-    await overlay.evaluate(fondo => { document.querySelector('main').style.background = fondo; }, fondo);
-    await overlay.screenshot({ path: path.join(destinoMosca, `mosca-${nombre}.png`) });
-    const r = await mosca.boundingBox();
-    await overlay.screenshot({ path: path.join(destinoMosca, `detalle-${nombre}.png`), clip: { x: r.x - 20, y: r.y - 20, width: r.width + 40, height: r.height + 40 } });
+  for (const color of ['crema', 'burdeos']) {
+    await panel.getByLabel(/^Color de la firma/).selectOption(color);
+    await overlay.waitForFunction(color => document.querySelector('aside').dataset.color === color, color);
+    const estilos = await mosca.evaluate(e => {
+      const texto = getComputedStyle(e.querySelector('span')), filete = getComputedStyle(e.querySelector('[aria-hidden="true"]'));
+      const prueba = document.createElement('span'); prueba.style.color = 'var(--color-burgundy)'; e.append(prueba);
+      const burdeos = getComputedStyle(prueba).color; prueba.remove();
+      return { color: texto.color, sombra: texto.textShadow, filete: filete.backgroundColor, grosor: filete.width, burdeos,
+        natural: [e.querySelector('img').naturalWidth, e.querySelector('img').naturalHeight],
+        suavizado: texto.webkitFontSmoothing, renderizado: texto.textRendering };
+    });
+    assert.deepEqual(estilos.natural, [340, 452], 'Escudo original completo');
+    assert.equal(estilos.grosor, '1px');
+    assert.equal(estilos.suavizado, 'antialiased');
+    assert.equal(estilos.renderizado, 'optimizelegibility');
+    if (color === 'burdeos') {
+      assert.equal(estilos.color, estilos.burdeos); assert.equal(estilos.filete, estilos.burdeos);
+      assert.ok(!estilos.sombra.includes('28, 19, 17'), 'Halo sin sombra oscura');
+      assert.equal((estilos.sombra.match(/(?:rgba?|color)\(/g) || []).length, 5, 'Cuatro direcciones y halo suave');
+    }
+    // Negro y gris son fondos de vídeo de prueba; no son colores del grafismo.
+    for (const [nombre, fondo] of [['blanco', 'var(--color-white)'], ['negro', 'black'], ['gris-medio', 'rgb(128 128 128)']]) {
+      await overlay.evaluate(fondo => { document.querySelector('main').style.background = fondo; }, fondo);
+      await overlay.screenshot({ path: path.join(destinoMosca, color + '-' + nombre + '.png') });
+    }
+    await writeFile(path.join(destinoMosca, color + '.json'), JSON.stringify(estilos, null, 2));
   }
   await overlay.evaluate(() => { document.querySelector('main').style.background = ''; });
   await writeFile(path.join(destinoMosca, 'verificacion.json'), JSON.stringify(geometria, null, 2));

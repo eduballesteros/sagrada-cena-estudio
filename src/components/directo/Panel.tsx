@@ -147,6 +147,9 @@ export default function Panel() {
         </div>
       </>}
       {tab === 'Mosca' && <>
+        <label>Color de la firma<select value={mosca.color ?? 'crema'} onChange={e => setMosca({ ...mosca, color: e.target.value as Mosca['color'] })}>
+          <option value="crema">Crema</option><option value="burdeos">Burdeos de la Hermandad</option>
+        </select></label>
         <label className={styles.casilla}><input type="checkbox" role="switch" checked={mosca.on} onChange={e => setMosca({ ...mosca, on: e.target.checked })} />Mostrar mosca</label>
         <label className={styles.casilla}><input type="checkbox" checked={mosca.showSevilla !== false} onChange={e => setMosca({ ...mosca, showSevilla: e.target.checked })} />Mostrar Sevilla</label>
       </>}

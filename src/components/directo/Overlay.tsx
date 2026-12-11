@@ -122,7 +122,7 @@ export default function Overlay() {
         </div>
       </div>
     </section>}
-    <aside className={styles.mosca} data-on={bug.on} aria-hidden={!bug.on} aria-label={`Firma de la Hermandad · Sagrada Cena${bug.showSevilla !== false ? ' Sevilla' : ''}`}>
+    <aside className={styles.mosca} data-on={bug.on} data-color={bug.color ?? 'crema'} aria-hidden={!bug.on} aria-label={`Firma de la Hermandad · Sagrada Cena${bug.showSevilla !== false ? ' Sevilla' : ''}`}>
       <img src={ESCUDO} alt="" />
       <div className={styles.fileteMosca} aria-hidden="true" />
       <div className={styles.textoMosca}><span>Sagrada</span><span>Cena</span>{bug.showSevilla !== false && <span>Sevilla</span>}</div>

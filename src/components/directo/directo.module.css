@@ -33,10 +33,15 @@
 /* Firma sin placa ni velo; las sombras siguen solo la tinta y la silueta. */
 .mosca { position: absolute; top: max(5%, var(--margen)); right: max(5%, var(--margen)); display: grid; grid-template-columns: 92px 1px auto; align-items: center; column-gap: 26px; padding: 16px 24px; background: none; color: var(--color-on-dark); opacity: 0; visibility: hidden; transition: opacity 300ms ease, visibility 0s 300ms; }
 .mosca[data-on='true'] { opacity: 1; visibility: visible; transition-delay: 0s; }
-.mosca img { width: 92px; height: 112px; object-fit: contain; }
-.mosca img, .fileteMosca { filter: drop-shadow(0 1px 1px var(--color-chapel)) drop-shadow(0 2px 5px var(--color-chapel)); }
+.mosca img { width: 92px; height: 112px; object-fit: contain; image-rendering: auto; }
+.mosca { --sombra-mosca: var(--color-chapel); --sombra-mosca-suave: color-mix(in srgb, var(--sombra-mosca) 25%, transparent); }
+.mosca img, .fileteMosca { filter: drop-shadow(0 1px 1px var(--sombra-mosca)) drop-shadow(0 1px 2px var(--sombra-mosca-suave)); }
+.mosca[data-color='burdeos'] { color: var(--color-burgundy); --sombra-mosca: var(--color-on-dark); }
+.mosca[data-color='burdeos'] .fileteMosca { background: var(--color-burgundy); }
+.mosca[data-color='burdeos'] img, .mosca[data-color='burdeos'] .fileteMosca { filter: drop-shadow(0 0 1px var(--sombra-mosca)) drop-shadow(0 0 2px var(--sombra-mosca-suave)); }
 .fileteMosca { width: 1px; height: 96px; background: var(--color-gold); }
-.textoMosca { font: italic 700 38px/1.05 var(--font-text); text-shadow: 0 1px 1px var(--color-chapel), 0 2px 5px var(--color-chapel); }
+.textoMosca { font: italic 400 44px/1.05 var(--font-editorial), 'Cormorant Garamond', Georgia, serif; font-synthesis: none; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; text-shadow: 0 1px 1px var(--sombra-mosca), 0 1px 2px var(--sombra-mosca-suave); }
+.mosca[data-color='burdeos'] .textoMosca { text-shadow: -1px 0 0 var(--sombra-mosca), 1px 0 0 var(--sombra-mosca), 0 -1px 0 var(--sombra-mosca), 0 1px 0 var(--sombra-mosca), 0 0 2px var(--sombra-mosca-suave); }
 .textoMosca span { display: block; }
 @keyframes barraEn { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 @keyframes cajaEn { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
