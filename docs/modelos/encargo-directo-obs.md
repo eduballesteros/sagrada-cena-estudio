@@ -1,0 +1,67 @@
+# Encargo · Destino «Directo · OBS» (rótulos, rodillo y mosca)
+
+Petición de Comunicación (11/12/2026). Objetivo: generar los grafismos de las emisiones en directo con la
+NUEVA identidad visual de la Hermandad, no reproducir los antiguos. No hay archivos de referencia: el diseño
+sale de DESIGN.md, variables.css, public/fonts y el escudo del proyecto.
+
+## Montaje en la iglesia
+OBS + ATEM. En OBS: una fuente de navegador de 1920×1080 con fondo transparente (overlay) y un dock de
+navegador personalizado (panel, unos 380 px de ancho). Ambos cargan URLs de esta app (Vercel), comparten
+origen y se comunican por `BroadcastChannel('lacena-overlay')`, sin servidor.
+
+## Las tres capas
+1. **Rótulo nombre/cargo** (tercio inferior): caja granate con degradado, barra dorada vertical, nombre en la
+   tipografía de títulos, filete dorado y cargo en cursiva. Entrada escalonada (barra → caja con clip-path →
+   nombre → filete → cargo) y salida en orden inverso. Sin cargo: una sola línea. Lanzar uno con otro en
+   pantalla: sale el primero y después entra el nuevo.
+2. **Rodillo de créditos**: texto de derecha a izquierda en la parte inferior, escudo fijo a la izquierda.
+   Estilo **Banda** (principal): banda granate, borde superior dorado, «Cargo:» en versalitas doradas,
+   separadores dorados. Estilo **Sencillo**: texto crema en negrita con sombra, sin fondo, con las fuentes
+   del Estudio. Separador (`. `, `·`, `✦`, `|`), velocidad en px/s, bucle o una pasada (se oculta solo y el
+   panel lo refleja). Animación con requestAnimationFrame y translate3d.
+3. **Mosca**: escudo y «La Cena TV» arriba a la derecha, encendible. «La Cena TV» es el nombre del canal y se
+   mantiene así (excepción confirmada a la norma «Sagrada Cena»).
+
+## Protocolo (tipado en TypeScript)
+`lt:show {item:{title,sub}, auto}`, `lt:hide`, `tk:start {cfg:{lines,sep,speed,loop}}`, `tk:stop`,
+`tk:update {cfg}`, `bug {bug:{on,text}}`, `style {style}`, `hideAll`, `ping` → `pong`, `hello` (el overlay al
+cargar, para que el panel le reenvíe estilo y mosca) y `status {lt|tk}` (el overlay al cambiar de estado).
+
+## Rutas
+- `/directo/overlay`: 1920×1080 transparente de verdad (sin fondo, cabecera ni estilos heredados del layout
+  de la app; usar grupos de rutas con layouts raíz propios si hace falta, leyendo antes la guía de Next en
+  node_modules/next/dist/docs). Hidratación mínima. Guarda en localStorage el último estilo recibido.
+  `?demo=1` y `?demo=banda` muestran una demostración sin panel.
+  **Fuera de la protección por contraseña de src/proxy.ts**: no contiene datos; todo le llega del panel.
+- `/directo/panel?id=<trabajo>`: protegido como el resto. Pestañas:
+  - Rótulos: lista editable, ▶ por fila, subir/bajar/borrar, «Ocultar solo a los X s» (0 = manual), botón
+    grande OCULTAR, teclas 1–9 para lanzar y Esc para ocultar — **ignoradas mientras el foco está en un campo**.
+  - Créditos: textarea (una línea por crédito), iniciar/parar, separador, velocidad y bucle en caliente.
+  - Mosca: interruptor y texto.
+  - Estilo: estilo del rodillo, posición del rótulo (izquierda/centro/derecha), margen, altura, escala,
+    opacidad, escudo junto al rótulo y tamaño del rodillo. **Colores: solo a elegir entre tokens de
+    variables.css** (sin selector libre).
+  - Indicador «● overlay conectado» (ping/pong cada 2 s) y «En antena: …».
+
+## Integración en el Estudio
+Destino «Directo · OBS» con tres modelos y miniaturas según el patrón de tarjetas. Una configuración es un
+trabajo más de Mis trabajos (guardar, duplicar, renombrar, eliminar; p. ej. «Quinario 2027 · Día 1»); el panel
+autoguarda en el mismo almacenamiento sin pisar cambios de otra pestaña. Exportar/importar JSON coherente con
+la copia de seguridad. En la ficha del modelo: botón «Abrir panel de directo» y las dos URLs para OBS con botón
+de copiar. Fuentes autoalojadas de public/fonts (nada de Google en tiempo de ejecución).
+
+## Plan B sin internet
+«Descargar paquete offline»: ZIP en el cliente con overlay.html y control.html autocontenidos con la
+configuración actual, escudo.png, las fuentes con sus licencias y LEEME.md (fuente Navegador → archivo local
+1920×1080; Docks → Paneles de navegador personalizados → file:///…/control.html).
+
+## Fases
+- **D1**: rutas overlay y panel, protocolo tipado, rótulos y mosca, demo, overlay fuera de la contraseña.
+- **D2**: rodillo (Banda y Sencillo), una pasada/bucle, cambios en caliente.
+- **D3**: destino y modelos en el Estudio, Mis trabajos, JSON, botón y URLs.
+- **D4**: paquete offline.
+
+## Criterios de aceptación
+Overlay y panel en dos pestañas del mismo navegador: «overlay conectado» y respuesta inmediata. Fondo
+transparente real. Sin errores de consola. build, typecheck y lint en verde; regresión de 70 piezas idéntica
+(la pasa Claude). Prueba final en el OBS de la iglesia (Comunicación).
