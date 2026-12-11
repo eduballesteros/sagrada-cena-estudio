@@ -2,7 +2,8 @@ export const CANAL = 'lacena-overlay';
 export const CLAVE_ESTILO = 'sagrada-cena-directo-estilo-v1';
 export const ESCUDO = '/images/institucional/escudo.webp';
 export type Rotulo = { title: string; sub: string };
-export type Mosca = { on: boolean; text: string };
+/** text se conserva para clientes anteriores; la firma institucional es fija. */
+export type Mosca = { on: boolean; text?: string; showSevilla?: boolean };
 export type Creditos = { lines: string[]; sep: '. ' | '·' | '✦' | '|'; speed: number; loop: boolean };
 export const FONDOS = ['burgundy-band', 'burgundy-deep', 'burgundy-darker'] as const;
 export const TINTAS = ['on-dark', 'white', 'gold-light'] as const;
@@ -36,7 +37,10 @@ function objeto(v: unknown): v is Record<string, unknown> { return typeof v === 
 function texto(v: unknown, max: number): v is string { return typeof v === 'string' && v.length <= max; }
 function numero(v: unknown, min: number, max: number): v is number { return typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max; }
 function rotulo(v: unknown): v is Rotulo { return objeto(v) && texto(v.title, 80) && !!v.title.trim() && texto(v.sub, 120); }
-function mosca(v: unknown): v is Mosca { return objeto(v) && typeof v.on === 'boolean' && texto(v.text, 40); }
+function mosca(v: unknown): v is Mosca {
+  return objeto(v) && typeof v.on === 'boolean' && (v.text === undefined || texto(v.text, 40))
+    && (v.showSevilla === undefined || typeof v.showSevilla === 'boolean');
+}
 export function esEstilo(v: unknown): v is Estilo {
   return objeto(v) && (v.ticker === 'banda' || v.ticker === 'sencillo')
     && typeof v.position === 'string' && ['izquierda', 'centro', 'derecha'].includes(v.position)

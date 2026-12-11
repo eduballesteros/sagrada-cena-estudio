@@ -164,14 +164,38 @@ try {
   await rodillo.waitFor({ state: 'hidden' });
   await panel.getByRole('tab', { name: 'Mosca' }).click();
   await panel.getByRole('switch', { name: 'Mostrar mosca' }).check();
-  await overlay.getByText('La Cena TV', { exact: true }).waitFor();
+  const mosca = overlay.locator('aside');
+  await mosca.waitFor();
+  await overlay.waitForFunction(() => getComputedStyle(document.querySelector('aside')).opacity === '1');
+  assert.equal(await panel.getByLabel('Texto de la mosca').count(), 0);
+  assert.equal(await mosca.innerText(), 'Sagrada\nCena\nSevilla');
+  const geometria = await mosca.evaluate(e => {
+    const caja = e.getBoundingClientRect(), texto = e.querySelector('span'), css = getComputedStyle(e);
+    return { top: caja.top, right: 1920 - caja.right, lineHeight: parseFloat(getComputedStyle(texto).lineHeight),
+      fontStyle: getComputedStyle(texto).fontStyle, fondo: css.backgroundColor, transicion: css.transitionProperty,
+      escudo: e.querySelector('img').getBoundingClientRect().height };
+  });
+  assert.ok(geometria.top >= 54 && geometria.right >= 96, 'Margen seguro mínimo del 5 %');
+  assert.ok(geometria.lineHeight >= 30);
+  assert.equal(geometria.fontStyle, 'italic');
+  assert.equal(geometria.escudo, 112);
+  assert.notEqual(geometria.fondo, 'rgba(0, 0, 0, 0)');
+  assert.ok(geometria.transicion.includes('opacity'), 'Fundido de entrada y salida');
+  await panel.getByLabel('Mostrar Sevilla', { exact: true }).uncheck();
+  await mosca.getByText('Sevilla', { exact: true }).waitFor({ state: 'detached' });
+  await panel.getByLabel('Mostrar Sevilla', { exact: true }).check();
+  await mosca.getByText('Sevilla', { exact: true }).waitFor();
+  // Un cliente anterior sigue encendiendo la firma, pero nunca cambia su texto.
+  await overlay.evaluate(() => window.canalPrueba.postMessage({ type: 'bug', bug: { on: true, text: 'Texto antiguo' } }));
+  await overlay.waitForFunction(() => document.querySelector('aside').textContent === 'SagradaCenaSevilla');
+  assert.equal(await overlay.getByText('Texto antiguo', { exact: true }).count(), 0);
   await panel.getByRole('tab', { name: 'Estilo', exact: true }).click();
   await panel.getByLabel(/^Fondo/).selectOption('burgundy-darker');
   await overlay.waitForFunction(() => JSON.parse(localStorage.getItem('sagrada-cena-directo-estilo-v1')).background === 'burgundy-darker');
   await overlay.reload();
-  await overlay.getByText('La Cena TV', { exact: true }).waitFor();
+  await mosca.waitFor();
   await panel.getByRole('button', { name: 'Ocultar todo', exact: true }).click();
-  await overlay.getByText('La Cena TV', { exact: true }).waitFor({ state: 'detached' });
+  await mosca.waitFor({ state: 'hidden' });
   for (const demo of ['1', 'banda']) {
     await overlay.goto(`${base}/directo/overlay?demo=${demo}`);
     await overlay.getByText('Demostración de rótulo · OBS', { exact: true }).waitFor();

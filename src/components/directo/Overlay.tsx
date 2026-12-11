@@ -12,7 +12,7 @@ import styles from './directo.module.css';
 export default function Overlay() {
   const [estilo, setEstilo] = useState<Estilo>(ESTILO_INICIAL);
   const [rotulo, setRotulo] = useState<EstadoRotulo>({ phase: 'oculto', item: null });
-  const [bug, setBug] = useState<Mosca>({ on: false, text: 'La Cena TV' });
+  const [bug, setBug] = useState<Mosca>({ on: false, showSevilla: true });
   const nombre = useRef<HTMLDivElement>(null);
   const cargo = useRef<HTMLDivElement>(null);
   const [creditos, setCreditos] = useState<Creditos>({ lines: [], sep: '·', speed: 80, loop: true });
@@ -25,7 +25,7 @@ export default function Overlay() {
     // Arranca el sistema externo después de la hidratación, incluido su estado local.
     const inicio = setTimeout(() => {
       let canal: BroadcastChannel | undefined;
-      let mosca: Mosca = { on: false, text: 'La Cena TV' };
+      let mosca: Mosca = { on: false, showSevilla: true };
       const enviar = (mensaje: Respuesta) => canal?.postMessage(mensaje);
       const estado = () => enviar({ type: 'status', lt: motor.estado, tk: rodillo.activo, bug: mosca });
       const motor = new MotorRotulos(value => { setRotulo(value); estado(); });
@@ -74,7 +74,7 @@ export default function Overlay() {
       } catch { /* La demostración no requiere BroadcastChannel. */ }
       const demo = new URLSearchParams(location.search).get('demo');
       if (demo === '1' || demo === 'banda') {
-        mosca = { on: true, text: 'La Cena TV' };
+        mosca = { on: true, showSevilla: true };
         setBug(mosca);
         motor.mostrar({ title: 'Sagrada Cena', sub: 'Demostración de rótulo · OBS' }, 0);
       }
@@ -119,7 +119,11 @@ export default function Overlay() {
         </div>
       </div>
     </section>}
-    {bug.on && <aside className={styles.mosca}><img src={ESCUDO} alt="Escudo de la Hermandad" /><span>{bug.text}</span></aside>}
+    <aside className={styles.mosca} data-on={bug.on} aria-hidden={!bug.on} aria-label={`Firma de la Hermandad · Sagrada Cena${bug.showSevilla !== false ? ' Sevilla' : ''}`}>
+      <img src={ESCUDO} alt="" />
+      <div className={styles.fileteMosca} aria-hidden="true" />
+      <div className={styles.textoMosca}><span>Sagrada</span><span>Cena</span>{bug.showSevilla !== false && <span>Sevilla</span>}</div>
+    </aside>
     <section className={styles.rodillo} data-estilo={estilo.ticker} hidden={!rodando} aria-label="Rodillo de créditos">
       <img className={styles.escudoRodillo} src={ESCUDO} alt="Escudo de la Hermandad" />
       <div ref={ventana} className={styles.ventanaRodillo}>

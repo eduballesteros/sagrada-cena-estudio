@@ -19,8 +19,7 @@ origen y se comunican por `BroadcastChannel('lacena-overlay')`, sin servidor.
    separadores dorados. Estilo **Sencillo**: texto crema en negrita con sombra, sin fondo, con las fuentes
    del Estudio. Separador (`. `, `·`, `✦`, `|`), velocidad en px/s, bucle o una pasada (se oculta solo y el
    panel lo refleja). Animación con requestAnimationFrame y translate3d.
-3. **Mosca**: escudo y «La Cena TV» arriba a la derecha, encendible. «La Cena TV» es el nombre del canal y se
-   mantiene así (excepción confirmada a la norma «Sagrada Cena»).
+3. **Mosca** (actualización 11/12/2026): firma común HTML/CSS «Escudo | Sagrada / Cena / Sevilla», Sevilla opcional, placa granate translúcida, cursiva de 35 px/1,05, margen seguro mínimo del 5 % arriba/derecha y fundidos; panel sin texto libre y mensaje `bug` compatible (`text` ignorado, `showSevilla` opcional, visible por defecto).
 
 ## Protocolo (tipado en TypeScript)
 `lt:show {item:{title,sub}, auto}`, `lt:hide`, `tk:start {cfg:{lines,sep,speed,loop}}`, `tk:stop`,
@@ -37,7 +36,7 @@ cargar, para que el panel le reenvíe estilo y mosca) y `status {lt|tk}` (el ove
   - Rótulos: lista editable, ▶ por fila, subir/bajar/borrar, «Ocultar solo a los X s» (0 = manual), botón
     grande OCULTAR, teclas 1–9 para lanzar y Esc para ocultar — **ignoradas mientras el foco está en un campo**.
   - Créditos: textarea (una línea por crédito), iniciar/parar, separador, velocidad y bucle en caliente.
-  - Mosca: interruptor y texto.
+  - Mosca: interruptor y opción «Mostrar Sevilla».
   - Estilo: estilo del rodillo, posición del rótulo (izquierda/centro/derecha), margen, altura, escala,
     opacidad, escudo junto al rótulo y tamaño del rodillo. **Colores: solo a elegir entre tokens de
     variables.css** (sin selector libre).

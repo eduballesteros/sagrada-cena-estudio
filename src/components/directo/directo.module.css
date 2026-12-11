@@ -15,9 +15,13 @@
 .rotulo[data-phase='saliendo'] .nombre { animation: tintaFuera 130ms 220ms both; }
 .rotulo[data-phase='saliendo'] .caja { animation: cajaFuera 180ms 350ms both; }
 .rotulo[data-phase='saliendo'] .barra { animation: barraFuera 120ms 530ms both; }
-.mosca { position: absolute; top: var(--margen); right: var(--margen); display: flex; align-items: center; gap: 20px; opacity: var(--opacidad); color: var(--tinta); text-shadow: 0 2px 6px var(--color-chapel), 1px 0 2px var(--color-chapel); }
-.mosca img { width: 68px; height: 90px; object-fit: contain; }
-.mosca span { font: 700 32px var(--font-text); max-width: 620px; overflow-wrap: anywhere; }
+/* Firma común a escala 1: escudo 112, filete en x=118 y texto en x=145. */
+.mosca { position: absolute; top: max(5%, var(--margen)); right: max(5%, var(--margen)); display: grid; grid-template-columns: 92px 1px auto; align-items: center; column-gap: 26px; padding: 16px 24px; background: color-mix(in srgb, var(--color-burgundy-deep) 88%, transparent); color: var(--color-white); text-shadow: 0 2px 6px var(--color-chapel); opacity: 0; visibility: hidden; transition: opacity 300ms ease, visibility 0s 300ms; }
+.mosca[data-on='true'] { opacity: 1; visibility: visible; transition-delay: 0s; }
+.mosca img { width: 92px; height: 112px; object-fit: contain; }
+.fileteMosca { width: 1px; height: 96px; background: var(--color-gold); }
+.textoMosca { font: italic 400 35px/1.05 var(--font-editorial), Georgia, serif; }
+.textoMosca span { display: block; }
 @keyframes barraEn { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 @keyframes cajaEn { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 @keyframes tintaEn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
@@ -61,4 +65,4 @@
 .ayuda { color: var(--color-muted); font-size: 13px; }
 .conectado { color: var(--color-message-success); }
 .desconectado { color: var(--color-message-error); }
-@media (prefers-reduced-motion: reduce) { .overlay * { animation-duration: 1ms !important; animation-delay: 0ms !important; } }
+@media (prefers-reduced-motion: reduce) { .overlay * { animation-duration: 1ms !important; animation-delay: 0ms !important; } .mosca { transition-duration: 1ms, 0s; transition-delay: 0s; } }

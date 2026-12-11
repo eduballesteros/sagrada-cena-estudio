@@ -15,7 +15,7 @@ export default function Panel() {
   const [textoCreditos, setTextoCreditos] = useState('');
   const [creditos, setCreditos] = useState<Creditos>({ lines: [], sep: '·', speed: 80, loop: true });
   const [estilo, setEstilo] = useState<Estilo>(ESTILO_INICIAL);
-  const [mosca, setMosca] = useState<Mosca>({ on: false, text: 'La Cena TV' });
+  const [mosca, setMosca] = useState<Mosca>({ on: false, showSevilla: true });
   const [conectado, setConectado] = useState(false);
   const [error, setError] = useState('');
   const [antena, setAntena] = useState<Extract<Respuesta, { type: 'status' }> | null>(null);
@@ -91,7 +91,7 @@ export default function Panel() {
   }
   const descripcion = !conectado ? 'sin conexión; estado sin confirmar' : [
     rotulo?.item ? `${rotulo.item.title}${rotulo.item.sub ? ` · ${rotulo.item.sub}` : ''} (${rotulo.phase})` : '',
-    antena?.bug.on ? antena.bug.text || 'Mosca' : '',
+    antena?.bug.on ? `Sagrada Cena${antena.bug.showSevilla !== false ? ' Sevilla' : ''}` : '',
     antena?.tk ? 'Créditos en marcha' : '',
   ].filter(Boolean).join(' | ') || 'nada';
 
@@ -147,7 +147,7 @@ export default function Panel() {
       </>}
       {tab === 'Mosca' && <>
         <label className={styles.casilla}><input type="checkbox" role="switch" checked={mosca.on} onChange={e => setMosca({ ...mosca, on: e.target.checked })} />Mostrar mosca</label>
-        <label>Texto de la mosca<input maxLength={40} value={mosca.text} onChange={e => setMosca({ ...mosca, text: e.target.value })} /></label>
+        <label className={styles.casilla}><input type="checkbox" checked={mosca.showSevilla !== false} onChange={e => setMosca({ ...mosca, showSevilla: e.target.checked })} />Mostrar Sevilla</label>
       </>}
       {tab === 'Estilo' && <>
         <label>Estilo del rodillo<select value={estilo.ticker} onChange={e => cambiar('ticker', e.target.value as Estilo['ticker'])}><option value="banda">Banda (principal)</option><option value="sencillo">Sencillo</option></select></label>
