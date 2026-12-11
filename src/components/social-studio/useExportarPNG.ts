@@ -4,7 +4,7 @@ import { conOriginalesExportacion } from './originales-exportacion';
 import { escalaLienzo } from './escala-lienzo';
 import { resolucionLienzo } from './remuestreo';
 import { confirmarDescargaTactil } from './confirmacion-descarga';
-import { compartirArchivos, descargarPNG, nombreArchivo, nombreEscalado, puedeCompartir, prepararZIP, type ArchivoDescarga } from './descargas';
+import { compartirArchivos, descargarPNG, nombreArchivo, nombreEscalado, nombreZIP as nombreLote, puedeCompartir, prepararZIP, type ArchivoDescarga } from './descargas';
 
 type ArchivoPNG = ArchivoDescarga;
 type ResultadoPNG = { archivos: ArchivoPNG[]; estado: string };
@@ -49,7 +49,7 @@ export function useExportarPNG(setError: (valor: string) => void, setEstado: (va
       const archivos = resultado.archivos.map(archivo => ({ ...archivo, nombre: nombreEscalado(archivo.nombre, escala) }));
       if (!archivos.length) throw new Error('No hay imágenes preparadas.');
       const zip = archivos.length > 1 ? await prepararZIP(archivos) : null;
-      const nombreZIP = escala > 1 ? 'sagrada-cena-laminas-2x.zip' : 'sagrada-cena-laminas.zip';
+      const nombreZIP = nombreLote(escala);
       const informar = (texto: string) => setEstado([texto, avisosArchivos(archivos)].filter(Boolean).join(' '));
       const descargar = () => {
         if (zip) descargarPNG(zip, nombreZIP);

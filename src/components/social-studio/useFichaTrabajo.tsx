@@ -6,6 +6,7 @@ import { modelos } from './modelos';
 import { archivoImagen, localImage, liberarImagen, type ImagenTrabajo } from './imagenes-locales';
 import type { useCambioTrabajo } from './CambioTrabajo';
 import { leerFicha, MAX_FICHA, type PublicacionFicha } from './ficha-trabajo';
+import { fijarNombreProyecto } from './descargas';
 import styles from './SocialStudio.module.css';
 
 type ContextoFicha = { ediciones: PublicacionFicha; editar: Dispatch<SetStateAction<PublicacionFicha>>; capturar: (valor: PublicacionFicha) => void };
@@ -26,6 +27,7 @@ export function useFichaTrabajo<T extends Record<string, unknown>>(modelo: strin
   const proyectos = useContext(ContextoProyectos);
   const [proyecto, setProyecto] = useState<ProyectoLocal | null>(null);
   const [nombre, setNombre] = useState('');
+  useEffect(() => { fijarNombreProyecto(nombre); return () => fijarNombreProyecto(''); }, [nombre]);
   const [guardada, setGuardada] = useState<string | null>(null);
   const [borrador, setBorrador] = useState<BorradorProyecto | null>(null);
   const [borradorLeido, setBorradorLeido] = useState(false);

@@ -3,6 +3,14 @@ import { nombreDescarga, type Format } from './model';
 export type ArchivoDescarga = { blob: Blob; nombre: string };
 export const nombreEscalado = (nombre: string, escala = 1) => escala === 1 ? nombre : nombre.replace(/\.(png|jpg)$/i, `-${escala}x.$1`);
 export const nombreArchivo = ({ blob, nombre }: ArchivoDescarga) => blob.type === 'image/jpeg' ? nombre.replace(/\.png$/i, '.jpg') : nombre;
+// Nombre del proyecto abierto en el editor activo; solo hay un editor a la vez.
+let nombreProyectoActivo = '';
+export function fijarNombreProyecto(nombre: string) { nombreProyectoActivo = nombre; }
+/** El ZIP toma el nombre del proyecto, sin caracteres que los sistemas de archivos no admiten. */
+export function nombreZIP(escala = 1): string {
+  const limpio = nombreProyectoActivo.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '').slice(0, 120);
+  return (limpio || 'sagrada-cena-laminas') + (escala > 1 ? `-${escala}x` : '') + '.zip';
+}
 export const archivosCompartibles = (archivos: ArchivoDescarga[]) => archivos.map(archivo => new File([archivo.blob], nombreArchivo(archivo), { type: archivo.blob.type }));
 
 export function puedeCompartir(archivos: ArchivoDescarga[]): boolean {
