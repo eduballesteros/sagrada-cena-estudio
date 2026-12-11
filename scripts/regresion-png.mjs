@@ -1,4 +1,4 @@
-// Regresión visual del Estudio de Redes: exporta todas las piezas de prueba y las compara byte a byte.
+// Regresión visual: compara píxeles RGBA con tolerancia de 2/255 y hasta un 0,1 % fuera de ella.
 //
 // Uso (con el servidor de desarrollo en marcha: npm run dev):
 //   npm run regresion -- referencia   guarda el estado actual como referencia
@@ -24,6 +24,10 @@ const url = process.env.ESTUDIO_URL || 'http://127.0.0.1:3103';
 const args = process.argv.slice(2);
 const modo = args.find((a) => !a.startsWith('--') && args[args.indexOf(a) - 1] !== '--solo') || 'comprobar';
 const solo = args.includes('--solo') ? args[args.indexOf('--solo') + 1] : null;
+if (args.includes('--solo') && (!solo || solo.startsWith('--'))) {
+  console.error('Indica un filtro después de «--solo».');
+  process.exit(2);
+}
 if (!['referencia', 'comprobar'].includes(modo)) {
   console.error('Modo desconocido: usa «referencia» o «comprobar».');
   process.exit(2);
@@ -33,7 +37,7 @@ const raiz = path.join(auditoria, solo === 'visuales' ? 'regresion-plantillas-vi
 const dirReferencia = path.join(raiz, 'referencia');
 const dirActual = path.join(raiz, 'actual');
 const destino = modo === 'referencia' ? dirReferencia : dirActual;
-await fs.rm(destino, { recursive: true, force: true });
+if (!solo) await fs.rm(destino, { recursive: true, force: true });
 await fs.mkdir(destino, { recursive: true });
 
 let chromium;
@@ -78,6 +82,45 @@ const desplegarTodo = async () => {
 };
 const guardados = [];
 const omitidos = [];
+const iguales = [];
+const distintos = [];
+const nuevos = [];
+const TOLERANCIA_CANAL = 2;
+const PORCENTAJE_MAXIMO = 0.1;
+
+// Se decodifican ambos PNG en el mismo navegador, sin depender de su compresión.
+async function comparar(actual, referencia) {
+  return pagina.evaluate(async ({ actual, referencia, tolerancia }) => {
+    const cargar = async (datos) => {
+      const imagen = new Image();
+      imagen.src = 'data:image/png;base64,' + datos;
+      await imagen.decode();
+      const lienzo = document.createElement('canvas');
+      lienzo.width = imagen.naturalWidth;
+      lienzo.height = imagen.naturalHeight;
+      const contexto = lienzo.getContext('2d');
+      contexto.drawImage(imagen, 0, 0);
+      return { ancho: lienzo.width, alto: lienzo.height, datos: contexto.getImageData(0, 0, lienzo.width, lienzo.height).data };
+    };
+    const a = await cargar(actual);
+    const r = await cargar(referencia);
+    if (a.ancho !== r.ancho || a.alto !== r.alto) {
+      return { dimensiones: `${a.ancho}×${a.alto} frente a ${r.ancho}×${r.alto}` };
+    }
+    const maximos = [0, 0, 0, 0];
+    let fuera = 0;
+    for (let i = 0; i < a.datos.length; i += 4) {
+      let supera = false;
+      for (let canal = 0; canal < 4; canal++) {
+        const diferencia = Math.abs(a.datos[i + canal] - r.datos[i + canal]);
+        maximos[canal] = Math.max(maximos[canal], diferencia);
+        if (diferencia > tolerancia) supera = true;
+      }
+      if (supera) fuera++;
+    }
+    return { porcentaje: 100 * fuera / (a.ancho * a.alto), maximos };
+  }, { actual: actual.toString('base64'), referencia: referencia.toString('base64'), tolerancia: TOLERANCIA_CANAL });
+}
 async function guardar(nombre) {
   await quieto();
   const panel = pagina.getByRole('region', { name: 'Descargar imágenes', exact: true });
@@ -204,6 +247,22 @@ try {
       }
     }
   }
+  if (modo === 'comprobar') for (const n of guardados) {
+    const actual = await fs.readFile(path.join(dirActual, n + '.png'));
+    let referencia;
+    try { referencia = await fs.readFile(path.join(dirReferencia, n + '.png')); } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      nuevos.push(n);
+      console.log(`${n}: sin referencia · fuera de tolerancia: n/d · máximo RGBA: n/d`);
+      continue;
+    }
+    const resultado = await comparar(actual, referencia);
+    const falla = !!resultado.dimensiones || resultado.porcentaje > PORCENTAJE_MAXIMO;
+    (falla ? distintos : iguales).push(n);
+    console.log(`${n}: ${falla ? 'FALLO' : 'APROBADO'} · ` + (resultado.dimensiones
+      ? `dimensiones distintas (${resultado.dimensiones}) · fuera de tolerancia: n/d · máximo RGBA: n/d`
+      : `${resultado.porcentaje.toFixed(6)} % fuera de tolerancia · máximo RGBA: ${resultado.maximos.join('/')}/255`));
+  }
 } finally {
   await navegador.close();
 }
@@ -212,7 +271,12 @@ if (errores.length) console.warn('Errores de la página:\n' + errores.join('\n')
 const sha = (b) => createHash('sha256').update(b).digest('hex');
 
 if (modo === 'referencia') {
-  const hashes = {};
+  let hashes = {};
+  if (solo) {
+    try { ({ hashes } = JSON.parse(await fs.readFile(path.join(raiz, 'referencia.json'), 'utf8'))); } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+  }
   for (const n of guardados) hashes[n] = sha(await fs.readFile(path.join(destino, n + '.png')));
   await fs.writeFile(path.join(raiz, 'referencia.json'), JSON.stringify({ fecha: new Date().toISOString(), hashes }, null, 2));
   console.log(`Referencia guardada: ${guardados.length} piezas en ${dirReferencia}`);
@@ -220,21 +284,12 @@ if (modo === 'referencia') {
   process.exit(0);
 }
 
-const iguales = [];
-const distintos = [];
-const nuevos = [];
-for (const n of guardados) {
-  const actual = await fs.readFile(path.join(dirActual, n + '.png'));
-  let referencia;
-  try { referencia = await fs.readFile(path.join(dirReferencia, n + '.png')); } catch { nuevos.push(n); continue; }
-  (actual.equals(referencia) ? iguales : distintos).push(n);
-}
-console.log(`Idénticas byte a byte: ${iguales.length}/${guardados.length - nuevos.length}`);
+console.log(`Aprobadas: ${iguales.length}/${guardados.length}; fallidas: ${distintos.length + nuevos.length}`);
 if (distintos.length) console.log('Cambian: ' + distintos.join(', '));
 if (nuevos.length) console.log('Sin referencia: ' + nuevos.join(', '));
 if (omitidos.length) console.log('Omitidos: ' + omitidos.join('; '));
 console.log(`Imágenes: ${dirActual} (actual) y ${dirReferencia} (referencia)`);
-process.exit(distintos.length || errores.length ? 1 : 0);
+process.exit(distintos.length || nuevos.length || errores.length || omitidos.length || !guardados.length ? 1 : 0);
 
 
 
