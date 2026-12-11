@@ -1,0 +1,19 @@
+{
+  "aplicacion": "Sagrada Cena",
+  "version": 1,
+  "modelo": "miniatura-youtube",
+  "datos": {
+    "tema": "oscuro",
+    "composicionMiniatura": "sangre",
+    "antetitulo": "DEVOTO BESAMANOS",
+    "titulo": "Nuestra Señora del Subterráneo",
+    "subtitulo": "Iglesia de Los Terceros",
+    "distintivo": "Resumen",
+    "credito": "",
+    "encuadreYoutube": { "zoom": 1, "positionX": 50, "positionY": 30 }
+  },
+  "publicacion": {},
+  "recargar": [
+    "Fotografía de la miniatura: virgen-subterraneo.jpg"
+  ]
+}

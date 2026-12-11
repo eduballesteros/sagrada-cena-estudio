@@ -11,7 +11,7 @@ type DefinicionSemilla = {
   recursos: { clave: string; nombre: string; ruta: string }[];
 };
 
-const MARCA_SEMILLAS = 'sagrada-cena-semillas-v6';
+const MARCA_SEMILLAS = 'sagrada-cena-semillas-v7';
 
 const SEMILLAS: DefinicionSemilla[] = [
   {
@@ -87,6 +87,18 @@ const SEMILLAS: DefinicionSemilla[] = [
       { clave: 'foto-4', nombre: '04-besamanos.jpg', ruta: '/proyectos-iniciales/cronica-besamanos-subterraneo/04-besamanos.jpg' },
       { clave: 'foto-5', nombre: '05-misa-solemne.jpg', ruta: '/proyectos-iniciales/cronica-besamanos-subterraneo/05-misa-solemne.jpg' },
       { clave: 'foto-6', nombre: '06-ofrenda-exaltacion.jpg', ruta: '/proyectos-iniciales/cronica-besamanos-subterraneo/06-ofrenda-exaltacion.jpg' },
+    ],
+  },
+  {
+    id: 'semilla-miniatura-youtube-besamanos-2026',
+    nombre: 'Miniatura de YouTube · Devoto Besamanos del Subterráneo',
+    modelo: 'miniatura-youtube',
+    creadoEn: '2026-12-11T20:00:00.000Z',
+    actualizadoEn: '2026-12-11T20:00:00.000Z',
+    fichaRuta: '/proyectos-iniciales/miniatura-youtube-besamanos/ficha.json',
+    miniaturaRuta: '/proyectos-iniciales/miniatura-youtube-besamanos/miniatura.png',
+    recursos: [
+      { clave: 'foto', nombre: 'virgen-subterraneo.jpg', ruta: '/proyectos-iniciales/miniatura-youtube-besamanos/virgen-subterraneo.jpg' },
     ],
   },
 ];
