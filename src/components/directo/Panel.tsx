@@ -150,6 +150,7 @@ export default function Panel() {
         <label className={styles.casilla}><input type="checkbox" checked={mosca.showSevilla !== false} onChange={e => setMosca({ ...mosca, showSevilla: e.target.checked })} />Mostrar Sevilla</label>
       </>}
       {tab === 'Estilo' && <>
+        <p className={styles.ayuda}>Zona segura del 90 %: margen lateral mínimo de 96 px e inferior de 54 px. El rótulo sube automáticamente para dejar 24 px sobre el rodillo.</p>
         <label>Estilo del rodillo<select value={estilo.ticker} onChange={e => cambiar('ticker', e.target.value as Estilo['ticker'])}><option value="banda">Banda (principal)</option><option value="sencillo">Sencillo</option></select></label>
         <label>Posición del rótulo<select value={estilo.position} onChange={e => cambiar('position', e.target.value as Estilo['position'])}><option value="izquierda">Izquierda</option><option value="centro">Centro</option><option value="derecha">Derecha</option></select></label>
         {([

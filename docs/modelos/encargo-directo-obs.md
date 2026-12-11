@@ -75,6 +75,8 @@ transparente real. Sin errores de consola. build, typecheck y lint en verde; reg
 
 ## Implementación D2
 
+- Composición segura (11/12/2026): las tres capas quedan en el 90 % central (x=96–1824, y=54–1026); rodillo con margen inferior fijo de 54 px y rótulo con elevación automática suave para dejar al menos 24 px sobre él, con retorno al ocultarlo y respeto al movimiento reducido.
+
 - Rodillo inferior Banda (principal) y Sencillo, con escudo fijo a la izquierda, fuentes locales y colores de `variables.css`. Banda destaca el texto anterior a «:» en versalitas doradas; Sencillo lleva texto crema en negrita con sombra y fondo transparente. `?demo=banda` inicia el rodillo Banda.
 - `MotorRodillo` calcula el desplazamiento en px/s; el overlay aplica `requestAnimationFrame` y `translate3d`. Admite bucle o una pasada, con autoocultado y `status.tk` real; `tk:stop` y `hideAll` lo detienen.
 - La pestaña Créditos admite una línea por crédito, iniciar/parar, los cuatro separadores, velocidad y bucle. `tk:update` aplica la configuración sin reiniciar la posición ni arrancar un rodillo parado; vaciar el contenido lo oculta. Estilo permite cambiar Banda/Sencillo y tamaño en caliente.

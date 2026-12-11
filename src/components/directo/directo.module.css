@@ -1,8 +1,11 @@
 .overlay { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: transparent; color: var(--tinta); pointer-events: none; }
 .overlay *, .panel *, .panel { box-sizing: border-box; border-radius: 0; }
-.rotulo { position: absolute; bottom: var(--altura); left: var(--margen); width: 1040px; transform: scale(var(--escala)); transform-origin: bottom left; opacity: var(--opacidad); display: flex; align-items: stretch; }
+/* Título seguro del 90 %: x=96–1824, y=54–1026 en la escena de 1920×1080. */
+.overlay { --seguro-x: 96px; --seguro-y: 54px; --alto-rodillo: calc(max(68px, var(--rodillo-tamano) * 1.4) + 26px); }
+.rotulo { position: absolute; bottom: max(var(--seguro-y), var(--altura)); left: max(var(--seguro-x), var(--margen)); width: 1040px; transform: scale(var(--escala)); transform-origin: bottom left; opacity: var(--opacidad); display: flex; align-items: stretch; transition: bottom 300ms ease; }
+.overlay[data-rodando='true'] .rotulo { bottom: max(var(--altura), calc(var(--seguro-y) + var(--alto-rodillo) + 24px)); }
 .rotulo[data-position='centro'] { left: 50%; transform: translateX(-50%) scale(var(--escala)); transform-origin: bottom center; }
-.rotulo[data-position='derecha'] { left: auto; right: var(--margen); transform-origin: bottom right; }
+.rotulo[data-position='derecha'] { left: auto; right: max(var(--seguro-x), var(--margen)); transform-origin: bottom right; }
 .barra { width: 6px; flex: none; background: var(--acento); transform-origin: bottom; animation: barraEn 180ms both; }
 .caja { display: flex; gap: 24px; align-items: center; padding: 28px 36px; width: 100%; background: linear-gradient(110deg, var(--fondo), var(--color-burgundy-deep)); animation: cajaEn 280ms 140ms both; }
 .textos { min-width: 0; width: 100%; }
@@ -45,7 +48,7 @@
 .panel label { display: grid; gap: var(--space-2); margin-block: var(--space-4); }
 .panel input, .panel select, .panel textarea { width: 100%; min-width: 0; }
 .panel textarea { resize: vertical; }
-.rodillo { position: absolute; bottom: 0; left: 0; width: 1920px; display: flex; align-items: center; gap: 24px; padding: 12px 80px; opacity: var(--opacidad); font: 700 var(--rodillo-tamano)/1.4 var(--font-text); color: var(--color-on-dark); }
+.rodillo { position: absolute; bottom: var(--seguro-y); left: var(--seguro-x); right: var(--seguro-x); height: var(--alto-rodillo); display: flex; align-items: center; gap: 24px; padding: 12px 24px; border-top: 2px solid transparent; opacity: var(--opacidad); font: 700 var(--rodillo-tamano)/1.4 var(--font-text); color: var(--color-on-dark); }
 .rodillo[hidden] { display: none; }
 .rodillo[data-estilo='banda'] { background: linear-gradient(110deg, var(--fondo), var(--color-burgundy-deep)); border-top: 2px solid var(--color-gold); }
 .rodillo[data-estilo='sencillo'] { text-shadow: 0 2px 6px var(--color-chapel), 1px 0 2px var(--color-chapel); }
@@ -65,4 +68,4 @@
 .ayuda { color: var(--color-muted); font-size: 13px; }
 .conectado { color: var(--color-message-success); }
 .desconectado { color: var(--color-message-error); }
-@media (prefers-reduced-motion: reduce) { .overlay * { animation-duration: 1ms !important; animation-delay: 0ms !important; } .mosca { transition-duration: 1ms, 0s; transition-delay: 0s; } }
+@media (prefers-reduced-motion: reduce) { .overlay * { animation-duration: 1ms !important; animation-delay: 0ms !important; } .rotulo { transition-duration: 1ms; } .mosca { transition-duration: 1ms, 0s; transition-delay: 0s; } }

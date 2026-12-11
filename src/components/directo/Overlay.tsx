@@ -32,8 +32,8 @@ export default function Overlay() {
       const rodillo = new MotorRodillo(activo => { setRodando(activo); estado(); });
       const iniciar = (cfg: Creditos) => {
         setCreditos(cfg);
-        // La ventana oculta no tiene medidas: 1920 menos márgenes, escudo y separación.
-        const ancho = ventana.current?.clientWidth || 1684;
+        // La ventana oculta no tiene medidas: escena menos zona segura, relleno, escudo y separación.
+        const ancho = ventana.current?.clientWidth || 1604;
         if (cinta.current) cinta.current.style.transform = `translate3d(${ancho}px, 0, 0)`;
         rodillo.iniciar(cfg, ancho);
       };
@@ -108,7 +108,7 @@ export default function Overlay() {
     '--opacidad': estilo.opacity, '--fondo': `var(--color-${estilo.background})`,
     '--tinta': `var(--color-${estilo.ink})`, '--acento': `var(--color-${estilo.accent})`,
   } as CSSProperties;
-  return <main className={styles.overlay} style={variables} aria-label="Overlay de directo 1920 por 1080">
+  return <main className={styles.overlay} style={variables} data-rodando={rodando} aria-label="Overlay de directo 1920 por 1080">
     {rotulo.item && <section className={styles.rotulo} data-phase={rotulo.phase} data-position={estilo.position}>
       <div className={styles.barra} />
       <div className={styles.caja}>

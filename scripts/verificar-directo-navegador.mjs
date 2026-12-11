@@ -201,6 +201,52 @@ try {
     await overlay.getByText('Demostración de rótulo · OBS', { exact: true }).waitFor();
     if (demo === 'banda') await rodillo.waitFor();
   }
+  // Geometría real, sin comparar imágenes: extremos de todos los controles de composición.
+  await overlay.evaluate(() => { window.canalPrueba = new BroadcastChannel('lacena-overlay'); });
+  await overlay.evaluate(() => document.fonts.ready);
+  const estiloBase = await overlay.evaluate(() => JSON.parse(localStorage.getItem('sagrada-cena-directo-estilo-v1')));
+  async function aplicarEstilo(style) {
+    await overlay.evaluate(style => window.canalPrueba.postMessage({ type: 'style', style }), style);
+    await overlay.waitForFunction(style => localStorage.getItem('sagrada-cena-directo-estilo-v1') === JSON.stringify(style), style);
+  }
+  async function comprobarZona(separacion = true) {
+    const cajas = await overlay.evaluate(() => {
+      const leer = e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, right: r.right, bottom: r.bottom }; };
+      const rotulo = document.querySelector('[data-position]');
+      const rodillo = document.querySelector('[aria-label="Rodillo de créditos"]');
+      return {
+        rotulo: leer(rotulo), rodillo: leer(rodillo),
+        elementos: [rotulo, ...rotulo.querySelectorAll('img'), rodillo, ...rodillo.querySelectorAll('img'),
+          rodillo.firstElementChild.nextElementSibling, document.querySelector('aside'), ...document.querySelectorAll('aside img')].map(leer),
+      };
+    });
+    for (const caja of cajas.elementos) {
+      assert.ok(caja.x >= 95.9 && caja.right <= 1824.1 && caja.y >= 53.9 && caja.bottom <= 1026.1,
+        `Fuera del título seguro: ${JSON.stringify(caja)}`);
+    }
+    if (separacion) assert.ok(cajas.rodillo.y - cajas.rotulo.bottom >= 23.9, 'Aire mínimo de 24 px');
+  }
+  await overlay.emulateMedia({ reducedMotion: 'reduce' });
+  for (const position of ['izquierda', 'centro', 'derecha']) for (const margin of [24, 200])
+    for (const height of [40, 300]) for (const scale of [.5, 1.5]) for (const crest of [false, true])
+      for (const ticker of ['banda', 'sencillo']) for (const tickerSize of [20, 72]) {
+        const style = { ...estiloBase, position, margin, height, scale, crest, ticker, tickerSize };
+        await aplicarEstilo(style);
+        await overlay.evaluate(async () => { await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame); });
+        await comprobarZona();
+      }
+  await overlay.emulateMedia({ reducedMotion: 'no-preference' });
+  await aplicarEstilo({ ...estiloBase, position: 'izquierda', margin: 24, height: 40, scale: 1, ticker: 'banda', tickerSize: 72 });
+  const esperarAltura = valor => overlay.waitForFunction(valor => Math.abs(parseFloat(getComputedStyle(document.querySelector('[data-position]')).bottom) - valor) < .1, valor);
+  await esperarAltura(54 + 72 * 1.4 + 26 + 24);
+  assert.ok(await overlay.locator('[data-position]').evaluate(e => getComputedStyle(e).transitionProperty.includes('bottom')), 'Transición de convivencia');
+  await overlay.evaluate(() => window.canalPrueba.postMessage({ type: 'tk:stop' }));
+  await esperarAltura(54);
+  assert.ok((await overlay.locator('[data-position]').boundingBox()).y > 54);
+  await overlay.evaluate(() => window.canalPrueba.postMessage({ type: 'tk:start', cfg: { lines: ['Cargo: Prueba de zona segura'], sep: '·', speed: 80, loop: true } }));
+  await esperarAltura(54 + 72 * 1.4 + 26 + 24);
+  await comprobarZona();
+  console.log('Composición segura: 192 combinaciones de Estilo, escudos, banda/sencillo, separación de 24 px, transición y retorno del rótulo.');
   await overlay.close();
   await panel.getByText('● overlay desconectado', { exact: true }).waitFor({ timeout: 10000 });
   assert.deepEqual(errores, []);
