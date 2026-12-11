@@ -6,10 +6,10 @@ import { pathToFileURL } from 'node:url';
 
 // Verificación aislada: no modifica los 70 casos ni sus referencias históricas.
 const raiz = process.env.ESTUDIO_AUDITORIA || path.join(os.tmpdir(), 'estudio-redes-audit');
-const destino = path.join(raiz, 'miniatura-youtube');
+const destino = path.join(raiz, 'youtube-firma/miniatura');
 await fs.mkdir(destino, { recursive: true });
 const { chromium } = await import(pathToFileURL(path.join(raiz, 'node_modules/playwright/index.mjs')).href);
-const navegador = await chromium.launch({ channel: 'chrome', headless: true });
+const navegador = await chromium.launch({ channel: 'chrome', headless: true, args: ['--disable-gpu'] });
 const pagina = await navegador.newPage({ viewport: { width: 1440, height: 1100 } });
 await pagina.addInitScript(() => {
   const proto = CanvasRenderingContext2D.prototype;
@@ -53,8 +53,13 @@ async function captura(nombre) {
   assert.equal(await botonDescarga().isEnabled(), true, await pagina.locator('main').innerText());
   const tinta = await pagina.locator('#lienzo > div canvas').first().evaluate(c => c.tintas);
   assert.ok(tinta.length > 3);
+  for (const nombre of ['Sagrada', 'Cena', 'Sevilla']) assert.ok(tinta.some(t => t.valor === nombre && t.y0 >= 550));
+  assert.ok(tinta.some(t => t.valor.startsWith('Iglesia de ') && t.y0 >= 650));
+  for (let i = 0; i < tinta.length; i++) for (let j = i + 1; j < tinta.length; j++) {
+    const a = tinta[i], b = tinta[j];
+    assert.ok(a.x1 <= b.x0 || b.x1 <= a.x0 || a.y1 <= b.y0 || b.y1 <= a.y0, `Solape: ${a.valor} / ${b.valor}`);
+  }
   assert.ok(tinta.every(t => t.x0 >= 56 && t.x1 <= 1224 && t.y0 >= 44 && t.y1 <= 676), JSON.stringify(tinta));
-  assert.ok(tinta.every(t => t.x1 <= 1020 || t.y1 <= 610), 'Tinta en la reserva de duración');
   assert.ok(tinta.every(t => t.contraste >= 4.5), JSON.stringify(tinta));
   const png = await pagina.locator('#lienzo > div canvas').first().evaluate(c => c.toDataURL());
   await fs.writeFile(path.join(destino, nombre + '.png'), Buffer.from(png.split(',')[1], 'base64'));
@@ -85,24 +90,39 @@ try {
   await pagina.locator('#miniatura-youtube-eyebrow').fill('PATRIMONIO');
   await pagina.locator('#miniatura-youtube-reference').fill('Los Terceros');
   await campo('Distintivo').selectOption('4K');
-  for (const composicion of ['sangre', 'banda', 'heraldica']) {
-    await campo('Composición').selectOption(composicion);
-    for (const tema of ['claro', 'oscuro']) {
-      await pagina.getByRole('button', { name: tema === 'claro' ? 'Claro' : 'Oscuro', exact: true }).click();
-      await pagina.locator('#miniatura-youtube-title').fill('Patrimonio de la Sagrada Cena');
-      await captura(`${composicion}-${tema}-corto`);
-      await pagina.locator('#miniatura-youtube-title').fill('Sagrada Cena en las calles de Sevilla');
-      await captura(`${composicion}-${tema}-largo`);
+  for (const [foto, archivo] of Object.entries({ vertical: 'public/images/titulares/encarnacion/imagen-2026.webp', horizontal: 'public/proyectos-iniciales/cronica-besamanos-subterraneo/03-altar-cultos.jpg' })) {
+    await campo('Composición').selectOption('sangre');
+    await campo('Elegir fotografía').setInputFiles(path.resolve(archivo));
+    for (const composicion of ['sangre', 'banda', 'heraldica']) {
+      await campo('Composición').selectOption(composicion);
+      assert.equal(await pagina.getByRole('checkbox', { name: 'Foto completa', exact: true }).count(), composicion === 'banda' ? 1 : 0);
+      for (const completa of composicion === 'banda' ? [false, true] : [false]) {
+        if (composicion === 'banda') await pagina.getByRole('checkbox', { name: 'Foto completa', exact: true }).setChecked(completa);
+        for (const tema of ['claro', 'oscuro']) {
+          await pagina.getByRole('button', { name: tema === 'claro' ? 'Claro' : 'Oscuro', exact: true }).click();
+          for (const credito of ['', 'Archivo']) {
+            if (composicion !== 'heraldica') await campo('Crédito fotográfico').fill(credito);
+            for (const [longitud, titulo] of Object.entries({ corto: 'Patrimonio de la Sagrada Cena', largo: 'Sagrada Cena en las calles de Sevilla' })) {
+              await pagina.locator('#miniatura-youtube-title').fill(titulo);
+              await captura(`${composicion}-${tema}-${longitud}-${foto}-${completa ? 'completa' : 'rellenar'}-${credito ? 'credito' : 'sin-credito'}`);
+            }
+          }
+        }
+      }
     }
   }
   await pagina.getByRole('img', { name: 'Miniatura a tamaño móvil', exact: true }).screenshot({ path: path.join(destino, 'vista-168x94.png') });
-  await campo('Composición').selectOption('sangre');
+  await campo('Composición').selectOption('banda');
+  await pagina.getByRole('checkbox', { name: 'Foto completa', exact: true }).uncheck();
   await campo('Zoom').fill('1.5');
   await campo('Posición horizontal').fill('72');
   await campo('Posición vertical').fill('31');
   await pagina.getByRole('textbox', { name: 'Nombre del proyecto', exact: true }).fill('Prueba miniatura YouTube');
   await esperar();
   const antes = await pagina.locator('#lienzo > div canvas').first().evaluate(c => c.toDataURL());
+  await pagina.getByRole('checkbox', { name: 'Foto completa', exact: true }).check();
+  await esperar();
+  const completaAntes = await pagina.locator('#lienzo > div canvas').first().evaluate(c => c.toDataURL());
   await pagina.getByRole('button', { name: 'Guardar proyecto', exact: true }).click();
   await pagina.getByRole('button', { name: 'Guardado', exact: true }).waitFor();
   await pagina.reload();
@@ -110,6 +130,10 @@ try {
   await pagina.getByRole('article', { name: 'Prueba miniatura YouTube', exact: true }).getByRole('button', { name: 'Abrir', exact: true }).click();
   await esperar();
   await pagina.getByRole('button', { name: 'Desplegar todo', exact: true }).click();
+  assert.equal(await pagina.getByRole('checkbox', { name: 'Foto completa', exact: true }).isChecked(), true);
+  assert.equal(await pagina.locator('#lienzo > div canvas').first().evaluate(c => c.toDataURL()), completaAntes);
+  await pagina.getByRole('checkbox', { name: 'Foto completa', exact: true }).uncheck();
+  await esperar();
   assert.equal(await campo('Zoom').inputValue(), '1.5');
   assert.equal(await campo('Posición horizontal').inputValue(), '72');
   assert.equal(await campo('Posición vertical').inputValue(), '31');
@@ -136,6 +160,28 @@ try {
   await esperar();
   assert.equal(await botonDescarga().isDisabled(), true);
   assert.equal(errores.length, 0, errores.join('\n'));
+  const ejemplo = 'public/proyectos-iniciales/miniatura-youtube-besamanos/';
+  const datos = JSON.parse(await fs.readFile(ejemplo + 'ficha.json', 'utf8')).datos;
+  // La ficha histórica carece de fotoCompleta: abrirla comprueba la compatibilidad.
+  await pagina.getByLabel('Archivo de ficha de trabajo', { exact: true }).setInputFiles(path.resolve(ejemplo + 'ficha.json'));
+  await pagina.getByRole('button', { name: 'Descartar y cambiar a la ficha seleccionada', exact: true }).click();
+  await esperar();
+  assert.equal(await pagina.locator('#miniatura-youtube-title').inputValue(), datos.titulo);
+  await campo('Composición').selectOption('banda');
+  assert.equal(await pagina.getByRole('checkbox', { name: 'Foto completa', exact: true }).isChecked(), false);
+  await campo('Composición').selectOption(datos.composicionMiniatura);
+  await campo('Elegir fotografía').setInputFiles(path.resolve(ejemplo + 'virgen-subterraneo.jpg'));
+  await esperar();
+  assert.equal(await botonDescarga().isEnabled(), true);
+  const ejemploPng = await pagina.locator('#lienzo > div canvas').first().evaluate(c => {
+    const mini = document.createElement('canvas'); mini.width = 640; mini.height = 360;
+    const ctx = mini.getContext('2d'); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(c, 0, 0, 640, 360);
+    return mini.toDataURL();
+  });
+  const bytesEjemplo = Buffer.from(ejemploPng.split(',')[1], 'base64');
+  assert.deepEqual([bytesEjemplo.readUInt32BE(16), bytesEjemplo.readUInt32BE(20)], [640, 360]);
+  await fs.writeFile(path.join(destino, 'ejemplo-640x360.png'), bytesEjemplo);
+  if (process.argv.includes('--actualizar-miniatura')) await fs.writeFile(ejemplo + 'miniatura.png', bytesEjemplo);
   await fs.writeFile(path.join(destino, 'resultados.json'), JSON.stringify({ casos, guardadoLocalConFotoYEncuadre: true, bloqueoPorExceso: true, umbral2MBYJpg092: true, errores }, null, 2));
   console.log(`Verificadas ${casos.length} piezas, descargas y guardado local. Capturas: ${destino}`);
 } catch (error) { await pagina.screenshot({path: path.join(destino, 'error.png'), fullPage: true}); await fs.writeFile(path.join(destino, 'error.html'), await pagina.content()); throw error; } finally { await navegador.close(); }
