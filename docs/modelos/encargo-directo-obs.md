@@ -1,4 +1,4 @@
-# Encargo · Destino «Directo · OBS» (rótulos, rodillo y mosca)
+# Encargo · Destino «Directo · OBS» (rótulos, rodillo, mosca y banners)
 
 Petición de Comunicación (11/12/2026). Objetivo: generar los grafismos de las emisiones en directo con la
 NUEVA identidad visual de la Hermandad, no reproducir los antiguos. No hay archivos de referencia: el diseño
@@ -9,7 +9,7 @@ OBS + ATEM. En OBS: una fuente de navegador de 1920×1080 con fondo transparente
 navegador personalizado (panel, unos 380 px de ancho). Ambos cargan URLs de esta app (Vercel), comparten
 origen y se comunican por `BroadcastChannel('lacena-overlay')`, sin servidor.
 
-## Las tres capas
+## Las capas
 1. **Rótulo nombre/cargo** (tercio inferior): caja granate con degradado, barra dorada vertical, nombre en la
    tipografía de títulos, filete dorado y cargo en cursiva. Entrada escalonada (barra → caja con clip-path →
    nombre → filete → cargo) y salida en orden inverso. Sin cargo: una sola línea. Lanzar uno con otro en
@@ -21,7 +21,39 @@ origen y se comunican por `BroadcastChannel('lacena-overlay')`, sin servidor.
    panel lo refleja). Animación con requestAnimationFrame y translate3d.
 3. **Mosca** (actualización 11/12/2026): firma común HTML/CSS «Escudo | Sagrada / Cena / Sevilla», Sevilla opcional, placa granate translúcida, cursiva de 35 px/1,05, margen seguro mínimo del 5 % arriba/derecha y fundidos; panel sin texto libre y mensaje `bug` compatible (`text` ignorado, `showSevilla` opcional, visible por defecto).
 
+4. **Banners**: mensajes largos con título opcional y cuerpo de una a cuatro líneas, fundido cruzado,
+   progreso dorado, bucle o una vuelta; posiciones inferior, columna derecha y pantalla completa «En espera».
+
 ## Protocolo (tipado en TypeScript)
+
+La capa **Banners** añade `bn:start {cfg}`, `bn:update {cfg}` en caliente, `bn:next`, `bn:prev`,
+`bn:pause` (alterna pausa/reanudación) y `bn:stop`. `cfg` contiene `messages: [{title?, text, duration?}]`,
+`loop` y `position` (`inferior`, `derecha`, `espera`). Duración en segundos, automática si se omite:
+4 + 0,06 × caracteres de título y cuerpo. Hasta 100 mensajes, títulos de 120 caracteres y cuerpos de 1200;
+duraciones manuales de 1 a 3600 s. Una lista vacía oculta; actualizar nunca inicia una capa parada.
+`status.bn` incluye `active`, `paused`, `index` (desde cero) e `item`; sigue aceptándose el estado antiguo
+sin `bn`. `hideAll` también detiene los banners. `?demo=banner` muestra tres mensajes en bucle sin panel.
+
+### Banners · operación y composición
+
+La pestaña **Banners** permite añadir, editar, subir, bajar y borrar mensajes, elegir duración, bucle y
+posición e iniciar, pausar/reanudar, avanzar, retroceder u ocultar. «En antena» refleja el mensaje emitido
+y su pausa. Los borradores con cuerpos vacíos permanecen en el panel hasta completarlos.
+
+La caja comparte el nivel de velo de Crónica con rótulo y Banda; lleva filete y progreso dorados,
+título Cinzel opcional y cuerpo Cormorant cursiva ajustado a un máximo de cuatro líneas. Los espacios
+y saltos de línea se equilibran como un párrafo para garantizar el ajuste sin perder texto. El fundido
+cruzado dura 450 ms (se reduce con la preferencia del sistema); la pausa conserva el tiempo restante.
+Una vuelta se oculta al terminar el último mensaje; el bucle continúa hasta detenerlo.
+
+Inferior y lateral derecha respetan x=96–1824, y=54–1026, reservan 24 px sobre rótulo/rodillo y bajo la
+firma visible y reducen su altura si hace falta. «Pantalla completa · En espera» ocupa toda la escena,
+con textos seguros y firma común visible; oculta visualmente rótulo y rodillo mientras está activa.
+Comprobaciones ampliadas en `scripts/verificar-directo.mjs` y `scripts/verificar-directo-navegador.mjs`;
+este último arranca y cierra su servidor temporal y guarda las seis capturas (tres posiciones sobre
+blanco y negro) y medidas en `.orq/directo-banner/`. Admite `--banners` para verificar únicamente esta
+capa junto con el acceso, la transparencia y la conexión. No ejecuta la regresión visual.
+
 `lt:show {item:{title,sub}, auto}`, `lt:hide`, `tk:start {cfg:{lines,sep,speed,loop}}`, `tk:stop`,
 `tk:update {cfg}`, `bug {bug:{on,text}}`, `style {style}`, `hideAll`, `ping` → `pong`, `hello` (el overlay al
 cargar, para que el panel le reenvíe estilo y mosca) y `status {lt|tk}` (el overlay al cambiar de estado).
@@ -36,6 +68,8 @@ cargar, para que el panel le reenvíe estilo y mosca) y `status {lt|tk}` (el ove
   - Rótulos: lista editable, ▶ por fila, subir/bajar/borrar, «Ocultar solo a los X s» (0 = manual), botón
     grande OCULTAR, teclas 1–9 para lanzar y Esc para ocultar — **ignoradas mientras el foco está en un campo**.
   - Créditos: textarea (una línea por crédito), iniciar/parar, separador, velocidad y bucle en caliente.
+  - Banners: mensajes ordenables con título opcional, duración automática o manual, controles de reproducción,
+    posición y bucle; edición en caliente y mensaje actual en «En antena».
   - Mosca: interruptor y opción «Mostrar Sevilla».
   - Estilo: estilo del rodillo, posición del rótulo (izquierda/centro/derecha), margen, altura, escala,
     opacidad, escudo junto al rótulo y tamaño del rodillo. **Colores: solo a elegir entre tokens de

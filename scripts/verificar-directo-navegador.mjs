@@ -69,6 +69,12 @@ try {
   await panel.goto(`${base}/directo/panel`);
   await panel.getByText('● overlay conectado', { exact: true }).waitFor();
   assert.ok(await panel.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  const estiloBase = await overlay.evaluate(() => JSON.parse(localStorage.getItem('sagrada-cena-directo-estilo-v1')));
+  async function aplicarEstilo(style) {
+    await overlay.evaluate(style => window.canalPrueba.postMessage({ type: 'style', style }), style);
+    await overlay.waitForFunction(style => localStorage.getItem('sagrada-cena-directo-estilo-v1') === JSON.stringify(style), style);
+  }
+  if (!process.argv.includes('--banners')) {
   await panel.getByLabel('Nombre', { exact: true }).fill('Prueba D1');
   await panel.getByLabel('Cargo (opcional)', { exact: true }).fill('Control de emisión');
   await panel.getByRole('button', { name: 'Lanzar rótulo 1' }).click();
@@ -262,11 +268,6 @@ try {
   // Geometría real, sin comparar imágenes: extremos de todos los controles de composición.
   await overlay.evaluate(() => { window.canalPrueba = new BroadcastChannel('lacena-overlay'); });
   await overlay.evaluate(() => document.fonts.ready);
-  const estiloBase = await overlay.evaluate(() => JSON.parse(localStorage.getItem('sagrada-cena-directo-estilo-v1')));
-  async function aplicarEstilo(style) {
-    await overlay.evaluate(style => window.canalPrueba.postMessage({ type: 'style', style }), style);
-    await overlay.waitForFunction(style => localStorage.getItem('sagrada-cena-directo-estilo-v1') === JSON.stringify(style), style);
-  }
   async function comprobarZona(separacion = true) {
     const cajas = await overlay.evaluate(() => {
       const leer = e => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, right: r.right, bottom: r.bottom }; };
@@ -372,11 +373,110 @@ try {
   await quieto.evaluate(e => e.remove());
   await writeFile(path.join(destino, 'contrastes.json'), JSON.stringify(contrastes, null, 2));
   console.log('Velos: 18 capturas sobre blanco y negro y contraste de texto ≥ 4,5:1 en los tres niveles y posiciones.');
+  }
+  await overlay.evaluate(() => { window.canalPrueba?.close(); window.canalPrueba = new BroadcastChannel('lacena-overlay'); });
+  // Banners: controles reales, estado de antena, fundido, ajuste y tres posiciones.
+  await overlay.emulateMedia({ reducedMotion: 'no-preference' });
+  await panel.getByRole('button', { name: 'Ocultar todo', exact: true }).click();
+  await panel.getByRole('tab', { name: 'Banners', exact: true }).click();
+  await panel.getByLabel('Título del mensaje 1 (opcional)', { exact: true }).fill('Bienvenidos');
+  await panel.getByLabel(/^Texto del mensaje 1\b/).fill('Nos preparamos para compartir este tiempo de oración en la Hermandad de la Sagrada Cena.');
+  await panel.getByLabel(/^Duración del mensaje 1/).fill('60');
+  await panel.getByRole('button', { name: 'Añadir mensaje', exact: true }).click();
+  await panel.getByLabel(/^Texto del mensaje 2\b/).fill('Hazte hermano y comparte nuestra vida de fe, culto y caridad.');
+  await panel.getByLabel(/^Duración del mensaje 2/).fill('60');
+  await panel.getByRole('button', { name: 'Iniciar banners', exact: true }).click();
+  const banner = overlay.getByRole('region', { name: 'Banner de directo', exact: true });
+  await banner.waitFor();
+  await panel.getByText(/En antena:.*Banner: Bienvenidos/).waitFor();
+  await panel.getByRole('button', { name: 'Siguiente', exact: true }).click();
+  await banner.locator('[data-saliente="true"]').waitFor();
+  assert.equal(await banner.locator('[data-saliente="false"]').count(), 1, 'Dos mensajes durante el fundido cruzado');
+  await banner.locator('[data-saliente="true"]').waitFor({ state: 'detached' });
+  await panel.getByRole('button', { name: 'Anterior', exact: true }).click();
+  await panel.getByRole('button', { name: 'Pausar banners', exact: true }).click();
+  await panel.getByText('Banner: en pausa · mensaje 1', { exact: true }).waitFor();
+  const progresoBanner = banner.locator('[class*="progresoBanner"]');
+  await overlay.bringToFront();
+  const progresoPausa = await progresoBanner.evaluate(async e => {
+    const antes = getComputedStyle(e).transform;
+    for (let i = 0; i < 10; i++) await new Promise(requestAnimationFrame);
+    return [antes, getComputedStyle(e).transform];
+  });
+  assert.equal(progresoPausa[0], progresoPausa[1], 'La pausa congela la barra');
+  await panel.getByLabel('Título del mensaje 1 (opcional)', { exact: true }).fill('Avisos de la Hermandad');
+  await panel.getByText(/En antena:.*Avisos de la Hermandad/).waitFor();
+  await panel.getByRole('button', { name: 'Bajar mensaje 1', exact: true }).click();
+  await panel.getByText(/En antena:.*Hazte hermano/).waitFor();
+  await panel.getByRole('button', { name: 'Subir mensaje 2', exact: true }).click();
+  await panel.getByRole('tab', { name: 'Estilo', exact: true }).click();
+  await panel.getByLabel(/^Nivel de velo/).selectOption('medio');
+  await aplicarEstilo({ ...estiloBase, scale: 1.5, height: 300, tickerSize: 72, position: 'derecha', nivelVelo: 'medio' });
+  await overlay.evaluate(() => {
+    window.canalPrueba.postMessage({ type: 'lt:show', item: { title: 'Sagrada Cena', sub: 'Emisión en directo' }, auto: 0 });
+    window.canalPrueba.postMessage({ type: 'tk:start', cfg: { lines: ['Realización: Equipo de comunicación'], sep: '·', speed: 80, loop: true } });
+    window.canalPrueba.postMessage({ type: 'bug', bug: { on: true } });
+  });
+  await overlay.locator('[data-phase="visible"]').waitFor();
+  await panel.getByRole('tab', { name: 'Banners', exact: true }).click();
+  const destinoBanner = path.resolve('.orq/directo-banner');
+  await mkdir(destinoBanner, { recursive: true });
+  const cajasBanner = [];
+  for (const posicion of ['inferior', 'derecha', 'espera']) {
+    await panel.getByLabel(/^Posición del banner/).selectOption(posicion);
+    await overlay.waitForFunction(p => document.querySelector('[aria-label="Banner de directo"]')?.dataset.position === p, posicion);
+    await banner.locator('[data-saliente="true"]').waitFor({ state: 'detached' });
+    await overlay.bringToFront();
+    await banner.evaluate(async () => { for (let i = 0; i < 30; i++) await new Promise(requestAnimationFrame); });
+    const cajas = await banner.evaluate(e => {
+      const leer = n => { const r = n.getBoundingClientRect(); return { x: r.x, y: r.y, right: r.right, bottom: r.bottom }; };
+      return { caja: leer(e), texto: [...e.querySelectorAll('[data-saliente="false"] > div')].map(leer),
+        rotulo: leer(document.querySelector('[data-phase]')), firma: leer(document.querySelector('aside')) };
+    });
+    for (const caja of cajas.texto) assert.ok(caja.x >= 96 && caja.right <= 1824 && caja.y >= 54 && caja.bottom <= 1026, JSON.stringify(caja));
+    const barraProgreso = await progresoBanner.boundingBox();
+    assert.ok(barraProgreso.y >= 54 && barraProgreso.y + barraProgreso.height <= 1026, 'Progreso dentro de la zona segura en las tres posiciones');
+    if (posicion !== 'espera') {
+      assert.ok(cajas.caja.bottom <= cajas.rotulo.y - 23.9, 'Banner sobre rótulo');
+      assert.ok(cajas.caja.y >= cajas.firma.bottom + 23.9, 'Banner bajo firma');
+    } else assert.equal(await overlay.locator('aside').getAttribute('data-on'), 'true', 'Firma común en espera');
+    cajasBanner.push({ posicion, ...cajas });
+    for (const [nombre, fondo] of [['blanco', 'var(--color-white)'], ['negro', 'black']]) {
+      await overlay.evaluate(fondo => { document.querySelector('main').style.background = fondo; }, fondo);
+      await overlay.screenshot({ path: path.join(destinoBanner, `${posicion}-${nombre}.png`) });
+    }
+    // Caso límite: palabra indivisible y saltos explícitos.
+    await panel.getByLabel(/^Texto del mensaje 1\b/).fill(('Oración\n'.repeat(100) + 'x'.repeat(399)).slice(0, 1200));
+    await banner.locator('[data-saliente="true"]').waitFor({ state: 'detached' });
+    const ajuste = await banner.locator('[data-saliente="false"] > div').last().evaluate(e => {
+      const css = getComputedStyle(e), r = e.getBoundingClientRect(), padre = e.parentElement.getBoundingClientRect();
+      return { lineas: e.scrollHeight / parseFloat(css.lineHeight), ancho: e.scrollWidth <= e.clientWidth, dentro: r.y >= padre.y - 1 && r.bottom <= padre.bottom + 1 };
+    });
+    assert.ok(ajuste.lineas <= 4.1 && ajuste.ancho && ajuste.dentro, JSON.stringify(ajuste));
+    await panel.getByLabel(/^Texto del mensaje 1\b/).fill('Nos preparamos para compartir este tiempo de oración en la Hermandad de la Sagrada Cena.');
+  }
+  await writeFile(path.join(destinoBanner, 'verificacion.json'), JSON.stringify(cajasBanner, null, 2));
+  await panel.getByRole('button', { name: 'Borrar mensaje 2', exact: true }).click();
+  await panel.getByLabel('Bucle de banners', { exact: true }).uncheck();
+  await panel.getByLabel(/^Duración del mensaje 1/).fill('1');
+  await panel.getByRole('button', { name: 'Iniciar banners', exact: true }).click();
+  await overlay.bringToFront();
+  await banner.waitFor({ state: 'detached', timeout: 5000 });
+  await panel.getByText('Banner: oculto', { exact: true }).waitFor();
+  await panel.getByRole('button', { name: 'Iniciar banners', exact: true }).click();
+  await banner.waitFor();
+  await panel.getByRole('button', { name: 'Ocultar todo', exact: true }).click();
+  await banner.waitFor({ state: 'detached' });
+  await overlay.goto(`${base}/directo/overlay?demo=banner`);
+  await banner.waitFor();
+  console.log('Banners: controles, pausa, fundido, actualización, orden, una vuelta, ocultar todo, demo, ajuste a cuatro líneas y seis capturas correctos.');
   await overlay.close();
   await panel.getByText('● overlay desconectado', { exact: true }).waitFor({ timeout: 10000 });
   assert.deepEqual(errores, []);
-  console.log('Navegador D1/D2 correcto: alfa, contraseña, rótulos, rodillo Banda/Sencillo, px/s, escudo fijo, cambios en caliente, bucle, una pasada y status, parada, ocultar todo, demos y reconexión; sin errores.');
+  console.log(process.argv.includes('--banners')
+    ? 'Navegador Banners correcto: alfa, contraseña, controles, composición y reconexión; sin errores.'
+    : 'Navegador directo correcto: rótulos, rodillo, mosca, banners, velos, composición y reconexión; sin errores.');
 } finally {
   await navegador?.close();
-  servidor.kill();
+  if (servidor.exitCode === null) { servidor.kill(); await once(servidor, 'exit'); }
 }
