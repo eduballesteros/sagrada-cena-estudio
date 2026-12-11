@@ -4,7 +4,7 @@ import type { Problem } from './model';
 import type { Assets, Composition, Fonts, Palette } from './render';
 import { dibujarRecurso } from './remuestreo';
 import { pintarTexto } from './texto-lienzo';
-import { firmaYoutube, medidasYoutube } from './youtube';
+import { firmaYoutube, fotoPanelYoutube, medidasYoutube } from './youtube';
 
 export const composicionesMiniatura = [
   { id: 'sangre', nombre: 'Foto a sangre con velo lateral' },
@@ -13,7 +13,7 @@ export const composicionesMiniatura = [
 ] as const;
 export type ComposicionMiniatura = typeof composicionesMiniatura[number]['id'];
 export type DistintivoMiniatura = '' | '4K' | 'Estreno' | 'Resumen';
-export type MiniaturaYoutubeDatos = { composicion: ComposicionMiniatura; distintivo: DistintivoMiniatura };
+export type MiniaturaYoutubeDatos = { composicion: ComposicionMiniatura; distintivo: DistintivoMiniatura; fotoCompleta?: boolean };
 
 function dividir(ctx: CanvasRenderingContext2D, texto: string, ancho: number) {
   return texto.split(/\r?\n/).flatMap(parrafo => {
@@ -49,16 +49,16 @@ export function dibujarMiniaturaYoutube(ctx: CanvasRenderingContext2D, pieza: Co
       // El texto termina en x=680: el 97 % protege también frente a una foto adversa.
       velo.addColorStop(680 / 820, fondo + 'f7'); velo.addColorStop(1, fondo + '00');
       ctx.fillStyle = velo; ctx.fillRect(0, 0, ancho, alto);
-    } else dibujarFoto(ctx, assets.photo, pieza, 520, 0, ancho - 520, alto);
+    } else fotoPanelYoutube(ctx, assets.photo, pieza, 640, ancho - 640, pieza.miniaturaYoutube?.fotoCompleta);
   }
-  if (composicion === 'banda') { ctx.fillStyle = p.gold; ctx.fillRect(516, 0, 4, alto); }
+  if (composicion === 'banda') { ctx.fillStyle = p.gold; ctx.fillRect(636, 0, 4, alto); }
   if (composicion === 'heraldica') {
     const h = 340, w = h * assets.crest.naturalWidth / assets.crest.naturalHeight;
-    dibujarRecurso(ctx, assets.crest, 280 - w / 2, 210, w, h);
+    dibujarRecurso(ctx, assets.crest, 280 - w / 2, 170, w, h);
   }
-  firmaYoutube(ctx, assets.crest, tinta, fuentes, composicion !== 'heraldica');
+  avisos.push(...firmaYoutube(ctx, assets.crest, p, fuentes, pieza, composicion === 'banda' ? 584 : composicion === 'heraldica' ? 1224 : 680, composicion !== 'heraldica', composicion !== 'heraldica' && !!assets.photo));
   const x = composicion === 'heraldica' ? 560 : 56;
-  const anchoTexto = composicion === 'banda' ? 408 : composicion === 'heraldica' ? 664 : 624;
+  const anchoTexto = composicion === 'banda' ? 528 : composicion === 'heraldica' ? 664 : 624;
   ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.letterSpacing = '0px';
   function linea(campo: 'eyebrow' | 'reference', valor: string, y: number) {
     if (!valor.trim()) return;
@@ -74,23 +74,23 @@ export function dibujarMiniaturaYoutube(ctx: CanvasRenderingContext2D, pieza: Co
     ctx.fillStyle = antetitulo ? acento : tinta;
     textoConCaja(ctx, campo, valor, x, y);
   }
-  linea('eyebrow', pieza.text.eyebrow.trim().toLocaleUpperCase('es'), 167);
+  linea('eyebrow', pieza.text.eyebrow.trim().toLocaleUpperCase('es'), 60);
   let tam = 96, lineas: string[] = [];
   for (; tam >= 58; tam--) {
     ctx.font = `400 ${tam}px ${fuentes.display}`; ctx.letterSpacing = `${-tam * .005}px`;
     lineas = dividir(ctx, pieza.text.title, anchoTexto);
-    if (lineas.length * tam * 1.08 <= 340 && lineas.every(l => ctx.measureText(l).width <= anchoTexto)) break;
+    if (lineas.length * tam * 1.08 <= 330 && lineas.every(l => ctx.measureText(l).width <= anchoTexto)) break;
   }
   if (tam < 58) avisos.push({ field: 'title', message: 'El título no cabe a 58 px. Acorta el texto antes de descargar.' });
   else {
     ctx.fillStyle = tinta;
-    lineas.forEach((l, i) => textoConCaja(ctx, 'title', l, x, 232 + i * tam * 1.08));
+    lineas.forEach((l, i) => textoConCaja(ctx, 'title', l, x, 120 + i * tam * 1.08));
   }
   ctx.letterSpacing = '0px';
-  linea('reference', pieza.text.reference.trim(), 583);
+  linea('reference', pieza.text.reference.trim(), 478);
   if (distintivo) {
     ctx.fillStyle = acento; ctx.font = `700 26px ${fuentes.text}`;
-    pintarTexto(ctx, distintivo, x, 645);
+    pintarTexto(ctx, distintivo, x, 516);
   }
   return Object.assign(resultadoDibujo(ctx, avisos), { lineasTitulo: lineas.length });
 }

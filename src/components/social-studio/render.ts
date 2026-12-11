@@ -51,7 +51,7 @@ export type Composition = {
   cultoTitular?: boolean;
   miniaturaYoutube?: MiniaturaYoutubeDatos;
   /** Formato aislado: solo la portada del modelo guiado de Culto con Titular. */
-  cultoYoutube?: { formato: '16-9'; directo: boolean };
+  cultoYoutube?: { formato: '16-9'; directo: boolean; fotoCompleta?: boolean };
   /** Portada de Culto con Titular: foto a sangre con velo (por defecto) o foto limpia arriba con banda editorial. */
   cultoComposicion?: 'sangre' | 'banda';
   /** Carrusel de Culto con Titular: lámina 0 portada, lámina 1 programa por días. */

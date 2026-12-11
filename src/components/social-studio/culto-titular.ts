@@ -1,4 +1,4 @@
-import { firmaYoutube } from './youtube';
+import { firmaYoutube, fotoPanelYoutube } from './youtube';
 import { alturaLogica } from './escala-lienzo';
 import { dibujarRecurso, rectanguloNitido } from './remuestreo';
 import { pintarTexto } from './texto-lienzo';
@@ -10,7 +10,7 @@ import { parametrosVelo } from './velos';
 import { dibujarFoto } from './encuadre';
 import type { ImagenTrabajo } from './imagenes-locales';
 
-/** Portada horizontal exclusiva del culto; no utiliza el pie de Instagram. */
+/** Portada horizontal exclusiva del culto; comparte la firma institucional de las publicaciones. */
 export function dibujarCultoYoutube(ctx: CanvasRenderingContext2D, pieza: Composition, p: Palette, fuentes: Fonts, foto: ImagenTrabajo | null, escudo: ImagenTrabajo): ResultadoDibujo {
   iniciarCajas(ctx);
   const claro = pieza.tema === 'claro';
@@ -31,16 +31,17 @@ export function dibujarCultoYoutube(ctx: CanvasRenderingContext2D, pieza: Compos
   if (tam < 64) { anchoTitulo = 680; ajustarTitulo(); }
   const division = anchoTitulo === 528 ? 640 : 768;
   ctx.letterSpacing = '0px';
-  ctx.fillStyle = p.chapel;
+  ctx.fillStyle = claro ? p.paper : p['burgundy-deep'];
   ctx.fillRect(0, 0, 1280, 720);
-  if (foto) dibujarFoto(ctx, foto, pieza, division, 0, 1280 - division, 720);
+  if (foto) fotoPanelYoutube(ctx, foto, pieza, division, 1280 - division, pieza.cultoYoutube?.fotoCompleta);
   ctx.fillStyle = claro ? p.paper : p['burgundy-deep'];
   ctx.fillRect(0, 0, division, 720);
-  firmaYoutube(ctx, escudo, tinta, fuentes);
+  avisos.push(...firmaYoutube(ctx, escudo, p, fuentes, pieza, division - 56, true, !!foto));
 
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
   function linea(campo: 'eyebrow' | 'details' | 'reference', valor: string, y: number, tamano: number, minimo: number, peso = 400) {
     let tam = tamano;
-    do { ctx.font = `${peso} ${tam}px ${fuentes.text}`; if (ctx.measureText(valor).width <= 528) break; } while (--tam >= minimo);
+    do { ctx.font = `${peso} ${tam}px ${fuentes.text}`; if (ctx.measureText(valor).width <= anchoTitulo) break; } while (--tam >= minimo);
     if (tam < minimo || /[\r\n]/.test(valor)) {
       avisos.push({ field: campo, message: 'El texto no cabe en una línea de la portada de YouTube. Acórtalo antes de descargar.' });
       return;
@@ -49,24 +50,24 @@ export function dibujarCultoYoutube(ctx: CanvasRenderingContext2D, pieza: Compos
     textoConCaja(ctx, campo, valor, 57, y);
   }
   const dia = pieza.text.details.match(/^(lunes|martes|miércoles|jueves|viernes|sábado|domingo)\b/i)?.[0] ?? '';
-  linea('eyebrow', [dia, pieza.text.eyebrow].filter(Boolean).join(' · ').toLocaleUpperCase('es'), 148, 30, 24, 700);
+  linea('eyebrow', [dia, pieza.text.eyebrow].filter(Boolean).join(' · ').toLocaleUpperCase('es'), 44, 30, 24, 700);
   ctx.fillStyle = tinta; ctx.font = `400 26px ${fuentes.text}`;
-  pintarTexto(ctx, 'en honor a', 56, 201);
+  pintarTexto(ctx, 'en honor a', 56, 92);
   ctx.fillStyle = tinta;
   if (tam < 64) avisos.push({ field: 'title', message: 'El Titular y la advocación no caben en tres líneas de YouTube a 64 px. Acorta los textos antes de descargar.' });
   else {
     ctx.font = `400 ${tam}px ${fuentes.display}`; ctx.letterSpacing = `${-tam * .005}px`;
-    lineas.forEach((l, i) => textoConCaja(ctx, 'title', l, 56, 248 + i * tam * 1.08));
+    lineas.forEach((l, i) => textoConCaja(ctx, 'title', l, 56, 130 + i * tam * 1.08));
   }
   ctx.letterSpacing = '0px';
-  linea('details', [pieza.text.details.trim().replace(/^(lunes|martes|miércoles|jueves|viernes|sábado|domingo)\s+/i, ''), pieza.text.openingHours.trim()].filter(Boolean).join(' · '), 551, 42, 34, 700);
+  linea('details', [pieza.text.details.trim().replace(/^(lunes|martes|miércoles|jueves|viernes|sábado|domingo)\s+/i, ''), pieza.text.openingHours.trim()].filter(Boolean).join(' · '), 458, 42, 34, 700);
   // La sede se escribe completa; solo si no cabe a 20 px se usa la abreviatura autorizada en DESIGN.md.
   const lugar = pieza.text.reference.trim();
   ctx.font = `400 20px ${fuentes.text}`;
-  linea('reference', lugar === SEDE_CANONICA && ctx.measureText(lugar).width > 528 ? 'Iglesia de Ntra. Sra. de Consolación (Los Terceros)' : lugar, 613, 26, 20);
+  linea('reference', lugar === SEDE_CANONICA && ctx.measureText(lugar).width > 528 ? 'Iglesia de Ntra. Sra. de Consolación (Los Terceros)' : lugar, 514, 26, 20);
   if (pieza.cultoYoutube?.directo) {
     ctx.font = `700 24px ${fuentes.text}`; ctx.fillStyle = acento;
-    pintarTexto(ctx, 'EN DIRECTO', 56, 652);
+    pintarTexto(ctx, 'EN DIRECTO', division - 230, 92);
   }
   return resultadoDibujo(ctx, avisos);
 }

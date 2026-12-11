@@ -2,7 +2,7 @@ import { dibujarRecorte } from './remuestreo';
 import type { ImagenTrabajo } from './imagenes-locales';
 import type { Composition } from './render';
 
-export type EncuadreFoto = { zoom: number; positionX: number; positionY: number };
+export type EncuadreFoto = { zoom: number; positionX: number; positionY: number; fotoCompleta?: boolean };
 export type ZonaFoto = { x: number; y: number; ancho: number; alto: number; anchoImagen: number; altoImagen: number; contorno?: Path2D };
 const zonas = new WeakMap<HTMLCanvasElement, ZonaFoto>();
 export const zonaFoto = (canvas: HTMLCanvasElement) => zonas.get(canvas);

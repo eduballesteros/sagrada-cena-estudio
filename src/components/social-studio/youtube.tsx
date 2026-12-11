@@ -1,5 +1,8 @@
 import type { ImagenTrabajo } from './imagenes-locales';
-import type { Fonts } from './render';
+import type { Fonts, Palette, Composition } from './render';
+import type { Problem } from './model';
+import { sedeParaFirma } from './sede-canonica';
+import { dibujarFoto } from './encuadre';
 import { dibujarRecurso } from './remuestreo';
 import { pintarTexto } from './texto-lienzo';
 import { prepararPNG } from './useExportarPNG';
@@ -10,18 +13,53 @@ export const medidasYoutube = { ancho: 1280, alto: 720, segura: { left: 56, righ
 export const superaLimiteYoutube = (blob: Blob) => blob.type === 'image/png' && blob.size > 2_097_152;
 export const prepararImagenYoutube = (canvas: HTMLCanvasElement, jpg = false) => prepararPNG(canvas, 'No se puede preparar la imagen.', jpg ? 'image/jpeg' : 'image/png', .92);
 
-/** Con conEscudo = false (composición heráldica) solo se escribe el nombre, para no repetir el escudo. */
-export function firmaYoutube(ctx: CanvasRenderingContext2D, escudo: ImagenTrabajo, tinta: string, fuentes: Fonts, conEscudo = true) {
-  const altoEscudo = 60;
-  const anchoEscudo = conEscudo ? altoEscudo * escudo.naturalWidth / escudo.naturalHeight : -20;
-  if (conEscudo) dibujarRecurso(ctx, escudo, 56, 44, anchoEscudo, altoEscudo);
-  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-  ctx.fillStyle = tinta; ctx.font = `700 26px ${fuentes.text}`;
-  pintarTexto(ctx, 'Sagrada Cena · Sevilla', 56 + anchoEscudo + 20, 61);
+/** Firma de publicaciones a escala 0,7; reserva fija antes de medir el contenido. */
+export const inicioFirmaYoutube = 550;
+export function firmaYoutube(ctx: CanvasRenderingContext2D, escudo: ImagenTrabajo, p: Palette, fuentes: Fonts, pieza: Composition, fin: number, conEscudo = true, conFoto = true): Problem[] {
+  const s = .7, x = 56, y = inicioFirmaYoutube, fy = y + 24 * s;
+  const avisos: Problem[] = [];
+  const claro = pieza.tema === 'claro';
+  ctx.save();
+  ctx.letterSpacing = '0px'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  ctx.fillStyle = p.gold; ctx.fillRect(x, y, fin - x, s);
+  if (conEscudo) {
+    const h = 112 * s, w = h * escudo.naturalWidth / escudo.naturalHeight;
+    dibujarRecurso(ctx, escudo, x + 46 * s - w / 2, fy, w, h);
+  }
+  ctx.fillStyle = p.gold; ctx.fillRect(x + 118 * s, fy + 8 * s, s, 96 * s);
+  ctx.fillStyle = claro ? p.burgundy : p.white;
+  ctx.font = `italic 400 ${35 * s}px ${fuentes.editorial}`;
+  ['Sagrada', 'Cena', 'Sevilla'].forEach((l, i) => pintarTexto(ctx, l, x + 145 * s, fy + i * 35 * 1.05 * s));
+  const credito = conFoto && pieza.credit.trim() ? `Foto: ${pieza.credit.trim()}` : '';
+  const tamSede = 21 * s, minimo = 16 * s;
+  const sede = sedeParaFirma(ctx, fuentes.text, credito, (fin - x) / s, 21, 16);
+  ctx.font = `400 ${tamSede}px ${fuentes.text}`;
+  const anchoSede = ctx.measureText(sede).width;
+  ctx.fillStyle = claro ? p.muted : p['on-dark-muted'];
+  if (anchoSede > fin - x) avisos.push({ field: 'credit', message: 'La sede no cabe en la firma de YouTube.' });
+  else pintarTexto(ctx, sede, x, y + 148 * s);
+  if (credito) {
+    const disponible = fin - x - anchoSede - 24 * s;
+    let tam = 20 * s;
+    for (; tam > minimo; tam -= s) { ctx.font = `400 ${tam}px ${fuentes.text}`; if (ctx.measureText(credito).width <= disponible) break; }
+    ctx.font = `400 ${Math.max(minimo, tam)}px ${fuentes.text}`;
+    if (ctx.measureText(credito).width > disponible || /[\r\n]/.test(credito)) avisos.push({ field: 'credit', message: 'El crédito fotográfico no cabe junto a la sede. Acórtalo antes de descargar.' });
+    else { ctx.textAlign = 'right'; pintarTexto(ctx, credito, fin, y + 148 * s); }
+  }
+  ctx.restore();
+  return avisos;
+}
+
+/** La foto completa conserva el encuadre guardado, que vuelve a aplicarse al desactivarla. */
+export function fotoPanelYoutube(ctx: CanvasRenderingContext2D, foto: ImagenTrabajo, pieza: Composition, x: number, ancho: number, completa = false) {
+  if (!completa) { dibujarFoto(ctx, foto, pieza, x, 0, ancho, 720); return; }
+  const escala = Math.min(ancho / foto.naturalWidth, 720 / foto.naturalHeight);
+  const w = foto.naturalWidth * escala, h = foto.naturalHeight * escala;
+  dibujarRecurso(ctx, foto, x + (ancho - w) / 2, (720 - h) / 2, w, h);
 }
 
 export function GuiasYoutube() {
-  return <><div aria-hidden="true" className={styles.safeGuide} style={{ left: '4.375%', right: '4.375%', top: '6.1111%', bottom: '6.1111%' }}><span>ZONA SEGURA</span></div><div aria-hidden="true" className={styles.safeGuide} style={{ left: '79.6875%', right: 0, top: '84.7222%', bottom: 0 }}><span>DURACIÓN</span></div></>;
+  return <div aria-hidden="true" className={styles.safeGuide} style={{ left: '4.375%', right: '4.375%', top: '6.1111%', bottom: '6.1111%' }}><span style={{ top: 'auto', bottom: '100%', left: 'auto', right: 0 }}>ZONA SEGURA</span></div>;
 }
 
 export function DescargaYoutube({ bloqueado, ocupado, progreso, grande, descargar }: { bloqueado: boolean; ocupado: boolean; progreso: string; grande: boolean; descargar: (jpg: boolean) => void }) {
