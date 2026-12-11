@@ -28,13 +28,14 @@ for (const tema of ['claro', 'oscuro']) for (const [nivel, valor] of [['sutil', 
 }
 await fs.writeFile(path.join(destino, 'contrastes.json'), JSON.stringify(contrastes, null, 2));
 const { chromium } = await import(pathToFileURL(path.join(raiz, 'node_modules/playwright/index.mjs')).href);
-const navegador = await chromium.launch({ channel: 'chrome', headless: true });
+const navegador = await chromium.launch({ channel: 'chrome', headless: true, args: ['--disable-gpu'] });
 const pagina = await navegador.newPage({ viewport: { width: 1440, height: 1100 }, acceptDownloads: true });
 const resultados = [], muestras = [], errores = [], subidas = [];
 pagina.on('pageerror', error => errores.push(String(error)));
 pagina.on('request', peticion => { if (['POST', 'PUT', 'PATCH'].includes(peticion.method())) subidas.push(peticion.url()); });
 await pagina.addInitScript(instalarRegistroTintas);
 const quieto = async () => { await pagina.waitForFunction(() => document.querySelector('#lienzo')?.getAttribute('aria-busy') === 'false'); await pagina.waitForTimeout(100); };
+const elegirLamina = numero => pagina.getByRole('navigation', { name: 'Láminas de la crónica', exact: true }).getByRole('button').nth(numero - 1).click();
 const comprobar = (caso, datos = {}) => { resultados.push({ caso, resultado: 'Correcto', ...datos }); console.log(caso); };
 async function guardar(nombre, formato, portada = true, total = 1, numero = 1) {
   await quieto();
@@ -67,13 +68,14 @@ async function fotoPlana(color) {
 try {
   await pagina.goto(urlEstudio);
   await pagina.getByRole('status').filter({ hasText: 'Estudio preparado' }).waitFor();
-  assert.ok(await pagina.locator('#modelo-cronica canvas').evaluate(c => c.width === 1080 && c.height === 1350));
+  assert.ok(await pagina.locator('#modelo-cronica canvas').evaluate(c => c.width === 360 && c.height === 450));
   if (process.argv.includes('--ambos')) {
     await pagina.locator('label').filter({ hasText: /^Destino de modelos y plantillas/ }).locator('select').selectOption('historia');
-    await pagina.waitForFunction(() => document.querySelector('#modelo-cronica canvas')?.height === 1920);
+    await pagina.waitForFunction(() => document.querySelector('#modelo-cronica canvas')?.height === 640);
     await pagina.locator('label').filter({ hasText: /^Destino de modelos y plantillas/ }).locator('select').selectOption('todas');
   }
   await pagina.getByRole('button', { name: /^Crónica / }).click();
+  await pagina.getByRole('button', { name: 'Desplegar todo', exact: true }).click();
   assert.ok(await pagina.getByRole('button', { name: 'Oscuro', exact: true }).getAttribute('aria-pressed') === 'true');
   assert.ok(await pagina.getByRole('button', { name: /^Descargar (?:imagen|esta lámina)$/, exact: true }).isDisabled());
   comprobar('Sin foto: descarga bloqueada; miniatura Canvas y tema oscuro inicial');
@@ -123,14 +125,14 @@ try {
     for (const tema of ['claro', 'oscuro']) {
       await pagina.getByRole('button', { name: tema === 'claro' ? 'Claro' : 'Oscuro', exact: true }).click();
       for (let i = 1; i <= 5; i++) {
-        await pagina.getByRole('button', { name: i === 1 ? '1 · Portada' : `${i} · Foto ${i}`, exact: true }).click();
+        await elegirLamina(i);
         await guardar(`carrusel-${i}-${tema}-${formato}`, formato, i === 1, 5, i);
       }
     }
   }
-  await pagina.getByRole('button', { name: '3 · Foto 3', exact: true }).click();
+  await elegirLamina(3);
   await pagina.getByRole('button', { name: 'Retirar foto 3', exact: true }).click();
-  await pagina.getByRole('button', { name: '3 · Foto 3', exact: true }).click();
+  await elegirLamina(3);
   assert.equal(await pagina.getByLabel(nombreCampo("Crédito fotográfico · lámina 3")).inputValue(), 'Prueba 4');
   assert.equal(await pagina.getByLabel(nombreCampo("Zoom")).inputValue(), '1.4');
   assert.equal(await pagina.getByLabel(nombreCampo("Posición vertical")).inputValue(), '40');
@@ -152,10 +154,10 @@ try {
   await titulo.fill('Convivencia con la Banda de Música');
   comprobar('Exceso de portada bloquea también desde una lámina adicional');
   await pagina.getByRole('button', { name: 'Aplicar este crédito a todas', exact: true }).click();
-  await pagina.getByRole('button', { name: '1 · Portada', exact: true }).click();
+  await elegirLamina(1);
   assert.equal(await pagina.getByLabel(nombreCampo("Crédito fotográfico · lámina 1")).inputValue(), 'Prueba 4');
   comprobar('Crédito común aplicado a todas y editable por lámina');
-  await pagina.getByRole('button', { name: '4 · Foto 4', exact: true }).click();
+  await elegirLamina(4);
   await pagina.getByRole('button', { name: 'Retirar foto 4', exact: true }).click();
   await quieto();
   const descargas = [];

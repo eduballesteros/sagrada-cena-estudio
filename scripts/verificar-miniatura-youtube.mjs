@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 
 // Verificación aislada: no modifica los 70 casos ni sus referencias históricas.
 const raiz = process.env.ESTUDIO_AUDITORIA || path.join(os.tmpdir(), 'estudio-redes-audit');
-const destino = path.join(raiz, 'youtube-firma/miniatura');
+const destino = path.join(raiz, 'youtube-cronica/miniatura');
 await fs.mkdir(destino, { recursive: true });
 const { chromium } = await import(pathToFileURL(path.join(raiz, 'node_modules/playwright/index.mjs')).href);
 const navegador = await chromium.launch({ channel: 'chrome', headless: true, args: ['--disable-gpu'] });
@@ -45,7 +45,7 @@ const esperar = async () => {
   await pagina.waitForFunction(() => document.querySelector('#lienzo')?.getAttribute('aria-busy') === 'false');
   await pagina.waitForTimeout(150);
 };
-const campo = nombre => pagina.locator('label').filter({ hasText: new RegExp('^' + nombre) }).locator('input,textarea,select');
+const campo = nombre => pagina.locator('label').filter({ hasText: new RegExp('^' + nombre) }).locator('input,textarea,select').first();
 const botonDescarga = () => pagina.getByRole('region', { name: 'Descargar imágenes', exact: true }).getByRole('button', { name: 'Descargar imagen', exact: true });
 async function captura(nombre) {
   await esperar();
@@ -53,6 +53,9 @@ async function captura(nombre) {
   assert.equal(await botonDescarga().isEnabled(), true, await pagina.locator('main').innerText());
   const tinta = await pagina.locator('#lienzo > div canvas').first().evaluate(c => c.tintas);
   assert.ok(tinta.length > 3);
+  const subtitulo = tinta.find(t => t.valor === 'Los Terceros');
+  const distintivo = tinta.find(t => ['4K', 'Estreno', 'Resumen'].includes(t.valor));
+  if (subtitulo && distintivo) assert.ok(distintivo.y0 - subtitulo.y1 >= 16, 'Distintivo separado al menos 16 px');
   for (const nombre of ['Sagrada', 'Cena', 'Sevilla']) assert.ok(tinta.some(t => t.valor === nombre && t.y0 >= 550));
   assert.ok(tinta.some(t => t.valor.startsWith('Iglesia de ') && t.y0 >= 650));
   for (let i = 0; i < tinta.length; i++) for (let j = i + 1; j < tinta.length; j++) {

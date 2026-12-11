@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 // Evidencias y dependencias del navegador fuera del repositorio.
-const destino = path.join(os.tmpdir(), 'estudio-redes-audit/youtube-firma/culto');
+const destino = path.join(os.tmpdir(), 'estudio-redes-audit/youtube-cronica/culto');
 await fs.mkdir(destino, { recursive: true });
 const { chromium } = await import(pathToFileURL(path.join(os.tmpdir(), 'estudio-redes-audit/node_modules/playwright/index.mjs')));
 const navegador = await chromium.launch({ channel: 'chrome', headless: true, args: ['--disable-gpu'] });
@@ -66,7 +66,7 @@ try {
             await pagina.locator('#lienzo').screenshot({ path: path.join(destino, nombre + '-editor.png') });
             console.log(nombre + ': 1280 × 720, título y contraste comprobados.');
             assert.equal(dato.ancho, 1280); assert.equal(dato.alto, 720);
-            assert.ok(dato.tintas.some(t => t.valor === 'Los Terceros'));
+            assert.ok(!dato.tintas.some(t => t.valor === 'Los Terceros'));
             assert.ok(dato.tintas.length >= 8);
             for (const palabra of ['Sagrada', 'Cena', 'Sevilla']) assert.ok(dato.tintas.some(t => t.valor === palabra && t.y0 >= 550));
             assert.ok(dato.tintas.some(t => t.valor.startsWith('Iglesia de ') && t.y0 >= 650));
@@ -95,6 +95,13 @@ try {
       }
     }
   }
+  for (const lugar of ['Iglesia de Nuestra Señora de Consolación (Los Terceros)', 'Iglesia de Ntra. Sra. de Consolación (Los Terceros)', 'Los Terceros', 'Palacio Arzobispal']) {
+    await campo('reference', lugar);
+    const tintas = await pagina.locator('#lienzo canvas').evaluate(c => c.tintas);
+    assert.equal(tintas.some(t => t.valor === lugar && t.y0 < 550), lugar === 'Palacio Arzobispal');
+    await pagina.locator('#lienzo').screenshot({ path: path.join(destino, 'lugar-' + (lugar === 'Palacio Arzobispal' ? 'otro' : lugar.startsWith('Iglesia de Ntra.') ? 'sede-abreviada' : lugar === 'Los Terceros' ? 'terceros' : 'sede') + '.png') });
+  }
+  await campo('reference', 'Los Terceros');
   await pagina.getByRole('checkbox', { name: 'Foto completa', exact: true }).uncheck(); await quieto();
   // El encuadre manual se conserva solo en el formato seleccionado.
   await pagina.locator('#zoom-culto').focus(); await pagina.locator('#zoom-culto').press('End'); await quieto();
