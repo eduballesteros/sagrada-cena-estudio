@@ -60,7 +60,7 @@ function componerExterno(ctx: CanvasRenderingContext2D, c: Composition, assets: 
   const cabecera = [definir('eyebrow', historia ? 32 : 28, historia ? 28 : 24, roles.acento, fuentes.text, '700'), definir('title', historia ? 80 : 68, historia ? 48 : 42, roles.titulo, fuentes.display, '600')].filter(item => item.valor.trim());
   const datos = [definir('details', historia ? 46 : 40, historia ? 36 : 32, roles.acento, fuentes.display, '600'), definir('openingHours', historia ? 44 : 38, historia ? 34 : 30, roles.acento, fuentes.text, '700'), definir('reference', historia ? 38 : 34, historia ? 32 : 28, roles.texto, fuentes.text, grande ? '700' : '400'),
     // Con foto grande, la nota se lee como información práctica: más pequeña, en tono secundario y separada.
-    grande ? definir('body', historia ? 32 : 28, historia ? 28 : 24, roles.secundario) : definir('body', historia ? 36 : 32, historia ? 32 : 28)].filter(item => item.valor.trim());
+    grande ? { ...definir('body', historia ? 32 : 28, historia ? 28 : 24, roles.secundario), dia: true, interlineado: 1.5 } : definir('body', historia ? 36 : 32, historia ? 32 : 28)].filter(item => item.valor.trim());
   const textos = [...cabecera, ...datos];
   let reduccion = 0;
   const medir = () => textos.map(item => medirIdentidad(ctx, item, 920, reduccion));

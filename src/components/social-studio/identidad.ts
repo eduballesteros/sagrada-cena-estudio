@@ -50,6 +50,8 @@ export type TextoIdentidad = {
   campo?: string; campoSecundario?: string;
   valor: string; familia: string; tamano: number; minimo: number; color: string;
   peso?: string; cursiva?: boolean; tracking?: number; dia?: boolean; separador?: string;
+  /** Interlineado relativo al cuerpo; 1,22 por defecto. */
+  interlineado?: number;
 };
 
 /** Mide y pinta los mismos tramos, incluidos días en negrita y separadores. */
@@ -87,7 +89,7 @@ export function medirIdentidad(ctx: CanvasRenderingContext2D, texto: TextoIdenti
     }
     guardar();
   }
-  const alto = filas.reduce((suma, fila, i) => suma + (i ? tamano * 1.22 : fila.ascenso) + (i === filas.length - 1 ? fila.descenso : 0), 0);
+  const alto = filas.reduce((suma, fila, i) => suma + (i ? tamano * (texto.interlineado ?? 1.22) : fila.ascenso) + (i === filas.length - 1 ? fila.descenso : 0), 0);
   ctx.restore();
   return { texto, tamano, fuente, filas, alto, excede };
 }
@@ -97,7 +99,7 @@ export function pintarIdentidad(ctx: CanvasRenderingContext2D, bloque: ReturnTyp
   let secundario = false;
   bloque.filas.forEach((fila, i) => {
     let cursor = centrado ? x + (ancho - fila.ancho) / 2 : x + 6;
-    const base = y + (bloque.filas[0]?.ascenso ?? 0) + i * bloque.tamano * 1.22;
+    const base = y + (bloque.filas[0]?.ascenso ?? 0) + i * bloque.tamano * (bloque.texto.interlineado ?? 1.22);
     for (const tramo of fila.tramos) {
       ctx.font = bloque.fuente(tramo.peso); ctx.fillStyle = tramo.color ?? bloque.texto.color;
       if (tramo.texto.trim() === '|' && bloque.texto.campoSecundario) secundario = true;
