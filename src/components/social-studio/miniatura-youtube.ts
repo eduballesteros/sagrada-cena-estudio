@@ -43,9 +43,8 @@ export function dibujarMiniaturaYoutube(ctx: CanvasRenderingContext2D, pieza: Co
   if (composicion !== 'heraldica' && assets.photo) {
     if (composicion === 'sangre') {
       // La foto arranca bajo el velo opaco: el motivo queda centrado en la parte visible y no detrás del texto.
-      dibujarFoto(ctx, assets.photo, pieza, 360, 0, ancho - 360, alto);
-      veloBurdeosYoutube(ctx, pieza, p);
-      veloLateralYoutube(ctx, fondo);
+      dibujarFoto(ctx, assets.photo, pieza, 320, 0, ancho - 320, alto);
+      veloLateralYoutube(ctx, fondo, pieza.nivelVelo, claro);
     } else {
       fotoPanelYoutube(ctx, assets.photo, pieza, 640, ancho - 640, pieza.miniaturaYoutube?.fotoCompleta);
       veloBurdeosYoutube(ctx, pieza, p, 640);

@@ -12,26 +12,74 @@ miniatura-youtube.ts, culto-titular.ts, cronica.ts y su módulo común de YouTub
   (mismo control, misma opción «sin emblema» por defecto, mismo archivo local en el navegador).
 - Colocación en 16:9: dentro de la firma común de YouTube, junto al escudo de la Hermandad y a su misma altura
   óptica, sin invadir la zona del texto ni la esquina inferior derecha. Escala proporcional a la del escudo.
-- Si no se elige emblema, la pieza queda idéntica a la actual (regresión sin cambios).
+- Si no se elige emblema, no se añade heráldica ni se desplaza la firma.
 
-## 2. Velo burdeos («efecto rojo»)
-- Es el degradado de la Crónica 4:5: color `burgundy-deep` en tema oscuro (`paper` en claro), con la opacidad
-  de `parametrosVelo(pieza.nivelVelo).foto` (cronica.ts, función `velo`).
-- En 16:9: control «Velo burdeos» (activado/desactivado) con el mismo deslizador de nivel de velo que ya usan
-  los demás modelos. Aplicarlo sobre la foto, fundiéndose con el velo lateral de YouTube, para que el texto
-  conserve el contraste mínimo de DESIGN.md.
-- El degradado debe empezar un poco antes (petición del usuario): que el fundido arranque más lejos del bloque
-  de texto, unos 120–160 px antes que el velo lateral actual, para una transición más larga y suave.
-- Desactivado por defecto: las piezas existentes no cambian.
+## 2. Velo burdeos · corrección del 12/12/2026
+
+La [auditoría completa](../auditorias/2026-12-auditoria-velo-youtube.md) sustituye
+el ajuste del 11/12: adelantar solo el velo opcional dejaba encima el protector
+fijo, casi opaco hasta x=680 y con una caída de 140 px. Ese doble velo cortaba la figura.
+
+- Miniatura `sangre` y Crónica 16:9 extienden el rectángulo de foto a x=320–1280
+  (960 × 720, centro x=800). El encuadre manual se conserva, sin forzar `positionX`.
+- Usan una única rampa ease aproximada por seis paradas: x=340, 580, 680, 780,
+  880 y final. Antes de x=340 es opaca y oculta el borde de la foto con 20 px de margen.
+  Color exclusivamente `burgundy-deep` en oscuro y `paper` en claro.
+- El selector «Nivel de velo» está siempre visible en estas dos portadas.
+  `veloBurdeosYoutube` sigue guardándose y leyéndose en fichas y proyectos antiguos,
+  pero no añade otra capa en portadas a sangre. Cambiar a Banda recupera su estado.
+- Miniatura `banda` y Culto 16:9 mantienen su división en x=640/768 y la opción
+  de fotografía completa. Conservan casilla opcional + selector; la rampa arranca
+  con α=1 en la división y termina en división +360/300/240 px según el nivel.
+  Sus cinco alfas son 1 / 0,72 / 0,38 / 0,12 / 0, sin escalón inicial.
+
+### Parámetros de las seis paradas a sangre
+
+| Tema / nivel | x=340 | x=580 | x=680 | x=780 | x=880 | Final (α=0) |
+|---|---|---|---|---|---|---|
+| Oscuro · Sutil | 1 | 0,92 | 0,85 | 0,58 | 0,28 | 1040 |
+| Oscuro · Medio | 1 | 0,87 | 0,76 | 0,44 | 0,15 | 980 |
+| Oscuro · Marcado | 1 | 0,82 | 0,75 | 0,435 | 0,115 | 920 |
+| Claro · Sutil | 1 | 0,97 | 0,90 | 0,715 | 0,40 | 1040 |
+| Claro · Medio | 1 | 0,95 | 0,90 | 0,65 | 0,33 | 1000 |
+| Claro · Marcado | 1 | 0,94 | 0,90 | 0,60 | 0,30 | 980 |
+
+Las alfas se cuantizan hacia arriba a un byte para conservar los suelos AA.
+Se ajustan los finales aproximados de la auditoría: caer desde 0,75 en x=680
+hasta 0 en x=900, o desde 0,90 hasta 0 en x=880, entra en conflicto con el límite
+de 32 puntos de alfa por 100 px. Los finales 920 y 980 permiten cumplir ambas
+condiciones. La mayor caída real de las paradas cuantizadas es 31,765 pp/100 px.
 
 ## Restricciones
 Colores solo de variables.css; 1280×720 exactos; firma común y zonas seguras intactas; aviso de 2 MB vigente;
 castellano. Guardado en Mis trabajos y proyectos locales: los campos nuevos deben persistir y los trabajos
 antiguos abrirse sin errores.
 
-## Terminado cuando
-build, typecheck y lint en verde; regresión de 70 piezas idéntica con las opciones desactivadas (la pasa Claude);
-captura de cada pieza 16:9 con emblema y velo activados para revisión.
+## Verificación del 12/12/2026
+
+- `npm run build`, `npm run typecheck` y `npm run lint`: código 0.
+- `node scripts/verificar-velo-youtube.mjs`: seis curvas reales comprobadas,
+  contraste medido en píxeles Canvas compuestos sobre blanco puro (oscuro) y
+  negro puro (claro), sin texto ni suavizado de letras. Entre x=50 y 680:
+  mínimo de tinta principal 6,50:1 en oscuro / 10,65:1 en claro; sede y crédito
+  4,63:1 / 4,78:1. El acento oscuro se verifica hasta x=580: mínimo 5,10:1.
+  α en x=680: mínimo 192/255 (oscuro) y 230/255 (claro).
+- También comprueba 12 rampas activas de panel (dos temas, tres niveles y dos
+  divisiones), cinco paradas desde α=1, y 12 casos desactivados sin dibujo.
+- Capturas originales antes del cambio y nuevas con sufijo `-despues.png` en
+  `.orq/miniatura-velo/`; hoja comparativa `hoja.png`, mediciones `verificacion.json`.
+  Ocho parejas antes/después (Humildad y espalda en ambos modelos) y 24 capturas
+  adicionales con emblema en la firma (cuatro composiciones × dos temas × tres
+  niveles). Los 32 PNG nuevos se comprueban a 1280 × 720 y se revisa la hoja.
+  Reproducción: `node .orq/miniatura-velo/capturar.mjs --despues` con el 3103 activo.
+  Sin argumento captura el estado inicial: no usarlo después para sobrescribir el antes.
+- Firma, emblema, zona segura y aviso de 2 MB mantienen código y coordenadas.
+  Todos los PNG 16:9 conservan 1280 × 720.
+- No se ejecuta la regresión visual por petición expresa. Alcance revisado:
+  los cambios de dibujo quedan en funciones exclusivas de YouTube; no se tocan
+  `velos.ts`, motores verticales ni las 70 referencias. La identidad de sus píxeles
+  queda sin comprobación empírica en este encargo.
+- Se reutiliza el servidor previo de 3103; no se inicia ningún servidor.
 
 ## Implementación
 
@@ -41,13 +89,11 @@ captura de cada pieza 16:9 con emblema y velo activados para revisión.
 - `emblema-parroquial.ts` conserva la proporción del recurso local, con 78,4 px de
   altura, junto al escudo. La firma reserva su ancho y desplaza solo el separador
   y «Sagrada / Cena / Sevilla»; sede, crédito y esquina inferior derecha se conservan.
-- `veloBurdeosYoutube` es un booleano opcional, inicialmente falso. El nivel usa
-  `nivelVelo` y `parametrosVelo(...).foto`. El degradado horizontal sobre la foto
-  usa `burgundy-deep` o `paper` según el tema; comienza 140 px más lejos del texto.
-  Se compone antes del protector lateral existente en las portadas a sangre;
-  en las composiciones de panel queda limitado a la fotografía.
+- `veloBurdeosYoutube` sigue siendo un booleano opcional, inicialmente falso,
+  efectivo en paneles partidos. `nivelVelo` gobierna las rampas horizontales
+  específicas de YouTube; los parámetros compartidos verticales no cambian.
 - Ambos valores se guardan mediante `useFichaTrabajo` en fichas y proyectos locales.
   Las fichas anteriores admiten los campos ausentes y recuperan los valores iniciales.
-- Con velo desactivado y emblema «No mostrar», no se añaden operaciones de dibujo
-  ni se modifica la geometría histórica. La regresión visual queda pendiente de
-  Claude según este encargo; no se ha ejecutado ni regenerado su referencia.
+- Las portadas a sangre cambian intencionadamente incluso con el booleano legado
+  desactivado: la corrección elimina el muro lateral fijo. Las fichas mantienen
+  su esquema y la persistencia existente mediante `useFichaTrabajo`.

@@ -1,4 +1,4 @@
-import { firmaYoutube, veloBurdeosYoutube, fotoPanelYoutube, veloLateralYoutube } from './youtube';
+import { firmaYoutube, fotoPanelYoutube, veloLateralYoutube } from './youtube';
 import type { Assets } from './render';
 import { alturaLogica } from './escala-lienzo';
 import { rectanguloNitido } from './remuestreo';
@@ -68,9 +68,8 @@ export function dibujarCronicaYoutube(ctx: CanvasRenderingContext2D, pieza: Comp
   const tinta = claro ? p.ink : p['on-dark'];
   const acento = claro ? p.burgundy : p['gold-light'];
   ctx.fillStyle = fondo; ctx.fillRect(0, 0, 1280, 720);
-  if (assets.photo) fotoPanelYoutube(ctx, assets.photo, pieza, 360, 920, pieza.cronicaYoutube?.fotoCompleta);
-  if (assets.photo) veloBurdeosYoutube(ctx, pieza, p);
-  veloLateralYoutube(ctx, fondo);
+  if (assets.photo) fotoPanelYoutube(ctx, assets.photo, pieza, 320, 960, pieza.cronicaYoutube?.fotoCompleta);
+  veloLateralYoutube(ctx, fondo, pieza.nivelVelo, claro);
   const avisos = firmaYoutube(ctx, assets.crest, p, fuentes, pieza, 680, true, !!assets.photo, assets.parish);
   const ancho = 624;
   const antetitulo = medirIdentidad(ctx, { campo: 'eyebrow', valor: 'CRÓNICA', familia: fuentes.text, peso: '700', tamano: 30, minimo: 30, color: acento }, ancho);

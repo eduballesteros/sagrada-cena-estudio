@@ -8,7 +8,7 @@ import { pintarTexto } from './texto-lienzo';
 import { prepararPNG } from './useExportarPNG';
 import styles from './SocialStudio.module.css';
 import { geometriaEmblemaYoutube } from './emblema-parroquial';
-import { parametrosVelo, velos, type NivelVelo } from './velos';
+import { velos, type NivelVelo } from './velos';
 import Etiqueta from './Etiqueta';
 
 /** Infraestructura horizontal compartida por las portadas de YouTube. */
@@ -71,33 +71,51 @@ export function DescargaYoutube({ bloqueado, ocupado, progreso, grande, descarga
 }
 
 /** Velo lateral protector compartido por las portadas fotográficas a sangre. */
-export function veloLateralYoutube(ctx: CanvasRenderingContext2D, fondo: string) {
-  const velo = ctx.createLinearGradient(0, 0, 820, 0);
-  velo.addColorStop(0, fondo); velo.addColorStop(420 / 820, fondo);
-  velo.addColorStop(680 / 820, fondo + 'f7'); velo.addColorStop(1, fondo + '00');
+export function veloLateralYoutube(ctx: CanvasRenderingContext2D, fondo: string, nivel: NivelVelo = 'medio', claro = false) {
+  // Seis paradas ease: borde oculto, protección AA y salida gradual sobre la figura.
+  // Marcado termina en 920 (980 en claro) para no superar 32 pp cada 100 px.
+  const curvas = claro ? {
+    sutil: { fin: 1040, alfas: [1, .97, .90, .715, .40, 0] },
+    medio: { fin: 1000, alfas: [1, .95, .90, .65, .33, 0] },
+    marcado: { fin: 980, alfas: [1, .94, .90, .60, .30, 0] },
+  } : {
+    sutil: { fin: 1040, alfas: [1, .92, .85, .58, .28, 0] },
+    medio: { fin: 980, alfas: [1, .87, .76, .44, .15, 0] },
+    marcado: { fin: 920, alfas: [1, .82, .75, .435, .115, 0] },
+  };
+  const { fin, alfas } = curvas[nivel];
+  const velo = ctx.createLinearGradient(340, 0, fin, 0);
+  [340, 580, 680, 780, 880, fin].forEach((x, i) => {
+    // Redondear hacia arriba conserva los suelos AA al cuantizar a un byte.
+    const alfa = Math.ceil(alfas[i] * 255).toString(16).padStart(2, '0');
+    velo.addColorStop((x - 340) / (fin - 340), fondo + alfa);
+  });
+  ctx.save();
   ctx.fillStyle = velo; ctx.fillRect(0, 0, medidasYoutube.ancho, medidasYoutube.alto);
+  ctx.restore();
 }
 
-/** Rampa de Crónica orientada hacia el texto; empieza 140 px más lejos de él. */
-export function veloBurdeosYoutube(ctx: CanvasRenderingContext2D, pieza: Composition, p: Palette, inicioFoto = 360, finLateral = 820) {
+/** Velo opcional de panel partido, continuo con el panel opaco en la división. */
+export function veloBurdeosYoutube(ctx: CanvasRenderingContext2D, pieza: Composition, p: Palette, inicioFoto = 640) {
   if (!pieza.veloBurdeosYoutube) return;
   const color = pieza.tema === 'claro' ? p.paper : p['burgundy-deep'];
-  const alfa = Math.round(parametrosVelo(pieza.nivelVelo).foto * 255).toString(16).padStart(2, '0');
-  const degradado = ctx.createLinearGradient(finLateral + 140, 0, inicioFoto, 0);
-  degradado.addColorStop(0, color + '00');
-  degradado.addColorStop(1, color + alfa);
+  const alcance = { sutil: 360, medio: 300, marcado: 240 }[pieza.nivelVelo ?? 'medio'];
+  const degradado = ctx.createLinearGradient(inicioFoto, 0, inicioFoto + alcance, 0);
+  [1, .72, .38, .12, 0].forEach((alfa, i) => {
+    degradado.addColorStop(i / 4, color + Math.round(alfa * 255).toString(16).padStart(2, '0'));
+  });
   ctx.save();
   ctx.fillStyle = degradado;
   ctx.fillRect(inicioFoto, 0, medidasYoutube.ancho - inicioFoto, medidasYoutube.alto);
   ctx.restore();
 }
 
-export function ControlVeloYoutube({ activo, cambiar, nivel, cambiarNivel }: {
-  activo: boolean; cambiar: (valor: boolean) => void; nivel: NivelVelo; cambiarNivel: (valor: NivelVelo) => void;
+export function ControlVeloYoutube({ activo, cambiar, nivel, cambiarNivel, soloNivel = false }: {
+  activo: boolean; cambiar: (valor: boolean) => void; nivel: NivelVelo; cambiarNivel: (valor: NivelVelo) => void; soloNivel?: boolean;
 }) {
   return <>
-    <label className={styles.check}><input type="checkbox" checked={activo} onChange={e => cambiar(e.target.checked)} />Velo burdeos</label>
-    {activo && <Etiqueta className={styles.field}>Nivel de velo · {velos.find(v => v.id === nivel)?.nombre}
+    {!soloNivel && <label className={styles.check}><input type="checkbox" checked={activo} onChange={e => cambiar(e.target.checked)} />Velo burdeos</label>}
+    {(soloNivel || activo) && <Etiqueta className={styles.field}>Nivel de velo · {velos.find(v => v.id === nivel)?.nombre}
       <input aria-label="Nivel de velo" type="range" min="0" max="2" step="1" value={velos.findIndex(v => v.id === nivel)} onChange={e => cambiarNivel(velos[Number(e.target.value)].id)} aria-valuetext={velos.find(v => v.id === nivel)?.nombre} />
     </Etiqueta>}
   </>;

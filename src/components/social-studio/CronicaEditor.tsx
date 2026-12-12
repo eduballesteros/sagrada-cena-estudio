@@ -186,7 +186,7 @@ export default function CronicaEditor({ base, onBack, onRestart, temaInicial, ab
         {!youtube && <><Etiqueta className={styles.field}>Velo<select value={nivelVelo} onChange={evento => setNivelVelo(evento.target.value as NivelVelo)}>{velos.map(item => <option value={item.id} key={item.id}>{item.nombre}</option>)}</select></Etiqueta>
         <p className={styles.help}>Velo local del pie y la microcabecera. Sutil oculta más la foto; Marcado deja ver más detalle.</p></>}
         <SelectorEmblemaParroquial youtube={youtube} valor={emblemaParroquial} onChange={setEmblemaParroquial} />
-        {youtube && <ControlVeloYoutube activo={veloBurdeosYoutube} cambiar={setVeloBurdeosYoutube} nivel={nivelVelo} cambiarNivel={setNivelVelo} />}
+        {youtube && <ControlVeloYoutube soloNivel activo={veloBurdeosYoutube} cambiar={setVeloBurdeosYoutube} nivel={nivelVelo} cambiarNivel={setNivelVelo} />}
       </SeccionEditor>
       <SeccionEditor seccion="CronicaEditor-2" resumen={titulo || 'Sin titular'} titulo={<>Portada</>} contenido className={styles.fieldset} disabled={exportando}>
         {campo('Título de la crónica', 'cronica-titulo', titulo, '', setTitulo)}

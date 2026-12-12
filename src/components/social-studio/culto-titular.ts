@@ -39,7 +39,7 @@ export function dibujarCultoYoutube(ctx: CanvasRenderingContext2D, pieza: Compos
   if (foto) fotoPanelYoutube(ctx, foto, pieza, division, 1280 - division, pieza.cultoYoutube?.fotoCompleta);
   ctx.fillStyle = claro ? p.paper : p['burgundy-deep'];
   ctx.fillRect(0, 0, division, 720);
-  if (foto) veloBurdeosYoutube(ctx, pieza, p, division, division + 180);
+  if (foto) veloBurdeosYoutube(ctx, pieza, p, division);
   avisos.push(...firmaYoutube(ctx, escudo, p, fuentes, pieza, division - 56, true, !!foto, parroquia));
 
   ctx.textAlign = 'left'; ctx.textBaseline = 'top';

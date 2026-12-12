@@ -112,7 +112,7 @@ export default function MiniaturaYoutubeEditor({ base, onBack, onRestart, temaIn
         <Etiqueta className={styles.field}>Composición<select aria-label="Composición" value={composicionMiniatura} onChange={e => setComposicion(e.target.value as ComposicionMiniatura)}>{composicionesMiniatura.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select></Etiqueta>
         <div className={styles.buttonRow} role="group" aria-label="Aspecto">{(['claro', 'oscuro'] as const).map(t => <button key={t} type="button" className={styles.secondary} aria-pressed={tema === t} onClick={() => setTema(t)}>{t === 'claro' ? 'Claro' : 'Oscuro'}</button>)}</div>
         <SelectorEmblemaParroquial youtube valor={emblemaParroquial} onChange={setEmblemaParroquial} />
-        {composicionMiniatura !== 'heraldica' && <ControlVeloYoutube activo={veloBurdeosYoutube} cambiar={setVeloBurdeosYoutube} nivel={nivelVelo} cambiarNivel={setNivelVelo} />}
+        {composicionMiniatura !== 'heraldica' && <ControlVeloYoutube soloNivel={composicionMiniatura === 'sangre'} activo={veloBurdeosYoutube} cambiar={setVeloBurdeosYoutube} nivel={nivelVelo} cambiarNivel={setNivelVelo} />}
       </SeccionEditor>
       <SeccionEditor seccion="miniatura-textos" titulo="Textos" resumen={titulo || 'Sin título'} contenido className={styles.fieldset} disabled={exportando}>
         <Etiqueta className={styles.field}>Antetítulo breve (opcional)<input id="miniatura-youtube-eyebrow" value={antetitulo} maxLength={65} onChange={e => setAntetitulo(e.target.value)} /></Etiqueta>
