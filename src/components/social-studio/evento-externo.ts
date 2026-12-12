@@ -20,12 +20,37 @@ export function geometriaLogotipo(ancho: number, alto: number, pie: number, blan
   return { x: 1000 - w - relleno * 2, y: pie + 56 - (h + relleno * 2) / 2, ancho: w + relleno * 2, alto: h + relleno * 2, relleno, imagenAncho: w, imagenAlto: h };
 }
 
+/**
+ * Foto grande a sangre: ocupa todo el ancho bajo la microcabecera, con su proporción natural
+ * (sin recortes salvo que supere el alto máximo) y se funde en el fondo por arriba y por abajo.
+ * Los títulos empiezan sobre el fundido inferior.
+ */
+function pintarFotoGrande(ctx: CanvasRenderingContext2D, c: Composition, assets: Assets, superior: number) {
+  const imagen = assets.photo!, historia = c.format === '9-16';
+  const y = superior + 44, maximo = historia ? 860 : 680;
+  const alto = Math.min(maximo, Math.round(1080 * imagen.naturalHeight / imagen.naturalWidth));
+  const capa = document.createElement('canvas'); capa.width = 1080; capa.height = alto;
+  const cc = capa.getContext('2d')!;
+  dibujarFoto(cc, imagen, c, 0, 0, 1080, alto);
+  // Máscara de fundido: transparente en los bordes superior e inferior, sin cortes.
+  const fundidoAlto = 36, fundidoBajo = Math.round(alto * .34);
+  const mascara = cc.createLinearGradient(0, 0, 0, alto);
+  mascara.addColorStop(0, 'rgba(0,0,0,0)'); mascara.addColorStop(fundidoAlto / alto, 'rgba(0,0,0,1)');
+  mascara.addColorStop(1 - fundidoBajo / alto, 'rgba(0,0,0,1)'); mascara.addColorStop(1 - fundidoBajo * .45 / alto, 'rgba(0,0,0,.55)');
+  mascara.addColorStop(1, 'rgba(0,0,0,0)');
+  cc.globalCompositeOperation = 'destination-in'; cc.fillStyle = mascara; cc.fillRect(0, 0, 1080, alto);
+  ctx.drawImage(capa, 0, y);
+  return { y, alto, textos: y + alto - Math.round(fundidoBajo * .3) };
+}
+
 /** Foto rectangular sin textos; patrimonio con el velo continuo del motor común. */
 function componerExterno(ctx: CanvasRenderingContext2D, c: Composition, assets: Assets, p: Palette, fuentes: Fonts): Problem[] {
   const segura = safeArea(c.format), roles = resolverTema(p, c.tema ?? 'claro');
   const historia = c.format === '9-16';
-  const inicio = segura.top + (historia ? 110 : 84), fin = geometriaPie(c.format).contentEnd;
-  const altoFoto = assets.photo ? (historia ? 300 : 240) : 0;
+  const grande = !!(c.externo?.fotoGrande && assets.photo);
+  const fotoGrande = grande ? pintarFotoGrande(ctx, c, assets, segura.top) : null;
+  const inicio = fotoGrande ? fotoGrande.textos : segura.top + (historia ? 110 : 84), fin = geometriaPie(c.format).contentEnd;
+  const altoFoto = assets.photo && !grande ? (historia ? 300 : 240) : 0;
   const definir = (campo: FieldId, tamano: number, minimo: number, color = roles.texto, familia = fuentes.text, peso = '400'): TextoIdentidad => ({ campo, valor: campo === 'eyebrow' ? c.text[campo].toLocaleUpperCase('es') : c.text[campo], tamano, minimo, color, familia, peso, ...(campo === 'eyebrow' ? { tracking: 3 } : {}) });
   const cabecera = [definir('eyebrow', historia ? 32 : 28, historia ? 28 : 24, roles.acento, fuentes.text, '700'), definir('title', historia ? 80 : 68, historia ? 48 : 42, roles.titulo, fuentes.display, '600')].filter(item => item.valor.trim());
   const datos = [definir('details', historia ? 46 : 40, historia ? 36 : 32, roles.acento, fuentes.display, '600'), definir('openingHours', historia ? 44 : 38, historia ? 34 : 30, roles.acento, fuentes.text, '700'), definir('reference', historia ? 38 : 34, historia ? 32 : 28), definir('body', historia ? 36 : 32, historia ? 32 : 28)].filter(item => item.valor.trim());
@@ -42,7 +67,7 @@ function componerExterno(ctx: CanvasRenderingContext2D, c: Composition, assets: 
     const aire = Math.min(36, Math.max(0, (fin - inicio - altura()) / (bloques.length + 2)));
     let y = inicio + aire;
     bloques.slice(0, cabecera.length).forEach(item => { pintarIdentidad(ctx, item, 80, y, 920, true); y += item.alto + 22 + aire; });
-    if (assets.photo) {
+    if (assets.photo && !grande) {
       const imagen = assets.photo;
       ctx.save(); ctx.beginPath(); ctx.rect(80, y, 920, altoFoto); ctx.clip();
       dibujarFoto(ctx, imagen, c, 80, y, 920, altoFoto); ctx.restore(); y += altoFoto + 24;

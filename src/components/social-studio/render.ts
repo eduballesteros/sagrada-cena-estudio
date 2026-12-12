@@ -45,7 +45,7 @@ export type Composition = {
   nivelVelo?: NivelVelo;
   veloBurdeosYoutube?: boolean;
   fondoLiso?: boolean;
-  externo?: { blanco: boolean };
+  externo?: { blanco: boolean; fotoGrande?: boolean };
   /** tamano: «protagonista» da a la imagen todo el aire libre; escudo: false omite el escudo superior. */
   campana?: { modo: 'encuadre' | 'entera'; tamano?: 'estandar' | 'protagonista'; escudo?: boolean };
   agendaCulto?: { tramos: import('./model').TramoAgendaCulto[] };
