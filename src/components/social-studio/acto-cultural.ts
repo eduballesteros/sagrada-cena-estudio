@@ -36,18 +36,36 @@ function componer(ctx: CanvasRenderingContext2D, c: Composition, assets: Assets,
     const etiqueta = ({ titulo: 'Título', puntosVenta: 'Puntos de venta', fechaTexto: 'Fecha y hora', donativo: 'Donativo y lugar', filaCero: 'Fila cero', beneficio: 'Fin benéfico', ciclo: 'Ciclo', interpretes: 'Intérpretes', director: 'Director', programa: 'Programa' } as Record<string, string>)[campo] ?? 'Contenido';
     if (!avisos.some(a => a.message.startsWith(etiqueta + ':'))) avisos.push({ field, message: etiqueta + ': ' + ( d.carrusel ? 'El contenido no cabe a 28 px. Acorta o redistribuye los datos antes de descargar.' : 'La venta o el contenido no caben a 28 px. Activa el carrusel de dos láminas (01 | 02).') });
   };
+  // Precomposición local: espacios duros y últimas dos palabras indivisibles.
+  function medir(valor: string, ancho: number, campo: string, tamano: number, peso = '400', familia = f.text, color = r.texto) {
+    const tracking = campo === 'titulo' ? -tamano * .005 : 0;
+    ctx.save(); ctx.font = `${peso} ${tamano}px ${familia}`; ctx.letterSpacing = `${tracking}px`;
+    const lineas: string[] = [];
+    for (const parrafo of valor.trim().split('\n').filter(Boolean)) {
+      const protegido = parrafo.replace(/(\d)\s+(h\b|€)/g, '$1\u00a0$2').replace(/ (\S+)$/, '\u00a0$1');
+      let linea = '';
+      for (const palabra of protegido.split(/[ \t]+/)) {
+        const candidata = linea ? linea + ' ' + palabra : palabra;
+        if (linea && ctx.measureText(candidata).width > ancho - 12) { lineas.push(linea); linea = palabra; }
+        else linea = candidata;
+      }
+      if (linea) lineas.push(linea);
+    }
+    ctx.restore();
+    return medirIdentidad(ctx, { campo, valor: lineas.join('\n'), familia, tamano, minimo: tamano, color, peso, interlineado: campo === 'titulo' ? 1.14 : 1.34, tracking }, ancho);
+  }
   function texto(valor: string, x: number, y: number, ancho: number, alto: number, campo: string, tamano = 30, peso = '400', familia = f.text, color = r.texto, centrado = false) {
     if (!valor.trim()) return y;
     const minimo = campo === 'titulo' ? 46 : 28;
-    const medir = (cuerpo: number) => medirIdentidad(ctx, { campo, valor, familia, tamano: cuerpo, minimo, color, peso, interlineado: campo === 'titulo' ? 1.14 : 1.34, tracking: campo === 'titulo' ? -cuerpo * .005 : 0 }, ancho);
-    let b = medir(tamano);
-    while ((b.alto > alto || b.excede) && b.tamano > minimo) b = medir(b.tamano - 1);
+    const bloque = (cuerpo: number) => medir(valor, ancho, campo, cuerpo, peso, familia, color);
+    let b = bloque(tamano);
+    while ((b.alto > alto || b.excede) && b.tamano > minimo) b = bloque(b.tamano - 1);
     if (b.alto > alto || b.excede) { fallo(campo); return y; }
     pintarIdentidad(ctx, b, x, y, ancho, centrado);
     return y + b.alto + 12;
   }
   function foto(x: number, y: number, w: number, h: number, velo = false) {
-    ctx.save(); ctx.fillStyle = c.tema === 'claro' ? p.wash : p['burgundy-darker']; ctx.fillRect(x, y, w, h);
+    ctx.save(); ctx.fillStyle = velo ? r.fondo : c.tema === 'claro' ? p.wash : p['burgundy-darker']; ctx.fillRect(x, y, w, h);
     ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
     const img = assets.photo;
     if (img) {
@@ -59,19 +77,18 @@ function componer(ctx: CanvasRenderingContext2D, c: Composition, assets: Assets,
     ctx.restore();
     if (!velo) { ctx.strokeStyle = p.gold; ctx.lineWidth = 1.5; ctx.strokeRect(x, y, w, h); }
   }
-  function logos(x: number, y: number, ancho = 332, alto = 100) {
+  function logos(x: number, y: number, ancho = 332, alto = 128) {
     const total = d.colaboradores.length;
-    if (total === 2) { ctx.fillStyle = r.borde; ctx.fillRect(x + ancho / 2 - 6, y, 1, Math.min(alto, 84)); }
     d.colaboradores.forEach((opcion, i) => {
       const img = assets.colaboradores?.[i]; if (!img) return;
-      const w = Math.min(total === 1 ? (d.composicion === 'cartel' && !segunda ? 220 : 180) : 150, ancho / total - 12), h = Math.min(alto, total === 1 ? 104 : 84);
-      const xx = x + i * (ancho / total), placa = c.tema === 'oscuro' && opcion.placaOscuro !== 'ninguna', pad = placa ? 14 : 0;
-      const k = Math.min((w - pad * 2) / img.naturalWidth, (h - pad * 2) / img.naturalHeight);
-      const iw = img.naturalWidth * k, ih = img.naturalHeight * k;
+      const celda = ancho / total, w = celda - (total > 1 ? 16 : 0);
+      const placa = c.tema === 'oscuro' && opcion.placaOscuro !== 'ninguna', pad = placa ? 14 : 0;
+      const k = Math.min((w - pad * 2) / img.naturalWidth, (alto - pad * 2) / img.naturalHeight);
+      const iw = img.naturalWidth * k, ih = img.naturalHeight * k, xx = x + i * celda;
       ctx.save();
-      if (placa) { ctx.fillStyle = opcion.placaOscuro === 'blanca' ? p.white : p.paper; ctx.fillRect(xx, y, iw + pad * 2, ih + pad * 2); ctx.strokeStyle = p.gold; ctx.lineWidth = 1; ctx.strokeRect(xx, y, iw + pad * 2, ih + pad * 2); }
+      if (placa) { ctx.fillStyle = opcion.placaOscuro === 'blanca' ? p.white : p.paper; ctx.fillRect(xx, y, w, alto); ctx.strokeStyle = p.gold; ctx.lineWidth = 1; ctx.strokeRect(xx, y, w, alto); }
       if (c.tema === 'claro' && opcion.multiplicarClaro) ctx.globalCompositeOperation = 'multiply';
-      dibujarRecurso(ctx, img, xx + pad, y + pad, iw, ih, 'logotipo colaborador');
+      dibujarRecurso(ctx, img, xx + (w - iw) / 2, y + (alto - ih) / 2, iw, ih, 'logotipo colaborador');
       ctx.restore();
     });
   }
@@ -87,47 +104,54 @@ function componer(ctx: CanvasRenderingContext2D, c: Composition, assets: Assets,
     }
     return texto(d.beneficio, x, y, w, h, 'beneficio', 28, '700', f.text, r.acento);
   }
-  function venta(x: number, y: number, ancho: number, hasta: number) {
+  function venta(x: number, y: number, ancho: number, hasta: number, cuerpo = 30, espacio = 20) {
     for (const punto of d.puntosVenta) {
-      y = texto(punto.titulo, x, y, ancho, hasta - y, 'puntosVenta', 30, '700', f.text, r.acento);
-      y = texto(punto.detalle, x, y, ancho, hasta - y, 'puntosVenta', 30);
-      y += 8;
+      let tamano = cuerpo;
+      const bloques = () => [medir(punto.titulo, ancho, 'puntosVenta', tamano, '700', f.text, r.acento), medir(punto.detalle, ancho, 'puntosVenta', tamano)];
+      let [titulo, detalle] = bloques();
+      while ((titulo.alto + detalle.alto + 24 > hasta - y || titulo.excede || detalle.excede) && tamano > 28) { tamano--; [titulo, detalle] = bloques(); }
+      // Cada encabezado y su cuerpo se pintan juntos o se avisa del desbordamiento.
+      if (titulo.alto + detalle.alto + 24 > hasta - y || titulo.excede || detalle.excede) { fallo('puntosVenta'); continue; }
+      pintarIdentidad(ctx, titulo, x, y, ancho);
+      pintarIdentidad(ctx, detalle, x, y + titulo.alto + 12, ancho);
+      y += titulo.alto + detalle.alto + 24 + espacio;
     }
     return y;
   }
   function banda(y: number, alto: number) {
     ctx.fillStyle = r.banda; ctx.fillRect(80, y, 920, alto); ctx.fillStyle = p.gold; ctx.fillRect(80, y, 3, alto);
-    let yy = texto([d.fechaTexto, d.hora].filter(Boolean).join(' | '), 96, y + 12, 888, alto - 24, 'fechaTexto', historia ? 36 : 32, '700');
+    let yy = texto([d.fechaTexto, d.hora].filter(Boolean).join(' | '), 96, y + 12, 888, alto - 24, 'fechaTexto', historia ? 44 : 40, '700');
     yy = texto([accesoCultural(d), lugarEnCuerpo(d)].filter(Boolean).join(' · '), 96, yy, 888, y + alto - yy - 8, 'donativo', 28);
     return yy;
   }
   const top = historia ? 250 : 72;
   if (segunda) {
-    let y = texto(d.titulo, 80, top + 64, 920, 120, 'titulo', 50, '600', f.display, r.titulo);
-    y = texto([d.fechaTexto, d.hora].filter(Boolean).join(' | '), 80, y, 920, 80, 'fechaTexto', 30, '700');
-    y = venta(80, y + 24, 920, fin - 300);
-    ctx.fillStyle = r.banda; ctx.fillRect(80, y, 920, 170);
-    texto([accesoCultural(d), d.filaCero && `${d.filaCeroEtiqueta}: ${d.filaCero}`].filter(Boolean).join('\n'), 96, y + 18, 430, 135, 'filaCero', 30, '700');
-    beneficio(550, y + 18, 430, 135); y += 192;
-    if (d.programa.trim()) y = texto(d.programa, 80, y, 570, fin - y, 'programa', 30);
-    logos(668, Math.min(fin - 104, y), 332, 104);
+    let y = texto(d.titulo, 80, top + 64, 920, 120, 'titulo', historia ? 60 : 54, '600', f.display, r.titulo);
+    y = texto([d.fechaTexto, d.hora].filter(Boolean).join(' | '), 80, y + 12, 920, 100, 'fechaTexto', historia ? 44 : 40, '700');
+    const filaY = fin - (d.programa.trim() ? 320 : 156), cuerpo = d.programa.trim() ? 32 : historia ? 38 : 34;
+    const alturaVenta = d.puntosVenta.reduce((alto, punto) => alto + medir(punto.titulo, 920, 'puntosVenta', cuerpo, '700').alto + medir(punto.detalle, 920, 'puntosVenta', cuerpo).alto + 24, 0);
+    const espacio = Math.max(20, Math.min(historia ? 100 : 48, (filaY - y - alturaVenta - 200) / Math.max(1, d.puntosVenta.length)));
+    y = venta(80, y + espacio, 920, filaY - 150, cuerpo, espacio);
+    const acceso = [accesoCultural(d), d.filaCero && `${d.filaCeroEtiqueta}: ${d.filaCero}`].filter(Boolean).join('\n');
+    const altoCaja = Math.max(60, medir(acceso, 888, 'filaCero', 34, '700').alto + 32);
+    if (y + altoCaja > filaY - 20) fallo('filaCero');
+    else { const cajaY = Math.max(y, filaY - altoCaja - 48); ctx.fillStyle = r.banda; ctx.fillRect(80, cajaY, 920, altoCaja); texto(acceso, 96, cajaY + 16, 888, altoCaja - 32, 'filaCero', 34, '700'); }
+    beneficio(80, filaY + 24, 560, 124); logos(668, filaY, 332, 148);
+    if (d.programa.trim()) texto(d.programa, 80, filaY + 152, 920, fin - filaY - 152, 'programa', 30);
     return avisos;
   }
-  const extra = d.carrusel ? (d.composicion === 'cartel' ? 180 : 80) : 0;
+  const extra = d.carrusel ? (d.composicion === 'cartel' ? 140 : 48) : 0;
   let artistico: number, bandaY: number, logistica: number;
   const centrado = d.composicion === 'marco';
   if (d.composicion === 'velo') {
     const inicioTexto = (historia ? 944 : 560) + extra;
-    const altoFoto = inicioTexto + 40;
-    foto(0, 0, 1080, altoFoto, true);
-    const color = r.fondo, grad = ctx.createLinearGradient(0, inicioTexto - 200, 0, inicioTexto - 24);
-    const intensidad = parametrosVelo(c.nivelVelo).foto;
-    for (const [pos, alfa] of [[0, '00'], [.3, Math.round(68 * intensidad).toString(16).padStart(2, '0')], [.6, '99'], [.8, 'dd'], [1, 'ff']] as const) grad.addColorStop(pos, color + alfa);
-    ctx.fillStyle = grad; ctx.fillRect(0, inicioTexto - 200, 1080, 176);
-    ctx.fillStyle = color; ctx.fillRect(0, inicioTexto - 24, 1080, altoFoto - inicioTexto + 24);
-    // Velo superior continuo: la microcabecera siempre se apoya en una superficie opaca.
-    const superior = ctx.createLinearGradient(0, top, 0, top + 130); superior.addColorStop(0, color); superior.addColorStop(.38, color); superior.addColorStop(1, color + '00');
-    ctx.fillStyle = superior; ctx.fillRect(0, 0, 1080, top); ctx.fillRect(0, top, 1080, 130);
+    const color = r.fondo;
+    ctx.fillStyle = color; ctx.fillRect(0, 0, 1080, historia ? 1920 : 1350);
+    const fotoY = top + 64;
+    foto(0, fotoY, 1080, inicioTexto - fotoY, true);
+    const grad = ctx.createLinearGradient(0, inicioTexto - 120, 0, inicioTexto);
+    grad.addColorStop(0, color + '00'); grad.addColorStop(.5, color + Math.round(128 * parametrosVelo(c.nivelVelo).foto).toString(16).padStart(2, '0')); grad.addColorStop(1, color);
+    ctx.fillStyle = grad; ctx.fillRect(0, inicioTexto - 120, 1080, fin - inicioTexto + 120);
     remateSuperior(ctx, p, c.tema ?? 'oscuro');
     microcabecera(ctx, p, f, c.tema ?? 'oscuro', top);
     artistico = inicioTexto; bandaY = (historia ? 1244 : 812) + extra; logistica = bandaY + (historia ? 160 : 132);
@@ -136,13 +160,14 @@ function componer(ctx: CanvasRenderingContext2D, c: Composition, assets: Assets,
     artistico = (historia ? 880 : 562) + extra; bandaY = (historia ? 1168 : 792) + extra; logistica = bandaY + (historia ? 144 : 112);
   } else {
     const y = historia ? 312 : 132;
-    foto(464, y, 536, (historia ? 480 : 380) + extra);
-    logos(80, y, 360, 104);
-    let yy = texto(d.ciclo.toLocaleUpperCase('es'), 80, y + 132, 352, 110, 'ciclo', 28, '700', f.text, r.acento);
+    foto(464, y + 40, 536, (historia ? 440 : 340) + extra);
+    logos(80, y + 48, 352, 148);
+    texto(d.ciclo.toLocaleUpperCase('es'), 80, top + 44, 920, 40, 'ciclo', 28, '700', f.text, r.acento);
+    const yy = y + 224;
     texto(d.interpretes, 80, yy, 352, (historia ? 480 : 380) + extra - (yy - y), 'interpretes', 36, '600', f.editorial);
     artistico = (historia ? 824 : 548) + extra; bandaY = (historia ? 1004 : 680) + extra; logistica = (historia ? 1168 : 812) + extra;
   }
-  if (d.carrusel && !historia) bandaY = d.composicion === 'cartel' ? 840 : 830;
+  if (d.carrusel && !historia) bandaY = 792;
   let y = artistico;
   if (d.composicion !== 'cartel') y = texto(d.ciclo.toLocaleUpperCase('es'), 80, y, 920, 40, 'ciclo', 28, '700', f.text, r.acento, centrado);
   y = texto(d.titulo, 80, y, 920, d.composicion === 'cartel' ? 78 : 92, 'titulo', historia ? 68 : 60, '600', f.display, r.titulo, centrado);
@@ -150,15 +175,15 @@ function componer(ctx: CanvasRenderingContext2D, c: Composition, assets: Assets,
   texto(d.director, 80, y, 920, bandaY - y - 12, 'director', 28, '400', f.text, r.secundario, centrado);
   banda(bandaY, historia ? 132 : 108);
   if (d.carrusel) {
-    if (d.composicion !== 'cartel') logos(668, fin - 100, 332);
-    beneficio(80, fin - 100, 560, 100);
+    if (d.composicion !== 'cartel') logos(668, fin - 148, 332, 148);
+    beneficio(80, fin - 124, 560, 124);
   } else {
     ctx.fillStyle = r.borde; ctx.fillRect(644, logistica, 1, fin - logistica);
     const logosAbajo = d.composicion !== 'cartel' && d.colaboradores.length > 0;
     venta(80, logistica, 560, fin);
-    let yy = texto(d.filaCero ? `${d.filaCeroEtiqueta}: ${d.filaCero}` : '', 668, logistica, 332, logosAbajo ? fin - logistica - 112 : fin - logistica, 'filaCero', 28, '700');
-    beneficio(668, yy, 332, fin - yy - (logosAbajo ? 112 : 0));
-    if (logosAbajo) logos(668, fin - 100, 332);
+    let yy = texto(d.filaCero ? `${d.filaCeroEtiqueta}: ${d.filaCero}` : '', 668, logistica, 332, logosAbajo ? fin - logistica - 140 : fin - logistica, 'filaCero', 28, '700');
+    beneficio(668, yy, 332, fin - yy - (logosAbajo ? 140 : 0));
+    if (logosAbajo) logos(668, fin - 148, 332, 148);
   }
   return avisos;
 }
