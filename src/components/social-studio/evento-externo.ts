@@ -58,12 +58,15 @@ function componerExterno(ctx: CanvasRenderingContext2D, c: Composition, assets: 
   const altoFoto = assets.photo && !grande ? (historia ? 300 : 240) : 0;
   const definir = (campo: FieldId, tamano: number, minimo: number, color = roles.texto, familia = fuentes.text, peso = '400'): TextoIdentidad => ({ campo, valor: campo === 'eyebrow' ? c.text[campo].toLocaleUpperCase('es') : c.text[campo], tamano, minimo, color, familia, peso, ...(campo === 'eyebrow' ? { tracking: 3 } : {}) });
   const cabecera = [definir('eyebrow', historia ? 32 : 28, historia ? 28 : 24, roles.acento, fuentes.text, '700'), definir('title', historia ? 80 : 68, historia ? 48 : 42, roles.titulo, fuentes.display, '600')].filter(item => item.valor.trim());
-  const datos = [definir('details', historia ? 46 : 40, historia ? 36 : 32, roles.acento, fuentes.display, '600'), definir('openingHours', historia ? 44 : 38, historia ? 34 : 30, roles.acento, fuentes.text, '700'), definir('reference', historia ? 38 : 34, historia ? 32 : 28), definir('body', historia ? 36 : 32, historia ? 32 : 28)].filter(item => item.valor.trim());
+  const datos = [definir('details', historia ? 46 : 40, historia ? 36 : 32, roles.acento, fuentes.display, '600'), definir('openingHours', historia ? 44 : 38, historia ? 34 : 30, roles.acento, fuentes.text, '700'), definir('reference', historia ? 38 : 34, historia ? 32 : 28, roles.texto, fuentes.text, grande ? '700' : '400'),
+    // Con foto grande, la nota se lee como información práctica: más pequeña, en tono secundario y separada.
+    grande ? definir('body', historia ? 32 : 28, historia ? 28 : 24, roles.secundario) : definir('body', historia ? 36 : 32, historia ? 32 : 28)].filter(item => item.valor.trim());
   const textos = [...cabecera, ...datos];
   let reduccion = 0;
   const medir = () => textos.map(item => medirIdentidad(ctx, item, 920, reduccion));
   let bloques = medir();
-  const fijo = (altoFoto ? altoFoto + 24 : 0) + (datos.length ? 48 : 0);
+  const separacionNota = grande && datos.length > 1 && datos.at(-1)?.campo === 'body' ? 28 : 0;
+  const fijo = (altoFoto ? altoFoto + 24 : 0) + (datos.length ? 48 : 0) + separacionNota;
   const altura = () => fijo + bloques.reduce((suma, item) => suma + item.alto, 0) + Math.max(0, bloques.length - 1) * 22;
   while ((altura() > fin - inicio || bloques.some(item => item.excede)) && reduccion < 40) { reduccion++; bloques = medir(); }
   const avisos: Problem[] = [];
@@ -78,7 +81,7 @@ function componerExterno(ctx: CanvasRenderingContext2D, c: Composition, assets: 
       dibujarFoto(ctx, imagen, c, 80, y, 920, altoFoto); ctx.restore(); y += altoFoto + 24;
     }
     if (datos.length) { divisorIdentidad(ctx, p, y + 6); y += 48; }
-    bloques.slice(cabecera.length).forEach((item, i, lista) => { pintarIdentidad(ctx, item, 80, y, 920, true); y += item.alto + (i < lista.length - 1 ? 22 + aire : 0); });
+    bloques.slice(cabecera.length).forEach((item, i, lista) => { pintarIdentidad(ctx, item, 80, y, 920, true); y += item.alto + (i < lista.length - 1 ? 22 + aire + (i === lista.length - 2 ? separacionNota : 0) : 0); });
   }
   const logo = assets.colaborador;
   if (logo) {
