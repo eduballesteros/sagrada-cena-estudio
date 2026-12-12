@@ -1,0 +1,202 @@
+{
+  "aplicacion": "Sagrada Cena",
+  "version": 1,
+  "modelo": "libre",
+  "datos": {
+    "modelId": null,
+    "day": "",
+    "weeklySession": null,
+    "seriesView": false,
+    "seriesTexts": [],
+    "seriesDates": [],
+    "seriesSource": "",
+    "seriesSlide": 0,
+    "fondoLiso": true,
+    "horarioConfirmado": false,
+    "season": "Invierno",
+    "dayDrafts": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "dayHeaders": [
+      "Lunes",
+      "Martes",
+      "Miércoles",
+      "Jueves",
+      "Viernes",
+      "Sábado",
+      "Domingo"
+    ],
+    "week": "",
+    "weeklySlide": 0,
+    "weeklyTexts": [],
+    "reviewed": false,
+    "template": "M11",
+    "variant": 0,
+    "format": "4-5",
+    "text": {
+      "eyebrow": "FELICITACIÓN",
+      "title": "XXV Aniversario de Ordenación Episcopal",
+      "details": "",
+      "body": "D. José Ángel Saiz Meneses",
+      "reference": "Arzobispo de Sevilla",
+      "rows": "",
+      "cta": "",
+      "number": "",
+      "openingHours": ""
+    },
+    "credit": "",
+    "encuadresCulto": {
+      "4-5": {
+        "zoom": 1,
+        "positionX": 50,
+        "positionY": 18
+      },
+      "9-16": {
+        "zoom": 1,
+        "positionX": 50,
+        "positionY": 18
+      }
+    },
+    "composicionCulto": "sangre",
+    "programaCulto": null,
+    "laminaCulto": 0,
+    "zoom": 1,
+    "positionX": 50,
+    "positionY": 25,
+    "posicionXM04": 50,
+    "posicionM04": 35,
+    "nivelVelo": "medio",
+    "crop": true,
+    "isTitular": false,
+    "tema": "oscuro",
+    "fondo": "capilla-sacramental",
+    "simbolo": "ninguno",
+    "emblemaParroquial": "ninguno",
+    "detalle": {
+      "posicion": "ninguno",
+      "tamano": "mediano",
+      "fundir": true
+    },
+    "encuadresFotos": [
+      {
+        "4-5": {
+          "zoom": 1,
+          "positionX": 50,
+          "positionY": 25
+        },
+        "9-16": {
+          "zoom": 1,
+          "positionX": 50,
+          "positionY": 25
+        }
+      }
+    ],
+    "laminasLibres": [
+      {
+        "encuadresFotos": [
+          {
+            "4-5": {
+              "zoom": 1,
+              "positionX": 50,
+              "positionY": 25
+            },
+            "9-16": {
+              "zoom": 1,
+              "positionX": 50,
+              "positionY": 25
+            }
+          }
+        ],
+        "template": "M11",
+        "variant": 0,
+        "text": {
+          "eyebrow": "FELICITACIÓN",
+          "title": "XXV Aniversario de Ordenación Episcopal",
+          "details": "",
+          "body": "D. José Ángel Saiz Meneses",
+          "reference": "Arzobispo de Sevilla",
+          "rows": "",
+          "cta": "",
+          "number": "",
+          "openingHours": ""
+        },
+        "tema": "oscuro",
+        "credit": "",
+        "zoom": 1,
+        "positionX": 50,
+        "positionY": 25,
+        "posicionXM04": 50,
+        "posicionM04": 35,
+        "nivelVelo": "medio",
+        "fondo": "capilla-sacramental",
+        "fondoLiso": true,
+        "isTitular": false,
+        "crop": true,
+        "emblemaParroquial": "ninguno",
+        "detalle": {
+          "posicion": "ninguno",
+          "tamano": "mediano",
+          "fundir": true
+        }
+      },
+      {
+        "encuadresFotos": [],
+        "template": "M02B",
+        "variant": 0,
+        "text": {
+          "eyebrow": "FELICITACIÓN",
+          "title": "XXV Aniversario de Ordenación Episcopal",
+          "details": "",
+          "body": "Desde la Hermandad Sacramental de la Sagrada Cena felicitamos con afecto y gratitud a nuestro Arzobispo, D. José Ángel Saiz Meneses, en el XXV aniversario de su ordenación episcopal.\n\nElevamos nuestra oración al Señor de la Sagrada Cena, al Santísimo Cristo de la Humildad y Paciencia y a Nuestra Señora del Subterráneo para que sigan guiando y bendiciendo su ministerio pastoral al servicio de la Archidiócesis de Sevilla.",
+          "reference": "Hermandad Sacramental de la Sagrada Cena · Sevilla",
+          "rows": "",
+          "cta": "",
+          "number": "",
+          "openingHours": ""
+        },
+        "tema": "claro",
+        "credit": "",
+        "zoom": 1,
+        "positionX": 50,
+        "positionY": 50,
+        "posicionXM04": 50,
+        "posicionM04": 35,
+        "nivelVelo": "medio",
+        "fondo": "capilla-sacramental",
+        "fondoLiso": true,
+        "isTitular": false,
+        "crop": true,
+        "emblemaParroquial": "ninguno",
+        "detalle": {
+          "posicion": "ninguno",
+          "tamano": "mediano",
+          "fundir": true
+        }
+      }
+    ],
+    "laminaLibreActiva": 0
+  },
+  "publicacion": {
+    "pie": {
+      "texto": "FELICITACIÓN | XXV Aniversario de Ordenación Episcopal de D. José Ángel Saiz Meneses\n\nDesde la Hermandad Sacramental de la Sagrada Cena felicitamos con afecto y gratitud a nuestro Arzobispo, D. José Ángel Saiz Meneses, en el XXV aniversario de su ordenación episcopal, pidiendo a nuestros Sagrados Titulares que sigan guiando y bendiciendo su ministerio pastoral al servicio de la Archidiócesis de Sevilla.",
+      "origen": ""
+    },
+    "alt-0": {
+      "texto": "Fotografía de D. José Ángel Saiz Meneses, Arzobispo de Sevilla, saludando con una sonrisa al papa Francisco en la plaza de San Pedro, sobre una banda burdeos con el texto: «Felicitación. XXV Aniversario de Ordenación Episcopal. D. José Ángel Saiz Meneses, Arzobispo de Sevilla» y el escudo de la Hermandad de la Sagrada Cena de Sevilla.",
+      "origen": ""
+    },
+    "alt-1": {
+      "texto": "Lámina crema editorial con el mensaje de felicitación de la Hermandad Sacramental de la Sagrada Cena a D. José Ángel Saiz Meneses, Arzobispo de Sevilla, en el XXV aniversario de su ordenación episcopal.",
+      "origen": ""
+    }
+  },
+  "recargar": [
+    "Lámina 1: fotografía 1 (arzobispo-saiz-meneses.jpg)"
+  ]
+}

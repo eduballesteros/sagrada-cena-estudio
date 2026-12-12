@@ -11,7 +11,7 @@ type DefinicionSemilla = {
   recursos: { clave: string; nombre: string; ruta: string }[];
 };
 
-const MARCA_SEMILLAS = 'sagrada-cena-semillas-v8';
+const MARCA_SEMILLAS = 'sagrada-cena-semillas-v9';
 
 const SEMILLAS: DefinicionSemilla[] = [
   {
@@ -99,6 +99,18 @@ const SEMILLAS: DefinicionSemilla[] = [
     miniaturaRuta: '/proyectos-iniciales/miniatura-youtube-besamanos/miniatura.png',
     recursos: [
       { clave: 'foto', nombre: 'virgen-subterraneo.jpg', ruta: '/proyectos-iniciales/miniatura-youtube-besamanos/virgen-subterraneo.jpg' },
+    ],
+  },
+  {
+    id: 'semilla-felicitacion-arzobispo-xxv-2026',
+    nombre: 'Felicitación · XXV Aniversario de Ordenación Episcopal',
+    modelo: 'libre',
+    creadoEn: '2026-12-12T12:30:00.000Z',
+    actualizadoEn: '2026-12-12T12:30:00.000Z',
+    fichaRuta: '/proyectos-iniciales/felicitacion-arzobispo-xxv/ficha.json',
+    miniaturaRuta: '/proyectos-iniciales/felicitacion-arzobispo-xxv/miniatura.png',
+    recursos: [
+      { clave: 'libre-0-foto', nombre: 'arzobispo-saiz-meneses.jpg', ruta: '/proyectos-iniciales/felicitacion-arzobispo-xxv/arzobispo-saiz-meneses.jpg' },
     ],
   },
 ];
