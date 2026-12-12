@@ -9,6 +9,7 @@ export type RevisionFicha = {
 };
 const etiquetas: Record<string, string> = {
   ...Object.fromEntries(Object.entries(fields).map(([id, campo]) => [id, campo.label])),
+  ciclo: 'Ciclo', interpretes: 'Intérpretes', director: 'Director', programa: 'Programa', beneficio: 'Fin benéfico', donativo: 'Donativo', donativoEtiqueta: 'Etiqueta del donativo', filaCero: 'Fila cero', filaCeroEtiqueta: 'Etiqueta de Fila cero', detalle: 'Detalle de venta',
   titulo: 'Título', antetitulo: 'Antetítulo', subtitulo: 'Subtítulo', cuerpo: 'Cuerpo',
   cuerpo1: 'Texto de la primera lámina', cuerpo2: 'Texto de la segunda lámina', cierre: 'Cierre',
   nombre: 'Nombre', texto: 'Texto', misa: 'Misa funeral', jaculatoria: 'Jaculatoria',
@@ -19,7 +20,7 @@ const etiquetas: Record<string, string> = {
   limiteTexto: 'Límite', sello: 'Sello', grupo: 'Grupo', con: 'Con autobús', sin: 'Sin autobús',
   etiquetaPrecio: 'Etiqueta de precio', etiquetaVenta: 'Etiqueta de venta', distintivo: 'Distintivo',
 };
-const contenedores = new Set(['texto', 'text', 'evento', 'programaCulto', 'dias', 'precios', 'puntos', 'tramos', 'hitos', 'secciones', 'seccionesDias']);
+const contenedores = new Set(['texto', 'text', 'evento', 'programaCulto', 'dias', 'precios', 'puntos', 'tramos', 'hitos', 'secciones', 'seccionesDias', 'datosActoCultural', 'puntosVenta', 'colaboradores']);
 
 /** Lista positiva de texto editorial; nunca inspecciona fotos, ajustes, rutas o identificadores. */
 export function camposRevision(modelo: string, datos: Record<string, unknown>): CampoRevision[] {
@@ -100,6 +101,8 @@ export function sustituirTextoRevision<T>(datos: T, ruta: RutaRevision, texto: s
 
 export function idCampoRevision(modelo: string, campo: CampoRevision, datos: Record<string, unknown>): string {
   const r = campo.ruta, ultimo = String(r.at(-1));
+  if (modelo === 'acto-cultural' && r.includes('colaboradores')) return `acto-cultural-colaborador-${r[r.indexOf('colaboradores') + 1]}-${ultimo}`;
+  if (modelo === 'acto-cultural' && r.includes('puntosVenta')) return `acto-cultural-venta-${r[r.indexOf('puntosVenta') + 1]}-${ultimo}`;
   if (r[0] === 'dayHeaders') return 'cabecera-' + r[1];
   const prefijo = ({ 'evento-inscripcion': 'evento', 'evento-externo': 'externo', 'domingo-oracion': 'domingo', 'carrusel-editorial': 'editorial', libre: 'texto', 'culto-titular': 'texto', convocatoria: 'texto', 'agenda-semanal': 'texto', 'agenda-diaria': 'texto' } as Record<string, string>)[modelo] ?? modelo;
   const seccion = r.indexOf('secciones'), dias = r.indexOf('seccionesDias');

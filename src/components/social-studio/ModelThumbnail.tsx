@@ -28,7 +28,7 @@ export default function ModelThumbnail({ composition, base }: { composition: Com
       dibujarMiniatura(canvas.current, pieza, { ...base.assets, photo: base.assets.texture, fotosVisuales: [base.assets.texture, base.assets.texture] }, readPalette(canvas.current), base.fonts);
       return;
     }
-    if (pieza.cronica) {
+    if (pieza.cronica || pieza.actoCultural) {
       dibujarMiniatura(canvas.current, pieza, { ...base.assets, photo: base.assets.texture }, readPalette(canvas.current), base.fonts);
       return;
     }

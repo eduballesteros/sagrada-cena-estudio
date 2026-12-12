@@ -26,6 +26,7 @@ export function etiquetaCampo(plantilla: TemplateId, variante: number, campo: Fi
   return etiquetas[plantilla][campo] ?? fields[campo].label;
 }
 export const usos: Record<string, string> = {
+  'acto-cultural': 'anunciar conciertos y actos culturales con entradas y colaboradores.',
   comunicado: 'difundir un comunicado oficial de la Hermandad en una o dos láminas (01 | 02).',
   itinerario: 'publicar puntos de paso y horarios de una procesión, traslado o culto externo.',
   'miniatura-youtube': 'presentar vídeos de procesiones, patrimonio y actos en YouTube.',

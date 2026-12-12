@@ -35,7 +35,7 @@ export default function ExternoEditor({ base, onBack, onRestart, temaInicial, ab
   const [emblemaParroquial, setEmblemaParroquial] = useState<PosicionEmblemaParroquial>('ninguno');
   const [texto, setTexto] = useState({ ...emptyText }), [fecha, setFecha] = useState('');
   const [foto, setFoto] = useState<ImagenTrabajo | null>(null), [credito, setCredito] = useState('');
-  const [logo, setLogo] = useState<ImagenTrabajo | null>(null), [blanco, setBlanco] = useState(false), [fotoCompleta, setFotoCompleta] = useState(false);
+  const [logo, setLogo] = useState<ImagenTrabajo | null>(null), [blanco, setBlanco] = useState(false);
   const [encuadres, setEncuadres] = useState<Record<Format, { zoom: number; positionX: number; positionY: number }>>({ '4-5': { zoom: 1, positionX: 50, positionY: 50 }, '9-16': { zoom: 1, positionX: 50, positionY: 50 } });
   const [textura, setTextura] = useState<ImagenTrabajo | null>(null), [liso, setLiso] = useState(true), [galeria, setGaleria] = useState(false);
   const [nivel, setNivel] = useState<NivelVelo>('medio');
@@ -48,7 +48,7 @@ export default function ExternoEditor({ base, onBack, onRestart, temaInicial, ab
   const canvas = useRef<HTMLCanvasElement>(null);
   useImagenesLocales([foto, textura, logo]);
   const [versionBorrador, setVersionBorrador] = useState(0);
-  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, formato, texto, fecha, foto?.src, credito, logo?.src, blanco, fotoCompleta, encuadres, textura?.src, liso, nivel, tema, cargando, emblemaParroquial]));
+  const cambio = useCambioTrabajo(JSON.stringify([versionBorrador, formato, texto, fecha, foto?.src, credito, logo?.src, blanco, encuadres, textura?.src, liso, nivel, tema, cargando, emblemaParroquial]));
   const conservarEncuadreFicha = useRef(false);
   const ficha = useFichaTrabajo('evento-externo', {
     tema: [tema, setTema],
@@ -57,7 +57,6 @@ export default function ExternoEditor({ base, onBack, onRestart, temaInicial, ab
     fecha: [fecha, setFecha],
     credito: [credito, setCredito],
     blanco: [blanco, setBlanco],
-    fotoCompleta: [fotoCompleta, (valor: boolean) => setFotoCompleta(!!valor)],
     encuadres: [encuadres, setEncuadres],
     liso: [liso, setLiso],
     nivel: [nivel, setNivel],
@@ -70,7 +69,7 @@ export default function ExternoEditor({ base, onBack, onRestart, temaInicial, ab
     recargar: [...(foto ? ['Fotografía del evento externo'] : []), ...(logo ? ['Logotipo colaborador'] : []), ...(textura && !fondoFicha(textura) ? ['Fondo propio'] : [])],
     preparar: async d => { const fondo = await abrirFondoFicha(d.fondo); return () => { conservarEncuadreFicha.current = true; cancelarCarga(); setFoto(null); setLogo(null); setTextura(fondo); }; },
   });
-  const pieza: Composition = { template: 'M04', variant: 0, format: formato, text: texto, tema, fondoLiso: liso, nivelVelo: nivel, opacity: .88, credit: credito, ...encuadres[formato], externo: { blanco, fotoGrande: fotoCompleta }, emblemaParroquial };
+  const pieza: Composition = { template: 'M04', variant: 0, format: formato, text: texto, tema, fondoLiso: liso, nivelVelo: nivel, opacity: .88, credit: credito, ...encuadres[formato], externo: { blanco }, emblemaParroquial };
   const clave = JSON.stringify([pieza, version]);
   useEffect(() => {
     if (!base || !canvas.current) return;
@@ -137,8 +136,6 @@ export default function ExternoEditor({ base, onBack, onRestart, temaInicial, ab
       <SeccionEditor seccion="ExternoEditor-3" resumen={foto ? `1 foto · zoom ${encuadres[formato].zoom.toLocaleString('es-ES')}` : 'Sin foto'} titulo={<>Imagen opcional</>} className={styles.fieldset} disabled={cargando}>
         <CampoImagen rotulo="Elegir imagen local" abrir={archivo => void cargar(archivo)} />
         <button type="button" className={styles.secondary} disabled={!foto} onClick={() => { cancelarCarga(); setFoto(null); setVersion(valor => valor + 1); }}>Retirar imagen</button>
-        <label className={styles.check}><input type="checkbox" checked={fotoCompleta} disabled={!foto} onChange={evento => setFotoCompleta(evento.target.checked)} />Foto grande a todo el ancho</label>
-        <p className={styles.help}>La foto se muestra entera, a todo el ancho y fundida con el fondo; los textos van debajo. Recomendado para fotos de grupo apaisadas.</p>
         {(['zoom', 'positionY'] as const).map(campo => <label key={campo} className={styles.field}>{campo === 'zoom' ? 'Zoom de imagen' : 'Posición vertical de imagen'}<input aria-label={campo === 'zoom' ? 'Zoom de imagen' : 'Posición vertical de imagen'} type="range" min={campo === 'zoom' ? 1 : 0} max={campo === 'zoom' ? 3 : 100} step={campo === 'zoom' ? .01 : 1} value={encuadres[formato][campo]} disabled={!foto} onChange={evento => setEncuadres({ ...encuadres, [formato]: { ...encuadres[formato], [campo]: Number(evento.target.value) } })} /></label>)}
         <Etiqueta className={styles.field}>Crédito fotográfico<input id="externo-credito" value={credito} onChange={evento => setCredito(evento.target.value)} /></Etiqueta>{credito && <button type="button" className={styles.secondary} aria-label="Restaurar texto del modelo: crédito fotográfico" onClick={() => { setCredito(''); document.getElementById('externo-credito')?.focus(); }}>Restaurar texto del modelo</button>}
         <p className={styles.help}>La fotografía conserva un encuadre propio por formato. El crédito se conserva al sustituirla: revísalo.</p>

@@ -1,3 +1,4 @@
+import { accesoCultural } from './acto-cultural';
 import { SEDE_CANONICA, visibleFields } from './model';
 import type { Composition } from './render';
 
@@ -6,6 +7,10 @@ export type LaminaPublicacion = { pieza: Composition; foto?: boolean; fecha?: st
 /** Solo transcribe datos del formulario; no interpreta fechas ni describe imágenes. */
 export function datosPublicacion({ pieza: c }: LaminaPublicacion): string[] {
   const t = c.text;
+  if (c.actoCultural) {
+    const d = c.actoCultural.datos;
+    return [d.ciclo, d.titulo, d.interpretes, d.director, d.fechaTexto, d.hora, d.lugar, accesoCultural(d), d.beneficio, ...d.puntosVenta.map(p => [p.titulo, p.detalle].filter(Boolean).join(': ')), d.filaCero && `${d.filaCeroEtiqueta}: ${d.filaCero}`, d.programa, ...d.colaboradores.map(l => l.etiqueta)].filter(v => v.trim());
+  }
   if (c.carruselEditorial) {
     const l = c.carruselEditorial.lamina;
     return [

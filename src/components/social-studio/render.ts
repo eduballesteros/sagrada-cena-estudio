@@ -1,3 +1,4 @@
+import { dibujarActoCultural, type ActoCulturalDatos } from './acto-cultural';
 import { dibujarMiniaturaYoutube, type MiniaturaYoutubeDatos } from './miniatura-youtube';
 import { medidasYoutube } from './youtube';
 import { dibujarPlantillaVisual } from './plantillas-visuales';
@@ -45,7 +46,7 @@ export type Composition = {
   nivelVelo?: NivelVelo;
   veloBurdeosYoutube?: boolean;
   fondoLiso?: boolean;
-  externo?: { blanco: boolean; fotoGrande?: boolean };
+  externo?: { blanco: boolean };
   /** tamano: «protagonista» da a la imagen todo el aire libre; escudo: false omite el escudo superior. */
   campana?: { modo: 'encuadre' | 'entera'; tamano?: 'estandar' | 'protagonista'; escudo?: boolean };
   agendaCulto?: { tramos: import('./model').TramoAgendaCulto[] };
@@ -66,13 +67,14 @@ export type Composition = {
   cronica?: { pagina: number; total: number };
   cronicaYoutube?: { fotoCompleta?: boolean };
   carruselEditorial?: { lamina: LaminaEditorialDatos; pagina: number; total: number };
+  actoCultural?: { datos: ActoCulturalDatos; pagina: number };
   comunicado?: { datos: ComunicadoDatos; pagina: number };
   itinerario?: ItinerarioDatos;
   necrologica?: NecrologicaDatos;
   emblemaParroquial?: PosicionEmblemaParroquial;
   detalle?: ConfigDetalle;
 };
-export type Assets = { fotosVisuales?: (ImagenTrabajo | null)[]; colaborador?: ImagenTrabajo | null; crest: ImagenTrabajo; texture: ImagenTrabajo; parish: ImagenTrabajo; photo: ImagenTrabajo | null; /** Imágenes apiladas bajo la principal (Campaña, hasta dos). */ fotosExtra?: ImagenTrabajo[]; filigrana?: ImagenTrabajo | null; detalle?: ImagenTrabajo | null };
+export type Assets = { colaboradores?: (ImagenTrabajo | null)[]; fotosVisuales?: (ImagenTrabajo | null)[]; colaborador?: ImagenTrabajo | null; crest: ImagenTrabajo; texture: ImagenTrabajo; parish: ImagenTrabajo; photo: ImagenTrabajo | null; /** Imágenes apiladas bajo la principal (Campaña, hasta dos). */ fotosExtra?: ImagenTrabajo[]; filigrana?: ImagenTrabajo | null; detalle?: ImagenTrabajo | null };
 
 export function readPalette(element: Element): Palette {
   const css = getComputedStyle(element);
@@ -147,7 +149,7 @@ function dibujarComposicion(canvas: HTMLCanvasElement, composition: Composition,
   const safe = safeArea(format, id === 'M06');
   const { footerY, footerLineY, contentEnd, creditoY, sede } = geometriaPie(format);
   const programaCulto = !!composition.cultoTitular && composition.cultoCarrusel?.pagina === 1 && !!composition.programaCulto;
-  const number = composition.comunicado?.datos.doble ? `${String(composition.comunicado.pagina + 1).padStart(2, '0')} | 02` : composition.cultoCarrusel ? `${String(composition.cultoCarrusel.pagina + 1).padStart(2, '0')} | 02` : composition.domingo?.doble ? `${String(composition.domingo.pagina + 1).padStart(2, '0')} | 02` : composition.cronica ? composition.cronica.total > 1 ? `${String(composition.cronica.pagina + 1).padStart(2, '0')} | ${String(composition.cronica.total).padStart(2, '0')}` : '' : composition.evento?.carrusel ? `${String((composition.paginaEvento ?? 0) + 1).padStart(2, '0')} | 02` : (id === 'M03' || esPlantillaVisual(id)) && validNumber(t.number) ? t.number.trim() : '';
+  const number = composition.actoCultural?.datos.carrusel ? `${String(composition.actoCultural.pagina + 1).padStart(2, '0')} | 02` : composition.comunicado?.datos.doble ? `${String(composition.comunicado.pagina + 1).padStart(2, '0')} | 02` : composition.cultoCarrusel ? `${String(composition.cultoCarrusel.pagina + 1).padStart(2, '0')} | 02` : composition.domingo?.doble ? `${String(composition.domingo.pagina + 1).padStart(2, '0')} | 02` : composition.cronica ? composition.cronica.total > 1 ? `${String(composition.cronica.pagina + 1).padStart(2, '0')} | ${String(composition.cronica.total).padStart(2, '0')}` : '' : composition.evento?.carrusel ? `${String((composition.paginaEvento ?? 0) + 1).padStart(2, '0')} | 02` : (id === 'M03' || esPlantillaVisual(id)) && validNumber(t.number) ? t.number.trim() : '';
   const tema = composition.tema ?? (composition.evento ? 'claro' : temaPlantilla(id, v));
   const roles = resolverTema(palette, id === 'M09' || id === 'M11' ? 'oscuro' : tema);
   const light = tema ? tema === 'claro' : !!composition.cultoTitular || id === 'M02B' || id === 'M04' || (id === 'M03' && (v === 1 || v === 2)) || (id === 'M05' && v === 1);
@@ -174,7 +176,7 @@ function dibujarComposicion(canvas: HTMLCanvasElement, composition: Composition,
     ctx!.restore();
   }
   const resources = variantResources[id][v];
-  const usesTexture = composition.comunicado || composition.itinerario || composition.necrologica || composition.evento || composition.externo || composition.campana || composition.domingo ? composition.fondoLiso === false : composition.cultoTitular ? programaCulto && composition.fondoLiso === false : resources.texture && !(id === 'M08' && composition.fondoLiso !== false);
+  const usesTexture = composition.actoCultural || composition.comunicado || composition.itinerario || composition.necrologica || composition.evento || composition.externo || composition.campana || composition.domingo ? composition.fondoLiso === false : composition.cultoTitular ? programaCulto && composition.fondoLiso === false : resources.texture && !(id === 'M08' && composition.fondoLiso !== false);
   const tipoPatrimonio = tipoFondo(assets.texture.src);
   const patrimonioVisible = id !== 'M14' && usesTexture && (tema === 'oscuro' || tipoPatrimonio !== 'foto-oscura');
   if (patrimonioVisible) {
@@ -210,8 +212,8 @@ function dibujarComposicion(canvas: HTMLCanvasElement, composition: Composition,
       trazadoHornacina(ctx!, sueloPixel(x - 5, escala) + .5, sueloPixel(y - 5, escala) + .5, redondearPixel(w + 10, escala), redondearPixel(h + 10, escala)); ctx!.stroke();
     }
   }
-  const fullPhoto = resources.veil && !composition.cultoTitular && !composition.cronica;
-  const usesPhoto = resources.photo;
+  const fullPhoto = resources.veil && !composition.actoCultural && !composition.cultoTitular && !composition.cronica;
+  const usesPhoto = composition.actoCultural ? composition.actoCultural.pagina === 0 : resources.photo;
   const cultoBanda = !!composition.cultoTitular && !programaCulto && composition.cultoComposicion === 'banda';
   if (composition.cultoTitular && !programaCulto && !cultoBanda) photograph(0, 0, 1080, height);
   if (fullPhoto) {
@@ -310,6 +312,8 @@ function dibujarComposicion(canvas: HTMLCanvasElement, composition: Composition,
   }
   if (esPlantillaVisual(id)) {
     warnings.push(...dibujarPlantillaVisual(ctx, composition, assets, palette, fonts));
+  } else if (composition.actoCultural) {
+    warnings.push(...dibujarActoCultural(ctx, composition, assets, palette, fonts));
   } else if (composition.externo) {
     warnings.push(...dibujarExterno(ctx, composition, assets, palette, fonts));
   } else if (composition.campana) {

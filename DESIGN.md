@@ -1,5 +1,31 @@
 # Hermandad de la Sagrada Cena de Sevilla · Sistema de diseño
 
+## Concierto y acto cultural · 12 de diciembre de 2026
+
+Nuevo modelo guiado `acto-cultural`: A con velo inferior continuo, B con marco
+rectangular limpio y C editorial asimétrica con foto de 536 px y colaboradores
+arriba a la izquierda. Claro/Oscuro y 1080 × 1350 / 1080 × 1920, firma común
+intacta. Fotografía Entera o Cubrir con encuadres propios por formato.
+
+Campos semánticos para ciclo, título, intérpretes, director, cita, donativo,
+beneficio, cuatro puntos de venta, Fila cero/Bizum, programa y hasta dos logos.
+Contenido editorial mínimo 28 px: el desbordamiento bloquea la descarga y ofrece
+pasar al carrusel 01 | 02, con venta completa en la segunda lámina. Los Terceros
+se omite por defecto del cuerpo y el crédito vacío no se imprime.
+
+Logos fuera de la firma: multiply opcional en claro; transparente o placa con
+14 px de relleno y filete oro en oscuro. Emblema parroquial contextual de 84/92 px
+junto al fin benéfico, sin duplicación en la firma. Fotografías y recursos locales,
+remuestreo común en 1×/2× y guardado mediante useFichaTrabajo.
+
+Se retira Foto grande de Evento externo y su fundido de cuatro lados. Se admite
+fotoCompleta como campo legado de lectura; interlineado se conserva porque el
+modelo cultural lo utiliza. Ficha: [acto-cultural.md](docs/modelos/acto-cultural.md).
+Verificación focalizada: `scripts/verificar-acto-cultural.mjs`; capturas y hoja
+en `.orq/acto-cultural/`. No se ejecuta ni regenera la regresión histórica por
+instrucción expresa del encargo.
+
+
 ## Correcciones de identidad aprobadas · 10 de diciembre de 2026
 
 Esta norma sustituye las indicaciones históricas afectadas de este documento.

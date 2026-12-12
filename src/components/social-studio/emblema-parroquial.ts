@@ -20,6 +20,7 @@ export const POSICIONES_EMBLEMA_PARROQUIAL = [
 ] as const satisfies readonly PosicionEmblemaParroquial[];
 
 function tienePaginacion(composition: Composition): boolean {
+  if (composition.actoCultural?.datos.carrusel) return true;
   if (composition.carruselEditorial) return true;
   if (composition.comunicado?.datos.doble) return true;
   if (composition.cultoCarrusel) return true;
@@ -36,6 +37,7 @@ export function dibujarEmblemaParroquial(
   assets: Assets,
   composition: Composition,
 ): void {
+  if (composition.actoCultural?.datos.vincularEmblema && composition.actoCultural.datos.beneficio.trim()) return;
   const posicion = composition.emblemaParroquial;
   if (!posicion || posicion === 'ninguno' || !assets.parish) return;
 

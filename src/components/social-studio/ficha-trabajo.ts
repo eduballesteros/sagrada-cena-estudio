@@ -1,3 +1,4 @@
+import { actoCulturalInicial, logoCulturalInicial } from './acto-cultural';
 import { fields, templates, formatosPermitidos, destinoPlantilla } from './model';
 import { fondos } from './fondos';
 import { tiposSeccion } from './secciones';
@@ -12,6 +13,7 @@ const encuadre = { zoom: 1, positionX: 50, positionY: 50 };
 const encuadreCronica = { zoom: 1, positionX: 50, posicion: 50 };
 const seccion = { id: '', tipo: '', titulo: '', texto: '', destacado: false, historica: { linea: '', titulo: '', texto: '', grupo: '' } };
 const especiales: Record<string, Esquema> = {
+  datosActoCultural: { ...actoCulturalInicial(), puntosVenta: [{ id: '', titulo: '', detalle: '' }], colaboradores: [logoCulturalInicial()] },
   encuadreYoutube: { ...encuadre, fotoCompleta: false },
   encuadresFotos: [{ '4-5': encuadre, '9-16': encuadre }],
   laminasLibres: [{
@@ -46,7 +48,7 @@ function nombreCampo(ruta: string) {
 function fallo(ruta: string): never { throw new Error('La ficha contiene un campo incompleto, no admitido o fuera de límite: «' + nombreCampo(ruta) + '».'); }
 /** Esquema cerrado por editor; los objetos opcionales tienen estructura explícita. */
 export function validarDatos(valor: unknown, muestra: unknown, ruta = 'datos', clave = ''): void {
-  const esquema = clave === 'texto' && typeof muestra !== 'object' ? muestra : (clave === 'encuadres' && ruta.includes('.fotos.') ? muestra : especiales[clave]) ?? muestra;
+  const esquema = clave === 'detalle' && ruta.includes('.datosActoCultural.puntosVenta.') ? muestra : clave === 'texto' && typeof muestra !== 'object' ? muestra : (clave === 'encuadres' && ruta.includes('.fotos.') ? muestra : especiales[clave]) ?? muestra;
   if (valor === null && ['modelId', 'programaCulto', 'weeklySession'].includes(clave)) return;
   if (typeof esquema === 'string' || esquema === null || esquema === undefined) {
     if (typeof valor !== 'string') fallo(ruta);
@@ -55,6 +57,7 @@ export function validarDatos(valor: unknown, muestra: unknown, ruta = 'datos', c
     if (valor.length > limite) throw new Error('El texto «' + nombreCampo(ruta) + '» supera el límite de ' + limite + ' caracteres.');
     if (/(?:blob:|data:image\/)/i.test(valor)) fallo(ruta);
     const opciones: Record<string, readonly string[]> = {
+      composicion: ['velo', 'marco', 'cartel'], modoFoto: ['cubrir', 'entera'], placaOscuro: ['ninguna', 'blanca', 'papel'],
       composicionMiniatura: ['sangre', 'banda', 'heraldica'], distintivo: ['', '4K', 'Estreno', 'Resumen'],
       tema: ['claro', 'oscuro'], formato: ['4-5', '9-16'], format: ['4-5', '9-16'],
       nivel: ['sutil', 'medio', 'marcado'], nivelVelo: ['sutil', 'medio', 'marcado'],
@@ -79,7 +82,7 @@ export function validarDatos(valor: unknown, muestra: unknown, ruta = 'datos', c
   }
   if (typeof esquema === 'boolean') { if (typeof valor !== 'boolean') fallo(ruta); return; }
   if (Array.isArray(esquema)) {
-    if (!Array.isArray(valor) || valor.length > (clave === 'encuadresFotos' ? 3 : clave === 'laminasLibres' ? 10 : clave === 'fotos' ? 5 : clave === 'laminas' ? 8 : clave === 'puntos' ? 16 : 100)) fallo(ruta);
+    if (!Array.isArray(valor) || valor.length > (clave === 'puntosVenta' ? 4 : clave === 'colaboradores' ? 2 : clave === 'encuadresFotos' ? 3 : clave === 'laminasLibres' ? 10 : clave === 'fotos' ? 5 : clave === 'laminas' ? 8 : clave === 'puntos' ? 16 : 100)) fallo(ruta);
     if (clave === 'seccionesDias' && valor.length !== 7) fallo(ruta);
     const ids = valor.filter(v => v && typeof v === 'object' && 'id' in v).map(v => v.id);
     if (new Set(ids).size !== ids.length) fallo(ruta + ' (identificadores repetidos)');
@@ -88,12 +91,13 @@ export function validarDatos(valor: unknown, muestra: unknown, ruta = 'datos', c
   }
   if (!valor || typeof valor !== 'object' || Array.isArray(valor)) fallo(ruta);
   const registro = valor as Record<string, unknown>, patron = esquema as Record<string, unknown>;
-  const opcionales = [...('composicionMiniatura' in patron ? ['nivelVelo'] : []), 'veloBurdeosYoutube', 'fotoCompleta', 'youtube', 'directoYoutube', 'encuadreYoutube', 'encuadresFotos', 'laminasLibres', 'laminaLibreActiva', 'secciones', 'seccionesDias', 'historica', 'destacado', 'horarioConfirmado', 'emblemaParroquial', 'detalle', 'etiquetaPrecio', 'etiquetaVenta', 'liso', 'fondo', 'nivel'];
+  const opcionales = ruta.includes('.datosActoCultural') ? [] : [...('composicionMiniatura' in patron ? ['nivelVelo'] : []), 'veloBurdeosYoutube', 'fotoCompleta', 'youtube', 'directoYoutube', 'encuadreYoutube', 'encuadresFotos', 'laminasLibres', 'laminaLibreActiva', 'secciones', 'seccionesDias', 'historica', 'destacado', 'horarioConfirmado', 'emblemaParroquial', 'detalle', 'etiquetaPrecio', 'etiquetaVenta', 'liso', 'fondo', 'nivel'];
   const permitidas = Object.keys(patron);
+  if (ruta === 'datos' && 'blanco' in patron) permitidas.push('fotoCompleta');
   if (['text', 'texto'].includes(clave) || /(?:weeklyTexts|seriesTexts)\.\d+$/.test(ruta)) permitidas.push('secciones', 'seccionesDias');
   const laminaLibre = /^datos\.laminasLibres\.\d+$/.test(ruta);
   if (Object.keys(registro).some(k => !permitidas.includes(k)) || Object.keys(patron).some(k => !(k in registro) && (k !== 'encuadresFotos' && (laminaLibre || !opcionales.includes(k))))) fallo(ruta);
-  for (const [k, v] of Object.entries(registro)) validarDatos(v, patron[k], ruta + '.' + k, k);
+  for (const [k, v] of Object.entries(registro)) validarDatos(v, k === 'fotoCompleta' ? false : patron[k], ruta + '.' + k, k);
 }
 export function leerFicha<T>(contenido: string, modelo: string, muestra: T): { datos: T; publicacion: PublicacionFicha; recargar: string[] } {
   let ficha;
